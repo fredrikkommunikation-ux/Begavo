@@ -44,3 +44,5 @@ jobs:
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v4
+
+# Ready for GitHub Pages deployment
