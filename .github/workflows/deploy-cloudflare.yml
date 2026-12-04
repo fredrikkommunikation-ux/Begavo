@@ -2,13 +2,6 @@ name: Deploy BEGAVO to Cloudflare
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "wrangler.jsonc"
-      - ".github/workflows/deploy-cloudflare.yml"
 
 permissions:
   contents: read
@@ -19,17 +12,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-
       - name: Prepare website files
         run: |
           mkdir -p site
           cp index.html site/index.html
-
       - name: Diagnose and clean Cloudflare API token
         shell: bash
         env:
@@ -42,18 +32,12 @@ jobs:
           const prefix = token.match(/^(cfat_|cfut_|cfoat_)/)?.[1] || "legacy/unrecognized";
           console.log("Secret present:", raw.length > 0);
           console.log("Original character count:", raw.length);
-          console.log("Begins with Bearer prefix:", /^Bearer\s+/i.test(trimmed));
           console.log("Token type prefix:", prefix);
           console.log("Cleaned character count:", token.length);
           console.log("Contains internal whitespace:", /\s/.test(token));
-          if (!token) process.exit(1);
-          if (/\s/.test(token)) {
-            console.error("Token contains whitespace after cleanup.");
-            process.exit(1);
-          }
+          if (!token || /\s/.test(token)) process.exit(1);
           require("fs").appendFileSync(process.env.GITHUB_ENV, "CLOUDFLARE_API_TOKEN=" + token + "\n");
           NODE
-
       - name: Deploy to Cloudflare Workers
         run: npx --yes wrangler@4 deploy
         env:
