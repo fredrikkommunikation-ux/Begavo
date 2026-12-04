@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "old-recipe-c42d",
+  "account_id": "1e2d202ec882a869603d8ccda93d9cf6",
   "compatibility_date": "2026-12-04",
   "assets": {
     "directory": "./site",
