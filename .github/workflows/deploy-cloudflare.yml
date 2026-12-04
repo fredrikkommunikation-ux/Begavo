@@ -35,7 +35,7 @@ jobs:
         env:
           RAW_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          TOKEN="$(node -e 'let s=process.env.RAW_CLOUDFLARE_API_TOKEN || ""; s=s.trim().replace(/^Bearer\\s+/i, "").replace(/^["\x27]|["\x27]$/g, ""); process.stdout.write(s)')"
+          TOKEN="$(node -e 'let s=process.env.RAW_CLOUDFLARE_API_TOKEN || ""; s=s.trim().replace(/^Bearer\s+/i, "").replace(/^["\x27]|["\x27]$/g, ""); process.stdout.write(s)')"
           if [ -z "$TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN is empty. Add the raw Cloudflare API token in GitHub Secrets."
             exit 1
