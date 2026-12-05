@@ -683,7 +683,7 @@ function render() {
     const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
     return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
-      (!q || searchableText.includes(q)) &&
+      (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
       (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
