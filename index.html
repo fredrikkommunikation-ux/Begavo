@@ -76,6 +76,11 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .site-header .brand-emblem{width:108px;height:80px;flex-basis:108px}
 .header-note{display:none}
 }
+
+.listing-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.listing-toolbar label{font-size:13px;color:var(--muted);font-weight:700}
+.listing-toolbar select{min-width:190px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+@media(max-width:420px){.listing-toolbar{display:grid;grid-template-columns:1fr}.listing-toolbar select{width:100%}}
 </style>
 </head>
 <body>
@@ -102,6 +107,15 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
 <div class="section-title">Senaste annonser</div>
+<div class="listing-toolbar">
+<label for="sortAds">Sortera annonser</label>
+<select id="sortAds" aria-label="Sortera annonser">
+<option value="newest">Senast inkomna</option>
+<option value="oldest">Äldst först</option>
+<option value="priceAsc">Pris: lägst först</option>
+<option value="priceDesc">Pris: högst först</option>
+</select>
+</div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
 </main>
@@ -214,6 +228,7 @@ const MAX_AD_IMAGES = 6;
 let editingOldImagePaths = [];
 let editingAdData = null;
 let allAds = [], activeCategory = "";
+let activeSort = "newest";
 let authMode = "login";
 let supabaseClient = null;
 let editingAdId = null;
@@ -293,6 +308,12 @@ function render() {
     return (!activeCategory || type.toLowerCase().includes(activeCategory.toLowerCase())) &&
       (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLowerCase().includes(q));
   });
+  const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
+  const priceValue = a => { const n=Number(first(a,["pris","price","belopp"])); return Number.isFinite(n) ? n : Number.POSITIVE_INFINITY; };
+  filtered.sort((a,b) => activeSort === "oldest" ? dateValue(a)-dateValue(b)
+    : activeSort === "priceAsc" ? priceValue(a)-priceValue(b)
+    : activeSort === "priceDesc" ? priceValue(b)-priceValue(a)
+    : dateValue(b)-dateValue(a));
   list.innerHTML = "";
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
@@ -438,7 +459,7 @@ async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
     // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
-    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?select=*&order=created_at.desc&limit=50", {
+    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?select=*&order=created_at.desc&limit=1000", {
       headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
@@ -450,6 +471,17 @@ async function loadAds() {
     list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
   }
 }
+const sortAds = document.getElementById("sortAds");
+sortAds.addEventListener("change", () => { activeSort = sortAds.value; render(); });
+let adsRefreshTimer = null;
+function startAdsAutoRefresh() {
+  if (adsRefreshTimer) clearInterval(adsRefreshTimer);
+  adsRefreshTimer = setInterval(() => { if (!document.hidden) loadAds(); }, 60000);
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) loadAds(); });
+window.addEventListener("focus", () => loadAds());
+startAdsAutoRefresh();
+
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("q");
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
