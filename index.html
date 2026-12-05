@@ -822,6 +822,32 @@ button:active{transform:translateY(1px)}
    <p class="status">BAS-kontoplanen kan läggas in automatiskt efter att företaget sparats.</p>
    <button class="secondary" id="accSeedAccounts" type="button">Lägg in grundkontoplan</button>
   </div>
+
+  <div class="admin-section" id="accHandbookSection">
+   <h3>Handböcker och styrande dokument</h3>
+   <p class="modal-help">Företagets register över lagkrav, ackrediteringsunderlag, rutiner, teknisk dokumentation, kompetens och utrustning. Statusen måste granskas av ansvarig person – BEGAVO markerar inte automatiskt ett dokument som juridiskt giltigt.</p>
+   <div class="form-grid">
+    <div><strong id="accHandbookSummary">Laddar dokumentregister…</strong></div>
+    <button class="secondary" id="accHandbookSeed" type="button">Lägg in grundlista för kontrollföretag</button>
+   </div>
+   <form id="accHandbookForm" class="admin-form">
+    <input id="accHandbookTitle" required maxlength="200" placeholder="Dokumentets / handbokens namn">
+    <div class="form-grid">
+     <select id="accHandbookCategory">
+      <option value="law">Lag och föreskrift</option><option value="accreditation">Ackreditering</option><option value="quality_manual">Kvalitetsmanual</option><option value="procedure">Arbetsrutin</option><option value="technical_handbook">Teknisk handbok</option><option value="equipment">Utrustning och kalibrering</option><option value="competence">Kompetens</option><option value="records">Protokoll och register</option><option value="guidance">Vägledning</option><option value="other">Övrigt</option>
+     </select>
+     <select id="accHandbookLevel"><option value="binding">Bindande krav</option><option value="accreditation">Ackrediteringskrav</option><option value="guidance">Vägledning</option><option value="internal">Intern rutin</option><option value="verify" selected>Kontrollera tillämplighet</option></select>
+    </div>
+    <textarea id="accHandbookDescription" rows="2" maxlength="2000" placeholder="Vad dokumentet omfattar / varför det behövs"></textarea>
+    <div class="form-grid"><input id="accHandbookAuthority" maxlength="150" placeholder="Myndighet / utgivare"><input id="accHandbookEdition" maxlength="100" placeholder="Utgåva / versionsnummer"></div>
+    <input id="accHandbookUrl" type="url" maxlength="1000" placeholder="Officiell källänk (https://...)">
+    <div class="form-grid"><label>Senast granskad <input id="accHandbookReviewed" type="date"></label><label>Nästa granskning <input id="accHandbookNextReview" type="date"></label></div>
+    <div class="form-grid"><select id="accHandbookStatus"><option value="needs_review">Behöver granskas</option><option value="current">Aktuell – manuellt verifierad</option><option value="outdated">Föråldrad</option><option value="missing">Saknas</option><option value="not_applicable">Ej tillämplig</option></select><input id="accHandbookLocation" maxlength="500" placeholder="Dokumentlänk / filplats / pärm"></div>
+    <input id="accHandbookResponsible" maxlength="150" placeholder="Dokumentansvarig">
+    <button class="primary" type="submit">Lägg till dokument i registret</button>
+   </form>
+   <div class="member-list" id="accHandbookList"></div>
+  </div>
   <div class="admin-section" id="accPayrollSection">
    <h3>Personal och lön</h3>
    <p class="modal-help">Lägg upp anställda, registrera grundlön och personliga preliminära procentsatser. Löneberäkningen är ett arbetsunderlag – kontrollera skattetabell, jämkning, förmåner, frånvaro och aktuella arbetsgivaravgifter innan lönen godkänns.</p>
@@ -2556,7 +2582,14 @@ loadAds();
   ]);
   const err=[co,ac,v,rm,inv].find(x=>x.error);
   if(err){message('Kunde inte läsa ekonomin: '+err.error.message,true);return;}
+
   currentAccountingCompanyId=co.data?.id||null;
+  if(currentAccountingCompanyId){
+   const {data:handbooks,error:handbookError}=await supabaseClient.from('begavo_company_handbook_register').select('*').eq('company_id',currentAccountingCompanyId).order('category').order('title');
+   if(handbookError){message('Kunde inte läsa handboksregistret: '+handbookError.message,true);return;}
+   renderHandbooks(handbooks||[]);
+  }else{renderHandbooks([]);}
+
   if(co.data){$('accLegalName').value=co.data.legal_name||'';$('accOrgNumber').value=co.data.org_number||'';$('accCompanyFormType').value=co.data.company_form||'enskild_firma';$('accMethod').value=co.data.accounting_method||'kontantmetoden';$('accVatRegistered').checked=!!co.data.vat_registered;$('accVatPeriod').value=co.data.vat_period||'quarter';$('accHasFTax').checked=!!co.data.has_f_tax;$('accIsEmployer').checked=!!co.data.is_employer;}
   accountRows=ac.data||[];optionList();
   $('accStats').innerHTML=[
@@ -2575,6 +2608,13 @@ loadAds();
   message(co.data?'Ekonomin är laddad.':'Börja med att spara företagsuppgifterna.');
   if(currentAccountingCompanyId)await loadPayrollModule();
  }
+
+ function renderHandbooks(rows){
+  const labels={law:'Lag/föreskrift',accreditation:'Ackreditering',quality_manual:'Kvalitetsmanual',procedure:'Rutin',technical_handbook:'Teknisk handbok',equipment:'Utrustning',competence:'Kompetens',calibration:'Kalibrering',records:'Register',guidance:'Vägledning',other:'Övrigt'};
+  const states={needs_review:'Behöver granskas',current:'Aktuell – manuellt verifierad',outdated:'Föråldrad',not_applicable:'Ej tillämplig',missing:'Saknas'};
+  $('accHandbookSummary').textContent=rows.length+' dokument · '+rows.filter(x=>x.status==='needs_review'||x.status==='missing'||x.status==='outdated').length+' kräver åtgärd';
+  $('accHandbookList').innerHTML=rows.map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.title)+'</strong><br><small>'+escapeHtml(labels[x.category]||x.category)+' · '+escapeHtml(states[x.status]||x.status)+' · '+escapeHtml(x.requirement_level)+'</small>'+(x.description?'<p>'+escapeHtml(x.description)+'</p>':'')+(x.source_authority?'<small>Utgivare: '+escapeHtml(x.source_authority)+'</small><br>':'')+(x.edition?'<small>Utgåva: '+escapeHtml(x.edition)+'</small><br>':'')+(x.source_url?'<a href="'+escapeHtml(x.source_url)+'" target="_blank" rel="noopener">Öppna officiell källa</a><br>':'')+(x.document_location?'<small>Dokumentplats: '+escapeHtml(x.document_location)+'</small><br>':'')+(x.next_review_on?'<small>Nästa granskning: '+escapeHtml(x.next_review_on)+'</small><br>':'')+'<div class="form-grid"><select data-handbook-status="'+x.id+'">'+Object.entries(states).map(([k,v])=>'<option value="'+k+'" '+(x.status===k?'selected':'')+'>'+v+'</option>').join('')+'</select><button class="secondary" type="button" data-handbook-save="'+x.id+'">Spara status</button></div></div>').join('')||'<p class="status">Inga dokument registrerade. Lägg in grundlistan när företagsuppgifterna är sparade.</p>';
+ }
  function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  $('accountingButton').addEventListener('click',()=>{modal.hidden=false;load();});
  $('accEmpStart').value=new Date().toISOString().slice(0,10);
@@ -2585,7 +2625,30 @@ loadAds();
   const {data:{user}}=await supabaseClient.auth.getUser();
   const payload={user_id:user.id,legal_name:$('accLegalName').value.trim(),org_number:$('accOrgNumber').value.trim()||null,company_form:$('accCompanyFormType').value,accounting_method:$('accMethod').value,vat_registered:$('accVatRegistered').checked,vat_period:$('accVatPeriod').value,has_f_tax:$('accHasFTax').checked,is_employer:$('accIsEmployer').checked};
   const {data:savedCompany,error}=await supabaseClient.from('begavo_companies').upsert(payload,{onConflict:'user_id'}).select().single();
-  if(error){message('Kunde inte spara: '+error.message,true);return;}currentAccountingCompanyId=savedCompany.id;message('Företagsuppgifterna är sparade.');await load();
+  if(error){message('Kunde inte spara: '+error.message,true);return;}currentAccountingCompanyId=savedCompany.id;await supabaseClient.rpc('begavo_seed_company_handbooks',{p_company_id:currentAccountingCompanyId});message('Företagsuppgifterna är sparade.');await load();
+ });
+
+ $('accHandbookSeed').addEventListener('click',async()=>{
+  if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
+  const {data,error}=await supabaseClient.rpc('begavo_seed_company_handbooks',{p_company_id:currentAccountingCompanyId});
+  if(error){message('Grundlistan kunde inte läggas in: '+error.message,true);return;}
+  message('Grundlistan är kontrollerad och inlagd ('+data+' nya rader). Granska tillämpligheten för ert företag.');await load();
+ });
+ $('accHandbookForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const payload={company_id:currentAccountingCompanyId,user_id:user.id,title:$('accHandbookTitle').value.trim(),category:$('accHandbookCategory').value,requirement_level:$('accHandbookLevel').value,description:$('accHandbookDescription').value.trim()||null,source_authority:$('accHandbookAuthority').value.trim()||null,edition:$('accHandbookEdition').value.trim()||null,source_url:$('accHandbookUrl').value.trim()||null,reviewed_on:$('accHandbookReviewed').value||null,next_review_on:$('accHandbookNextReview').value||null,status:$('accHandbookStatus').value,document_location:$('accHandbookLocation').value.trim()||null,responsible_person:$('accHandbookResponsible').value.trim()||null};
+  const {error}=await supabaseClient.from('begavo_company_handbook_register').insert(payload);
+  if(error){message('Dokumentet kunde inte sparas: '+error.message,true);return;}
+  $('accHandbookForm').reset();message('Dokumentet har lagts till.');await load();
+ });
+ $('accHandbookList').addEventListener('click',async e=>{
+  const id=e.target?.dataset?.handbookSave;if(!id)return;
+  const select=$('accHandbookList').querySelector('[data-handbook-status="'+id+'"]');
+  const {error}=await supabaseClient.from('begavo_company_handbook_register').update({status:select.value,reviewed_on:new Date().toISOString().slice(0,10)}).eq('id',id).eq('company_id',currentAccountingCompanyId);
+  if(error){message('Statusen kunde inte uppdateras: '+error.message,true);return;}
+  message('Dokumentstatusen är uppdaterad.');await load();
  });
  $('accSeedAccounts').addEventListener('click',async()=>{
   message('Lägger in grundkontoplan…');
