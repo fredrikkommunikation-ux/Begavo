@@ -1200,7 +1200,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(editingOldImagePaths);
       if(oldImageError) console.warn("Gamla bildfiler kunde inte tas bort:",oldImageError.message);
     }
-    message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll.";
+    message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll." + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join("; ") : "");
     document.getElementById("adForm").reset();
     editingAdId=null;editingOldImagePaths=[];editingAdData=null;
     await loadAds();
