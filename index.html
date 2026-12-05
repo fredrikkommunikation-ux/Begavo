@@ -298,6 +298,32 @@ main{padding-top:10px}
   .account-nav{padding-top:6px}
 }
 
+
+/* BEGAVO header – slutlig prioriterad profil */
+.site-header{
+  background:linear-gradient(112deg,#091321 0%,#142b43 58%,#103a3b 100%) !important;
+  border-bottom:2px solid #35c6aa !important;
+  box-shadow:0 12px 30px rgba(0,0,0,.24) !important;
+  padding:12px 16px 9px !important;
+}
+.site-header:before{height:3px !important;background:linear-gradient(90deg,#35c6aa,#e8b957,#35c6aa) !important}
+.site-header .brand-copy strong{font-size:clamp(27px,4vw,40px) !important;font-weight:950 !important;letter-spacing:.09em !important;color:#f4f7fb !important}
+.site-header .brand-word-first{color:#f4f7fb !important}
+.site-header .brand-word-last{color:#f1bd55 !important}
+.site-header .brand-copy>span{color:#c6d6e2 !important}
+.site-header .brand-emblem{background:transparent !important;border:0 !important;box-shadow:none !important}
+.site-header .brand-emblem #siteLogo{mix-blend-mode:normal !important;opacity:1 !important;filter:drop-shadow(0 3px 7px rgba(0,0,0,.22)) !important}
+.account-nav{border-top:1px solid rgba(190,218,230,.16) !important}
+.account-nav .nav-button{background:rgba(255,255,255,.07) !important;border-color:rgba(195,222,230,.2) !important}
+.account-nav .nav-button.nav-login{background:linear-gradient(135deg,#f4c76d,#e7a936) !important;color:#17202b !important;border-color:#e7a936 !important}
+@media(max-width:560px){
+ .site-header{padding:8px 10px 7px !important}
+ .site-header .brand{min-height:76px !important;gap:8px !important}
+ .site-header .brand-copy strong{font-size:clamp(23px,7vw,30px) !important;letter-spacing:.065em !important}
+ .site-header .brand-copy>span{font-size:10px !important;line-height:1.35 !important}
+ .site-header .brand-emblem{width:96px !important;height:68px !important;flex-basis:96px !important}
+}
+
 </style>
 </head>
 <body>
