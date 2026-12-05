@@ -239,8 +239,8 @@ function setAuthUI(session) {
   myAdsButton.hidden = !user;
   inboxButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
-  // Visa adminingången för inloggade; openAdmin gör den riktiga behörighetskontrollen.
-  adminButton.hidden = false;
+  // Visa adminingången efter inloggning; openAdmin kontrollerar adminrollen på nytt.
+  adminButton.hidden = !user;
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
@@ -522,6 +522,7 @@ document.addEventListener("keydown", e => { if(e.key === "Escape" && !adminModal
 adminButton.addEventListener("click", openAdmin);
 document.getElementById("adminRefresh").addEventListener("click", loadAdminPanel);
 async function openAdmin(){
+  if (!supabaseClient) { openAuth(); showAuthMessage("Inloggningen laddas fortfarande. Försök igen om en liten stund."); return; }
   // Hämta färsk token så en nyligen tilldelad adminroll inte fastnar i gammal session.
   const {data:{session},error}=await supabaseClient.auth.refreshSession();
   if(session) setAuthUI(session);
