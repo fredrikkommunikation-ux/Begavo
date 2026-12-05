@@ -881,7 +881,14 @@ button:active{transform:translateY(1px)}
      <button class="secondary" id="accPrintReminders" type="button">Skriv ut påminnelser</button>
      <button class="secondary" id="accPrintVouchers" type="button">Skriv ut verifikationer</button>
      <button class="secondary" id="accPrintInvoices" type="button">Skriv ut fakturor</button>
+     <button class="secondary" id="accPrintIncome" type="button">Resultatrapport</button>
+     <button class="secondary" id="accPrintBalance" type="button">Balansrapport</button>
+     <button class="secondary" id="accPrintVat" type="button">Momsöversikt</button>
+     <button class="secondary" id="accExportSie" type="button">Exportera SIE4</button>
     </div>
+    <p class="modal-help">Rapporter och SIE-export omfattar bokförda verifikationer för valt räkenskapsår. Kontrollera alltid rapporterna mot underlagen före deklaration eller inlämning.</p>
+    <label for="accReportYear">Räkenskapsår</label>
+    <input id="accReportYear" type="number" min="2000" max="2100" step="1">
    </div>
   <div class="admin-section">
    <h3>Senaste verifikationer</h3><div class="member-list" id="accVoucherList"></div>
@@ -2491,6 +2498,7 @@ loadAds();
  if(!modal || !$('accountingButton')) return;
  let accountRows=[];
  let currentAccountingCompanyId=null;
+ $('accReportYear').value=new Date().getFullYear();
  function money(n){return new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'}).format(Number(n||0));}
  function message(s,bad=false){status.textContent=s;status.style.color=bad?'#ff9b9b':'#a9b6c8';}
  function optionList(){const opts=accountRows.map(a=>'<option value="'+a.id+'">'+a.account_number+' – '+a.account_name+'</option>').join('');$('accDebitAccount').innerHTML=opts;$('accCreditAccount').innerHTML=opts;}
@@ -2597,6 +2605,71 @@ loadAds();
   if(error){message('Kunde inte hämta fakturor: '+error.message,true);return;}
   const rows=(data||[]).map(x=>'<tr><td>'+escapeHtml(x.invoice_number??'Utkast')+'</td><td>'+(x.invoice_type==='sales'?'Kundfaktura':'Leverantörsfaktura')+'</td><td>'+escapeHtml(x.issue_date)+'</td><td>'+escapeHtml(x.due_date)+'</td><td>'+escapeHtml(x.status)+'</td><td>'+money(x.subtotal)+'</td><td>'+money(x.vat_total)+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid_total)+'</td></tr>').join('');
   printDocument('BEGAVO – Fakturaregister','<table><tr><th>Nr</th><th>Typ</th><th>Fakturadatum</th><th>Förfallodatum</th><th>Status</th><th>Exkl. moms</th><th>Moms</th><th>Totalt</th><th>Betalt</th></tr>'+rows+'</table>');
+ });
+
+
+ async function getReportData(){
+  const year=Number($('accReportYear').value||new Date().getFullYear());
+  if(!Number.isInteger(year)||year<2000||year>2100)throw new Error('Ange ett giltigt räkenskapsår.');
+  const from=year+'-01-01',to=year+'-12-31';
+  const {data:vouchers,error:ve}=await supabaseClient.from('begavo_vouchers').select('id,voucher_number,voucher_date,description').eq('status','posted').gte('voucher_date',from).lte('voucher_date',to).order('voucher_date').order('voucher_number');
+  if(ve)throw ve;
+  const ids=(vouchers||[]).map(v=>v.id);
+  if(!ids.length)return {year,vouchers:[],lines:[],accounts:[]};
+  const [lr,ar]=await Promise.all([
+   supabaseClient.from('begavo_voucher_lines').select('voucher_id,account_id,line_description,debit,credit,vat_code').in('voucher_id',ids),
+   supabaseClient.from('begavo_accounts').select('id,account_number,account_name,account_class')
+  ]);
+  if(lr.error)throw lr.error;if(ar.error)throw ar.error;
+  return {year,vouchers,lines:lr.data||[],accounts:ar.data||[]};
+ }
+ function aggregateAccounts(data){
+  const map=new Map(data.accounts.map(a=>[a.id,{...a,debit:0,credit:0}]));
+  data.lines.forEach(l=>{const a=map.get(l.account_id);if(a){a.debit+=Number(l.debit||0);a.credit+=Number(l.credit||0);}});
+  return [...map.values()].filter(a=>Math.abs(a.debit)+Math.abs(a.credit)>0.004).sort((a,b)=>String(a.account_number).localeCompare(String(b.account_number),'sv'));
+ }
+ function reportRows(rows,kind){
+  return rows.filter(a=>kind==='income'?[3,4,5,6,7,8].includes(Number(a.account_class)):kind==='balance'?[1,2].includes(Number(a.account_class)):true);
+ }
+ function reportAmount(a,kind){
+  const cls=Number(a.account_class);
+  return kind==='income'?(cls===3?a.credit-a.debit:a.debit-a.credit):(cls===1?a.debit-a.credit:a.credit-a.debit);
+ }
+ function downloadText(filename,textValue,mime){
+  const blob=new Blob([textValue],{type:mime||'text/plain;charset=windows-1252'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ }
+ $('accPrintIncome').addEventListener('click',async()=>{
+  try{message('Beräknar resultatrapport…');const d=await getReportData(),rows=reportRows(aggregateAccounts(d),'income');
+   const body='<p>Period: 1 januari–31 december '+d.year+'</p><table><tr><th>Konto</th><th>Benämning</th><th>Belopp</th></tr>'+rows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td><td>'+money(reportAmount(a,'income'))+'</td></tr>').join('')+'</table><h2>Årets resultat</h2><strong>'+money(rows.reduce((n,a)=>n+reportAmount(a,'income'),0))+'</strong><p>Rapporten summerar bokförda konton i klass 3–8 enligt kontoklassernas normala saldo. Kontrollera kontoplan och periodavgränsning.</p>';
+   printDocument('BEGAVO – Resultatrapport '+d.year,body);message('Resultatrapporten är klar.');
+  }catch(e){message('Resultatrapporten kunde inte skapas: '+e.message,true);}
+ });
+ $('accPrintBalance').addEventListener('click',async()=>{
+  try{message('Beräknar balansrapport…');const d=await getReportData(),rows=reportRows(aggregateAccounts(d),'balance');
+   const body='<p>Saldo för bokförda verifikationer till och med 31 december '+d.year+'. Ingående balanser måste också vara bokförda.</p><table><tr><th>Konto</th><th>Benämning</th><th>Saldo</th></tr>'+rows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td><td>'+money(reportAmount(a,'balance'))+'</td></tr>').join('')+'</table><h2>Summa tillgångar</h2><strong>'+money(rows.filter(a=>Number(a.account_class)===1).reduce((n,a)=>n+reportAmount(a,'balance'),0))+'</strong><h2>Summa eget kapital och skulder</h2><strong>'+money(rows.filter(a=>Number(a.account_class)===2).reduce((n,a)=>n+reportAmount(a,'balance'),0))+'</strong>';
+   printDocument('BEGAVO – Balansrapport '+d.year,body);message('Balansrapporten är klar.');
+  }catch(e){message('Balansrapporten kunde inte skapas: '+e.message,true);}
+ });
+ $('accPrintVat').addEventListener('click',async()=>{
+  try{message('Sammanställer momskonton…');const d=await getReportData(),rows=aggregateAccounts(d).filter(a=>/^(261|262|263|264|265)/.test(String(a.account_number)));
+   const body='<p>Period: räkenskapsåret '+d.year+'</p><table><tr><th>Konto</th><th>Benämning</th><th>Debet</th><th>Kredit</th><th>Nettosaldo</th></tr>'+rows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td><td>'+money(a.debit)+'</td><td>'+money(a.credit)+'</td><td>'+money(a.credit-a.debit)+'</td></tr>').join('')+'</table><p><strong>Viktigt:</strong> Detta är en kontoöversikt, inte en färdig momsdeklaration eller Skatteverkets momsrapport. Moms måste stämmas av mot fakturor, verifikationer, EU-handel och aktuella deklarationsrutor.</p>';
+   printDocument('BEGAVO – Momsöversikt '+d.year,body);message('Momsöversikten är klar.');
+  }catch(e){message('Momsöversikten kunde inte skapas: '+e.message,true);}
+ });
+ $('accExportSie').addEventListener('click',async()=>{
+  try{message('Skapar SIE4-fil…');const d=await getReportData(),accMap=new Map(d.accounts.map(a=>[a.id,a]));
+   const org=String($('accOrgNumber').value||'').replace(/[^0-9]/g,'');
+   const lines=['#FLAGGA 0','#PROGRAM "BEGAVO" "1.0"','#FORMAT PC8','#SIETYP 4',org?'#ORGNR '+org:null,'#FNAMN "'+String($('accLegalName').value||'BEGAVO').replace(/["\\]/g,'')+'"','#RAR 0 '+d.year+'0101 '+d.year+'1231'];
+   d.accounts.forEach(a=>lines.push('#KONTO '+a.account_number+' "'+String(a.account_name||'').replace(/["\\]/g,'')+'"'));
+   d.vouchers.forEach(v=>{
+    lines.push('#VER "'+(v.voucher_number??'')+'" '+v.voucher_date.replace(/-/g,'')+' "'+String(v.description||'').replace(/["\\]/g,'')+'"');
+    lines.push('{');
+    d.lines.filter(l=>l.voucher_id===v.id).forEach(l=>{const a=accMap.get(l.account_id);if(!a)return;const amount=Number(l.debit||0)-Number(l.credit||0);lines.push('#TRANS '+a.account_number+' {} '+amount.toFixed(2).replace('.',',')+' '+v.voucher_date.replace(/-/g,'')+' "'+String(l.line_description||'').replace(/["\\]/g,'')+'"');});
+    lines.push('}');
+   });
+   downloadText('BEGAVO_'+d.year+'.se',lines.filter(Boolean).join('\r\n')+'\r\n','text/plain;charset=windows-1252');message('SIE4-exporten är skapad. Importera och kontrollera den i mottagande bokföringsprogram.');
+  }catch(e){message('SIE4-exporten kunde inte skapas: '+e.message,true);}
  });
 
  $('accVoucherForm').addEventListener('submit',async e=>{
