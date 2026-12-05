@@ -339,6 +339,53 @@ main{padding-top:10px}
  .site-header .brand-copy>span{font-size:10px !important}
 }
 
+
+/* BEGAVO – sammanhållen sidlayout och tydlig vit knapp för Skapa annons */
+html{scroll-behavior:smooth}
+body{overflow-x:hidden;line-height:1.45;background:#0b1220}
+.site-header{padding:14px 18px 10px!important;background:linear-gradient(115deg,#0d1728 0%,#172b45 100%)!important;border-bottom:1px solid rgba(203,210,220,.2)!important;box-shadow:0 8px 24px rgba(0,0,0,.18)!important}
+.site-header:before{background:linear-gradient(90deg,#cbd2dc,#dfbd78,#cbd2dc)!important;height:2px!important}
+.site-header .wrap{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+.site-header .brand{width:100%!important;min-height:76px!important;justify-content:flex-start!important;align-items:center!important}
+.site-header .brand-copy{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:7px!important}
+.site-header .brand-copy strong{display:flex!important;align-items:center!important;font-size:clamp(29px,4.4vw,41px)!important;line-height:1!important;letter-spacing:.095em!important}
+.site-header .brand-copy>span{font-size:12px!important;line-height:1.35!important;color:#cbd6e3!important}
+.site-header .brand-emblem{display:none!important}
+.account-nav{display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;padding:9px 0 2px!important;border-top:1px solid rgba(255,255,255,.13)!important}
+.account-nav .nav-button{min-height:42px!important;padding:10px 15px!important;border-radius:10px!important;font-size:13px!important;line-height:1.2!important;background:#26364b!important;color:#f4f7fb!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:none!important}
+.account-nav .nav-button:hover{filter:brightness(1.12)}
+.account-nav .nav-sell{background:#fff!important;color:#102033!important;border:1px solid #fff!important;font-weight:900!important;box-shadow:0 3px 12px rgba(0,0,0,.18)!important}
+.account-nav .nav-login{background:#dfbd78!important;color:#17202b!important;border-color:#dfbd78!important}
+main{width:min(100%,1080px)!important;margin:0 auto!important;padding:22px 18px 48px!important}
+.search{width:100%!important;max-width:780px!important;margin:12px auto 22px!important;align-items:stretch!important}
+.search input{min-height:52px!important;border-radius:11px!important}
+.search button{min-width:54px!important;border-radius:11px!important}
+.section-title{margin:18px 0 11px!important;font-size:17px!important;font-weight:800!important}
+.categories{gap:9px!important}
+.cat{min-width:0!important;min-height:64px!important;padding:12px 9px!important;border-radius:11px!important;font-size:14px!important;line-height:1.25!important}
+.cat.active{outline-offset:1px!important}
+.listings{gap:14px!important}
+.ad{border-radius:13px!important;padding:13px!important;overflow:hidden}
+.ad h3{line-height:1.3!important;overflow-wrap:anywhere}
+.filter-toolbar,.discovery-controls,.saved-search-bar{border-radius:12px!important}
+button,input,select,textarea{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #dfbd78!important;outline-offset:2px!important}
+@media(max-width:600px){
+ .site-header{padding:10px 13px 8px!important}
+ .site-header .brand{min-height:66px!important}
+ .site-header .brand-copy strong{font-size:clamp(27px,8vw,34px)!important;letter-spacing:.075em!important}
+ .site-header .brand-copy>span{font-size:10px!important}
+ .account-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+ .account-nav .nav-button{width:100%!important;min-width:0!important;padding:11px 7px!important;font-size:12px!important}
+ .account-nav .nav-sell{grid-column:1/-1!important}
+ main{padding:16px 12px 36px!important}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .cat{min-height:58px!important;font-size:13px!important}
+ .listings{gap:9px!important}
+ .ad{padding:9px!important}
+}
+@media(min-width:700px){.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+
 </style>
 </head>
 <body>
