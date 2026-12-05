@@ -546,7 +546,7 @@ button:active{transform:translateY(1px)}
 </div>
 <section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
   <div class="vehicle-expert-mark">⚙️</div>
-  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Preliminär vägledning om kontrollbesiktning, registreringsbesiktning, traktor B, A-traktor, husbil, ombyggnad och fordonsregler. Svar måste alltid kontrolleras mot aktuella officiella källor.</p></div>
+  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Ger preliminär vägledning om kontrollbesiktning, registreringsbesiktning, A-traktor, traktor B, husbil och ombyggnad. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
   <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
 </section>
 <details class="discovery-controls">
@@ -743,7 +743,7 @@ button:active{transform:translateY(1px)}
   <section class="modal wide vehicle-expert-modal" role="dialog" aria-modal="true" aria-labelledby="vehicleExpertTitle">
     <button class="modal-close" id="closeVehicleExpert" type="button" aria-label="Stäng">×</button>
     <h2 id="vehicleExpertTitle">BEGAVO Fordonsexperten</h2>
-    <p class="modal-help">Få preliminär vägledning om kontrollbesiktning, registreringsbesiktning, traktor B, fordonsregler och tekniska beräkningar. Svaret är inte verifierat mot aktuella myndighetskällor och får inte ensamt ligga till grund för en fordonsändring eller ett besiktningsbeslut.</p>
+    <p class="modal-help">Experten hämtar relevanta officiella källsidor när de är tillgängliga och ger en preliminär teknisk bedömning. En hämtad webbsida är inte automatiskt en verifierad, konsoliderad föreskrift. Kontrollera alltid originaltext, ikraftträdande och fordonsdata innan en ändring eller ett besiktningsbeslut.</p>
     <form id="vehicleExpertForm">
       <label for="vehicleExpertQuestion">Vad vill du veta?</label>
       <textarea id="vehicleExpertQuestion" maxlength="3000" rows="4" required placeholder="Exempel: Vad krävs för att montera luftfjädring på en husbil?"></textarea>
@@ -2114,7 +2114,7 @@ vehicleExpertForm.addEventListener("submit", async event => {
     if (!data || !data.answer) throw new Error(data?.error || "Inget svar kunde hämtas.");
     answer.textContent = data.answer; sources.replaceChildren();
     const verificationLabel = document.createElement("strong");
-    verificationLabel.textContent = data.sources_verified === true ? "✓ Officiella källor hittades" : "⚠ Källorna kunde inte verifieras – preliminärt svar";
+    verificationLabel.textContent = data.sources_verified === true ? "✓ Regelstödet är verifierat" : data.searched_official_sources === true ? "⚠ Officiella källsidor hämtade – regelstödet är inte juridiskt verifierat" : "⚠ Inga officiella källsidor kunde hämtas – endast preliminär vägledning";
     verificationLabel.style.color = data.sources_verified === true ? "#8ee0ad" : "#ffd27b";
     sources.appendChild(verificationLabel);
     if (Array.isArray(data.sources) && data.sources.length) {
