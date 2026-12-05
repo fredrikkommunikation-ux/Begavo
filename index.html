@@ -240,7 +240,7 @@ function setAuthUI(session) {
   inboxButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
   // Visa adminingången för inloggade; openAdmin gör den riktiga behörighetskontrollen.
-  adminButton.hidden = false;
+  adminButton.hidden = !user;
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
