@@ -710,7 +710,6 @@ function showAdDetails(ad){
     contact.addEventListener("click",async()=>{
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (!session) { openAuth(); showAuthMessage("Logga in för att kontakta säljaren."); return; }
-      if (session.user.id === ad.user_id) { alert("Det här är din egen annons."); return; }
       const subject = "Fråga om: " + (first(ad,["rubrik","titel","title","namn"]) || "fordonsannons");
       const body = prompt("Skriv ditt meddelande till säljaren:");
       if (!body || !body.trim()) return;
