@@ -2193,6 +2193,17 @@ async function showVehicleExpertAnswer(data){
   const result=document.getElementById("vehicleExpertResult"),answer=document.getElementById("vehicleExpertAnswer"),sources=document.getElementById("vehicleExpertSources");
   if(!data||!data.answer)throw new Error(data?.error||"Inget svar kunde hämtas.");
   answer.textContent=data.answer;sources.replaceChildren();
+  const imageList=Array.isArray(data.images)?data.images.slice(0,3):[];
+  imageList.forEach(item=>{
+    if(!item||typeof item.url!=="string"||!/^https?:\\/\\//i.test(item.url))return;
+    const figure=document.createElement("figure");
+    figure.style.cssText="margin:14px 0;padding:10px;background:#101b2b;border:1px solid #35465c;border-radius:12px";
+    const img=document.createElement("img");img.src=item.url;img.alt=String(item.alt||"Exempelbild från källan").slice(0,240);img.loading="lazy";img.referrerPolicy="no-referrer";img.style.cssText="display:block;width:100%;height:auto;max-height:360px;object-fit:contain;border-radius:8px";
+    img.onerror=()=>figure.remove();figure.appendChild(img);
+    const caption=document.createElement("figcaption");caption.textContent=String(item.alt||"Exempelbild").slice(0,240);caption.style.cssText="font-size:13px;color:#c4cede;margin-top:8px";figure.appendChild(caption);
+    if(item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Bildkälla: "+String(item.source_title||"originalkälla");a.style.cssText="display:block;font-size:12px;color:#ffd27b;margin-top:5px";figure.appendChild(a)}
+    answer.appendChild(figure);
+  });
   const label=document.createElement("strong");
   label.textContent=data.sources_verified===true?"✓ Regelstödet är verifierat":data.searched_official_sources===true?"⚠ Officiella källsidor hämtade – regelstödet är inte juridiskt verifierat":"⚠ Inga officiella källsidor kunde hämtas – endast preliminär vägledning";
   label.style.color=data.sources_verified===true?"#8ee0ad":"#ffd27b";sources.appendChild(label);
