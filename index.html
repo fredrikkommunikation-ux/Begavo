@@ -288,6 +288,7 @@ main{padding-top:10px}
     <div class="filter-toolbar" aria-label="Fler sökfilter">
       <label><span>Från pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
       <label><span>Till pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
+      <label><span>Län</span><select id="countyFilter"><option value="">Hela Sverige</option><option value="Blekinge län">Blekinge län</option><option value="Dalarnas län">Dalarnas län</option><option value="Gotlands län">Gotlands län</option><option value="Gävleborgs län">Gävleborgs län</option><option value="Hallands län">Hallands län</option><option value="Jämtlands län">Jämtlands län</option><option value="Jönköpings län">Jönköpings län</option><option value="Kalmar län">Kalmar län</option><option value="Kronobergs län">Kronobergs län</option><option value="Norrbottens län">Norrbottens län</option><option value="Skåne län">Skåne län</option><option value="Stockholms län">Stockholms län</option><option value="Södermanlands län">Södermanlands län</option><option value="Uppsala län">Uppsala län</option><option value="Värmlands län">Värmlands län</option><option value="Västerbottens län">Västerbottens län</option><option value="Västernorrlands län">Västernorrlands län</option><option value="Västmanlands län">Västmanlands län</option><option value="Västra Götalands län">Västra Götalands län</option><option value="Örebro län">Örebro län</option><option value="Östergötlands län">Östergötlands län</option></select></label>
       <label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="Ort"></label>
       <button class="secondary" id="clearFilters" type="button">Rensa</button>
     </div>
@@ -387,6 +388,7 @@ main{padding-top:10px}
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
+        <div class="field"><label for="adCounty">Län *</label><select id="adCounty" required><option value="">Välj län</option><option value="Blekinge län">Blekinge län</option><option value="Dalarnas län">Dalarnas län</option><option value="Gotlands län">Gotlands län</option><option value="Gävleborgs län">Gävleborgs län</option><option value="Hallands län">Hallands län</option><option value="Jämtlands län">Jämtlands län</option><option value="Jönköpings län">Jönköpings län</option><option value="Kalmar län">Kalmar län</option><option value="Kronobergs län">Kronobergs län</option><option value="Norrbottens län">Norrbottens län</option><option value="Skåne län">Skåne län</option><option value="Stockholms län">Stockholms län</option><option value="Södermanlands län">Södermanlands län</option><option value="Uppsala län">Uppsala län</option><option value="Värmlands län">Värmlands län</option><option value="Västerbottens län">Västerbottens län</option><option value="Västernorrlands län">Västernorrlands län</option><option value="Västmanlands län">Västmanlands län</option><option value="Västra Götalands län">Västra Götalands län</option><option value="Örebro län">Örebro län</option><option value="Östergötlands län">Östergötlands län</option></select></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
@@ -588,6 +590,7 @@ function render() {
   const minPriceText = document.getElementById("minPrice")?.value.trim() || "";
   const maxPriceText = document.getElementById("maxPrice")?.value.trim() || "";
   const placeQuery = document.getElementById("placeFilter")?.value.toLocaleLowerCase("sv-SE").trim() || "";
+  const countyQuery = document.getElementById("countyFilter")?.value || "";
   const minPrice = minPriceText === "" ? null : Number(minPriceText);
   const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
   const filtered = allAds.filter(a => {
@@ -595,11 +598,13 @@ function render() {
     const desc = String(first(a,["beskrivning","description","text"]) || "");
     const type = String(first(a,["fordonstyp","kategori","typ","category"]) || "");
     const place = String(first(a,["ort","plats","stad","location"]) || "");
+    const county = String(first(a,["lan","län","region","county"]) || "");
     const makeModel = String(first(a,["marke","märke","modell","regnr"]) || "");
     const price = Number(first(a,["pris","price","belopp"]));
     return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
       (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLocaleLowerCase("sv-SE").includes(q)) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
+      (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
       (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
       (minPrice === null || (Number.isFinite(price) && price >= minPrice)) &&
       (maxPrice === null || (Number.isFinite(price) && price <= maxPrice));
@@ -986,10 +991,12 @@ async function loadAds() {
 const sortAds = document.getElementById("sortAds");
 sortAds.addEventListener("change", () => { activeSort = sortAds.value; render(); });
 ["minPrice","maxPrice","placeFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
+document.getElementById("countyFilter").addEventListener("change", render);
 document.getElementById("clearFilters").addEventListener("click", () => {
   document.getElementById("minPrice").value = "";
   document.getElementById("maxPrice").value = "";
   document.getElementById("placeFilter").value = "";
+  document.getElementById("countyFilter").value = "";
   document.getElementById("q").value = "";
   document.querySelectorAll(".cat").forEach(x => x.classList.remove("active"));
   const allButton = document.querySelector('.cat[data-cat=""]');
@@ -1027,6 +1034,7 @@ document.getElementById("saveSearchButton").addEventListener("click",()=>{
     minPrice:document.getElementById("minPrice").value,
     maxPrice:document.getElementById("maxPrice").value,
     place:document.getElementById("placeFilter").value,
+    county:document.getElementById("countyFilter").value,
     category:activeCategory,
     sort:activeSort
   }});
@@ -1043,6 +1051,7 @@ savedSearchSelect.addEventListener("change",()=>{
   document.getElementById("minPrice").value=f.minPrice||"";
   document.getElementById("maxPrice").value=f.maxPrice||"";
   document.getElementById("placeFilter").value=f.place||"";
+  document.getElementById("countyFilter").value=f.county||"";
   activeCategory=f.category||"";
   document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===activeCategory));
   activeSort=f.sort||"newest";
@@ -1163,6 +1172,7 @@ myAdsButton.addEventListener("click", async () => {
         document.getElementById("adType").value=first(ad,["fordonstyp","kategori","typ"]);
         document.getElementById("adPrice").value=first(ad,["pris","price","belopp"]);
         document.getElementById("adLocation").value=first(ad,["ort","plats","stad","location"]);
+        document.getElementById("adCounty").value=first(ad,["lan","län","region","county"]);
         document.getElementById("adPhone").value=first(ad,["kontakt","phone","telefon"]);
         document.getElementById("adDescription").value=first(ad,["beskrivning","description","text"]);
         document.getElementById("adMessage").textContent="Välj nya bilder för att ersätta bildgalleriet, eller lämna tomt för att behålla befintliga bilder.";
@@ -1534,6 +1544,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       fordonstyp: document.getElementById("adType").value,
       pris: Number(document.getElementById("adPrice").value),
       ort: document.getElementById("adLocation").value.trim(),
+      lan: document.getElementById("adCounty").value,
       beskrivning: document.getElementById("adDescription").value.trim(),
       kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
