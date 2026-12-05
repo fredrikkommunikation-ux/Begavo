@@ -515,6 +515,16 @@ button:active{transform:translateY(1px)}
 .reg-updates h2{margin:0 0 7px;font-size:22px}.reg-updates .reg-lead{color:#b9c6d8;margin:0 0 14px;line-height:1.5}.reg-status{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px;color:#cbd6e5;font-size:13px}.reg-status span{padding:7px 10px;background:#1d3049;border-radius:8px}.reg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.reg-item{padding:13px;background:#0d1726;border:1px solid #30415a;border-radius:11px;min-width:0}.reg-item strong{display:block;margin-bottom:5px}.reg-item p{margin:5px 0;color:#c4cede;font-size:13px;line-height:1.45}.reg-item a{color:#ffd27b;font-size:13px;overflow-wrap:anywhere}.reg-note{font-size:12px;color:#9eacc0;line-height:1.5;margin:14px 0 0}.reg-source-warnings{display:grid;gap:8px;margin:0 0 14px}.reg-source-warning{padding:11px 13px;border:1px solid #8a6530;border-radius:10px;background:#332817;color:#ffe0a0;font-size:13px;line-height:1.45}.reg-source-warning strong{display:block;margin-bottom:3px}.reg-source-warning a{color:#ffdc91;text-decoration:underline;overflow-wrap:anywhere}.reg-empty{color:#c4cede;padding:12px 0}.reg-loading{color:#b9c6d8;font-size:13px}
 @media(max-width:650px){.reg-updates{margin:18px 12px;padding:15px}.reg-updates h2{font-size:19px}}
 </style>
+
+<style>
+#accountingModal .admin-form{gap:9px}
+#accountingModal .admin-form input,#accountingModal .admin-form select,#accountingModal .admin-form textarea{width:100%;padding:12px;border-radius:9px;border:1px solid var(--line);font:inherit;background:#fff;color:#111}
+#accountingModal .admin-form label{margin:2px 0}
+#accountingModal .admin-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#accountingModal .acc-row{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:11px}
+#accountingModal .acc-row small{color:var(--muted)}
+@media(max-width:520px){#accountingModal .admin-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -526,6 +536,7 @@ button:active{transform:translateY(1px)}
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
+      <button class="nav-button" id="accountingButton" type="button" hidden>📒 Ekonomi</button>
       
       <button class="nav-button nav-logout" id="logout" type="button" hidden>Logga ut</button>
     </nav>
@@ -784,6 +795,60 @@ button:active{transform:translateY(1px)}
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<div class="modal-backdrop" id="accountingModal" hidden>
+ <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="accountingTitle">
+  <button class="modal-close" id="closeAccounting" type="button" aria-label="Stäng">×</button>
+  <h2 id="accountingTitle">BEGAVO Ekonomi</h2>
+  <p class="modal-help">Din privata bokföring. Uppgifterna är bara synliga för ditt inloggade konto.</p>
+  <p class="status" id="accStatus" role="status" aria-live="polite">Laddar ekonomin…</p>
+  <div class="admin-grid" id="accStats"></div>
+  <div class="admin-section">
+   <h3>Företagsuppgifter</h3>
+   <form id="accCompanyForm" class="admin-form">
+    <input id="accLegalName" required maxlength="200" placeholder="Företagsnamn / ditt namn">
+    <input id="accOrgNumber" maxlength="30" placeholder="Organisationsnummer (valfritt)">
+    <select id="accCompanyFormType"><option value="enskild_firma">Enskild firma</option><option value="aktiebolag">Aktiebolag</option><option value="handelsbolag">Handelsbolag</option><option value="kommanditbolag">Kommanditbolag</option><option value="ekonomisk_forening">Ekonomisk förening</option><option value="ideell_forening">Ideell förening</option><option value="other">Annat</option></select>
+    <select id="accMethod"><option value="kontantmetoden">Kontantmetoden</option><option value="fakturametoden">Fakturametoden</option></select>
+    <label><input id="accVatRegistered" type="checkbox" checked style="width:auto;display:inline"> Momsregistrerad</label>
+    <button class="primary" type="submit">Spara företagsuppgifter</button>
+   </form>
+   <p class="status">BAS-kontoplanen kan läggas in automatiskt efter att företaget sparats.</p>
+   <button class="secondary" id="accSeedAccounts" type="button">Lägg in grundkontoplan</button>
+  </div>
+  <div class="admin-section">
+   <h3>Registrera verifikation</h3>
+   <form id="accVoucherForm" class="admin-form">
+    <input id="accVoucherDate" type="date" required>
+    <input id="accVoucherDescription" required maxlength="250" placeholder="Vad gäller affärshändelsen?">
+    <div class="form-grid">
+     <div class="field"><label>Debetkonto</label><select id="accDebitAccount" required></select><input id="accDebitAmount" type="number" min="0.01" step="0.01" required placeholder="Debet kr"></div>
+     <div class="field"><label>Kreditkonto</label><select id="accCreditAccount" required></select><input id="accCreditAmount" type="number" min="0.01" step="0.01" required placeholder="Kredit kr"></div>
+    </div>
+    <button class="primary" type="submit">Bokför balanserad verifikation</button>
+   </form>
+   <p class="status">Systemet kontrollerar att debet och kredit balanserar innan bokföring.</p>
+  </div>
+  <div class="admin-section">
+   <h3>Påminnelser</h3>
+   <form id="accReminderForm" class="admin-form">
+    <input id="accReminderTitle" required maxlength="180" placeholder="Exempel: Skicka in momsdeklaration">
+    <input id="accReminderDate" type="datetime-local" required>
+    <textarea id="accReminderDescription" placeholder="Anteckning (valfri)"></textarea>
+    <button class="primary" type="submit">Skapa påminnelse</button>
+   </form>
+   <div class="member-list" id="accReminderList"></div>
+  </div>
+  <div class="admin-section">
+   <h3>Senaste verifikationer</h3><div class="member-list" id="accVoucherList"></div>
+  </div>
+  <div class="admin-section">
+   <h3>Kund- och leverantörsfakturor</h3>
+   <p class="modal-help">Fakturaregister och förfallodatum finns i ekonomidatabasen. Fakturautskick, momsrapporter och bankkoppling aktiveras i nästa utvecklingssteg.</p>
+   <div class="member-list" id="accInvoiceList"></div>
+  </div>
+ </section>
+</div>
 <script>
 const SUPABASE_URL = "https://sgbtdwfiijfwfykolobn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
@@ -2325,6 +2390,94 @@ async function loadBegavoRegulationFeed(){
   await loadFavorites();
 })();
 loadAds();
+</script>
+<!-- BEGAVO_EKONOMI_MODULE -->
+
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const modal=$('accountingModal'), status=$('accStatus');
+ if(!modal || !$('accountingButton')) return;
+ let accountRows=[];
+ function money(n){return new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'}).format(Number(n||0));}
+ function message(s,bad=false){status.textContent=s;status.style.color=bad?'#ff9b9b':'#a9b6c8';}
+ function optionList(){const opts=accountRows.map(a=>'<option value="'+a.id+'">'+a.account_number+' – '+a.account_name+'</option>').join('');$('accDebitAccount').innerHTML=opts;$('accCreditAccount').innerHTML=opts;}
+ async function load(){
+  if(!supabaseClient?.auth?.getUser){message('Inloggningen är inte klar. Ladda om sidan.',true);return;}
+  const {data:{user},error:authError}=await supabaseClient.auth.getUser();
+  if(authError||!user){message('Logga in för att använda BEGAVO Ekonomi.',true);return;}
+  message('Hämtar bokföring…');
+  const [co,ac,v,rm,inv]=await Promise.all([
+   supabaseClient.from('begavo_companies').select('*').maybeSingle(),
+   supabaseClient.from('begavo_accounts').select('*').eq('active',true).order('account_number'),
+   supabaseClient.from('begavo_vouchers').select('id,voucher_number,voucher_date,description,status').order('voucher_date',{ascending:false}).limit(12),
+   supabaseClient.from('begavo_reminders').select('*').in('status',['open','snoozed']).order('due_at').limit(20),
+   supabaseClient.from('begavo_invoices').select('invoice_number,invoice_type,due_date,total,status').not('status','in','(paid,cancelled,credited)').order('due_date').limit(12)
+  ]);
+  const err=[co,ac,v,rm,inv].find(x=>x.error);
+  if(err){message('Kunde inte läsa ekonomin: '+err.error.message,true);return;}
+  if(co.data){$('accLegalName').value=co.data.legal_name||'';$('accOrgNumber').value=co.data.org_number||'';$('accCompanyFormType').value=co.data.company_form||'enskild_firma';$('accMethod').value=co.data.accounting_method||'kontantmetoden';$('accVatRegistered').checked=!!co.data.vat_registered;}
+  accountRows=ac.data||[];optionList();
+  $('accStats').innerHTML=[
+   ['Konton',accountRows.length],['Verifikationer',(v.data||[]).length],['Öppna påminnelser',(rm.data||[]).length]
+  ].map(x=>'<div class="admin-stat">'+x[0]+'<strong>'+x[1]+'</strong></div>').join('');
+  $('accReminderList').innerHTML=(rm.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.title)+'</strong><br><small>'+new Date(x.due_at).toLocaleString('sv-SE')+'</small><p>'+escapeHtml(x.description||'')+'</p><button class="secondary" data-reminder-done="'+x.id+'" type="button">Markera klar</button></div>').join('')||'<p class="status">Inga öppna påminnelser.</p>';
+  $('accVoucherList').innerHTML=(v.data||[]).map(x=>'<div class="acc-row"><strong>Verifikation '+(x.voucher_number??'Utkast')+'</strong> · '+escapeHtml(x.description)+'<br><small>'+x.voucher_date+' · '+x.status+'</small></div>').join('')||'<p class="status">Inga verifikationer ännu.</p>';
+  $('accInvoiceList').innerHTML=(inv.data||[]).map(x=>'<div class="acc-row"><strong>'+(x.invoice_type==='sales'?'Kundfaktura':'Leverantörsfaktura')+' '+(x.invoice_number??'utkast')+'</strong> · '+money(x.total)+'<br><small>Förfallodatum '+x.due_date+' · '+x.status+'</small></div>').join('')||'<p class="status">Inga obetalda fakturor.</p>';
+  $('accVoucherDate').value=new Date().toISOString().slice(0,10);
+  message(co.data?'Ekonomin är laddad.':'Börja med att spara företagsuppgifterna.');
+ }
+ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+ $('accountingButton').addEventListener('click',()=>{modal.hidden=false;load();});
+ $('closeAccounting').addEventListener('click',()=>modal.hidden=true);
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
+ $('accCompanyForm').addEventListener('submit',async e=>{
+  e.preventDefault();message('Sparar företagsuppgifter…');
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const payload={user_id:user.id,legal_name:$('accLegalName').value.trim(),org_number:$('accOrgNumber').value.trim()||null,company_form:$('accCompanyFormType').value,accounting_method:$('accMethod').value,vat_registered:$('accVatRegistered').checked};
+  const {error}=await supabaseClient.from('begavo_companies').upsert(payload,{onConflict:'user_id'});
+  if(error){message('Kunde inte spara: '+error.message,true);return;}message('Företagsuppgifterna är sparade.');
+ });
+ $('accSeedAccounts').addEventListener('click',async()=>{
+  message('Lägger in grundkontoplan…');
+  const {data,error}=await supabaseClient.rpc('begavo_seed_chart_of_accounts');
+  if(error){message('Kontoplanen kunde inte läggas in: '+error.message,true);return;}
+  message('Grundkontoplanen är inlagd ('+data+' nya konton).');await load();
+ });
+ $('accVoucherForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const d=Number($('accDebitAmount').value),c=Number($('accCreditAmount').value);
+  if(!accountRows.length){message('Lägg först in grundkontoplanen.',true);return;}
+  if(Math.abs(d-c)>0.005){message('Debet och kredit måste vara lika stora.',true);return;}
+  if(d<=0||c<=0){message('Ange ett belopp större än noll.',true);return;}
+  message('Skapar och bokför verifikation…');
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const {data:v,error:ve}=await supabaseClient.from('begavo_vouchers').insert({user_id:user.id,voucher_date:$('accVoucherDate').value,description:$('accVoucherDescription').value.trim(),voucher_type:'manual',status:'draft'}).select().single();
+  if(ve){message('Kunde inte skapa verifikation: '+ve.message,true);return;}
+  const lines=[
+   {user_id:user.id,voucher_id:v.id,account_id:$('accDebitAccount').value,debit:d,credit:0,line_description:v.description},
+   {user_id:user.id,voucher_id:v.id,account_id:$('accCreditAccount').value,debit:0,credit:c,line_description:v.description}
+  ];
+  const {error:le}=await supabaseClient.from('begavo_voucher_lines').insert(lines);
+  if(le){message('Verifikationen sparades som utkast men konteringen misslyckades: '+le.message,true);return;}
+  const {data:posted,error:pe}=await supabaseClient.rpc('begavo_post_voucher',{p_voucher_id:v.id});
+  if(pe){message('Utkast sparat. Kunde inte bokföra: '+pe.message,true);return;}
+  message('Verifikation '+posted.voucher_number+' bokförd och balanserad.');$('accVoucherForm').reset();await load();
+ });
+ $('accReminderForm').addEventListener('submit',async e=>{
+  e.preventDefault();const {data:{user}}=await supabaseClient.auth.getUser();
+  const due=new Date($('accReminderDate').value);
+  if(Number.isNaN(due.getTime())){message('Välj datum och tid.',true);return;}
+  const {error}=await supabaseClient.from('begavo_reminders').insert({user_id:user.id,title:$('accReminderTitle').value.trim(),description:$('accReminderDescription').value.trim()||null,reminder_type:'custom',due_at:due.toISOString(),repeat_rule:'none'});
+  if(error){message('Påminnelsen kunde inte sparas: '+error.message,true);return;}
+  $('accReminderForm').reset();message('Påminnelsen är sparad.');await load();
+ });
+ $('accReminderList').addEventListener('click',async e=>{
+  const id=e.target?.dataset?.reminderDone;if(!id)return;
+  const {error}=await supabaseClient.from('begavo_reminders').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',id);
+  if(error){message('Kunde inte uppdatera påminnelsen: '+error.message,true);return;}await load();
+ });
+})();
 </script>
 </body>
 </html>
