@@ -85,6 +85,12 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .filter-toolbar input{width:100%;min-width:0;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
 .filter-toolbar button{min-height:42px}
 @media(max-width:600px){.filter-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-toolbar .place-filter{grid-column:1/-1}.filter-toolbar button{grid-column:1/-1;width:100%}}
+.saved-search-bar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) auto auto;gap:8px;align-items:center;margin:-4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.saved-search-bar label{font-size:12px;font-weight:700;color:var(--muted)}
+.saved-search-bar select{min-width:0;width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+.saved-search-bar button{white-space:nowrap}
+.saved-search-bar button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:650px){.saved-search-bar{grid-template-columns:1fr 1fr}.saved-search-bar label{grid-column:1/-1}.saved-search-bar select{grid-column:1/-1}.saved-search-bar button{width:100%}}
 @media(max-width:420px){.listing-toolbar{display:grid;grid-template-columns:1fr}.listing-toolbar select{width:100%}}
 </style>
 </head>
@@ -115,6 +121,12 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <button class="cat" data-cat="Fritid">⚽ Fritid &amp; sport</button>
 <button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
 <button class="cat" data-cat="Övrigt">📦 Övrigt</button>
+</div>
+<div class="saved-search-bar">
+  <label for="savedSearchSelect">Sparade sökningar</label>
+  <select id="savedSearchSelect"><option value="">Välj sparad sökning…</option></select>
+  <button class="secondary" id="saveSearchButton" type="button">Spara sökning</button>
+  <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
 </div>
 <div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
@@ -553,6 +565,61 @@ document.getElementById("clearFilters").addEventListener("click", () => {
   activeSort = "newest";
   render();
 });
+const SAVED_SEARCHES_KEY = "begavo_saved_searches_v1";
+const savedSearchSelect = document.getElementById("savedSearchSelect");
+const deleteSavedSearchButton = document.getElementById("deleteSavedSearchButton");
+function readSavedSearches(){
+  try { const value=JSON.parse(localStorage.getItem(SAVED_SEARCHES_KEY)||"[]"); return Array.isArray(value)?value.filter(x=>x&&typeof x.name==="string"&&x.filters):[]; }
+  catch { return []; }
+}
+function refreshSavedSearchSelect(){
+  const searches=readSavedSearches();
+  const selected=savedSearchSelect.value;
+  savedSearchSelect.replaceChildren(new Option("Välj sparad sökning…",""));
+  searches.forEach((item,index)=>savedSearchSelect.add(new Option(item.name,String(index))));
+  if(searches.some((_,i)=>String(i)===selected)) savedSearchSelect.value=selected;
+  deleteSavedSearchButton.disabled=!savedSearchSelect.value;
+}
+document.getElementById("saveSearchButton").addEventListener("click",()=>{
+  const name=prompt("Namn på sökningen, till exempel Volvo i Lysekil:");
+  if(!name||!name.trim()) return;
+  const searches=readSavedSearches();
+  searches.push({name:name.trim().slice(0,60),filters:{
+    q:document.getElementById("q").value,
+    minPrice:document.getElementById("minPrice").value,
+    maxPrice:document.getElementById("maxPrice").value,
+    place:document.getElementById("placeFilter").value,
+    category:activeCategory,
+    sort:activeSort
+  }});
+  try { localStorage.setItem(SAVED_SEARCHES_KEY,JSON.stringify(searches.slice(-20))); refreshSavedSearchSelect(); savedSearchSelect.value=String(Math.min(searches.length,20)-1); deleteSavedSearchButton.disabled=false; }
+  catch { alert("Sökningen kunde inte sparas på den här enheten."); }
+});
+savedSearchSelect.addEventListener("change",()=>{
+  const index=Number(savedSearchSelect.value);
+  const item=readSavedSearches()[index];
+  deleteSavedSearchButton.disabled=!item;
+  if(!item) return;
+  const f=item.filters;
+  document.getElementById("q").value=f.q||"";
+  document.getElementById("minPrice").value=f.minPrice||"";
+  document.getElementById("maxPrice").value=f.maxPrice||"";
+  document.getElementById("placeFilter").value=f.place||"";
+  activeCategory=f.category||"";
+  document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===activeCategory));
+  activeSort=f.sort||"newest";
+  sortAds.value=activeSort;
+  render();
+});
+deleteSavedSearchButton.addEventListener("click",()=>{
+  const index=Number(savedSearchSelect.value);
+  if(!Number.isInteger(index)||savedSearchSelect.value==="") return;
+  const searches=readSavedSearches();
+  searches.splice(index,1);
+  localStorage.setItem(SAVED_SEARCHES_KEY,JSON.stringify(searches));
+  refreshSavedSearchSelect();
+});
+refreshSavedSearchSelect();
 let adsRefreshTimer = null;
 function startAdsAutoRefresh() {
   if (adsRefreshTimer) clearInterval(adsRefreshTimer);
