@@ -253,12 +253,57 @@ main{padding-top:10px}
  .discovery-controls-inner{padding:0 8px 9px}
 }
 
+
+/* BEGAVO premium-header – tvåfärgad ordlogotyp och sömlöst emblem */
+.site-header{
+  position:relative;isolation:isolate;overflow:hidden;
+  padding:12px 18px 9px;
+  background:
+    radial-gradient(ellipse at 82% 28%,rgba(44,190,170,.16),transparent 38%),
+    linear-gradient(112deg,#091321 0%,#13263b 54%,#102b39 100%);
+  border-bottom:1px solid rgba(69,205,180,.34);
+  box-shadow:0 12px 30px rgba(0,0,0,.24)
+}
+.site-header:before{height:3px;background:linear-gradient(90deg,#35c6aa 0%,#e8b957 48%,#35c6aa 100%)}
+.site-header .wrap{position:relative;z-index:1;gap:7px}
+.site-header .brand{min-height:88px;gap:20px;align-items:center}
+.site-header .brand-copy{gap:7px}
+.site-header .brand-copy strong{
+  display:block;font-size:clamp(29px,4vw,40px);font-weight:950;
+  letter-spacing:.105em;line-height:1;text-shadow:0 3px 14px rgba(0,0,0,.25)
+}
+.site-header .brand-word-first{color:#f4f7fb}
+.site-header .brand-word-last{color:#f1bd55}
+.site-header .brand-copy>span{color:#c6d6e2;font-size:13px;letter-spacing:.035em}
+.site-header .brand-emblem{
+  width:142px;height:86px;flex:0 0 142px;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;overflow:visible
+}
+.site-header .brand-emblem #siteLogo{
+  width:100%;height:100%;max-height:none;object-fit:contain;object-position:center;
+  mix-blend-mode:multiply;opacity:1;filter:drop-shadow(0 3px 7px rgba(0,0,0,.22))
+}
+.account-nav{border-top:1px solid rgba(190,218,230,.12);padding:7px 0 1px}
+.account-nav .nav-button{background:rgba(255,255,255,.055);border-color:rgba(195,222,230,.16);transition:background .18s ease,border-color .18s ease}
+.account-nav .nav-button:hover{background:rgba(53,198,170,.13);border-color:rgba(53,198,170,.45)}
+.account-nav .nav-button.nav-login{background:linear-gradient(135deg,#f4c76d,#e7a936);border-color:#e7a936;color:#17202b}
+@media(max-width:560px){
+  .site-header{padding:8px 11px 7px}
+  .site-header .brand{min-height:70px;gap:8px}
+  .site-header .brand-copy{gap:5px}
+  .site-header .brand-copy strong{font-size:clamp(24px,7vw,31px);letter-spacing:.075em}
+  .site-header .brand-copy>span{font-size:10px;max-width:205px;line-height:1.35}
+  .site-header .brand-emblem{width:96px;height:64px;flex-basis:96px}
+  .account-nav{padding-top:6px}
+}
+
 </style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="BEGAVO – startsida"><span class="brand-copy"><strong>BEGAVO</strong><span>Fordon och prylar. Ny ägare, nytt liv.</span></span><span class="brand-emblem"><img id="siteLogo" src="./1000000872.webp" alt="BEGAVO originalemblem med fordon och prylar"></span></a>
+    <a class="brand" href="./" aria-label="BEGAVO – startsida"><span class="brand-copy"><strong aria-label="BEGAVO"><span class="brand-word-first">BEGA</span><span class="brand-word-last">VO</span></strong><span>Fordon och prylar. Ny ägare, nytt liv.</span></span><span class="brand-emblem"><img id="siteLogo" src="./1000000872.webp" alt="BEGAVO-emblem med fordon och prylar"></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">＋ Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button">Logga in</button>
