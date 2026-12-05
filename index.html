@@ -386,6 +386,10 @@ function render() {
     const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="Visa annons";
     more.addEventListener("click",()=>showAdDetails(a));actions.appendChild(more);
     if (a.id !== undefined && a.id !== null) {
+      const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela";
+      share.addEventListener("click",()=>shareAd(a));actions.appendChild(share);
+    }
+    if (a.id !== undefined && a.id !== null) {
       const fav=document.createElement("button");fav.className="secondary";fav.type="button";
       fav.textContent=favoriteIds.has(String(a.id))?"♥ Sparad":"♡ Spara";
       if(favoriteIds.has(String(a.id))) fav.classList.add("favorite-active");
@@ -468,6 +472,19 @@ const detailContent = document.getElementById("detailContent");
 function closeDetails(){ detailModal.hidden = true; detailContent.replaceChildren(); }
 document.getElementById("closeDetail").addEventListener("click", closeDetails);
 detailModal.addEventListener("click", e => { if(e.target === detailModal) closeDetails(); });
+async function shareAd(ad){
+  const title=String(first(ad,["rubrik","titel","title","namn"])||"Annons på BEGAVO");
+  const url=new URL(window.location.href);
+  url.search="";
+  url.hash="";
+  if(ad.id!==undefined && ad.id!==null) url.searchParams.set("annons",String(ad.id));
+  const shareData={title:"BEGAVO – "+title,text:"Kolla in den här annonsen på BEGAVO.",url:url.toString()};
+  try{
+    if(navigator.share){await navigator.share(shareData);}
+    else if(navigator.clipboard && navigator.clipboard.writeText){await navigator.clipboard.writeText(url.toString());alert("Annonslänken är kopierad!");}
+    else {window.prompt("Kopiera annonslänken:",url.toString());}
+  }catch(error){if(error && error.name!=="AbortError") alert("Kunde inte dela annonsen. Försök igen.");}
+}
 function showAdDetails(ad){
   detailContent.replaceChildren();
   const title=document.createElement("h2");title.id="detailTitle";title.textContent=first(ad,["rubrik","titel","title","namn"]) || "Fordon till salu";
@@ -494,6 +511,8 @@ function showAdDetails(ad){
     });
     detailContent.appendChild(contact);
   }
+  const shareButton=document.createElement("button");shareButton.className="secondary";shareButton.type="button";shareButton.textContent="Dela annons";
+  shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
   const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
   detailModal.hidden=false;
 }
@@ -508,6 +527,11 @@ async function loadAds() {
     allAds = await r.json();
     statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
     render();
+    const sharedAdId=new URLSearchParams(window.location.search).get("annons");
+    if(sharedAdId){
+      const sharedAd=allAds.find(ad=>String(ad.id)===sharedAdId);
+      if(sharedAd){showAdDetails(sharedAd);window.history.replaceState({}, "", window.location.pathname+window.location.hash);}
+    }
   } catch(e) {
     statusEl.textContent = "Startsidan fungerar. Annonskopplingen behöver kontrolleras i Supabase.";
     list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
