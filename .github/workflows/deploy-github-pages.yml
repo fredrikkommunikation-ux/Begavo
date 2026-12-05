@@ -7,6 +7,7 @@ on:
     paths:
       - "index.html"
       - "*.html"
+      - "preview-header.html"
       - "*.xml"
       - "*.txt"
       - "1000000872.webp"
@@ -37,6 +38,7 @@ jobs:
           mkdir -p site
           cp index.html 1000000872.webp site/
           cp *.html *.xml *.txt site/ 2>/dev/null || true
+          test -f preview-header.html && cp preview-header.html site/preview-header.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
