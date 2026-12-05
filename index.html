@@ -189,14 +189,27 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 </div>
 <h1>Köp och sälj fordon &amp; prylar</h1>
 <p class="intro">Hitta begagnat nära dig – eller lägg upp något du vill sälja.</p>
-<div class="business-intro">
-  <h2>Driver du företag?</h2>
-  <p>Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.</p>
-  <button class="primary" id="businessStart" type="button" style="margin-top:12px">Skapa företagskonto</button>
-</div>
-<p class="founding-note">BEGAVO · Grundat 2 december 2026</p>
 <form class="search" id="searchForm"><input id="q" placeholder="Sök fordon, prylar, märke eller modell…" aria-label="Sök annonser"><button type="submit">Sök</button></form>
-<div class="section-title">Välj kategori</div>
+<div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
+<div class="section-title">Senaste annonser</div>
+<div class="listing-toolbar">
+<label for="sortAds">Sortera annonser</label>
+<select id="sortAds" aria-label="Sortera annonser">
+<option value="newest">Senast inkomna</option>
+<option value="oldest">Äldst först</option>
+<option value="priceAsc">Pris: lägst först</option>
+<option value="priceDesc">Pris: högst först</option>
+</select>
+</div>
+<div class="filter-toolbar" aria-label="Fler sökfilter">
+<label><span>Minsta pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
+<label><span>Högsta pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
+<label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="T.ex. Lysekil"></label>
+<button class="secondary" id="clearFilters" type="button">Rensa filter</button>
+</div>
+<div class="status" id="status">Ansluter till annonser…</div>
+<div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
+<div class="section-title">Utforska kategorier</div>
 <div class="categories" id="categories">
 <button class="cat active" data-cat="">Alla annonser</button>
 <button class="cat" data-cat="Bil">🚗 Bil</button>
@@ -220,26 +233,12 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
   <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
   <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Mina favoriter</button>
 </div>
-
-<div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
-<div class="section-title">Senaste annonser</div>
-<div class="listing-toolbar">
-<label for="sortAds">Sortera annonser</label>
-<select id="sortAds" aria-label="Sortera annonser">
-<option value="newest">Senast inkomna</option>
-<option value="oldest">Äldst först</option>
-<option value="priceAsc">Pris: lägst först</option>
-<option value="priceDesc">Pris: högst först</option>
-</select>
+<div class="business-intro">
+  <h2>Driver du företag?</h2>
+  <p>Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.</p>
+  <button class="primary" id="businessStart" type="button" style="margin-top:12px">Skapa företagskonto</button>
 </div>
-<div class="filter-toolbar" aria-label="Fler sökfilter">
-<label><span>Minsta pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
-<label><span>Högsta pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
-<label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="T.ex. Lysekil"></label>
-<button class="secondary" id="clearFilters" type="button">Rensa filter</button>
-</div>
-<div class="status" id="status">Ansluter till annonser…</div>
-<div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
+<p class="founding-note">BEGAVO · Grundat 2 december 2026</p>
 </main>
 <section class="seo-copy" aria-label="Om BEGAVO">
   <h2>Begagnat, begagnade bilar och fordon – köp och sälj på BEGAVO</h2>
