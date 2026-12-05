@@ -310,9 +310,9 @@ main{padding-top:10px}
       <button class="secondary" id="clearFilters" type="button">Rensa</button>
     </div>
     <div class="saved-search-bar">
-      <label for="savedSearchSelect">Sparade sökningar</label>
-      <select id="savedSearchSelect"><option value="">Välj sparad sökning…</option></select>
-      <button class="secondary" id="saveSearchButton" type="button">Spara</button>
+      <label for="savedSearchSelect">Mina sparade sökningar</label>
+      <select id="savedSearchSelect" aria-label="Välj en sparad sökning"><option value="">Välj sparad sökning…</option></select>
+      <button class="primary" id="saveSearchButton" type="button" title="Spara sökord och alla valda filter">💾 Spara sökning</button>
       <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
       <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Favoriter</button>
     </div>
@@ -500,6 +500,9 @@ const list = document.getElementById("listings");
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
 
+const BEGAVO_BRANDS = [
+  "Abarth","Aiways","Alfa Romeo","Alpina","Aston Martin","Audi","Bentley","BMW","BYD","Cadillac","Changan","Chevrolet","Chrysler","Citroën","Cupra","Dacia","Daewoo","Daihatsu","Dodge","DS","Ferrari","Fiat","Fisker","Ford","Genesis","Honda","Hongqi","Hyundai","Infiniti","Isuzu","Iveco","Jaguar","Jeep","Kia","Lamborghini","Lancia","Land Rover","Lexus","Lotus","Lucid","Maserati","Maxus","Mazda","McLaren","Mercedes-Benz","MG","Mini","Mitsubishi","NIO","Nissan","Opel","Peugeot","Polestar","Pontiac","Porsche","Renault","Rolls-Royce","Saab","Seat","Skoda","Smart","Subaru","Suzuki","Tesla","Toyota","Volkswagen","Volvo","XPeng"
+];
 const BEGAVO_SPEC_FIELDS = {
   "Bil":[
     ["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],
@@ -529,13 +532,16 @@ function renderAdSpecFields(category, values={}){
   host.replaceChildren();
   if(!fields.length){host.hidden=true;return;} host.hidden=false;
   const heading=document.createElement("div");heading.className="spec-heading";heading.textContent="Specifikationer – "+category+" (frivilligt)";host.appendChild(heading);
+  const brandList=document.createElement("datalist");brandList.id="begavoBrandSuggestions";
+  BEGAVO_BRANDS.forEach(brand=>brandList.appendChild(new Option(brand,brand)));
+  host.appendChild(brandList);
   const grid=document.createElement("div");grid.className="spec-grid";
   fields.forEach(([key,label,type,options])=>{
     const wrap=document.createElement("div");wrap.className="field";
     const id="adSpec_"+key;const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;wrap.appendChild(lab);
     let input;
     if(type==="select"){input=document.createElement("select");input.add(new Option("Välj "+label.toLowerCase()+"…",""));options.forEach(v=>input.add(new Option(v,v)));}
-    else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=label;}
+    else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=key==="marke"?"Börja skriva eller välj ett märke…":label;if(key==="marke")input.setAttribute("list","begavoBrandSuggestions");}
     input.id=id;input.dataset.adSpec=key;input.value=values[key]??"";wrap.appendChild(input);grid.appendChild(wrap);
   });
   host.appendChild(grid);
@@ -671,10 +677,13 @@ function render() {
     const type = String(first(a,["fordonstyp","kategori","typ","category"]) || "");
     const place = String(first(a,["ort","plats","stad","location"]) || "");
     const county = String(first(a,["lan","län","region","county"]) || "");
-    const makeModel = String(first(a,["marke","märke","modell","regnr"]) || "");
+    const specs = a.specifikationer && typeof a.specifikationer === "object" ? a.specifikationer : {};
+    const specSearchText = Object.entries(specs).map(([key,value]) => key + " " + String(value ?? "")).join(" ");
+    const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
+    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
     return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
-      (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLocaleLowerCase("sv-SE").includes(q)) &&
+      (!q || searchableText.includes(q)) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
       (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
@@ -1120,7 +1129,16 @@ document.getElementById("saveSearchButton").addEventListener("click",()=>{
     category:activeCategory,
     sort:activeSort
   }});
-  try { localStorage.setItem(SAVED_SEARCHES_KEY,JSON.stringify(searches.slice(-20))); refreshSavedSearchSelect(); savedSearchSelect.value=String(Math.min(searches.length,20)-1); deleteSavedSearchButton.disabled=false; }
+  try {
+    localStorage.setItem(SAVED_SEARCHES_KEY,JSON.stringify(searches.slice(-20)));
+    refreshSavedSearchSelect();
+    savedSearchSelect.value=String(Math.min(searches.length,20)-1);
+    deleteSavedSearchButton.disabled=false;
+    const saveButton=document.getElementById("saveSearchButton");
+    saveButton.textContent="✓ Sökningen är sparad";
+    saveButton.setAttribute("aria-label","Sökningen är sparad på den här enheten");
+    window.setTimeout(()=>{saveButton.textContent="💾 Spara sökning";saveButton.setAttribute("aria-label","Spara sökning");},2200);
+  }
   catch { alert("Sökningen kunde inte sparas på den här enheten."); }
 });
 savedSearchSelect.addEventListener("change",()=>{
