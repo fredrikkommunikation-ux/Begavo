@@ -582,7 +582,11 @@ async function loadBegavoLogo(){
     const value=data?.setting_value||{};
     if(value.path && value.bucket){
       const {data:publicData}=supabaseClient.storage.from(value.bucket).getPublicUrl(value.path);
-      if(publicData?.publicUrl) applyBegavoLogo(publicData.publicUrl+"?v="+Date.now());
+      // Sidhuvudet använder den inbyggda BEGAVO-symbolen. Ladda endast uppladdad logga i adminförhandsvisningen.
+      if(publicData?.publicUrl){
+        const preview=document.getElementById("adminLogoPreview");
+        if(preview) preview.src=publicData.publicUrl+"?v="+Date.now();
+      }
     }
   }catch(error){ console.warn("Kunde inte läsa sparad BEGAVO-logotyp:",error.message); }
 }
