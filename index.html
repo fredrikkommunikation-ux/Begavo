@@ -240,7 +240,7 @@ function setAuthUI(session) {
   inboxButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
   // Visa adminingången för inloggade; openAdmin gör den riktiga behörighetskontrollen.
-  adminButton.hidden = !user;
+  adminButton.hidden = false;
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
@@ -525,7 +525,13 @@ async function openAdmin(){
   // Hämta färsk token så en nyligen tilldelad adminroll inte fastnar i gammal session.
   const {data:{session},error}=await supabaseClient.auth.refreshSession();
   if(session) setAuthUI(session);
-  if(error || !session || session.user.app_metadata?.role !== "admin"){
+  if(error || !session){
+    closeAdmin();
+    openAuth();
+    showAuthMessage("Logga in med administratörskontot för att öppna adminpanelen.");
+    return;
+  }
+  if(session.user.app_metadata?.role !== "admin"){
     adminStatus.textContent="Åtkomst nekad. Kontot saknar administratörsbehörighet.";
     adminModal.hidden=false; return;
   }
