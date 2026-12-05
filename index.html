@@ -261,7 +261,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
-        <div class="field"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Om du fyller i numret visas det offentligt i annonsen så att köpare kan ringa dig.</span></div>
+        <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
@@ -1168,7 +1168,12 @@ const adModal = document.getElementById("adModal");
 function closeAdModal(){ adModal.hidden = true; }
 document.getElementById("closeAd").addEventListener("click", closeAdModal);
 adModal.addEventListener("click", e => { if(e.target === adModal) closeAdModal(); });
-document.getElementById("adImage").addEventListener("change", e => { const n=e.target.files.length; document.getElementById("imageCount").textContent=n ? n+" av 6 bilder valda." : "Välj upp till 6 bilder. JPG, PNG eller WebP, max 5 MB per bild."; });
+document.getElementById("adImage").addEventListener("change", e => {
+  const files=Array.from(e.target.files||[]);
+  document.getElementById("imageCount").textContent=files.length
+    ? files.length+" av 6 bilder valda. De optimeras automatiskt före uppladdning."
+    : "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.";
+});
 document.getElementById("adForm").addEventListener("submit", async e => {
   e.preventDefault();
   const message = document.getElementById("adMessage");
