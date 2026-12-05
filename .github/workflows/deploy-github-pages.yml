@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - "index.html"
+      - "*.html"
+      - "*.xml"
+      - "*.txt"
       - "1000000872.webp"
       - ".github/workflows/deploy-github-pages.yml"
   workflow_dispatch:
@@ -32,8 +35,8 @@ jobs:
       - name: Prepare website files
         run: |
           mkdir -p site
-          cp index.html site/index.html
-          cp 1000000872.webp site/1000000872.webp
+          cp index.html 1000000872.webp site/
+          cp *.html *.xml *.txt site/ 2>/dev/null || true
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
