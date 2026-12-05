@@ -78,7 +78,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .modal-close{position:absolute;right:14px;top:12px;background:transparent;color:var(--text);font-size:28px;padding:4px 10px}
 .auth-submit{width:100%;margin-top:18px}.auth-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
 .text-button{background:transparent;color:var(--accent);padding:5px 0}.privacy-note{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
-.modal.wide{width:min(100%,620px);max-height:92vh;overflow:auto}.member-list{display:grid;gap:10px;margin-top:14px}.member-ad{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}.member-ad .ad-image{max-height:180px}.member-ad h3{margin:0 0 6px;font-size:16px}.member-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.member-actions button{padding:10px 12px}.danger{background:#5b2630;color:#fff;border:1px solid #8a3c49}.ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ad-actions button{padding:10px 12px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}.field label{margin:8px 0 6px}.field input,.field textarea,.field select{width:100%;display:block;padding:13px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:#111}.field textarea{min-height:110px;resize:vertical}.field select{min-height:48px}.form-actions{display:flex;gap:10px;margin-top:16px}.inbox-item{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}.inbox-item p{white-space:pre-wrap;overflow-wrap:anywhere}.inbox-item button{margin-top:8px}.favorite-active{outline:2px solid var(--accent)}
+.modal.wide{width:min(100%,620px);max-height:92vh;overflow:auto}.member-list{display:grid;gap:10px;margin-top:14px}.member-ad{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}.member-ad .ad-image{max-height:180px}.member-ad h3{margin:0 0 6px;font-size:16px}.member-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.member-actions button{padding:10px 12px}.danger{background:#5b2630;color:#fff;border:1px solid #8a3c49}.ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ad-actions button{padding:10px 12px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}.field label{margin:8px 0 6px}.field input,.field textarea,.field select{width:100%;display:block;padding:13px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:#111}.field textarea{min-height:110px;resize:vertical}.field select{min-height:48px}.form-actions{display:flex;gap:10px;margin-top:16px}.inbox-item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:5px}.inbox-item p{white-space:pre-wrap;overflow-wrap:anywhere}.inbox-item .inbox-message{margin:0;color:var(--text);font-size:14px;line-height:1.45}.inbox-time{color:var(--muted);font-size:11px;text-align:right}.inbox-item button{margin-top:8px}.favorite-active{outline:2px solid var(--accent)}
 .seo-copy{max-width:1050px;margin:12px auto 28px;padding:24px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.7}
 .seo-copy h2,.seo-copy h3{color:var(--text);line-height:1.3}
 .seo-copy h2{font-size:21px}.seo-copy h3{font-size:16px;margin:20px 0 6px}
@@ -611,28 +611,16 @@ async function openInbox() {
       const { error: notificationError } = await supabaseClient.from("begavo_notifications_v2").update({ is_read: true, read_at: new Date().toISOString() }).in("id", ids);
       if (notificationError) console.warn("Aviseringarna kunde inte markeras som lästa:", notificationError.message);
     }
-    inboxStatus.textContent = (notifications || []).length + " aviseringar och " + (data || []).length + " meddelanden.";
-    if ((notifications || []).length) {
-      const heading = document.createElement("h3"); heading.textContent = "Aviseringar från BEGAVO"; inboxList.appendChild(heading);
-      (notifications || []).forEach(n => {
-        const item = document.createElement("article"); item.className = "inbox-item";
-        const title = document.createElement("strong");
-        title.textContent = n.notification_type === "ad_approved" ? "✓ Annons godkänd" : n.notification_type === "ad_review" ? "⏳ Annons under granskning" : "Avisering";
-        const body = document.createElement("p"); body.textContent = n.content;
-        const date = document.createElement("div"); date.className = "meta"; date.textContent = new Date(n.created_at).toLocaleString("sv-SE");
-        item.append(title, body, date); inboxList.appendChild(item);
-      });
-    }
-    if ((data || []).length) {
-      const heading = document.createElement("h3"); heading.textContent = "Meddelanden"; inboxList.appendChild(heading);
-    }
-    (data || []).forEach(m => {
+    const inboxEntries = [
+      ...(notifications || []).map(n => ({ text: n.content, created_at: n.created_at })),
+      ...(data || []).map(m => ({ text: m.message, created_at: m.created_at }))
+    ].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+    inboxStatus.textContent = inboxEntries.length ? "Senaste meddelandena först." : "Inkorgen är tom.";
+    inboxEntries.forEach(entry => {
       const item = document.createElement("article"); item.className = "inbox-item";
-      const heading = document.createElement("strong");
-      heading.textContent = (m.sender_id === uid ? "Skickat" : "Mottaget") + (m.subject ? " · " + m.subject : "");
-      const body = document.createElement("p"); body.textContent = m.message;
-      const date = document.createElement("div"); date.className = "meta"; date.textContent = new Date(m.created_at).toLocaleString("sv-SE");
-      item.append(heading, body, date); inboxList.appendChild(item);
+      const body = document.createElement("p"); body.className = "inbox-message"; body.textContent = entry.text || "";
+      const date = document.createElement("div"); date.className = "inbox-time"; date.textContent = new Date(entry.created_at).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" });
+      item.append(body, date); inboxList.appendChild(item);
     });
     if (unread.length) await loadFavorites();
   } catch (error) { inboxStatus.textContent = "Kunde inte hämta meddelanden: " + (error.message || "Okänt fel"); }
