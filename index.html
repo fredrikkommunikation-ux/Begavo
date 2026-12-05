@@ -261,6 +261,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
+        <div class="field"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Om du fyller i numret visas det offentligt i annonsen så att köpare kan ringa dig.</span></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP, max 5 MB per bild.</span><span class="required-note">JPG, PNG eller WebP. Max 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
@@ -596,6 +597,7 @@ function showAdDetails(ad){
   const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?Number(p).toLocaleString("sv-SE")+" kr":"Pris enligt annons";detailContent.appendChild(price);
   const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
   const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
+  const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
   if (ad.user_id) {
     const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
     contact.addEventListener("click",async()=>{
@@ -819,6 +821,7 @@ myAdsButton.addEventListener("click", async () => {
         document.getElementById("adType").value=first(ad,["fordonstyp","kategori","typ"]);
         document.getElementById("adPrice").value=first(ad,["pris","price","belopp"]);
         document.getElementById("adLocation").value=first(ad,["ort","plats","stad","location"]);
+        document.getElementById("adPhone").value=first(ad,["kontakt","phone","telefon"]);
         document.getElementById("adDescription").value=first(ad,["beskrivning","description","text"]);
         document.getElementById("adMessage").textContent="Välj nya bilder för att ersätta bildgalleriet, eller lämna tomt för att behålla befintliga bilder.";
         closeMyAds();adModal.hidden=false;
@@ -1183,6 +1186,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       pris: Number(document.getElementById("adPrice").value),
       ort: document.getElementById("adLocation").value.trim(),
       beskrivning: document.getElementById("adDescription").value.trim(),
+      kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
       bilder: imageItems.map(item => item.url),
       bild_url: imageItems[0] ? imageItems[0].url : null,
