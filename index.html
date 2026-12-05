@@ -262,7 +262,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Om du fyller i numret visas det offentligt i annonsen så att köpare kan ringa dig.</span></div>
-        <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP, max 5 MB per bild.</span><span class="required-note">JPG, PNG eller WebP. Max 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
+        <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
@@ -362,6 +362,37 @@ function safeImageUrl(value) {
   if (typeof value !== "string") return "";
   try { const u = new URL(value, window.location.href); return (u.protocol === "https:" || u.protocol === "http:") ? u.href : ""; }
   catch { return ""; }
+}
+async function compressAdImage(file) {
+  if (!file || !file.type.startsWith("image/")) throw new Error("Filen är inte en giltig bild.");
+  if (!("createImageBitmap" in window)) {
+    if (file.size <= MAX_IMAGE_BYTES) return file;
+    throw new Error("Den här webbläsaren kan inte komprimera bilden automatiskt. Prova en mindre bild.");
+  }
+  let bitmap;
+  try { bitmap = await createImageBitmap(file); }
+  catch { throw new Error("Bilden kunde inte läsas. Prova JPG, PNG eller WebP."); }
+  try {
+    const maxSide = 1920;
+    const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Bilden kunde inte bearbetas.");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const toBlob = quality => new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+    let blob = await toBlob(0.86);
+    for (const quality of [0.78, 0.70, 0.62, 0.54]) {
+      if (blob && blob.size <= 4.5 * 1024 * 1024) break;
+      blob = await toBlob(quality);
+    }
+    if (!blob || blob.size > 4.5 * 1024 * 1024) throw new Error("Bilden är fortfarande för stor efter komprimering. Prova en annan bild.");
+    const baseName = (file.name || "begavo-bild").replace(/\.[^.]+$/, "");
+    return new File([blob], baseName + ".jpg", { type: "image/jpeg", lastModified: Date.now() });
+  } finally { bitmap.close?.(); }
 }
 function adImageItems(ad) {
   let items = ad && Array.isArray(ad.bilder) ? ad.bilder : [];
@@ -1156,7 +1187,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     for (const file of imageFiles) {
       if (!allowedTypes.includes(file.type)) throw new Error("Alla bilder måste vara JPG, PNG eller WebP.");
-      if (file.size > MAX_IMAGE_BYTES) throw new Error("Varje bild får vara högst 5 MB.");
+      
     }
     let imageItems = editingAdId ? adImageItems({bilder: []}) : [];
     if (editingAdId && !imageFiles.length) {
@@ -1168,12 +1199,14 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     if (imageFiles.length) {
       imageItems = [];
       for (let index = 0; index < imageFiles.length; index++) {
-        const imageFile = imageFiles[index];
-        const extension = imageFile.type === "image/jpeg" ? "jpg" : imageFile.type === "image/png" ? "png" : "webp";
+        const originalFile = imageFiles[index];
+        message.textContent = "Optimerar bild " + (index + 1) + " av " + imageFiles.length + "…";
+        const imageFile = await compressAdImage(originalFile);
+        const extension = "jpg";
         const safeName = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(16).slice(2);
         const path = session.user.id + "/" + safeName + "." + extension;
         message.textContent = "Laddar upp bild " + (index + 1) + " av " + imageFiles.length + "…";
-        const { error: uploadError } = await supabaseClient.storage.from(AD_IMAGE_BUCKET).upload(path, imageFile, { contentType: imageFile.type, upsert: false, cacheControl: "3600" });
+        const { error: uploadError } = await supabaseClient.storage.from(AD_IMAGE_BUCKET).upload(path, imageFile, { contentType: "image/jpeg", upsert: false, cacheControl: "3600" });
         if (uploadError) throw uploadError;
         uploadedImagePaths.push(path);
         const url = supabaseClient.storage.from(AD_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl;
