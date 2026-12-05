@@ -502,18 +502,18 @@ function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && ob
 
 const BEGAVO_SPEC_FIELDS = {
   "Bil":[
-    ["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],
+    ["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],
     ["drivmedel","Drivmedel","select",["Bensin","Diesel","El","Hybrid","Laddhybrid","Gas","Etanol"]],
     ["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Brun","Gul","Orange","Annan"]],
     ["kaross","Kaross","select",["Kombi","Sedan","Halvkombi","SUV","Coupé","Cabriolet","Pickup","Minibuss","Annan"]],
     ["drivning","Drivning","select",["Framhjulsdrift","Bakhjulsdrift","Fyrhjulsdrift"]],["motorvolym","Motorvolym (cm³)","number"]
   ],
-  "MC":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["drivmedel","Drivmedel","select",["Bensin","El"]],["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Orange","Annan"]],["motorvolym","Motorvolym (cm³)","number"],["mc_typ","MC-typ","select",["Sport","Touring","Custom","Naked","Enduro","Cross","Mopedbil/Annat"]]],
-  "Moped":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["drivmedel","Drivmedel","select",["Bensin","El"]],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]],["motorvolym","Motorvolym (cm³)","number"],["mopedklass","Klass","select",["Klass I (45 km/h)","Klass II (25 km/h)"]]],
-  "A-traktor":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Bensin","Diesel","El","Hybrid","Gas"]],["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Annan"]]],
-  "Husbil":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Diesel","Bensin","El","Hybrid"]],["farg","Färg","select",["Vit","Grå","Silver","Svart","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"]],
-  "Husvagn":[["arsmodell","Årsmodell","number"],["farg","Färg","select",["Vit","Grå","Silver","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"],["fortalt","Förtält","select",["Ingår","Ingår inte"]]],
-  "Släp":[["arsmodell","Årsmodell","number"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Annan"]],["totalvikt","Totalvikt (kg)","number"],["bromsat","Bromsat","select",["Ja","Nej"]],["slaptyp","Släptyp","select",["Släpvagn","Båttrailer","Hästsläp","Skåpsläp","Tipp","Annat"]]],
+  "MC":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["drivmedel","Drivmedel","select",["Bensin","El"]],["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Orange","Annan"]],["motorvolym","Motorvolym (cm³)","number"],["mc_typ","MC-typ","select",["Sport","Touring","Custom","Naked","Enduro","Cross","Mopedbil/Annat"]]],
+  "Moped":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["drivmedel","Drivmedel","select",["Bensin","El"]],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]],["motorvolym","Motorvolym (cm³)","number"],["mopedklass","Klass","select",["Klass I (45 km/h)","Klass II (25 km/h)"]]],
+  "A-traktor":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Bensin","Diesel","El","Hybrid","Gas"]],["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Annan"]]],
+  "Husbil":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Diesel","Bensin","El","Hybrid"]],["farg","Färg","select",["Vit","Grå","Silver","Svart","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"]],
+  "Husvagn":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["farg","Färg","select",["Vit","Grå","Silver","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"],["fortalt","Förtält","select",["Ingår","Ingår inte"]]],
+  "Släp":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Annan"]],["totalvikt","Totalvikt (kg)","number"],["bromsat","Bromsat","select",["Ja","Nej"]],["slaptyp","Släptyp","select",["Släpvagn","Båttrailer","Hästsläp","Skåpsläp","Tipp","Annat"]]],
   "Verktyg":[["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]],["drift","Drift","select",["El","Batteri","Bensin","Diesel","Tryckluft","Manuell"]],["farg","Färg","select",["Svart","Blå","Röd","Grön","Grå","Annan"]]],
   "Elektronik":[["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Defekt"]],["farg","Färg","select",["Svart","Vit","Silver","Grå","Blå","Annan"]],["lagring","Lagring (GB)","number"],["modell","Modell","text"]],
   "Hem":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]],["farg","Färg","select",["Vit","Svart","Grå","Beige","Brun","Blå","Grön","Annan"]],["material","Material","text"],["marke","Märke","text"]],
@@ -521,6 +521,7 @@ const BEGAVO_SPEC_FIELDS = {
   "Barn":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["alder","Ålder/storlek","text"],["farg","Färg","select",["Vit","Svart","Grå","Blå","Rosa","Röd","Grön","Annan"]]],
   "Övrigt":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["marke","Märke","text"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]]]
 };
+function typeOfSpecField(key){for(const fields of Object.values(BEGAVO_SPEC_FIELDS)){const found=fields.find(field=>field[0]===key);if(found)return found[2];}return "";}
 function specFieldValue(key){return document.querySelector('[data-ad-spec="'+key+'"]')?.value?.trim()||"";}
 function renderAdSpecFields(category, values={}){
   const host=document.getElementById("adSpecifications"); if(!host)return;
@@ -548,10 +549,10 @@ function renderCategorySpecFilters(){
   if(!activeCategory||!fields.length){host.hidden=true;return;}host.hidden=false;
   const heading=document.createElement("div");heading.className="spec-heading";heading.textContent="Filtrera "+activeCategory;host.appendChild(heading);
   fields.forEach(([key,label,type,options])=>{
-    if(type==="text")return;
     const wrap=document.createElement("label");wrap.textContent=label;
     let input;
     if(type==="select"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla",""));options.forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
+    else if(type==="text"){input=document.createElement("input");input.type="search";input.placeholder="Sök";input.dataset.specFilter=key;wrap.appendChild(input);}
     else{
       const range=document.createElement("div");range.style.display="grid";range.style.gridTemplateColumns="1fr 1fr";range.style.gap="6px";
       const from=document.createElement("input");from.type="number";from.min="0";from.step="1";from.placeholder="Från";from.dataset.specFilter=key+"__min";
@@ -683,7 +684,7 @@ function render() {
         const isMin=key.endsWith("__min"),isMax=key.endsWith("__max"),baseKey=(isMin||isMax)?key.slice(0,-5):key;
         const actual=a.specifikationer?.[baseKey];
         if(isMin||isMax){const actualNumber=Number(actual),wanted=Number(value);return Number.isFinite(actualNumber)&&(isMin?actualNumber>=wanted:actualNumber<=wanted);}
-        return String(actual??"").toLocaleLowerCase("sv-SE")===value.toLocaleLowerCase("sv-SE");
+        return typeOfSpecField(baseKey)==="text" ? String(actual??"").toLocaleLowerCase("sv-SE").includes(value.toLocaleLowerCase("sv-SE")) : String(actual??"").toLocaleLowerCase("sv-SE")===value.toLocaleLowerCase("sv-SE");
       });
   });
   const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
