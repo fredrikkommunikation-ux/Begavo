@@ -224,6 +224,34 @@ main{padding-top:10px}
  .filter-toolbar button{grid-column:auto;width:auto}
 }
 
+
+/* Renare startsida: fokus på annonser, avancerade val ligger bakom en enda rad */
+.nav-sell{background:var(--accent);color:#171717;border-color:transparent;font-weight:800}
+.search{max-width:760px;margin:18px auto 22px}
+.search input{min-height:50px;font-size:16px}
+.search button{min-width:52px;font-size:22px;line-height:1}
+.home-topline,.sell-hero{display:none!important}
+.account-status-compact{margin:0 auto 10px;max-width:760px;font-size:11px;opacity:.65;text-align:right}
+.discovery-controls{max-width:100%;margin:0 0 14px;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+.discovery-controls summary{cursor:pointer;list-style:none;padding:10px 13px;color:var(--muted);font-size:12px;font-weight:700}
+.discovery-controls summary::-webkit-details-marker{display:none}
+.discovery-controls summary:after{content:"＋";float:right;color:var(--accent);font-size:16px}
+.discovery-controls[open] summary:after{content:"−"}
+.discovery-controls-inner{padding:0 12px 12px;border-top:1px solid var(--line)}
+.discovery-controls .listing-toolbar{margin:10px 0}
+.discovery-controls .filter-toolbar{margin:0 0 10px}
+.discovery-controls .saved-search-bar{margin:0}
+.section-title{margin-top:12px}
+@media(max-width:600px){
+ .site-header .account-nav{gap:5px}
+ .nav-sell{padding:8px 10px;font-size:11px}
+ .search{margin:12px 0 16px}
+ .search input{min-height:46px}
+ .search button{min-width:46px}
+ .account-status-compact{margin-bottom:8px}
+ .discovery-controls-inner{padding:0 8px 9px}
+}
+
 </style>
 </head>
 <body>
@@ -231,6 +259,7 @@ main{padding-top:10px}
   <div class="wrap">
     <a class="brand" href="./" aria-label="BEGAVO – startsida"><span class="brand-copy"><strong>BEGAVO</strong><span>Fordon och prylar. Ny ägare, nytt liv.</span></span><span class="brand-emblem"><img id="siteLogo" src="./1000000872.webp" alt="BEGAVO originalemblem med fordon och prylar"></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
+      <button class="nav-button primary nav-sell" id="newAd" type="button">＋ Sälj annons</button>
       <button class="nav-button nav-login" id="login" type="button">Logga in</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
@@ -241,28 +270,36 @@ main{padding-top:10px}
   </div>
 </header>
 <main>
-<form class="search" id="searchForm"><input id="q" placeholder="Sök fordon, prylar, märke eller modell…" aria-label="Sök annonser"><button type="submit">Sök</button></form>
-<div class="home-topline">
-  <span>Hitta nästa fynd – eller sälj något idag.</span>
-  <button class="primary sell-hero-button" id="newAd" type="button">＋ Sälj annons</button>
-</div>
+<form class="search" id="searchForm"><input id="q" placeholder="Sök bland annonser…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">⌕</button></form>
 <div class="status account-status-compact" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
-<div class="section-title">Annonser</div>
-<div class="listing-toolbar">
-<label for="sortAds">Sortera</label>
-<select id="sortAds" aria-label="Sortera annonser">
-<option value="newest">Senast inkomna</option>
-<option value="oldest">Äldst först</option>
-<option value="priceAsc">Pris: lägst först</option>
-<option value="priceDesc">Pris: högst först</option>
-</select>
-</div>
-<div class="filter-toolbar" aria-label="Fler sökfilter">
-<label><span>Från pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
-<label><span>Till pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
-<label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="Ort"></label>
-<button class="secondary" id="clearFilters" type="button">Rensa</button>
-</div>
+<div class="section-title">Senaste annonserna</div>
+<details class="discovery-controls">
+  <summary>Filter &amp; sortering</summary>
+  <div class="discovery-controls-inner">
+    <div class="listing-toolbar">
+      <label for="sortAds">Sortera</label>
+      <select id="sortAds" aria-label="Sortera annonser">
+        <option value="newest">Senast inkomna</option>
+        <option value="oldest">Äldst först</option>
+        <option value="priceAsc">Pris: lägst först</option>
+        <option value="priceDesc">Pris: högst först</option>
+      </select>
+    </div>
+    <div class="filter-toolbar" aria-label="Fler sökfilter">
+      <label><span>Från pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
+      <label><span>Till pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
+      <label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="Ort"></label>
+      <button class="secondary" id="clearFilters" type="button">Rensa</button>
+    </div>
+    <div class="saved-search-bar">
+      <label for="savedSearchSelect">Sparade sökningar</label>
+      <select id="savedSearchSelect"><option value="">Välj sparad sökning…</option></select>
+      <button class="secondary" id="saveSearchButton" type="button">Spara</button>
+      <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
+      <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Favoriter</button>
+    </div>
+  </div>
+</details>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
 <div class="section-title">Kategorier</div>
@@ -281,13 +318,6 @@ main{padding-top:10px}
 <button class="cat" data-cat="Fritid">⚽ Fritid &amp; sport</button>
 <button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
 <button class="cat" data-cat="Övrigt">📦 Övrigt</button>
-</div>
-<div class="saved-search-bar">
-  <label for="savedSearchSelect">Sparade sökningar</label>
-  <select id="savedSearchSelect"><option value="">Välj sparad sökning…</option></select>
-  <button class="secondary" id="saveSearchButton" type="button">Spara</button>
-  <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
-  <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Favoriter</button>
 </div>
 <div class="business-intro">
   <h2>Driver du företag?</h2>
