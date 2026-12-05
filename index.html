@@ -386,6 +386,78 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 @media(min-width:700px){.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 
+
+/* BEGAVO – slutlig layoutjustering: ren, luftig och konsekvent */
+:root{--bg:#0b1422;--panel:#142238;--panel2:#1b2d45;--text:#f4f6fa;--muted:#aebccd;--line:#30435c;--accent:#dfbd78}
+body{background:radial-gradient(ellipse at 50% -18%,#1b3049 0%,#0b1422 58%);color:var(--text);font-size:15px}
+.site-header{padding:13px 22px 12px!important;background:linear-gradient(110deg,#0d192a 0%,#172b43 100%)!important;border-bottom:1px solid rgba(203,210,220,.18)!important;box-shadow:0 6px 22px rgba(0,0,0,.2)!important}
+.site-header:before{height:2px!important;background:linear-gradient(90deg,#cbd2dc 0%,#dfbd78 50%,#cbd2dc 100%)!important}
+.site-header .wrap{max-width:1120px!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:22px!important}
+.site-header .brand{width:auto!important;flex:1 1 auto!important;min-width:0!important;min-height:68px!important;justify-content:flex-start!important}
+.site-header .brand-copy{gap:6px!important}
+.site-header .brand-copy strong{font-size:clamp(28px,3.3vw,39px)!important;letter-spacing:.09em!important;line-height:1!important}
+.site-header .brand-copy>span{font-size:11px!important;letter-spacing:.025em!important;color:#c5d0dc!important}
+.site-header .brand-emblem{display:none!important}
+.account-nav{flex:0 1 auto!important;display:flex!important;justify-content:flex-end!important;align-items:center!important;gap:7px!important;flex-wrap:wrap!important;padding:0!important;border:0!important}
+.account-nav .nav-button{min-height:40px!important;padding:9px 13px!important;border-radius:9px!important;font-size:12px!important;white-space:nowrap!important;background:#22344b!important;color:#f4f6fa!important;border:1px solid rgba(220,230,240,.15)!important;box-shadow:none!important}
+.account-nav .nav-button.nav-sell{background:#fff!important;color:#142238!important;border:1px solid #fff!important;font-weight:900!important}
+.account-nav .nav-button.nav-login{background:#dfbd78!important;color:#17202b!important;border-color:#dfbd78!important}
+.account-nav .nav-button.nav-logout{color:#e4c98f!important}
+main{max-width:1120px!important;padding:26px 22px 52px!important}
+.search{max-width:820px!important;margin:4px auto 28px!important;gap:9px!important}
+.search input{min-height:54px!important;padding:15px 18px!important;border-radius:12px!important;background:#f8fafc!important;border:1px solid #d5dce5!important;box-shadow:0 5px 18px rgba(0,0,0,.13)!important}
+.search button{min-width:58px!important;border-radius:12px!important;background:#dfbd78!important;color:#17202b!important}
+.section-title{font-size:18px!important;font-weight:800!important;letter-spacing:.01em!important;margin:23px 0 13px!important}
+.categories{gap:10px!important}
+.cat{display:flex!important;align-items:center!important;justify-content:center!important;min-height:66px!important;padding:12px 9px!important;border-radius:12px!important;background:linear-gradient(145deg,#1b2d45,#17263b)!important;border:1px solid #354a64!important;color:#edf2f8!important;font-size:14px!important;font-weight:750!important;line-height:1.3!important;box-shadow:0 3px 10px rgba(0,0,0,.10)!important;transition:background .15s ease,border-color .15s ease,transform .15s ease!important}
+.cat:hover{background:#263c57!important;border-color:#8f9eae!important;transform:translateY(-1px)}
+.cat.active{background:#dfbd78!important;border-color:#dfbd78!important;color:#17202b!important;outline:0!important;box-shadow:0 4px 13px rgba(223,189,120,.16)!important}
+.discovery-controls{margin:0 0 18px!important;border:1px solid #30435c!important;border-radius:12px!important;background:#121f32!important;overflow:hidden}
+.discovery-controls summary{padding:13px 15px!important;color:#dce4ee!important;font-size:13px!important}
+.discovery-controls-inner{padding:0 13px 13px!important}
+.listing-toolbar{margin:12px 0!important}
+.filter-toolbar{gap:10px!important;padding:13px!important;background:#17263b!important;border:1px solid #30435c!important;border-radius:10px!important}
+.filter-toolbar label,.category-filter-fields label{color:#c1ccda!important}
+.filter-toolbar input,.filter-toolbar select,.category-filter-fields input,.category-filter-fields select,.saved-search-bar input,.saved-search-bar select{min-height:42px!important;border-radius:9px!important;background:#f8fafc!important;color:#17202b!important;border:1px solid #cbd5e1!important}
+.saved-search-bar{gap:8px!important;padding:12px!important;background:#17263b!important;border:1px solid #30435c!important;border-radius:10px!important}
+.saved-search-bar label{color:#c1ccda!important}
+.saved-search-bar button{min-height:40px!important;border-radius:9px!important}
+.account-status-compact{max-width:820px!important;margin:0 auto 12px!important;color:#9eafc3!important}
+.listings{gap:16px!important}
+.ad{padding:13px!important;border-radius:13px!important;background:linear-gradient(160deg,#17283f,#121f32)!important;border:1px solid #30435c!important;box-shadow:0 5px 16px rgba(0,0,0,.13)!important}
+.ad-image{border-radius:9px!important}
+.ad h3{font-size:16px!important;line-height:1.35!important}
+.price{color:#e5c57f!important}
+.empty{border-radius:13px!important;background:#142238!important;border:1px dashed #465a73!important;padding:30px 18px!important}
+.business-intro{margin:30px 0 16px!important;padding:20px!important;border-radius:14px!important;background:linear-gradient(120deg,#172b42,#142238)!important;border:1px solid #354a64!important}
+.founding-note{margin-top:12px!important}
+footer{border-color:#26384f!important}
+button{transition:filter .15s ease,transform .15s ease}
+button:active{transform:translateY(1px)}
+@media(max-width:760px){
+ .site-header{padding:10px 13px 9px!important}
+ .site-header .wrap{flex-direction:column!important;align-items:stretch!important;gap:7px!important}
+ .site-header .brand{min-height:60px!important;flex:none!important}
+ .site-header .brand-copy strong{font-size:clamp(27px,8vw,34px)!important}
+ .site-header .brand-copy>span{font-size:10px!important}
+ .account-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important;padding-top:8px!important;border-top:1px solid rgba(255,255,255,.13)!important}
+ .account-nav .nav-button{width:100%!important;min-width:0!important;white-space:normal!important;padding:10px 7px!important;font-size:12px!important}
+ .account-nav .nav-sell{grid-column:1/-1!important}
+ main{padding:17px 13px 38px!important}
+ .search{margin:3px auto 22px!important}
+ .search input{min-height:49px!important}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .cat{min-height:58px!important;font-size:13px!important;padding:10px 7px!important}
+ .section-title{margin:19px 0 11px!important}
+ .listings{gap:9px!important}
+ .ad{padding:9px!important}
+ .ad h3{font-size:13px!important}
+ .price{font-size:16px!important}
+ .meta{font-size:11px!important}
+ .business-intro{padding:15px!important}
+}
+@media(min-width:761px){.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
+
 </style>
 </head>
 <body>
