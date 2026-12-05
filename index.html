@@ -11,7 +11,7 @@
 :root{--bg:#0b1220;--panel:#121d30;--panel2:#1a2940;--text:#f4f7fb;--muted:#a9b6c8;--accent:#ffb21c;--line:#29384f}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
 header{padding:22px 18px 18px;background:linear-gradient(135deg,#101827,#1c3150);border-bottom:1px solid var(--line)}
-.wrap{max-width:1050px;margin:auto} .brand{font-size:30px;font-weight:900;letter-spacing:2px}.brand span{color:var(--accent)}
+.wrap{max-width:1050px;margin:auto} .brand{display:flex;align-items:center;min-height:64px}.brand img{display:block;width:min(280px,72vw);height:auto;max-height:84px;object-fit:contain;object-position:left center}.brand span{color:var(--accent)}
 .tag{color:var(--muted);margin-top:5px;font-size:14px}
 main{max-width:1050px;margin:auto;padding:22px 16px 50px}
 h1{font-size:26px;margin:6px 0 8px} .intro{color:var(--muted);margin:0 0 20px}
@@ -62,7 +62,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <button class="cat" data-cat="Husbil">🚐 Husbil</button>
 <button class="cat" data-cat="Släp">🚚 Släp</button>
 </div>
-<div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" hidden>Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
+<div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
 <div class="section-title">Senaste annonser</div>
 <div class="status" id="status">Ansluter till annonser…</div>
