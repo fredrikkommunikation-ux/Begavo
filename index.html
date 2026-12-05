@@ -135,6 +135,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 @media(max-width:650px){.saved-search-bar{grid-template-columns:1fr 1fr}.saved-search-bar label{grid-column:1/-1}.saved-search-bar select{grid-column:1/-1}.saved-search-bar button{width:100%}}
 @media(max-width:420px){.listing-toolbar{display:grid;grid-template-columns:1fr}.listing-toolbar select{width:100%}}
 .seo-links{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px}.seo-links a{color:#f5d28c;text-decoration:none}.seo-links a:hover{text-decoration:underline}
+.business-badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 9px;padding:5px 9px;border-radius:999px;background:rgba(255,178,28,.12);border:1px solid rgba(255,178,28,.35);color:#f5d28c;font-size:12px;font-weight:800}.business-badge:before{content:"▣";font-size:11px}.business-intro{background:linear-gradient(135deg,rgba(255,178,28,.1),rgba(255,178,28,.025));border:1px solid rgba(255,178,28,.25);border-radius:14px;padding:16px;margin:16px 0}.business-intro h2{margin:0 0 6px;font-size:18px}.business-intro p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}.business-name{color:#f5d28c;font-weight:800;font-size:13px;margin-top:5px}
 </style>
 </head>
 <body>
@@ -173,7 +174,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
   <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
   <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Mina favoriter</button>
 </div>
-<div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
+<div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="businessAccount" hidden>Företagskonto</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
 <div class="section-title">Senaste annonser</div>
 <div class="listing-toolbar">
@@ -220,6 +221,28 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
     <p class="status" id="authMessage" role="status" aria-live="polite"></p>
     <p class="privacy-note">Genom att skapa konto skickar du din e-postadress till BEGAVO för att skapa och hantera ditt medlemskonto.</p>
+  </section>
+</div>
+<div class="modal-backdrop" id="businessModal" hidden>
+  <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="businessTitle">
+    <button class="modal-close" id="closeBusiness" type="button" aria-label="Stäng">×</button>
+    <h2 id="businessTitle">Företagskonto på BEGAVO</h2>
+    <p class="modal-help">Fyll i företagets uppgifter en gång. Därefter märks företagets annonser automatiskt och du kan fortsätta använda samma enkla annonsformulär.</p>
+    <form id="businessForm">
+      <div class="form-grid">
+        <div class="field full"><label for="businessName">Företagsnamn *</label><input id="businessName" maxlength="120" required placeholder="Exempel: Bilfirma AB"></div>
+        <div class="field"><label for="businessOrg">Organisationsnummer (valfritt)</label><input id="businessOrg" maxlength="20" placeholder="XXXXXX-XXXX"></div>
+        <div class="field"><label for="businessContact">Kontaktperson</label><input id="businessContact" maxlength="100" placeholder="Namn"></div>
+        <div class="field"><label for="businessPhone">Telefon</label><input id="businessPhone" type="tel" maxlength="40" placeholder="Telefonnummer"></div>
+        <div class="field"><label for="businessEmail">E-post för kunder</label><input id="businessEmail" type="email" maxlength="254" placeholder="info@foretag.se"></div>
+        <div class="field"><label for="businessCity">Ort</label><input id="businessCity" maxlength="100" placeholder="Ort"></div>
+        <div class="field"><label for="businessWebsite">Webbplats</label><input id="businessWebsite" type="url" maxlength="300" placeholder="https://"></div>
+        <div class="field full"><label for="businessDescription">Kort presentation</label><textarea id="businessDescription" maxlength="1000" placeholder="Berätta kort om företaget och vad ni säljer."></textarea></div>
+      </div>
+      <p class="required-note">Företagsuppgifterna kan ändras senare. Organisationsnummer visas inte offentligt. Företagsmärkningen betyder att kontot har angett företagsuppgifter – den är inte en myndighetsverifiering.</p>
+      <button class="primary auth-submit" id="businessSave" type="submit">Spara företagsuppgifter</button>
+      <p class="status" id="businessMessage" role="status" aria-live="polite"></p>
+    </form>
   </section>
 </div>
 <div class="modal-backdrop" id="adModal" hidden>
@@ -380,6 +403,8 @@ function setAuthUI(session) {
   loginButton.hidden = !!user;
   logoutButton.hidden = !user;
   myAdsButton.hidden = !user;
+  const businessAccountButton = document.getElementById("businessAccount");
+  if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
   // Visa adminingången efter inloggning; openAdmin kontrollerar adminrollen på nytt.
@@ -437,6 +462,9 @@ function render() {
     const desc = first(a,["beskrivning","description","text"]);
     const card = document.createElement("article"); card.className="ad";
     addAdImage(card, a);
+    if(a.seller_type === "business" && a.company_name){
+      const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Företag · "+a.company_name;card.appendChild(badge);
+    }
     const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
     const p=document.createElement("div"); p.className="price"; p.textContent=price ? (Number(price).toLocaleString("sv-SE")+" kr") : "Pris enligt annons"; card.appendChild(p);
     const d=document.createElement("div"); d.className="meta"; d.textContent=[type,place].filter(Boolean).join(" · "); card.appendChild(d);
@@ -1012,6 +1040,67 @@ authForm.addEventListener("submit", async e => {
   } finally { submit.disabled = false; }
 });
 
+const businessAccountButton = document.getElementById("businessAccount");
+const businessModal = document.getElementById("businessModal");
+const businessForm = document.getElementById("businessForm");
+const businessMessage = document.getElementById("businessMessage");
+function closeBusinessModal(){ businessModal.hidden = true; }
+document.getElementById("closeBusiness").addEventListener("click", closeBusinessModal);
+businessModal.addEventListener("click", e => { if(e.target === businessModal) closeBusinessModal(); });
+async function openBusinessAccount(){
+  const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError || !session){ openAuth(); showAuthMessage("Logga in för att skapa eller ändra företagskontot."); return; }
+  businessForm.reset();
+  businessMessage.textContent="Hämtar företagsuppgifter…";
+  businessModal.hidden=false;
+  try{
+    const {data,error}=await supabaseClient.from("begavo_business_profiles").select("*").eq("user_id",session.user.id).maybeSingle();
+    if(error) throw error;
+    if(data){
+      document.getElementById("businessName").value=data.company_name||"";
+      document.getElementById("businessOrg").value=data.org_number||"";
+      document.getElementById("businessContact").value=data.contact_person||"";
+      document.getElementById("businessPhone").value=data.phone||"";
+      document.getElementById("businessEmail").value=data.email||"";
+      document.getElementById("businessCity").value=data.city||"";
+      document.getElementById("businessWebsite").value=data.website||"";
+      document.getElementById("businessDescription").value=data.description||"";
+      businessMessage.textContent="Företagskonto finns. Ändra uppgifterna och spara när du vill.";
+    }else{
+      businessMessage.textContent="Skapa företagsprofilen en gång. Därefter märks nya annonser automatiskt som företagsannonser.";
+    }
+  }catch(error){businessMessage.textContent="Kunde inte läsa företagsuppgifter: "+(error.message||"Okänt fel");}
+}
+businessAccountButton.addEventListener("click",openBusinessAccount);
+businessForm.addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=document.getElementById("businessSave");
+  button.disabled=true;businessMessage.textContent="Sparar företagsuppgifter…";
+  try{
+    const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError) throw sessionError;
+    if(!session) throw new Error("Logga in igen.");
+    const payload={
+      user_id:session.user.id,
+      company_name:document.getElementById("businessName").value.trim(),
+      org_number:document.getElementById("businessOrg").value.trim()||null,
+      contact_person:document.getElementById("businessContact").value.trim()||null,
+      phone:document.getElementById("businessPhone").value.trim()||null,
+      email:document.getElementById("businessEmail").value.trim()||null,
+      city:document.getElementById("businessCity").value.trim()||null,
+      website:document.getElementById("businessWebsite").value.trim()||null,
+      description:document.getElementById("businessDescription").value.trim()||null,
+      updated_at:new Date().toISOString()
+    };
+    const {error}=await supabaseClient.from("begavo_business_profiles").upsert(payload,{onConflict:"user_id"});
+    if(error) throw error;
+    const {error:refreshAdsError}=await supabaseClient.from("annonser").update({updated_at:new Date().toISOString()}).eq("user_id",session.user.id);
+    if(refreshAdsError) throw refreshAdsError;
+    businessMessage.textContent="Företagskontot är sparat! Nya och befintliga annonser märks nu som företagsannonser.";
+    await loadAds();
+  }catch(error){businessMessage.textContent="Kunde inte spara: "+(error.message||"Okänt fel");}
+  finally{button.disabled=false;}
+});
 const adModal = document.getElementById("adModal");
 function closeAdModal(){ adModal.hidden = true; }
 document.getElementById("closeAd").addEventListener("click", closeAdModal);
