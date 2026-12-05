@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101c2b">
+<title>BEGAVO – förhandsvisning av ny header</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172334;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.site-header{position:relative;overflow:hidden;padding:15px 22px 12px;background:radial-gradient(ellipse at 82% 28%,rgba(44,190,170,.16),transparent 38%),linear-gradient(112deg,#091321 0%,#142b43 58%,#103a3b 100%);border-bottom:2px solid #35c6aa;box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.site-header:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#35c6aa,#e8b957,#35c6aa)}
+.wrap{max-width:1180px;margin:auto}.brand{min-height:84px;display:flex;align-items:center;text-decoration:none}.brand-copy{display:flex;flex-direction:column;gap:8px}.wordmark{font-size:clamp(34px,5vw,46px);font-weight:950;letter-spacing:.105em;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.28)}.first{color:#cbd2dc}.last{color:#dfbd78}.tagline{color:#bdccda;font-size:13px;letter-spacing:.035em}
+.nav{display:flex;justify-content:flex-end;gap:8px;padding:8px 0 0;border-top:1px solid rgba(190,218,230,.16)}.nav span{padding:9px 13px;border:1px solid rgba(195,222,230,.2);border-radius:9px;background:rgba(255,255,255,.07);color:#f4f7fb;font-size:13px;font-weight:700}.nav .login{background:linear-gradient(135deg,#f4c76d,#e7a936);border-color:#e7a936;color:#17202b}
+main{max-width:1180px;margin:36px auto;padding:0 20px}.preview-label{display:inline-block;padding:6px 10px;border-radius:20px;background:#e8f4f1;color:#176b5d;font-size:12px;font-weight:800;letter-spacing:.04em}.hero{margin:22px 0 16px}.hero h1{font-size:clamp(25px,4vw,36px);margin:0 0 7px}.hero p{margin:0;color:#64748b}.search{display:flex;gap:9px;max-width:760px;margin:24px 0}.search input{flex:1;min-width:0;padding:15px 16px;border:1px solid #d5dce5;border-radius:11px;font-size:15px;background:white}.search button{padding:0 22px;border:0;border-radius:11px;background:#e7ad45;color:#182334;font-weight:800;font-size:15px}.categories{display:flex;flex-wrap:wrap;gap:9px}.categories span{padding:11px 15px;border:1px solid #dbe2e9;border-radius:10px;background:white;font-size:13px;font-weight:700}
+@media(max-width:560px){.site-header{padding:11px 13px 9px}.brand{min-height:73px}.wordmark{font-size:clamp(30px,9vw,38px);letter-spacing:.075em}.tagline{font-size:10px}.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.nav span{text-align:center;padding:9px 4px;font-size:10px}main{margin:25px auto;padding:0 13px}.search{gap:6px}.search input{padding:13px 11px;font-size:13px}.search button{padding:0 15px}.categories{gap:6px}.categories span{padding:9px 10px;font-size:11px}}
+</style>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="./" aria-label="BEGAVO förhandsvisning"><span class="brand-copy"><strong class="wordmark"><span class="first">BEGA</span><span class="last">VO</span></strong><span class="tagline">Fordon och prylar. Ny ägare, nytt liv.</span></span></a>
+<nav class="nav" aria-label="Exempel på kontomeny"><span>＋ Skapa annons</span><span>Mina annonser</span><span class="login">Logga in</span></nav>
+</div></header>
+<main><span class="preview-label">FÖRHANDSVISNING – INTE PUBLICERAD DESIGN</span><section class="hero"><h1>Hitta nästa ägare.</h1><p>Fordon och prylar som förtjänar ett nytt liv.</p></section><div class="search"><input aria-label="Sök" placeholder="Sök bland annonser…"><button type="button">Sök</button></div><div class="categories"><span>🚗 Bil</span><span>🏍️ MC</span><span>🛵 Moped</span><span>🚙 A-traktor</span><span>🚐 Husbil</span><span>🚐 Husvagn</span></div></main>
+</body></html>
