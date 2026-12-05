@@ -2113,6 +2113,10 @@ vehicleExpertForm.addEventListener("submit", async event => {
     if (error) throw error;
     if (!data || !data.answer) throw new Error(data?.error || "Inget svar kunde hämtas.");
     answer.textContent = data.answer; sources.replaceChildren();
+    const verificationLabel = document.createElement("strong");
+    verificationLabel.textContent = data.sources_verified === true ? "✓ Officiella källor hittades" : "⚠ Källorna kunde inte verifieras – preliminärt svar";
+    verificationLabel.style.color = data.sources_verified === true ? "#8ee0ad" : "#ffd27b";
+    sources.appendChild(verificationLabel);
     if (Array.isArray(data.sources) && data.sources.length) {
       const heading = document.createElement("strong"); heading.textContent = "Officiella källor"; sources.appendChild(heading);
       data.sources.forEach(source => { const link=document.createElement("a"); link.href=source.url; link.target="_blank"; link.rel="noopener noreferrer"; link.textContent=source.title || source.url; sources.appendChild(link); });
