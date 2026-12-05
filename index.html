@@ -821,6 +821,27 @@ button:active{transform:translateY(1px)}
    <p class="status">BAS-kontoplanen kan läggas in automatiskt efter att företaget sparats.</p>
    <button class="secondary" id="accSeedAccounts" type="button">Lägg in grundkontoplan</button>
   </div>
+  <div class="admin-section" id="accPayrollSection">
+   <h3>Personal och lön</h3>
+   <p class="modal-help">Lägg upp anställda, registrera grundlön och personliga preliminära procentsatser. Löneberäkningen är ett arbetsunderlag – kontrollera skattetabell, jämkning, förmåner, frånvaro och aktuella arbetsgivaravgifter innan lönen godkänns.</p>
+   <form id="accEmployeeForm" class="admin-form">
+    <div class="form-grid"><input id="accEmpFirst" required maxlength="100" placeholder="Förnamn"><input id="accEmpLast" required maxlength="100" placeholder="Efternamn"></div>
+    <div class="form-grid"><input id="accEmpNumber" maxlength="40" placeholder="Anställningsnummer"><input id="accEmpEmail" type="email" maxlength="200" placeholder="E-post (valfri)"></div>
+    <select id="accEmpType"><option value="permanent">Tillsvidare</option><option value="fixed_term">Visstid</option><option value="hourly">Timanställd</option><option value="temporary">Tillfällig</option><option value="owner">Ägare</option></select>
+    <label>Anställningsdatum <input id="accEmpStart" type="date" required></label>
+    <div class="form-grid"><label>Månadslön (kr) <input id="accEmpSalary" type="number" min="0" step="0.01" value="0"></label><label>Timlön (kr) <input id="accEmpHourly" type="number" min="0" step="0.01" value="0"></label></div>
+    <div class="form-grid"><label>Preliminärt skatteavdrag (%) <input id="accEmpTax" type="number" min="0" max="100" step="0.01" value="30"></label><label>Arbetsgivaravgift (%) <input id="accEmpFee" type="number" min="0" max="100" step="0.01" value="31.42"></label></div>
+    <button class="primary" type="submit">Spara anställd</button>
+   </form>
+   <div class="member-list" id="accEmployeeList"></div>
+   <h4>Skapa lönekörning</h4>
+   <form id="accPayrollForm" class="admin-form">
+    <div class="form-grid"><label>Period från <input id="accPayrollStart" type="date" required></label><label>Period till <input id="accPayrollEnd" type="date" required></label></div>
+    <label>Utbetalningsdag <input id="accPayrollPayDate" type="date" required></label>
+    <button class="primary" type="submit">Beräkna löneunderlag för aktiva anställda</button>
+   </form>
+   <div class="member-list" id="accPayrollList"></div>
+  </div>
   <div class="admin-section">
    <h3>Registrera verifikation</h3>
    <form id="accVoucherForm" class="admin-form">
@@ -2533,9 +2554,11 @@ loadAds();
   $('accInvoiceList').innerHTML=(inv.data||[]).map(x=>'<div class="acc-row"><strong>'+(x.invoice_type==='sales'?'Kundfaktura':'Leverantörsfaktura')+' '+(x.invoice_number??'utkast')+'</strong> · '+money(x.total)+'<br><small>Förfallodatum '+x.due_date+' · '+x.status+'</small></div>').join('')||'<p class="status">Inga obetalda fakturor.</p>';
   $('accVoucherDate').value=new Date().toISOString().slice(0,10);
   message(co.data?'Ekonomin är laddad.':'Börja med att spara företagsuppgifterna.');
+  if(currentAccountingCompanyId)await loadPayrollModule();
  }
  function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  $('accountingButton').addEventListener('click',()=>{modal.hidden=false;load();});
+ $('accEmpStart').value=new Date().toISOString().slice(0,10);
  $('closeAccounting').addEventListener('click',()=>modal.hidden=true);
  modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
  $('accCompanyForm').addEventListener('submit',async e=>{
