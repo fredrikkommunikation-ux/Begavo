@@ -472,7 +472,7 @@ const detailContent = document.getElementById("detailContent");
 function closeDetails(){ detailModal.hidden = true; detailContent.replaceChildren(); }
 document.getElementById("closeDetail").addEventListener("click", closeDetails);
 detailModal.addEventListener("click", e => { if(e.target === detailModal) closeDetails(); });
-async async function shareAd(ad){
+async function shareAd(ad){
   const title=String(first(ad,["rubrik","titel","title","namn"])||"Annons på BEGAVO");
   const url=new URL(window.location.href);
   url.search="";
