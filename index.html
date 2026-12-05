@@ -1035,6 +1035,8 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
+  const accountingButton = document.getElementById("accountingButton");
+  if (accountingButton) accountingButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
   // Adminverktygen visas endast för administratören inne i Mina annonser.
   adminButton.hidden = !isAdmin;
