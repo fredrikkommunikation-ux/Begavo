@@ -541,7 +541,8 @@ function renderAdSpecFields(category, values={}){
     const id="adSpec_"+key;const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;wrap.appendChild(lab);
     let input;
     if(type==="select"){input=document.createElement("select");input.add(new Option("Välj "+label.toLowerCase()+"…",""));options.forEach(v=>input.add(new Option(v,v)));}
-    else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=key==="marke"?"Börja skriva eller välj ett märke…":label;if(key==="marke")input.setAttribute("list","begavoBrandSuggestions");}
+    else if(key==="marke"){input=document.createElement("select");input.add(new Option("Välj bilmärke…",""));BEGAVO_BRANDS.forEach(v=>input.add(new Option(v,v)));}
+    else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=key==="modell"?"Skriv modell, t.ex. V60, Golf eller 3-serie":label;}
     input.id=id;input.dataset.adSpec=key;input.value=values[key]??"";wrap.appendChild(input);grid.appendChild(wrap);
   });
   host.appendChild(grid);
@@ -558,7 +559,8 @@ function renderCategorySpecFilters(){
     const wrap=document.createElement("label");wrap.textContent=label;
     let input;
     if(type==="select"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla",""));options.forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
-    else if(type==="text"){input=document.createElement("input");input.type="search";input.placeholder="Sök";input.dataset.specFilter=key;wrap.appendChild(input);}
+    else if(key==="marke"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla bilmärken",""));BEGAVO_BRANDS.forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
+    else if(type==="text"){input=document.createElement("input");input.type="search";input.placeholder=key==="modell"?"T.ex. V60, Golf, 3-serie":"Sök";input.dataset.specFilter=key;wrap.appendChild(input);}
     else{
       const range=document.createElement("div");range.style.display="grid";range.style.gridTemplateColumns="1fr 1fr";range.style.gap="6px";
       const from=document.createElement("input");from.type="number";from.min="0";from.step="1";from.placeholder="Från";from.dataset.specFilter=key+"__min";
