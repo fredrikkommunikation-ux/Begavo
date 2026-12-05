@@ -498,6 +498,16 @@ button:active{transform:translateY(1px)}
   .categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 }
 
+
+.vehicle-expert-teaser{display:flex;align-items:center;gap:14px;margin:20px auto;padding:18px;max-width:1100px;border:1px solid #53677f;border-radius:18px;background:linear-gradient(125deg,#17263b,#101827 70%);box-shadow:0 12px 30px #0003}
+.vehicle-expert-mark{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:14px;background:#ffb21c;color:#101827;font-size:25px}
+.vehicle-expert-copy{flex:1;min-width:0}.vehicle-expert-copy h2{margin:0 0 5px;font-size:19px;color:#fff}.vehicle-expert-copy p{margin:0;color:#c5d0df;font-size:13px;line-height:1.5}
+.vehicle-expert-teaser button{white-space:nowrap;min-height:44px}.vehicle-expert-modal{max-height:90vh;overflow:auto}
+.vehicle-expert-modal textarea{width:100%;min-height:90px;padding:12px;border:1px solid #53677f;border-radius:12px;background:#0d1727;color:#fff;font:inherit;resize:vertical;margin:6px 0 14px}
+.vehicle-expert-result{margin-top:18px;padding:16px;border:1px solid #43556d;border-radius:14px;background:#0e1929}.vehicle-expert-result h3{margin:0 0 12px;color:#ffcb61}
+.vehicle-expert-answer{white-space:pre-wrap;line-height:1.65;color:#f4f7fb;font-size:14px;overflow-wrap:anywhere}
+.vehicle-expert-sources{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #35465c}.vehicle-expert-sources a{color:#ffd27b;overflow-wrap:anywhere;text-decoration:underline;font-size:13px}
+@media(max-width:650px){.vehicle-expert-teaser{align-items:flex-start;flex-wrap:wrap;padding:14px}.vehicle-expert-copy{flex:1 1 calc(100% - 65px)}.vehicle-expert-teaser button{width:100%}}
 </style>
 </head>
 <body>
@@ -534,6 +544,11 @@ button:active{transform:translateY(1px)}
 <button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
 <button class="cat" data-cat="Övrigt">📦 Övrigt</button>
 </div>
+<section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
+  <div class="vehicle-expert-mark">⚙️</div>
+  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Fråga om registreringsbesiktning, A-traktor, husbil, ombyggnad och fordonsregler. Svar med officiella källor.</p></div>
+  <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
+</section>
 <details class="discovery-controls">
   <summary>Filter &amp; sortering</summary>
   <div class="discovery-controls-inner">
@@ -722,6 +737,24 @@ button:active{transform:translateY(1px)}
       <div class="member-list" id="adminNotesList"></div>
     </div>
     <div class="admin-actions" style="margin-top:16px"><button class="secondary" id="adminRefresh" type="button">Uppdatera panelen</button></div>
+  </section>
+</div>
+<div class="modal-backdrop" id="vehicleExpertModal" hidden>
+  <section class="modal wide vehicle-expert-modal" role="dialog" aria-modal="true" aria-labelledby="vehicleExpertTitle">
+    <button class="modal-close" id="closeVehicleExpert" type="button" aria-label="Stäng">×</button>
+    <h2 id="vehicleExpertTitle">BEGAVO Fordonsexperten</h2>
+    <p class="modal-help">Fråga om regler, registreringsbesiktning eller tekniska beräkningar. Assistenten söker i officiella myndighetskällor innan den svarar.</p>
+    <form id="vehicleExpertForm">
+      <label for="vehicleExpertQuestion">Vad vill du veta?</label>
+      <textarea id="vehicleExpertQuestion" maxlength="3000" rows="4" required placeholder="Exempel: Vad krävs för att montera luftfjädring på en husbil?"></textarea>
+      <label for="vehicleExpertContext">Fordonsuppgifter (så exakt du kan)</label>
+      <textarea id="vehicleExpertContext" maxlength="3000" rows="4" placeholder="Fordonsslag, märke/modell, årsmodell, första registreringsdatum, totalvikt, tjänstevikt, axelvikter och vad som ska ändras."></textarea>
+      <p class="required-note">Skriv inte personnummer eller andra känsliga personuppgifter. För beräkningar behövs korrekta fordonsdata.</p>
+      <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Sök regler och svara</button>
+    </form>
+    <div id="vehicleExpertLoading" class="status" role="status" aria-live="polite" hidden>Kontrollerar officiella regelkällor…</div>
+    <div id="vehicleExpertResult" class="vehicle-expert-result" hidden><h3>Bedömning</h3><div id="vehicleExpertAnswer" class="vehicle-expert-answer"></div><div id="vehicleExpertSources" class="vehicle-expert-sources"></div><p class="required-note">Svar från AI är ett beslutsunderlag, inte ett myndighetsbeslut eller löfte om godkännande. Slutligt godkännande görs av behörigt besiktningsorgan.</p></div>
+    <p class="status" id="vehicleExpertMessage" role="status" aria-live="polite"></p>
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2048,6 +2081,45 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     message.textContent = "Det gick inte att spara: " + (error.message || "Okänt fel") + ". Kontrollera installations-SQL och Supabase-behörigheter.";
     message.style.color = "#ff9b9b";
   } finally { submit.disabled = false; }
+});
+
+
+const vehicleExpertModal = document.getElementById("vehicleExpertModal");
+const vehicleExpertForm = document.getElementById("vehicleExpertForm");
+function openVehicleExpert() {
+  if (!supabaseClient) { document.getElementById("accountStatus").textContent = "Inloggningen laddas fortfarande. Försök igen om en liten stund."; return; }
+  supabaseClient.auth.getSession().then(({data}) => {
+    if (!data.session) { openAuth(); showAuthMessage("Logga in för att använda BEGAVO Fordonsexperten."); return; }
+    vehicleExpertModal.hidden = false; document.body.style.overflow = "hidden"; document.getElementById("vehicleExpertQuestion").focus();
+  });
+}
+function closeVehicleExpert() { vehicleExpertModal.hidden = true; document.body.style.overflow = ""; }
+document.getElementById("openVehicleExpert").addEventListener("click", openVehicleExpert);
+document.getElementById("closeVehicleExpert").addEventListener("click", closeVehicleExpert);
+vehicleExpertModal.addEventListener("click", event => { if (event.target === vehicleExpertModal) closeVehicleExpert(); });
+vehicleExpertForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const question = document.getElementById("vehicleExpertQuestion").value.trim();
+  const vehicleContext = document.getElementById("vehicleExpertContext").value.trim();
+  const submit = document.getElementById("vehicleExpertSubmit"), loading = document.getElementById("vehicleExpertLoading");
+  const result = document.getElementById("vehicleExpertResult"), message = document.getElementById("vehicleExpertMessage");
+  const answer = document.getElementById("vehicleExpertAnswer"), sources = document.getElementById("vehicleExpertSources");
+  if (question.length < 5) { message.textContent = "Skriv en lite mer utförlig fråga."; return; }
+  submit.disabled = true; loading.hidden = false; result.hidden = true; message.textContent = "";
+  try {
+    const {data: sessionData} = await supabaseClient.auth.getSession();
+    if (!sessionData.session) throw new Error("Din inloggning har gått ut. Logga in igen.");
+    const {data, error} = await supabaseClient.functions.invoke("begavo-vehicle-expert", {body:{question, vehicle_context:vehicleContext}});
+    if (error) throw error;
+    if (!data || !data.answer) throw new Error(data?.error || "Inget svar kunde hämtas.");
+    answer.textContent = data.answer; sources.replaceChildren();
+    if (Array.isArray(data.sources) && data.sources.length) {
+      const heading = document.createElement("strong"); heading.textContent = "Officiella källor"; sources.appendChild(heading);
+      data.sources.forEach(source => { const link=document.createElement("a"); link.href=source.url; link.target="_blank"; link.rel="noopener noreferrer"; link.textContent=source.title || source.url; sources.appendChild(link); });
+    }
+    result.hidden = false; result.scrollIntoView({behavior:"smooth",block:"start"});
+  } catch (error) { message.textContent = error.message || "Kunde inte hämta ett säkert svar. Försök igen."; message.style.color = "#ff9b9b"; }
+  finally { loading.hidden = true; submit.disabled = false; }
 });
 
 (async function initAuth() {
