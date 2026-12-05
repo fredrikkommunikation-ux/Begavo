@@ -344,10 +344,12 @@ main{padding-top:10px}
     <h2 id="authTitle">Logga in på BEGAVO</h2>
     <p class="modal-help" id="authHelp">Använd din e-postadress och ditt lösenord.</p>
     <form id="authForm">
-      <label for="authEmail">E-postadress</label>
+      <label for="authEmail" id="authEmailLabel">E-postadress</label>
       <input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="namn@exempel.se">
-      <label for="authPassword">Lösenord</label>
+      <label for="authPassword" id="authPasswordLabel">Lösenord</label>
       <input id="authPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Minst 8 tecken">
+      <label for="authPasswordConfirm" id="authPasswordConfirmLabel" hidden>Upprepa det nya lösenordet</label>
+      <input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Skriv lösenordet igen" hidden>
       <button class="primary auth-submit" id="authSubmit" type="submit">Logga in</button>
     </form>
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
@@ -1381,19 +1383,43 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !authModal
   if (e.key === "Escape" && !myAdsModal.hidden) closeMyAds();
   if (e.key === "Escape" && !detailModal.hidden) closeDetails();
   if (e.key === "Escape" && !inboxModal.hidden) closeInbox(); });
+function setAuthFormMode(mode) {
+  authMode = mode;
+  const recovery = mode === "recovery";
+  const signup = mode === "signup";
+  document.getElementById("authTitle").textContent = recovery ? "Välj ett nytt lösenord" : signup ? "Skapa BEGAVO-konto" : "Logga in på BEGAVO";
+  document.getElementById("authHelp").textContent = recovery ? "Välj ett nytt lösenord till ditt BEGAVO-konto." : signup ? "Skapa ett konto för att använda BEGAVO." : "Använd din e-postadress och ditt lösenord.";
+  document.getElementById("authEmailLabel").hidden = recovery;
+  document.getElementById("authEmail").hidden = recovery;
+  document.getElementById("authEmail").required = !recovery;
+  document.getElementById("authPasswordLabel").textContent = recovery ? "Nytt lösenord" : "Lösenord";
+  document.getElementById("authPassword").setAttribute("autocomplete", recovery || signup ? "new-password" : "current-password");
+  document.getElementById("authPasswordConfirmLabel").hidden = !recovery;
+  document.getElementById("authPasswordConfirm").hidden = !recovery;
+  document.getElementById("authPasswordConfirm").required = recovery;
+  document.getElementById("toggleAuth").hidden = recovery;
+  document.getElementById("resetPassword").hidden = recovery;
+  document.getElementById("authSubmit").textContent = recovery ? "Spara nytt lösenord" : signup ? "Skapa konto" : "Logga in";
+  if (!recovery) document.getElementById("toggleAuth").textContent = signup ? "Jag har redan ett konto" : "Skapa nytt konto";
+}
 document.getElementById("toggleAuth").addEventListener("click", () => {
-  authMode = authMode === "login" ? "signup" : "login";
-  document.getElementById("authTitle").textContent = authMode === "login" ? "Logga in på BEGAVO" : "Skapa BEGAVO-konto";
-  document.getElementById("authSubmit").textContent = authMode === "login" ? "Logga in" : "Skapa konto";
-  document.getElementById("toggleAuth").textContent = authMode === "login" ? "Skapa nytt konto" : "Jag har redan ett konto";
-  document.getElementById("authPassword").setAttribute("autocomplete", authMode === "login" ? "current-password" : "new-password");
+  setAuthFormMode(authMode === "login" ? "signup" : "login");
   showAuthMessage("");
 });
 document.getElementById("resetPassword").addEventListener("click", async () => {
-  const email = document.getElementById("authEmail").value.trim();
-  if (!email) { showAuthMessage("Skriv din e-postadress först.", true); return; }
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
-  showAuthMessage(error ? "Kunde inte skicka återställningslänk: " + error.message : "Om adressen kan användas skickas instruktioner för att återställa lösenordet.", !!error);
+  const emailInput = document.getElementById("authEmail");
+  const email = emailInput.value.trim();
+  if (!email || !emailInput.checkValidity()) { showAuthMessage("Skriv en giltig e-postadress först.", true); emailInput.focus(); return; }
+  const resetButton = document.getElementById("resetPassword");
+  resetButton.disabled = true;
+  showAuthMessage("Skickar återställningslänk…");
+  try {
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+    if (error) throw error;
+    showAuthMessage("Om adressen finns registrerad skickar vi ett mejl med en länk för att välja ett nytt lösenord. Kontrollera även skräpposten.");
+  } catch (error) {
+    showAuthMessage("Kunde inte skicka återställningslänk: " + (error.message || "Försök igen."), true);
+  } finally { resetButton.disabled = false; }
 });
 authForm.addEventListener("submit", async e => {
   e.preventDefault();
@@ -1401,8 +1427,22 @@ authForm.addEventListener("submit", async e => {
   const password = document.getElementById("authPassword").value;
   const submit = document.getElementById("authSubmit");
   submit.disabled = true;
-  showAuthMessage(authMode === "login" ? "Loggar in…" : "Skapar konto…");
+  showAuthMessage(authMode === "recovery" ? "Sparar ditt nya lösenord…" : authMode === "login" ? "Loggar in…" : "Skapar konto…");
   try {
+    if (authMode === "recovery") {
+      const confirmPassword = document.getElementById("authPasswordConfirm").value;
+      if (password.length < 8) throw new Error("Lösenordet måste innehålla minst 8 tecken.");
+      if (password !== confirmPassword) throw new Error("Lösenorden matchar inte. Kontrollera båda fälten.");
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      await supabaseClient.auth.signOut();
+      setAuthFormMode("login");
+      document.getElementById("authPassword").value = "";
+      document.getElementById("authPasswordConfirm").value = "";
+      showAuthMessage("Ditt lösenord är ändrat! Logga nu in med ditt nya lösenord.");
+      document.getElementById("authEmail").focus();
+      return;
+    }
     const result = authMode === "login"
       ? await supabaseClient.auth.signInWithPassword({ email, password })
       : await supabaseClient.auth.signUp({ email, password, options: { emailRedirectTo: window.location.origin + window.location.pathname } });
@@ -1585,15 +1625,23 @@ document.getElementById("adForm").addEventListener("submit", async e => {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+  supabaseClient.auth.onAuthStateChange((event, nextSession) => {
+    setAuthUI(nextSession);
+    if (event === "PASSWORD_RECOVERY") {
+      setAuthFormMode("recovery");
+      document.getElementById("authPassword").value = "";
+      document.getElementById("authPasswordConfirm").value = "";
+      openAuth();
+      document.getElementById("authPassword").focus();
+      showAuthMessage("Verifieringen lyckades. Välj nu ett nytt lösenord.");
+    }
+    if (nextSession) loadFavorites(); else { favoriteIds = new Set(); render(); }
+  });
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
   await loadBegavoLogo();
   await loadFavorites();
-  supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
-    setAuthUI(nextSession);
-    if (nextSession) loadFavorites(); else { favoriteIds = new Set(); render(); }
-  });
 })();
 loadAds();
 </script>
