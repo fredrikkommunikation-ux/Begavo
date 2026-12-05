@@ -789,7 +789,25 @@ myAdsButton.addEventListener("click", async () => {
       const type = first(ad,["fordonstyp","kategori","typ"]);
       const place = first(ad,["ort","plats","stad","location"]);
       details.textContent = [price !== "" ? Number(price).toLocaleString("sv-SE") + " kr" : "Pris saknas", type, place].filter(Boolean).join(" · ");
-      card.append(title, details);
+      const status = document.createElement("div");
+      status.className = "meta";
+      const rawStatus = String(first(ad,["status"]) || "").toLocaleLowerCase("sv-SE");
+      const statusLabels = {
+        granskning: "⏳ Väntar på granskning",
+        pending: "⏳ Väntar på granskning",
+        godkand: "✓ Publicerad",
+        godkänd: "✓ Publicerad",
+        aktiv: "✓ Publicerad",
+        active: "✓ Publicerad",
+        approved: "✓ Publicerad",
+        published: "✓ Publicerad",
+        pausad: "Ⅱ Pausad",
+        paused: "Ⅱ Pausad",
+        avvisad: "✕ Avvisad",
+        rejected: "✕ Avvisad"
+      };
+      status.textContent = statusLabels[rawStatus] || (rawStatus ? "Status: " + rawStatus : "Status saknas – kontakta supporten");
+      card.append(title, details, status);
       const actions=document.createElement("div");actions.className="member-actions";
       const edit=document.createElement("button");edit.className="secondary";edit.type="button";edit.textContent="Redigera";
       edit.addEventListener("click",()=>{
@@ -1185,7 +1203,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(editingOldImagePaths);
       if(oldImageError) console.warn("Gamla bildfiler kunde inte tas bort:",oldImageError.message);
     }
-    message.textContent = editingAdId ? "Ändringarna har sparats!" : "Annonsen har skickats in!";
+    message.textContent = editingAdId ? "Ändringarna har sparats!" : "Annonsen har skickats in och väntar på granskning. Den blir synlig för alla när den har godkänts.";
     document.getElementById("adForm").reset();
     editingAdId=null;editingOldImagePaths=[];editingAdData=null;
     await loadAds();
