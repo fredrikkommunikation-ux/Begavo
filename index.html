@@ -813,6 +813,9 @@ button:active{transform:translateY(1px)}
     <select id="accCompanyFormType"><option value="enskild_firma">Enskild firma</option><option value="aktiebolag">Aktiebolag</option><option value="handelsbolag">Handelsbolag</option><option value="kommanditbolag">Kommanditbolag</option><option value="ekonomisk_forening">Ekonomisk förening</option><option value="ideell_forening">Ideell förening</option><option value="other">Annat</option></select>
     <select id="accMethod"><option value="kontantmetoden">Kontantmetoden</option><option value="fakturametoden">Fakturametoden</option></select>
     <label><input id="accVatRegistered" type="checkbox" checked style="width:auto;display:inline"> Momsregistrerad</label>
+    <label>Momsperiod <select id="accVatPeriod"><option value="month">Månad</option><option value="quarter" selected>Kvartal</option><option value="year">År</option><option value="none">Inte momsregistrerad</option></select></label>
+    <label><input id="accHasFTax" type="checkbox" style="width:auto;display:inline"> Godkänd för F-skatt</label>
+    <label><input id="accIsEmployer" type="checkbox" style="width:auto;display:inline"> Registrerad som arbetsgivare</label>
     <button class="primary" type="submit">Spara företagsuppgifter</button>
    </form>
    <p class="status">BAS-kontoplanen kan läggas in automatiskt efter att företaget sparats.</p>
@@ -2506,7 +2509,7 @@ loadAds();
   const err=[co,ac,v,rm,inv].find(x=>x.error);
   if(err){message('Kunde inte läsa ekonomin: '+err.error.message,true);return;}
   currentAccountingCompanyId=co.data?.id||null;
-  if(co.data){$('accLegalName').value=co.data.legal_name||'';$('accOrgNumber').value=co.data.org_number||'';$('accCompanyFormType').value=co.data.company_form||'enskild_firma';$('accMethod').value=co.data.accounting_method||'kontantmetoden';$('accVatRegistered').checked=!!co.data.vat_registered;}
+  if(co.data){$('accLegalName').value=co.data.legal_name||'';$('accOrgNumber').value=co.data.org_number||'';$('accCompanyFormType').value=co.data.company_form||'enskild_firma';$('accMethod').value=co.data.accounting_method||'kontantmetoden';$('accVatRegistered').checked=!!co.data.vat_registered;$('accVatPeriod').value=co.data.vat_period||'quarter';$('accHasFTax').checked=!!co.data.has_f_tax;$('accIsEmployer').checked=!!co.data.is_employer;}
   accountRows=ac.data||[];optionList();
   $('accStats').innerHTML=[
    ['Konton',accountRows.length],['Verifikationer',(v.data||[]).length],['Öppna påminnelser',(rm.data||[]).length]
@@ -2530,7 +2533,7 @@ loadAds();
  $('accCompanyForm').addEventListener('submit',async e=>{
   e.preventDefault();message('Sparar företagsuppgifter…');
   const {data:{user}}=await supabaseClient.auth.getUser();
-  const payload={user_id:user.id,legal_name:$('accLegalName').value.trim(),org_number:$('accOrgNumber').value.trim()||null,company_form:$('accCompanyFormType').value,accounting_method:$('accMethod').value,vat_registered:$('accVatRegistered').checked};
+  const payload={user_id:user.id,legal_name:$('accLegalName').value.trim(),org_number:$('accOrgNumber').value.trim()||null,company_form:$('accCompanyFormType').value,accounting_method:$('accMethod').value,vat_registered:$('accVatRegistered').checked,vat_period:$('accVatPeriod').value,has_f_tax:$('accHasFTax').checked,is_employer:$('accIsEmployer').checked};
   const {data:savedCompany,error}=await supabaseClient.from('begavo_companies').upsert(payload,{onConflict:'user_id'}).select().single();
   if(error){message('Kunde inte spara: '+error.message,true);return;}currentAccountingCompanyId=savedCompany.id;message('Företagsuppgifterna är sparade.');await load();
  });
