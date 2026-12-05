@@ -289,7 +289,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <div class="modal-backdrop" id="inboxModal" hidden>
   <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="inboxTitle">
     <button class="modal-close" id="closeInbox" type="button" aria-label="Stäng">×</button>
-    <h2 id="inboxTitle">Mina meddelanden</h2>
+    <h2 id="inboxTitle">Meddelanden och aviseringar</h2>
     <p class="status" id="inboxStatus" role="status" aria-live="polite">Hämtar meddelanden…</p>
     <div class="member-list" id="inboxList"></div>
   </section>
@@ -587,9 +587,29 @@ async function openInbox() {
       const { error: readError } = await supabaseClient.from("begavo_messages_v2").update({ is_read: true, read_at: new Date().toISOString() }).in("id", ids);
       if (readError) console.warn("Meddelandena kunde inte markeras som lästa:", readError.message);
     }
-    const { error: notificationError } = await supabaseClient.from("begavo_notifications_v2").update({ is_read: true, read_at: new Date().toISOString() }).eq("user_id", uid).eq("is_read", false);
-    if (notificationError) console.warn("Aviseringarna kunde inte markeras som lästa:", notificationError.message);
-    inboxStatus.textContent = (data || []).length ? `Du har ${data.length} meddelanden.` : "Du har inga meddelanden ännu.";
+    const { data: notifications, error: notificationFetchError } = await supabaseClient.from("begavo_notifications_v2").select("id,notification_type,content,is_read,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
+    if (notificationFetchError) throw notificationFetchError;
+    const unreadNotifications = (notifications || []).filter(n => !n.is_read);
+    if (unreadNotifications.length) {
+      const ids = unreadNotifications.map(n => n.id);
+      const { error: notificationError } = await supabaseClient.from("begavo_notifications_v2").update({ is_read: true, read_at: new Date().toISOString() }).in("id", ids);
+      if (notificationError) console.warn("Aviseringarna kunde inte markeras som lästa:", notificationError.message);
+    }
+    inboxStatus.textContent = (notifications || []).length + " aviseringar och " + (data || []).length + " meddelanden.";
+    if ((notifications || []).length) {
+      const heading = document.createElement("h3"); heading.textContent = "Aviseringar från BEGAVO"; inboxList.appendChild(heading);
+      (notifications || []).forEach(n => {
+        const item = document.createElement("article"); item.className = "inbox-item";
+        const title = document.createElement("strong");
+        title.textContent = n.notification_type === "ad_approved" ? "✓ Annons godkänd" : n.notification_type === "ad_review" ? "⏳ Annons under granskning" : "Avisering";
+        const body = document.createElement("p"); body.textContent = n.content;
+        const date = document.createElement("div"); date.className = "meta"; date.textContent = new Date(n.created_at).toLocaleString("sv-SE");
+        item.append(title, body, date); inboxList.appendChild(item);
+      });
+    }
+    if ((data || []).length) {
+      const heading = document.createElement("h3"); heading.textContent = "Meddelanden"; inboxList.appendChild(heading);
+    }
     (data || []).forEach(m => {
       const item = document.createElement("article"); item.className = "inbox-item";
       const heading = document.createElement("strong");
