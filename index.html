@@ -148,6 +148,11 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <main>
 <h1>Köp och sälj fordon &amp; prylar</h1>
 <p class="intro">Hitta begagnat nära dig – eller lägg upp något du vill sälja.</p>
+<div class="business-intro">
+  <h2>Driver du företag?</h2>
+  <p>Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.</p>
+  <button class="primary" id="businessStart" type="button" style="margin-top:12px">Skapa företagskonto</button>
+</div>
 <p class="founding-note">BEGAVO · Grundat 2 december 2026</p>
 <form class="search" id="searchForm"><input id="q" placeholder="Sök fordon, prylar, märke eller modell…" aria-label="Sök annonser"><button type="submit">Sök</button></form>
 <div class="section-title">Välj kategori</div>
@@ -1072,6 +1077,12 @@ async function openBusinessAccount(){
   }catch(error){businessMessage.textContent="Kunde inte läsa företagsuppgifter: "+(error.message||"Okänt fel");}
 }
 businessAccountButton.addEventListener("click",openBusinessAccount);
+document.getElementById("businessStart").addEventListener("click",async()=>{
+  const {data:{session},error}=await supabaseClient.auth.getSession();
+  if(error){openAuth();showAuthMessage("Kunde inte kontrollera inloggningen. Försök igen.");return;}
+  if(session){openBusinessAccount();}
+  else{openAuth();showAuthMessage("Skapa ett konto eller logga in. Därefter kan du fylla i företagets uppgifter här.");}
+});
 businessForm.addEventListener("submit",async e=>{
   e.preventDefault();
   const button=document.getElementById("businessSave");
