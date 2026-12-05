@@ -135,6 +135,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .filter-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}
 .filter-toolbar input{width:100%;min-width:0;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
 .filter-toolbar button{min-height:42px}
+.category-filter-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;padding-top:10px;border-top:1px solid var(--line)}.category-filter-fields label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}.category-filter-fields select,.category-filter-fields input{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 2px}.spec-grid .field{min-width:0}.spec-grid label{display:block;font-weight:700;margin:5px 0}.spec-grid input,.spec-grid select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#111;font:inherit}.spec-heading{font-size:14px;color:#f5d28c;font-weight:800;margin:8px 0}.spec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 16px}.spec-item{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px}.spec-item strong{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}.spec-item span{font-size:14px;color:var(--text)}@media(max-width:520px){.spec-grid,.spec-list{grid-template-columns:1fr}}
 @media(max-width:600px){.filter-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-toolbar .place-filter{grid-column:1/-1}.filter-toolbar button{grid-column:1/-1;width:100%}}
 .saved-search-bar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) auto auto;gap:8px;align-items:center;margin:-4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .saved-search-bar label{font-size:12px;font-weight:700;color:var(--muted)}
@@ -305,6 +306,7 @@ main{padding-top:10px}
       <label><span>Till pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
       <label><span>Län</span><select id="countyFilter"><option value="">Hela Sverige</option><option value="Blekinge län">Blekinge län</option><option value="Dalarnas län">Dalarnas län</option><option value="Gotlands län">Gotlands län</option><option value="Gävleborgs län">Gävleborgs län</option><option value="Hallands län">Hallands län</option><option value="Jämtlands län">Jämtlands län</option><option value="Jönköpings län">Jönköpings län</option><option value="Kalmar län">Kalmar län</option><option value="Kronobergs län">Kronobergs län</option><option value="Norrbottens län">Norrbottens län</option><option value="Skåne län">Skåne län</option><option value="Stockholms län">Stockholms län</option><option value="Södermanlands län">Södermanlands län</option><option value="Uppsala län">Uppsala län</option><option value="Värmlands län">Värmlands län</option><option value="Västerbottens län">Västerbottens län</option><option value="Västernorrlands län">Västernorrlands län</option><option value="Västmanlands län">Västmanlands län</option><option value="Västra Götalands län">Västra Götalands län</option><option value="Örebro län">Örebro län</option><option value="Östergötlands län">Östergötlands län</option></select></label>
       <label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="Ort"></label>
+      <div class="category-filter-fields" id="categoryFilterFields" hidden></div>
       <button class="secondary" id="clearFilters" type="button">Rensa</button>
     </div>
     <div class="saved-search-bar">
@@ -391,6 +393,7 @@ main{padding-top:10px}
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field"><label for="adCounty">Län *</label><select id="adCounty" required><option value="">Välj län</option><option value="Blekinge län">Blekinge län</option><option value="Dalarnas län">Dalarnas län</option><option value="Gotlands län">Gotlands län</option><option value="Gävleborgs län">Gävleborgs län</option><option value="Hallands län">Hallands län</option><option value="Jämtlands län">Jämtlands län</option><option value="Jönköpings län">Jönköpings län</option><option value="Kalmar län">Kalmar län</option><option value="Kronobergs län">Kronobergs län</option><option value="Norrbottens län">Norrbottens län</option><option value="Skåne län">Skåne län</option><option value="Stockholms län">Stockholms län</option><option value="Södermanlands län">Södermanlands län</option><option value="Uppsala län">Uppsala län</option><option value="Värmlands län">Värmlands län</option><option value="Västerbottens län">Västerbottens län</option><option value="Västernorrlands län">Västernorrlands län</option><option value="Västmanlands län">Västmanlands län</option><option value="Västra Götalands län">Västra Götalands län</option><option value="Örebro län">Örebro län</option><option value="Östergötlands län">Östergötlands län</option></select></div>
+        <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
@@ -496,6 +499,66 @@ const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
+
+const BEGAVO_SPEC_FIELDS = {
+  "Bil":[
+    ["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],
+    ["drivmedel","Drivmedel","select",["Bensin","Diesel","El","Hybrid","Laddhybrid","Gas","Etanol"]],
+    ["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Brun","Gul","Orange","Annan"]],
+    ["kaross","Kaross","select",["Kombi","Sedan","Halvkombi","SUV","Coupé","Cabriolet","Pickup","Minibuss","Annan"]],
+    ["drivning","Drivning","select",["Framhjulsdrift","Bakhjulsdrift","Fyrhjulsdrift"]],["motorvolym","Motorvolym (cm³)","number"]
+  ],
+  "MC":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["drivmedel","Drivmedel","select",["Bensin","El"]],["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Orange","Annan"]],["motorvolym","Motorvolym (cm³)","number"],["mc_typ","MC-typ","select",["Sport","Touring","Custom","Naked","Enduro","Cross","Mopedbil/Annat"]]],
+  "Moped":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["drivmedel","Drivmedel","select",["Bensin","El"]],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]],["motorvolym","Motorvolym (cm³)","number"],["mopedklass","Klass","select",["Klass I (45 km/h)","Klass II (25 km/h)"]]],
+  "A-traktor":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Bensin","Diesel","El","Hybrid","Gas"]],["farg","Färg","select",["Svart","Vit","Grå","Silver","Blå","Röd","Grön","Annan"]]],
+  "Husbil":[["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Diesel","Bensin","El","Hybrid"]],["farg","Färg","select",["Vit","Grå","Silver","Svart","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"]],
+  "Husvagn":[["arsmodell","Årsmodell","number"],["farg","Färg","select",["Vit","Grå","Silver","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"],["fortalt","Förtält","select",["Ingår","Ingår inte"]]],
+  "Släp":[["arsmodell","Årsmodell","number"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Annan"]],["totalvikt","Totalvikt (kg)","number"],["bromsat","Bromsat","select",["Ja","Nej"]],["slaptyp","Släptyp","select",["Släpvagn","Båttrailer","Hästsläp","Skåpsläp","Tipp","Annat"]]],
+  "Verktyg":[["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]],["drift","Drift","select",["El","Batteri","Bensin","Diesel","Tryckluft","Manuell"]],["farg","Färg","select",["Svart","Blå","Röd","Grön","Grå","Annan"]]],
+  "Elektronik":[["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Defekt"]],["farg","Färg","select",["Svart","Vit","Silver","Grå","Blå","Annan"]],["lagring","Lagring (GB)","number"],["modell","Modell","text"]],
+  "Hem":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]],["farg","Färg","select",["Vit","Svart","Grå","Beige","Brun","Blå","Grön","Annan"]],["material","Material","text"],["marke","Märke","text"]],
+  "Fritid":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["marke","Märke","text"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]],["storlek","Storlek","text"]],
+  "Barn":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["alder","Ålder/storlek","text"],["farg","Färg","select",["Vit","Svart","Grå","Blå","Rosa","Röd","Grön","Annan"]]],
+  "Övrigt":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["marke","Märke","text"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]]]
+};
+function specFieldValue(key){return document.querySelector('[data-ad-spec="'+key+'"]')?.value?.trim()||"";}
+function renderAdSpecFields(category, values={}){
+  const host=document.getElementById("adSpecifications"); if(!host)return;
+  const fields=BEGAVO_SPEC_FIELDS[category]||[];
+  host.replaceChildren();
+  if(!fields.length){host.hidden=true;return;} host.hidden=false;
+  const heading=document.createElement("div");heading.className="spec-heading";heading.textContent="Specifikationer – "+category+" (frivilligt)";host.appendChild(heading);
+  const grid=document.createElement("div");grid.className="spec-grid";
+  fields.forEach(([key,label,type,options])=>{
+    const wrap=document.createElement("div");wrap.className="field";
+    const id="adSpec_"+key;const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;wrap.appendChild(lab);
+    let input;
+    if(type==="select"){input=document.createElement("select");input.add(new Option("Välj "+label.toLowerCase()+"…",""));options.forEach(v=>input.add(new Option(v,v)));}
+    else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=label;}
+    input.id=id;input.dataset.adSpec=key;input.value=values[key]??"";wrap.appendChild(input);grid.appendChild(wrap);
+  });
+  host.appendChild(grid);
+}
+function readAdSpecifications(){
+  const result={};document.querySelectorAll("[data-ad-spec]").forEach(el=>{if(el.value.trim())result[el.dataset.adSpec]=el.value.trim();});return result;
+}
+function renderCategorySpecFilters(){
+  const host=document.getElementById("categoryFilterFields");if(!host)return;
+  const fields=BEGAVO_SPEC_FIELDS[activeCategory]||[];host.replaceChildren();
+  if(!activeCategory||!fields.length){host.hidden=true;return;}host.hidden=false;
+  const heading=document.createElement("div");heading.className="spec-heading";heading.textContent="Filtrera "+activeCategory;host.appendChild(heading);
+  fields.forEach(([key,label,type,options])=>{
+    if(type==="text")return;
+    const wrap=document.createElement("label");wrap.textContent=label;
+    let input;
+    if(type==="select"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla",""));options.forEach(v=>input.add(new Option(v,v)));}
+    else{input=document.createElement("input");input.type="number";input.min="0";input.step="1";input.placeholder="Alla";input.dataset.specFilter=key;}
+    wrap.appendChild(input);host.appendChild(wrap);
+  });
+  host.querySelectorAll("[data-spec-filter]").forEach(el=>el.addEventListener("input",render));
+}
+function getSpecFilters(){const result={};document.querySelectorAll("[data-spec-filter]").forEach(el=>{if(el.value.trim())result[el.dataset.specFilter]=el.value.trim();});return result;}
+
 function safeImageUrl(value) {
   if (typeof value !== "string") return "";
   try { const u = new URL(value, window.location.href); return (u.protocol === "https:" || u.protocol === "http:") ? u.href : ""; }
@@ -610,7 +673,8 @@ function render() {
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
       (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
       (minPrice === null || (Number.isFinite(price) && price >= minPrice)) &&
-      (maxPrice === null || (Number.isFinite(price) && price <= maxPrice));
+      (maxPrice === null || (Number.isFinite(price) && price <= maxPrice)) &&
+      Object.entries(getSpecFilters()).every(([key,value])=>String(a.specifikationer?.[key]??"").toLocaleLowerCase("sv-SE")===value.toLocaleLowerCase("sv-SE"));
   });
   const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
   const priceValue = a => { const n=Number(first(a,["pris","price","belopp"])); return Number.isFinite(n) ? n : Number.POSITIVE_INFINITY; };
@@ -953,6 +1017,8 @@ function showAdDetails(ad){
   if(images.length){const gallery=document.createElement("div");gallery.className="detail-gallery";images.forEach((item,index)=>{const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="lazy";img.referrerPolicy="no-referrer";img.addEventListener("click",()=>openImageLightbox(images,index));gallery.appendChild(img);});detailContent.appendChild(gallery);}
   const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?Number(p).toLocaleString("sv-SE")+" kr":"Pris enligt annons";detailContent.appendChild(price);
   const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
+  const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
+  if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
   const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
   const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
   if (ad.user_id) {
@@ -1000,6 +1066,7 @@ document.getElementById("clearFilters").addEventListener("click", () => {
   document.getElementById("maxPrice").value = "";
   document.getElementById("placeFilter").value = "";
   document.getElementById("countyFilter").value = "";
+  renderCategorySpecFilters();
   document.getElementById("q").value = "";
   document.querySelectorAll(".cat").forEach(x => x.classList.remove("active"));
   const allButton = document.querySelector('.cat[data-cat=""]');
@@ -1038,6 +1105,7 @@ document.getElementById("saveSearchButton").addEventListener("click",()=>{
     maxPrice:document.getElementById("maxPrice").value,
     place:document.getElementById("placeFilter").value,
     county:document.getElementById("countyFilter").value,
+    specifications:getSpecFilters(),
     category:activeCategory,
     sort:activeSort
   }});
@@ -1055,6 +1123,7 @@ savedSearchSelect.addEventListener("change",()=>{
   document.getElementById("maxPrice").value=f.maxPrice||"";
   document.getElementById("placeFilter").value=f.place||"";
   document.getElementById("countyFilter").value=f.county||"";
+  renderCategorySpecFilters();Object.entries(f.specifications||{}).forEach(([key,value])=>{const el=document.querySelector('[data-spec-filter="'+key+'"]');if(el)el.value=value;});
   activeCategory=f.category||"";
   document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===activeCategory));
   activeSort=f.sort||"newest";
@@ -1094,13 +1163,15 @@ const searchInput = document.getElementById("q");
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
-document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;render();}));
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();render();}));
+document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in eller skapa ett konto för att gå vidare."); return; }
   editingAdId = null; editingOldImagePaths = []; editingAdData = null; editingAdData = null;
   document.getElementById("adForm").reset();
+  renderAdSpecFields(document.getElementById("adType").value);
   document.getElementById("adTitle").textContent = "Lägg in en fordonsannons";
   document.getElementById("adSubmit").textContent = "Skicka annons";
   document.getElementById("adModal").hidden = false;
@@ -1173,6 +1244,7 @@ myAdsButton.addEventListener("click", async () => {
         document.getElementById("adSubmit").textContent="Spara ändringar";
         document.getElementById("adTitleInput").value=first(ad,["rubrik","titel","title","namn"]);
         document.getElementById("adType").value=first(ad,["fordonstyp","kategori","typ"]);
+        renderAdSpecFields(document.getElementById("adType").value,ad.specifikationer||{});
         document.getElementById("adPrice").value=first(ad,["pris","price","belopp"]);
         document.getElementById("adLocation").value=first(ad,["ort","plats","stad","location"]);
         document.getElementById("adCounty").value=first(ad,["lan","län","region","county"]);
@@ -1586,6 +1658,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       pris: Number(document.getElementById("adPrice").value),
       ort: document.getElementById("adLocation").value.trim(),
       lan: document.getElementById("adCounty").value,
+      specifikationer: readAdSpecifications(),
       beskrivning: document.getElementById("adDescription").value.trim(),
       kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
