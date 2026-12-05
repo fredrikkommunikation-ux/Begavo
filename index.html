@@ -324,12 +324,27 @@ main{padding-top:10px}
  .site-header .brand-emblem{width:96px !important;height:68px !important;flex-basis:96px !important}
 }
 
+
+/* BEGAVO – NY OFFICIELL TEXTLOGGA: platinasilver + champagneguld, utan vit logoruta */
+.site-header .brand{justify-content:flex-start !important;gap:0 !important}
+.site-header .brand-copy{align-items:flex-start !important;gap:7px !important}
+.site-header .brand-copy strong{display:flex !important;gap:0 !important;font-size:clamp(30px,4.4vw,43px) !important;font-weight:950 !important;letter-spacing:.105em !important;line-height:1 !important;color:#cbd2dc !important;text-shadow:0 2px 14px rgba(0,0,0,.28) !important}
+.site-header .brand-word-first{color:#cbd2dc !important}
+.site-header .brand-word-last{color:#dfbd78 !important}
+.site-header .brand-copy>span{color:#bdccda !important}
+.site-header .brand-emblem{display:none !important}
+@media(max-width:560px){
+ .site-header .brand{min-height:70px !important}
+ .site-header .brand-copy strong{font-size:clamp(27px,8vw,34px) !important;letter-spacing:.075em !important}
+ .site-header .brand-copy>span{font-size:10px !important}
+}
+
 </style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="BEGAVO – startsida"><span class="brand-copy"><strong aria-label="BEGAVO"><span class="brand-word-first">BEGA</span><span class="brand-word-last">VO</span></strong><span>Fordon och prylar. Ny ägare, nytt liv.</span></span><span class="brand-emblem"><img id="siteLogo" src="./1000000872.webp" alt="BEGAVO-emblem med fordon och prylar"></span></a>
+    <a class="brand" href="./" aria-label="BEGAVO – startsida"><span class="brand-copy"><strong aria-label="BEGAVO"><span class="brand-word-first">BEGA</span><span class="brand-word-last">VO</span></strong><span>Fordon och prylar. Ny ägare, nytt liv.</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">＋ Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button">Logga in</button>
