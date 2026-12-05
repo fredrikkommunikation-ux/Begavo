@@ -264,7 +264,7 @@ main{padding-top:10px}
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
-      <button class="nav-button" id="adminButton" type="button" hidden>Adminpanel</button>
+      
       <button class="nav-button nav-logout" id="logout" type="button" hidden>Logga ut</button>
     </nav>
   </div>
@@ -404,6 +404,7 @@ main{padding-top:10px}
     <button class="modal-close" id="closeMyAds" type="button" aria-label="Stäng">×</button>
     <h2 id="myAdsTitle">Mina annonser</h2>
     <p class="modal-help">Här visas annonser kopplade till ditt inloggade konto.</p>
+    <button class="secondary" id="adminToolsButton" type="button" hidden style="margin:0 0 12px">⚙ Mina adminfunktioner</button>
     <p class="status" id="myAdsStatus" role="status" aria-live="polite">Hämtar dina annonser…</p>
     <div class="member-list" id="myAdsList"></div>
   </section>
@@ -489,7 +490,7 @@ let editingAdId = null;
 let favoriteIds = new Set();
 let showFavoritesOnly = false;
 const inboxButton = document.getElementById("inboxButton");
-const adminButton = document.getElementById("adminButton");
+const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
@@ -579,9 +580,9 @@ function setAuthUI(session) {
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
-  // Visa adminingången efter inloggning; openAdmin kontrollerar adminrollen på nytt.
+  // Adminverktygen visas endast för administratören inne i Mina annonser.
   adminButton.hidden = !isAdmin;
-  adminButton.textContent = isAdmin ? "⚙ Adminpanel" : "Adminpanel";
+  adminButton.textContent = "⚙ Mina adminfunktioner";
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
