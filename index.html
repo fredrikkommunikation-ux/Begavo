@@ -78,7 +78,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .modal-close{position:absolute;right:14px;top:12px;background:transparent;color:var(--text);font-size:28px;padding:4px 10px}
 .auth-submit{width:100%;margin-top:18px}.auth-links{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px}
 .text-button{background:transparent;color:var(--accent);padding:5px 0}.privacy-note{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
-.modal.wide{width:min(100%,620px);max-height:92vh;overflow:auto}.member-list{display:grid;gap:10px;margin-top:14px}.member-ad{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}.member-ad .ad-image{max-height:180px}.member-ad h3{margin:0 0 6px;font-size:16px}.member-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.member-actions button{padding:10px 12px}.danger{background:#5b2630;color:#fff;border:1px solid #8a3c49}.ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ad-actions button{padding:10px 12px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}.field label{margin:8px 0 6px}.field input,.field textarea,.field select{width:100%;display:block;padding:13px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:#111}.field textarea{min-height:110px;resize:vertical}.field select{min-height:48px}.form-actions{display:flex;gap:10px;margin-top:16px}.inbox-item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:5px}.inbox-item p{white-space:pre-wrap;overflow-wrap:anywhere}.inbox-item .inbox-message{margin:0;color:var(--text);font-size:14px;line-height:1.45}.inbox-sender{font-size:12px;font-weight:700;color:#f5d28c;overflow-wrap:anywhere}.inbox-time{color:var(--muted);font-size:11px;text-align:right}.inbox-item button{margin-top:8px}.inbox-item .inbox-delete{justify-self:end;padding:8px 11px;font-size:12px}.favorite-active{outline:2px solid var(--accent)}
+.modal.wide{width:min(100%,620px);max-height:92vh;overflow:auto}.member-list{display:grid;gap:10px;margin-top:14px}.member-ad{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:13px}.member-ad .ad-image{max-height:180px}.member-ad h3{margin:0 0 6px;font-size:16px}.member-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.member-actions button{padding:10px 12px}.danger{background:#5b2630;color:#fff;border:1px solid #8a3c49}.ad-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ad-actions button{padding:10px 12px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{min-width:0}.field.full{grid-column:1/-1}.field label{margin:8px 0 6px}.field input,.field textarea,.field select{width:100%;display:block;padding:13px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:#111}.field textarea{min-height:110px;resize:vertical}.field select{min-height:48px}.form-actions{display:flex;gap:10px;margin-top:16px}.inbox-item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:5px}.inbox-item p{white-space:pre-wrap;overflow-wrap:anywhere}.inbox-item .inbox-message{margin:0;color:var(--text);font-size:14px;line-height:1.45}.inbox-sender{font-size:12px;font-weight:700;color:#f5d28c;overflow-wrap:anywhere}.inbox-time{color:var(--muted);font-size:11px;text-align:right}.inbox-item button{margin-top:8px}.inbox-item .inbox-delete{justify-self:end;padding:8px 11px;font-size:12px}.inbox-read-mark{justify-self:end;font-size:15px;font-weight:800;line-height:1}.inbox-read-mark.is-read{color:#39b978}.inbox-read-mark.is-unread{color:#f0b84b}.favorite-active{outline:2px solid var(--accent)}
 .seo-copy{max-width:1050px;margin:12px auto 28px;padding:24px 18px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;line-height:1.7}
 .seo-copy h2,.seo-copy h3{color:var(--text);line-height:1.3}
 .seo-copy h2{font-size:21px}.seo-copy h3{font-size:16px;margin:20px 0 6px}
@@ -628,13 +628,14 @@ async function openInbox() {
       if (notificationError) console.warn("Aviseringarna kunde inte markeras som lästa:", notificationError.message);
     }
     const inboxEntries = [
-      ...(notifications || []).map(n => ({ text: n.content, created_at: n.created_at })),
+      ...(notifications || []).filter(n => n.notification_type !== "new_message").map(n => ({ text: n.content, created_at: n.created_at })),
       ...(data || []).map(m => {
         const sender = m.receiver_id === uid ? senderByMessage.get(m.id) : null;
         return {
           text: m.message,
           messageId: m.id,
           created_at: m.created_at,
+          isRead: !!m.is_read,
           senderName: sender?.sender_name || (m.sender_id === uid ? "Du" : "Användare"),
           senderEmail: sender?.sender_email || "",
           isSent: m.sender_id === uid
@@ -648,6 +649,14 @@ async function openInbox() {
         const sender = document.createElement("div"); sender.className = "inbox-sender";
         sender.textContent = entry.isSent ? "Skickat av dig" : "Från: " + entry.senderName + (entry.senderEmail ? " · " + entry.senderEmail : "");
         item.appendChild(sender);
+      }
+      if (entry.messageId) {
+        const readMark = document.createElement("span");
+        readMark.className = "inbox-read-mark " + (entry.isRead ? "is-read" : "is-unread");
+        readMark.textContent = entry.isRead ? "✓✓" : "●";
+        readMark.title = entry.isRead ? "Läst" : "Oläst";
+        readMark.setAttribute("aria-label", entry.isRead ? "Läst" : "Oläst");
+        item.appendChild(readMark);
       }
       const body = document.createElement("p"); body.className = "inbox-message"; body.textContent = entry.text || "";
       const date = document.createElement("div"); date.className = "inbox-time"; date.textContent = new Date(entry.created_at).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" });
