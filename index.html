@@ -512,7 +512,7 @@ button:active{transform:translateY(1px)}
 
 /* BEGAVO live regelbevakning */
 .reg-updates{max-width:1050px;margin:26px auto;padding:20px;border:1px solid #35465c;border-radius:16px;background:linear-gradient(145deg,#142238,#101a2b);color:#f4f7fb}
-.reg-updates h2{margin:0 0 7px;font-size:22px}.reg-updates .reg-lead{color:#b9c6d8;margin:0 0 14px;line-height:1.5}.reg-status{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px;color:#cbd6e5;font-size:13px}.reg-status span{padding:7px 10px;background:#1d3049;border-radius:8px}.reg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.reg-item{padding:13px;background:#0d1726;border:1px solid #30415a;border-radius:11px;min-width:0}.reg-item strong{display:block;margin-bottom:5px}.reg-item p{margin:5px 0;color:#c4cede;font-size:13px;line-height:1.45}.reg-item a{color:#ffd27b;font-size:13px;overflow-wrap:anywhere}.reg-note{font-size:12px;color:#9eacc0;line-height:1.5;margin:14px 0 0}.reg-empty{color:#c4cede;padding:12px 0}.reg-loading{color:#b9c6d8;font-size:13px}
+.reg-updates h2{margin:0 0 7px;font-size:22px}.reg-updates .reg-lead{color:#b9c6d8;margin:0 0 14px;line-height:1.5}.reg-status{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px;color:#cbd6e5;font-size:13px}.reg-status span{padding:7px 10px;background:#1d3049;border-radius:8px}.reg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.reg-item{padding:13px;background:#0d1726;border:1px solid #30415a;border-radius:11px;min-width:0}.reg-item strong{display:block;margin-bottom:5px}.reg-item p{margin:5px 0;color:#c4cede;font-size:13px;line-height:1.45}.reg-item a{color:#ffd27b;font-size:13px;overflow-wrap:anywhere}.reg-note{font-size:12px;color:#9eacc0;line-height:1.5;margin:14px 0 0}.reg-source-warnings{display:grid;gap:8px;margin:0 0 14px}.reg-source-warning{padding:11px 13px;border:1px solid #8a6530;border-radius:10px;background:#332817;color:#ffe0a0;font-size:13px;line-height:1.45}.reg-source-warning strong{display:block;margin-bottom:3px}.reg-source-warning a{color:#ffdc91;text-decoration:underline;overflow-wrap:anywhere}.reg-empty{color:#c4cede;padding:12px 0}.reg-loading{color:#b9c6d8;font-size:13px}
 @media(max-width:650px){.reg-updates{margin:18px 12px;padding:15px}.reg-updates h2{font-size:19px}}
 </style>
 </head>
@@ -610,6 +610,7 @@ button:active{transform:translateY(1px)}
   <h2 id="regUpdatesTitle">BEGAVO – senaste regel- och teknikuppdateringar</h2>
   <p class="reg-lead">Vi bevakar svenska och europeiska fordonsregler samt tekniska källor. Här visas upptäckta källändringar och separat granskade uppdateringar.</p>
   <div class="reg-status" id="regUpdateStatus"><span class="reg-loading">Hämtar aktuell bevakningsstatus…</span></div>
+  <div class="reg-source-warnings" id="regSourceWarnings" aria-live="polite"></div>
   <div class="reg-list" id="regVerifiedList" aria-live="polite"></div>
   <h3 style="margin:18px 0 8px;font-size:16px">Upptäckta ändringar som granskas</h3>
   <div class="reg-list" id="regChangeList" aria-live="polite"><div class="reg-loading">Laddar källändringar…</div></div>
@@ -2244,7 +2245,7 @@ async function handleBegavoPaymentReturn(session){
 
 
 async function loadBegavoRegulationFeed(){
-  const status=document.getElementById("regUpdateStatus"),verified=document.getElementById("regVerifiedList"),changes=document.getElementById("regChangeList"),note=document.getElementById("regDisclaimer");
+  const status=document.getElementById("regUpdateStatus"),verified=document.getElementById("regVerifiedList"),changes=document.getElementById("regChangeList"),note=document.getElementById("regDisclaimer"),warnings=document.getElementById("regSourceWarnings");
   if(!status||!verified||!changes)return;
   try{
     const response=await fetch(SUPABASE_URL+"/functions/v1/begavo-regulation-feed",{headers:{apikey:SUPABASE_KEY},cache:"no-store"});
@@ -2253,7 +2254,21 @@ async function loadBegavoRegulationFeed(){
     const mon=data.monitoring||{},run=mon.last_run||{};
     const fmt=v=>v?new Date(v).toLocaleString("sv-SE",{dateStyle:"short",timeStyle:"short"}):"inte registrerad";
     status.replaceChildren();
-    [`Aktiva källor: ${mon.active_sources??0}`,`Senaste kontroll: ${fmt(run.finished_at||run.started_at)}`,`Kontrollerade utan fel: ${run.sources_succeeded??mon.sources_with_success??0}/${run.sources_checked??mon.active_sources??0}`].forEach(t=>{const el=document.createElement("span");el.textContent=t;status.appendChild(el)});
+    [`Aktiva källor: ${mon.active_sources??0}`,`Senaste kontroll: ${fmt(run.finished_at||run.started_at)}`,`Lyckade kontroller: ${run.sources_succeeded??mon.sources_with_success??0}/${run.sources_checked??mon.active_sources??0}`,`Upptäckta ändringar: ${run.changes_detected??0}`,`Kontrollstatus: ${run.run_status||"okänd"}`].forEach(t=>{const el=document.createElement("span");el.textContent=t;status.appendChild(el)});
+    if(warnings){
+      warnings.replaceChildren();
+      const failed=Array.isArray(mon.failed_sources)?mon.failed_sources:[];
+      if(failed.length){
+        failed.forEach(source=>{
+          const box=document.createElement("div");box.className="reg-source-warning";
+          const title=document.createElement("strong");title.textContent="Källa kunde inte kontrolleras: "+(source.title||source.authority||"Okänd källa");box.appendChild(title);
+          const detail=document.createElement("span");detail.textContent=(source.last_error||"Okänt anslutningsfel")+" · senast försökt "+fmt(source.last_checked_at);box.appendChild(detail);
+          warnings.appendChild(box);
+        });
+      }else{
+        const ok=document.createElement("div");ok.className="reg-item";ok.textContent="Inga källfel rapporterades vid den senaste kontrollen.";warnings.appendChild(ok);
+      }
+    }
     verified.replaceChildren();
     const rules=Array.isArray(data.verified_updates)?data.verified_updates:[];
     if(!rules.length){const e=document.createElement("div");e.className="reg-empty";e.textContent="Inga separat granskade regeluppdateringar har publicerats ännu.";verified.appendChild(e)}
@@ -2262,7 +2277,8 @@ async function loadBegavoRegulationFeed(){
       const title=document.createElement("strong");title.textContent=item.title||"Regeluppdatering";card.appendChild(title);
       const p=document.createElement("p");p.textContent=[item.authority,item.topic,item.effective_from?"Gäller från "+item.effective_from:""].filter(Boolean).join(" · ");card.appendChild(p);
       const summary=document.createElement("p");summary.textContent=item.verified_summary||"Granskad uppdatering.";card.appendChild(summary);
-      const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Öppna källan";card.appendChild(a);verified.appendChild(card);
+      if(item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Öppna källan";card.appendChild(a)}
+      verified.appendChild(card);
     });
     changes.replaceChildren();
     const events=Array.isArray(data.changes)?data.changes:[];
@@ -2276,7 +2292,7 @@ async function loadBegavoRegulationFeed(){
       changes.appendChild(card);
     });
     if(note&&data.disclaimer)note.textContent=data.disclaimer;
-  }catch(error){status.textContent="Bevakningsstatus kunde inte hämtas just nu.";verified.textContent="Uppdateringsflödet är tillfälligt otillgängligt.";changes.replaceChildren();}
+  }catch(error){status.textContent="Bevakningsstatus kunde inte hämtas just nu.";if(warnings)warnings.textContent="Källornas status kunde inte verifieras.";verified.textContent="Uppdateringsflödet är tillfälligt otillgängligt.";changes.replaceChildren();}
 }
 
 (async function initAuth() {
