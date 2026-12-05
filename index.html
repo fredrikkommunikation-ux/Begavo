@@ -2163,7 +2163,8 @@ vehicleExpertForm.addEventListener("submit", async event => {
     const {data:sessionData}=await supabaseClient.auth.getSession();
     if(!sessionData.session)throw new Error("Din inloggning har gått ut. Logga in igen.");
     const {data,error}=await supabaseClient.functions.invoke("begavo-create-checkout",{body:{question,vehicle_context:vehicleContext}});
-    if(error)throw error;
+    if(error){let detail=error.message||"Betalningen kunde inte startas.";try{const response=error.context;if(response&&typeof response.json==="function"){const payload=await response.json();if(payload?.error)detail=payload.error;}}catch(_){}throw new Error(detail);}
+    if(data?.error)throw new Error(data.error);
     if(!data?.url)throw new Error(data?.error||"Betalningssidan kunde inte öppnas.");
     message.textContent="Du skickas vidare till Stripe för betalning.";
     window.location.assign(data.url);
