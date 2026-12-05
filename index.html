@@ -191,6 +191,11 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
       <div class="admin-stat">Favoriter<strong>—</strong></div><div class="admin-stat">Olästa notiser<strong>—</strong></div>
     </div>
     <div class="admin-section">
+      <h3>Annonser som väntar på granskning</h3>
+      <p class="modal-help">Nya annonser visas inte offentligt förrän du har godkänt dem.</p>
+      <div class="member-list" id="adminReviewList"><p class="status">Hämtar annonser…</p></div>
+    </div>
+    <div class="admin-section">
       <h3>BEGAVO-logotyp</h3>
       <div style="background:#fff;border-radius:12px;padding:12px;margin:10px 0"><img id="adminLogoPreview" src="" alt="Nuvarande BEGAVO-logotyp" style="display:block;max-width:100%;max-height:130px;object-fit:contain;margin:auto"></div>
       <label for="adminLogoFile">Välj ny logotyp (PNG, JPG eller WebP, max 5 MB)</label>
@@ -665,6 +670,55 @@ document.getElementById("adminLogoUpload").addEventListener("click",async()=>{
   }catch(error){status.textContent="Kunde inte byta logotyp: "+(error.message||"Okänt fel");}
   finally{button.disabled=false;}
 });
+const adminReviewList = document.getElementById("adminReviewList");
+async function loadAdminReviewQueue(){
+  adminReviewList.replaceChildren();
+  const {data,error}=await supabaseClient.from("annonser").select("*").eq("status","granskning").order("created_at",{ascending:false});
+  if(error) throw error;
+  if(!data || !data.length){
+    const empty=document.createElement("p");empty.className="status";empty.textContent="Inga annonser väntar på granskning.";adminReviewList.appendChild(empty);return;
+  }
+  data.forEach(ad=>{
+    const card=document.createElement("article");card.className="member-ad";
+    addAdImage(card,ad);
+    const title=document.createElement("h3");title.textContent=first(ad,["rubrik","titel","title"])||"Annons utan rubrik";
+    const details=document.createElement("div");details.className="meta";
+    details.textContent=[first(ad,["pris"])!==""?Number(first(ad,["pris"])).toLocaleString("sv-SE")+" kr":"Pris saknas",first(ad,["fordonstyp","kategori"]),first(ad,["ort","plats"])].filter(Boolean).join(" · ");
+    const description=document.createElement("p");description.textContent=first(ad,["beskrivning"])||"Ingen beskrivning.";
+    const actions=document.createElement("div");actions.className="member-actions";
+    const approve=document.createElement("button");approve.className="primary";approve.type="button";approve.textContent="Godkänn";
+    const reject=document.createElement("button");reject.className="secondary";reject.type="button";reject.textContent="Avvisa";
+    const remove=document.createElement("button");remove.className="secondary";remove.type="button";remove.textContent="Ta bort";
+    approve.addEventListener("click",()=>reviewAd(ad,"approved"));
+    reject.addEventListener("click",()=>reviewAd(ad,"avvisad"));
+    remove.addEventListener("click",()=>reviewAd(ad,"delete"));
+    actions.append(approve,reject,remove);card.append(title,details,description,actions);adminReviewList.appendChild(card);
+  });
+}
+async function reviewAd(ad,nextStatus){
+  const label=nextStatus==="approved"?"godkänna":nextStatus==="avvisad"?"avvisa":"ta bort";
+  if(nextStatus==="delete" && !confirm("Vill du ta bort annonsen permanent?")) return;
+  const buttons=adminReviewList.querySelectorAll("button");buttons.forEach(b=>b.disabled=true);
+  try{
+    if(nextStatus==="delete"){
+      const {data,error}=await supabaseClient.from("annonser").delete().eq("id",ad.id).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) throw new Error("Annonsen kunde inte hittas eller saknar behörighet.");
+      const paths=adImageItems(ad).map(x=>x.path).filter(Boolean);
+      if(!paths.length && first(ad,["bild_path"])) paths.push(first(ad,["bild_path"]));
+      if(paths.length){const {error:storageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(paths);if(storageError) console.warn("Annons borttagen men bildfiler kunde inte tas bort:",storageError.message);}
+    }else{
+      const {data,error}=await supabaseClient.from("annonser").update({status:nextStatus}).eq("id",ad.id).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) throw new Error("Annonsen kunde inte uppdateras eller saknar behörighet.");
+    }
+    adminStatus.textContent=nextStatus==="approved"?"Annonsen är godkänd och kan nu visas offentligt.":nextStatus==="avvisad"?"Annonsen har avvisats.":"Annonsen är borttagen.";
+    await loadAdminReviewQueue();await loadAds();
+  }catch(error){
+    adminStatus.textContent="Åtgärden misslyckades: "+(error.message||"Okänt fel");
+    buttons.forEach(b=>b.disabled=false);
+  }
+}
 async function loadAdminPanel(){
   adminStatus.textContent="Hämtar statistik och inställningar…";
   try{
@@ -676,6 +730,7 @@ async function loadAdminPanel(){
     if(statsResult.error) throw statsResult.error;
     if(settingsResult.error) throw settingsResult.error;
     if(notesResult.error) throw notesResult.error;
+    await loadAdminReviewQueue();
     const d=statsResult.data||{};
     const cards=[ ["Annonser",d.annonser], ["Meddelanden",d.meddelanden], ["Favoriter",d.favoriter], ["Olästa notiser",d.olasta_notiser] ];
     adminStats.replaceChildren();
