@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fredrikkommunikation-ux.github.io/Begavo/sitemap.xml
+Sitemap: https://fredrikkommunikation-ux.github.io/Begavo/sitemap.txt
