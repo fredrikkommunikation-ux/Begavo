@@ -127,6 +127,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
   <select id="savedSearchSelect"><option value="">Välj sparad sökning…</option></select>
   <button class="secondary" id="saveSearchButton" type="button">Spara sökning</button>
   <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
+  <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Mina favoriter</button>
 </div>
 <div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
@@ -268,6 +269,7 @@ let authMode = "login";
 let supabaseClient = null;
 let editingAdId = null;
 let favoriteIds = new Set();
+let showFavoritesOnly = false;
 const inboxButton = document.getElementById("inboxButton");
 const adminButton = document.getElementById("adminButton");
 const list = document.getElementById("listings");
@@ -349,6 +351,7 @@ function render() {
     return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
       (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLocaleLowerCase("sv-SE").includes(q)) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
+      (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
       (minPrice === null || (Number.isFinite(price) && price >= minPrice)) &&
       (maxPrice === null || (Number.isFinite(price) && price <= maxPrice));
   });
@@ -561,6 +564,10 @@ document.getElementById("clearFilters").addEventListener("click", () => {
   const allButton = document.querySelector('.cat[data-cat=""]');
   if (allButton) allButton.classList.add("active");
   activeCategory = "";
+  showFavoritesOnly = false;
+  const favoritesButton=document.getElementById("favoritesOnlyButton");
+  favoritesButton.textContent="♡ Mina favoriter";
+  favoritesButton.setAttribute("aria-pressed","false");
   sortAds.value = "newest";
   activeSort = "newest";
   render();
@@ -620,6 +627,16 @@ deleteSavedSearchButton.addEventListener("click",()=>{
   refreshSavedSearchSelect();
 });
 refreshSavedSearchSelect();
+const favoritesOnlyButton=document.getElementById("favoritesOnlyButton");
+favoritesOnlyButton.addEventListener("click",async()=>{
+  if(!supabaseClient){openAuth();showAuthMessage("Logga in för att se dina sparade favoriter.");return;}
+  const {data:{session},error}=await supabaseClient.auth.getSession();
+  if(error||!session){openAuth();showAuthMessage("Logga in för att se dina sparade favoriter.");return;}
+  showFavoritesOnly=!showFavoritesOnly;
+  favoritesOnlyButton.textContent=showFavoritesOnly?"♥ Visar favoriter":"♡ Mina favoriter";
+  favoritesOnlyButton.setAttribute("aria-pressed",String(showFavoritesOnly));
+  render();
+});
 let adsRefreshTimer = null;
 function startAdsAutoRefresh() {
   if (adsRefreshTimer) clearInterval(adsRefreshTimer);
