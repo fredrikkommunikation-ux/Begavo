@@ -613,12 +613,6 @@ async function openInbox() {
     const { data: senderDetails, error: senderDetailsError } = await supabaseClient.rpc("begavo_inbox_sender_details");
     if (senderDetailsError) throw senderDetailsError;
     const senderByMessage = new Map((senderDetails || []).map(person => [person.message_id, person]));
-    const unread = (data || []).filter(m => m.receiver_id === uid && !m.is_read);
-    if (unread.length) {
-      const ids = unread.map(m => m.id);
-      const { error: readError } = await supabaseClient.from("begavo_messages_v2").update({ is_read: true, read_at: new Date().toISOString() }).in("id", ids);
-      if (readError) console.warn("Meddelandena kunde inte markeras som lästa:", readError.message);
-    }
     const { data: notifications, error: notificationFetchError } = await supabaseClient.from("begavo_notifications_v2").select("id,notification_type,content,is_read,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(50);
     if (notificationFetchError) throw notificationFetchError;
     const unreadNotifications = (notifications || []).filter(n => !n.is_read);
@@ -654,13 +648,40 @@ async function openInbox() {
         sender.textContent = entry.isSent ? "Skickat av dig" : "Från: " + entry.senderName + (entry.senderEmail ? " · " + entry.senderEmail : "");
         item.appendChild(sender);
       }
+      let readMark = null;
       if (entry.messageId) {
-        const readMark = document.createElement("span");
+        readMark = document.createElement("span");
         readMark.className = "inbox-read-mark " + (entry.isRead ? "is-read" : "is-unread");
         readMark.textContent = entry.isRead ? "🟢 ✓✓ Läst" : "🟠 ● Oläst";
         readMark.title = entry.isRead ? "Mottagaren har läst meddelandet" : "Meddelandet är oläst";
         readMark.setAttribute("aria-label", entry.isRead ? "Läst" : "Oläst");
         item.appendChild(readMark);
+        if (!entry.isSent && !entry.isRead) {
+          item.style.cursor = "pointer";
+          item.title = "Tryck för att markera meddelandet som läst";
+          item.addEventListener("click", async (event) => {
+            if (event.target.closest("button")) return;
+            if (item.dataset.markingRead === "true") return;
+            item.dataset.markingRead = "true";
+            try {
+              const { error: markError } = await supabaseClient.from("begavo_messages_v2")
+                .update({ is_read: true, read_at: new Date().toISOString() })
+                .eq("id", entry.messageId)
+                .eq("receiver_id", uid);
+              if (markError) throw markError;
+              entry.isRead = true;
+              readMark.className = "inbox-read-mark is-read";
+              readMark.textContent = "🟢 ✓✓ Läst";
+              readMark.title = "Meddelandet är läst";
+              readMark.setAttribute("aria-label", "Läst");
+              item.title = "";
+            } catch (markError) {
+              console.warn("Kunde inte markera meddelandet som läst:", markError.message);
+              inboxStatus.textContent = "Kunde inte uppdatera lässtatus. Försök igen.";
+              delete item.dataset.markingRead;
+            }
+          });
+        }
       }
       const body = document.createElement("p"); body.className = "inbox-message"; body.textContent = entry.text || "";
       const date = document.createElement("div"); date.className = "inbox-time"; date.textContent = new Date(entry.created_at).toLocaleString("sv-SE", { dateStyle: "short", timeStyle: "short" });
