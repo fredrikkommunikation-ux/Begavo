@@ -627,8 +627,12 @@ async function openInbox() {
       const { error: notificationError } = await supabaseClient.from("begavo_notifications_v2").update({ is_read: true, read_at: new Date().toISOString() }).in("id", ids);
       if (notificationError) console.warn("Aviseringarna kunde inte markeras som lästa:", notificationError.message);
     }
+    const isGenericMessageNotice = n => {
+      const value = String(n.content || "").toLocaleLowerCase("sv-SE").replace(/[.!?]/g, " ").replace(/\s+/g, " ").trim();
+      return n.notification_type === "new_message" || /^(du har fått )?(ett )?(nytt )?meddelande( från .*)?$/.test(value) || value.includes("du har fått ett meddelande") || value.includes("du har fått ett nytt meddelande") || value.includes("du har fått meddelande") || value.includes("nytt meddelande från");
+    };
     const inboxEntries = [
-      ...(notifications || []).filter(n => n.notification_type !== "new_message").map(n => ({ text: n.content, created_at: n.created_at })),
+      ...(notifications || []).filter(n => !isGenericMessageNotice(n)).map(n => ({ text: n.content, created_at: n.created_at })),
       ...(data || []).map(m => {
         const sender = m.receiver_id === uid ? senderByMessage.get(m.id) : null;
         return {
@@ -653,8 +657,8 @@ async function openInbox() {
       if (entry.messageId) {
         const readMark = document.createElement("span");
         readMark.className = "inbox-read-mark " + (entry.isRead ? "is-read" : "is-unread");
-        readMark.textContent = entry.isRead ? "✓✓" : "●";
-        readMark.title = entry.isRead ? "Läst" : "Oläst";
+        readMark.textContent = entry.isRead ? "🟢 ✓✓ Läst" : "🟠 ● Oläst";
+        readMark.title = entry.isRead ? "Mottagaren har läst meddelandet" : "Meddelandet är oläst";
         readMark.setAttribute("aria-label", entry.isRead ? "Läst" : "Oläst");
         item.appendChild(readMark);
       }
