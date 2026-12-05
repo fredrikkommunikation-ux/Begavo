@@ -34,6 +34,7 @@
     "query-input":"required name=search_term_string"
   }
 }
+window.addEventListener("load", () => { resumeBegavoBankIdAgeCheck().catch(() => {}); });
 </script>
 <script type="application/ld+json">
 {
@@ -632,7 +633,7 @@ button:active{transform:translateY(1px)}
   <section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <button class="modal-close" id="closeAuth" type="button" aria-label="Stäng">×</button>
     <h2 id="authTitle">Logga in på BEGAVO</h2>
-    <p class="modal-help" id="authHelp">Använd din e-postadress och ditt lösenord.</p>
+    <p class="modal-help" id="authHelp">Logga in säkert med BankID eller använd e-post och lösenord.</p>
     <form id="authForm">
       <label for="authEmail" id="authEmailLabel">E-postadress</label>
       <input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="namn@exempel.se">
@@ -641,11 +642,12 @@ button:active{transform:translateY(1px)}
       <label for="authPasswordConfirm" id="authPasswordConfirmLabel" hidden>Upprepa det nya lösenordet</label>
       <input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Skriv lösenordet igen" hidden>
       <button class="primary auth-submit" id="authSubmit" type="submit">Logga in</button>
+      <button class="primary auth-submit" id="bankidLoginButton" type="button">Logga in / skapa konto med BankID</button>
       <button class="primary auth-submit" id="bankidAgeButton" type="button" hidden>Verifiera 18 år med BankID</button>
     </form>
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
     <p class="status" id="authMessage" role="status" aria-live="polite"></p>
-    <p class="privacy-note">För att skapa konto måste du ha fyllt 18 år och verifiera åldern med BankID. BEGAVO får endast besked om åldersgränsen är uppnådd – inte ditt personnummer.</p>
+    <p class="privacy-note">BankID används för att identifiera dig och skapa eller öppna ditt BEGAVO-konto. Ditt personnummer lagras inte i klartext av BEGAVO.</p>
   </section>
 </div>
 <div class="modal-backdrop" id="businessModal" hidden>
@@ -1918,6 +1920,51 @@ document.getElementById("bankidAgeButton").addEventListener("click", async () =>
     window.location.assign(data.url);
   } catch (error) {
     showAuthMessage(error.message || "Kunde inte starta BankID. Försök igen.", true);
+    button.disabled = false;
+  }
+});
+
+
+document.getElementById("bankidLoginButton").addEventListener("click", async () => {
+  const button = document.getElementById("bankidLoginButton");
+  button.disabled = true;
+  showAuthMessage("Startar säker BankID-inloggning…");
+  try {
+    const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-auth", { body: { action: "start" } });
+    if (error) throw error;
+    if (!data?.token || !data?.launchUrl) throw new Error(data?.error || "BankID kunde inte startas.");
+    sessionStorage.setItem("begavo_bankid_auth_token", data.token);
+    showAuthMessage("Öppnar BankID. Identifiera dig och gå sedan tillbaka hit.");
+    window.location.assign(data.launchUrl);
+    // När användaren återvänder från BankID fortsätter kontrollen i samma flik.
+    for (let attempt = 0; attempt < 150; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 1200));
+      if (document.visibilityState === "hidden") continue;
+      const token = sessionStorage.getItem("begavo_bankid_auth_token");
+      if (!token) return;
+      const { data: result, error: statusError } = await supabaseClient.functions.invoke("begavo-bankid-auth", {
+        body: { action: "status", token }
+      });
+      if (statusError) throw statusError;
+      if (result?.status === "completed" && result?.token_hash && result?.email) {
+        const { data: authData, error: authError } = await supabaseClient.auth.verifyOtp({
+          email: result.email, token_hash: result.token_hash, type: "magiclink"
+        });
+        if (authError) throw authError;
+        sessionStorage.removeItem("begavo_bankid_auth_token");
+        setAuthUI(authData.session);
+        closeAuth();
+        showAuthMessage("");
+        return;
+      }
+      if (result?.status === "failed") throw new Error(result.error || "BankID-inloggningen avbröts eller gick ut.");
+      if (result?.error) throw new Error(result.error);
+      showAuthMessage(result?.hintCode === "userSign" ? "Bekräfta i BankID-appen…" : "Väntar på att BankID ska bli klart…");
+    }
+    throw new Error("BankID väntar fortfarande. Tryck igen för att starta en ny inloggning.");
+  } catch (error) {
+    showAuthMessage(error.message || "BankID-inloggningen misslyckades.", true);
+  } finally {
     button.disabled = false;
   }
 });
