@@ -509,6 +509,11 @@ button:active{transform:translateY(1px)}
 .vehicle-expert-answer{white-space:pre-wrap;line-height:1.65;color:#f4f7fb;font-size:14px;overflow-wrap:anywhere}
 .vehicle-expert-sources{display:grid;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid #35465c}.vehicle-expert-sources a{color:#ffd27b;overflow-wrap:anywhere;text-decoration:underline;font-size:13px}
 @media(max-width:650px){.vehicle-expert-teaser{align-items:flex-start;flex-wrap:wrap;padding:14px}.vehicle-expert-copy{flex:1 1 calc(100% - 65px)}.vehicle-expert-teaser button{width:100%}}
+
+/* BEGAVO live regelbevakning */
+.reg-updates{max-width:1050px;margin:26px auto;padding:20px;border:1px solid #35465c;border-radius:16px;background:linear-gradient(145deg,#142238,#101a2b);color:#f4f7fb}
+.reg-updates h2{margin:0 0 7px;font-size:22px}.reg-updates .reg-lead{color:#b9c6d8;margin:0 0 14px;line-height:1.5}.reg-status{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px;color:#cbd6e5;font-size:13px}.reg-status span{padding:7px 10px;background:#1d3049;border-radius:8px}.reg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.reg-item{padding:13px;background:#0d1726;border:1px solid #30415a;border-radius:11px;min-width:0}.reg-item strong{display:block;margin-bottom:5px}.reg-item p{margin:5px 0;color:#c4cede;font-size:13px;line-height:1.45}.reg-item a{color:#ffd27b;font-size:13px;overflow-wrap:anywhere}.reg-note{font-size:12px;color:#9eacc0;line-height:1.5;margin:14px 0 0}.reg-empty{color:#c4cede;padding:12px 0}.reg-loading{color:#b9c6d8;font-size:13px}
+@media(max-width:650px){.reg-updates{margin:18px 12px;padding:15px}.reg-updates h2{font-size:19px}}
 </style>
 </head>
 <body>
@@ -599,6 +604,16 @@ button:active{transform:translateY(1px)}
   <h3>Sälj begagnat enkelt</h3>
   <p>Skapa ett konto och lägg upp en annons med bilder, beskrivning, pris och plats. Spara intressanta annonser som favoriter och kontakta säljare via BEGAVO.</p>
   <p><strong>BEGAVO – Fordon och prylar. Ny ägare, nytt liv.</strong></p>
+</section>
+
+<section class="reg-updates" id="regUpdates" aria-labelledby="regUpdatesTitle">
+  <h2 id="regUpdatesTitle">BEGAVO – senaste regel- och teknikuppdateringar</h2>
+  <p class="reg-lead">Vi bevakar svenska och europeiska fordonsregler samt tekniska källor. Här visas upptäckta källändringar och separat granskade uppdateringar.</p>
+  <div class="reg-status" id="regUpdateStatus"><span class="reg-loading">Hämtar aktuell bevakningsstatus…</span></div>
+  <div class="reg-list" id="regVerifiedList" aria-live="polite"></div>
+  <h3 style="margin:18px 0 8px;font-size:16px">Upptäckta ändringar som granskas</h3>
+  <div class="reg-list" id="regChangeList" aria-live="polite"><div class="reg-loading">Laddar källändringar…</div></div>
+  <p class="reg-note" id="regDisclaimer">En ändrad källsida är inte automatiskt en ändrad lagregel. Kontrollera alltid originalkällan och fordonets exakta utförande innan beslut.</p>
 </section>
 <footer>BEGAVO · En enklare marknadsplats för fordon och begagnade prylar<br><span>Publicera inte känsliga personuppgifter. Kontrollera alltid fordon och säljare före köp.</span><br><span><a href="integritet.html" style="color:#f5d28c;margin:0 8px">Integritetspolicy</a><a href="villkor.html" style="color:#f5d28c;margin:0 8px">Användarvillkor</a></span></footer>
 <div class="modal-backdrop" id="authModal" hidden>
@@ -2216,6 +2231,43 @@ async function handleBegavoPaymentReturn(session){
   finally{loading.hidden=true;submit.disabled=false;}
 }
 
+
+async function loadBegavoRegulationFeed(){
+  const status=document.getElementById("regUpdateStatus"),verified=document.getElementById("regVerifiedList"),changes=document.getElementById("regChangeList"),note=document.getElementById("regDisclaimer");
+  if(!status||!verified||!changes)return;
+  try{
+    const response=await fetch(SUPABASE_URL+"/functions/v1/begavo-regulation-feed",{headers:{apikey:SUPABASE_KEY},cache:"no-store"});
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const data=await response.json();
+    const mon=data.monitoring||{},run=mon.last_run||{};
+    const fmt=v=>v?new Date(v).toLocaleString("sv-SE",{dateStyle:"short",timeStyle:"short"}):"inte registrerad";
+    status.replaceChildren();
+    [`Aktiva källor: ${mon.active_sources??0}`,`Senaste kontroll: ${fmt(run.finished_at||run.started_at)}`,`Kontrollerade utan fel: ${run.sources_succeeded??mon.sources_with_success??0}/${run.sources_checked??mon.active_sources??0}`].forEach(t=>{const el=document.createElement("span");el.textContent=t;status.appendChild(el)});
+    verified.replaceChildren();
+    const rules=Array.isArray(data.verified_updates)?data.verified_updates:[];
+    if(!rules.length){const e=document.createElement("div");e.className="reg-empty";e.textContent="Inga separat granskade regeluppdateringar har publicerats ännu.";verified.appendChild(e)}
+    rules.slice(0,6).forEach(item=>{
+      const card=document.createElement("article");card.className="reg-item";
+      const title=document.createElement("strong");title.textContent=item.title||"Regeluppdatering";card.appendChild(title);
+      const p=document.createElement("p");p.textContent=[item.authority,item.topic,item.effective_from?"Gäller från "+item.effective_from:""].filter(Boolean).join(" · ");card.appendChild(p);
+      const summary=document.createElement("p");summary.textContent=item.verified_summary||"Granskad uppdatering.";card.appendChild(summary);
+      const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Öppna källan";card.appendChild(a);verified.appendChild(card);
+    });
+    changes.replaceChildren();
+    const events=Array.isArray(data.changes)?data.changes:[];
+    if(!events.length){const e=document.createElement("div");e.className="reg-empty";e.textContent="Inga nya källändringar väntar på granskning.";changes.appendChild(e)}
+    events.slice(0,8).forEach(item=>{
+      const card=document.createElement("article");card.className="reg-item";
+      const title=document.createElement("strong");title.textContent=item.source_title||item.authority||"Källändring";card.appendChild(title);
+      const p=document.createElement("p");p.textContent=(item.review_status==="approved"?"Granskad":"Väntar på granskning")+" · upptäckt "+fmt(item.detected_at);card.appendChild(p);
+      const summary=document.createElement("p");summary.textContent=item.summary||"Källans innehåll har ändrats.";card.appendChild(summary);
+      if(item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Kontrollera originalkällan";card.appendChild(a)}
+      changes.appendChild(card);
+    });
+    if(note&&data.disclaimer)note.textContent=data.disclaimer;
+  }catch(error){status.textContent="Bevakningsstatus kunde inte hämtas just nu.";verified.textContent="Uppdateringsflödet är tillfälligt otillgängligt.";changes.replaceChildren();}
+}
+
 (async function initAuth() {
   if (!window.supabase || !window.supabase.createClient) {
     accountStatus.textContent = "Inloggningen kunde inte laddas. Kontrollera internetanslutningen.";
@@ -2240,6 +2292,8 @@ async function handleBegavoPaymentReturn(session){
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
   await handleBegavoPaymentReturn(session);
+  loadBegavoRegulationFeed();
+  setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
   await loadBegavoLogo();
   await loadFavorites();
 })();
