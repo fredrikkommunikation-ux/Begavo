@@ -145,16 +145,48 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 @media(max-width:420px){.listing-toolbar{display:grid;grid-template-columns:1fr}.listing-toolbar select{width:100%}}
 .seo-links{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--line);font-size:13px}.seo-links a{color:#f5d28c;text-decoration:none}.seo-links a:hover{text-decoration:underline}
 .business-badge{display:inline-flex;align-items:center;gap:6px;margin:0 0 9px;padding:5px 9px;border-radius:999px;background:rgba(255,178,28,.12);border:1px solid rgba(255,178,28,.35);color:#f5d28c;font-size:12px;font-weight:800}.business-badge:before{content:"▣";font-size:11px}.business-intro{background:linear-gradient(135deg,rgba(255,178,28,.1),rgba(255,178,28,.025));border:1px solid rgba(255,178,28,.25);border-radius:14px;padding:16px;margin:16px 0}.business-intro h2{margin:0 0 6px;font-size:18px}.business-intro p{margin:0;color:var(--muted);font-size:14px;line-height:1.55}.business-name{color:#f5d28c;font-weight:800;font-size:13px;margin-top:5px}
+
+/* BEGAVO startsida – tydlig kontomeny och säljfokus */
+.site-header .wrap{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.site-header .brand{width:100%;min-height:112px}
+.account-nav{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0 2px;border-top:1px solid rgba(255,255,255,.12)}
+.account-nav [hidden]{display:none!important}
+.nav-button{background:rgba(255,255,255,.08);color:#f4f7fb;border:1px solid rgba(255,255,255,.18);padding:10px 14px;border-radius:10px;font-size:13px;font-weight:700}
+.nav-button:hover{background:rgba(255,255,255,.15)}
+.nav-button.nav-login{background:#ffb21c;color:#171717;border-color:#ffb21c}
+.nav-button.nav-logout{border-color:rgba(255,178,28,.5);color:#f5d28c}
+.sell-hero{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 22px;padding:17px 19px;border:1px solid rgba(255,178,28,.38);border-radius:16px;background:linear-gradient(110deg,rgba(255,178,28,.14),rgba(255,178,28,.035))}
+.sell-hero div{display:grid;gap:5px}.sell-hero strong{font-size:18px;color:#fff}.sell-hero span{font-size:13px;color:var(--muted)}
+.sell-hero-button{white-space:nowrap;min-height:48px;padding:14px 22px;font-size:15px;box-shadow:0 5px 18px rgba(255,178,28,.16)}
+@media(max-width:560px){
+ .site-header .brand{min-height:82px}
+ .account-nav{justify-content:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .account-nav .nav-button{width:100%;padding:11px 8px;font-size:12px}
+ .sell-hero{align-items:stretch;flex-direction:column;gap:12px;padding:15px}
+ .sell-hero-button{width:100%}
+}
+
 </style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
     <a class="brand" href="./" aria-label="BEGAVO – startsida"><span class="brand-copy"><strong>BEGAVO</strong><span>Fordon och prylar. Ny ägare, nytt liv.</span></span><span class="brand-emblem"><img id="siteLogo" src="./1000000872.webp" alt="BEGAVO originalemblem med fordon och prylar"></span></a>
-    <div class="header-note">Köp &amp; sälj med enkelhet</div>
+    <nav class="account-nav" aria-label="Kontomeny">
+      <button class="nav-button nav-login" id="login" type="button">Logga in</button>
+      <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
+      <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
+      <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
+      <button class="nav-button" id="adminButton" type="button" hidden>Adminpanel</button>
+      <button class="nav-button nav-logout" id="logout" type="button" hidden>Logga ut</button>
+    </nav>
   </div>
 </header>
 <main>
+<div class="sell-hero">
+  <div><strong>Har du något att sälja?</strong><span>Lägg upp din annons på BEGAVO – enkelt och smidigt.</span></div>
+  <button class="primary sell-hero-button" id="newAd" type="button">＋ Sälj annons</button>
+</div>
 <h1>Köp och sälj fordon &amp; prylar</h1>
 <p class="intro">Hitta begagnat nära dig – eller lägg upp något du vill sälja.</p>
 <div class="business-intro">
@@ -188,7 +220,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
   <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort</button>
   <button class="secondary" id="favoritesOnlyButton" type="button" aria-pressed="false">♡ Mina favoriter</button>
 </div>
-<div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="businessAccount" hidden>Företagskonto</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
+
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
 <div class="section-title">Senaste annonser</div>
 <div class="listing-toolbar">
