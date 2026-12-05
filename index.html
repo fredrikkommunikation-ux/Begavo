@@ -80,6 +80,11 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .ad-timestamp{margin-top:5px;font-size:12px;color:#c3ccd9}\n.listing-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 12px;flex-wrap:wrap}
 .listing-toolbar label{font-size:13px;color:var(--muted);font-weight:700}
 .listing-toolbar select{min-width:190px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+.filter-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(150px,1.3fr) auto;gap:9px;align-items:end;margin:0 0 14px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+.filter-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}
+.filter-toolbar input{width:100%;min-width:0;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
+.filter-toolbar button{min-height:42px}
+@media(max-width:600px){.filter-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-toolbar .place-filter{grid-column:1/-1}.filter-toolbar button{grid-column:1/-1;width:100%}}
 @media(max-width:420px){.listing-toolbar{display:grid;grid-template-columns:1fr}.listing-toolbar select{width:100%}}
 </style>
 </head>
@@ -122,6 +127,12 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <option value="priceAsc">Pris: lägst först</option>
 <option value="priceDesc">Pris: högst först</option>
 </select>
+</div>
+<div class="filter-toolbar" aria-label="Fler sökfilter">
+<label><span>Minsta pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
+<label><span>Högsta pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
+<label class="place-filter"><span>Ort</span><input id="placeFilter" type="search" maxlength="80" placeholder="T.ex. Lysekil"></label>
+<button class="secondary" id="clearFilters" type="button">Rensa filter</button>
 </div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
@@ -311,14 +322,23 @@ function setAuthUI(session) {
 }
 function render() {
   const q = document.getElementById("q").value.toLowerCase().trim();
+  const minPriceText = document.getElementById("minPrice")?.value.trim() || "";
+  const maxPriceText = document.getElementById("maxPrice")?.value.trim() || "";
+  const placeQuery = document.getElementById("placeFilter")?.value.toLocaleLowerCase("sv-SE").trim() || "";
+  const minPrice = minPriceText === "" ? null : Number(minPriceText);
+  const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
   const filtered = allAds.filter(a => {
     const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
     const desc = String(first(a,["beskrivning","description","text"]) || "");
     const type = String(first(a,["fordonstyp","kategori","typ","category"]) || "");
     const place = String(first(a,["ort","plats","stad","location"]) || "");
     const makeModel = String(first(a,["marke","märke","modell","regnr"]) || "");
+    const price = Number(first(a,["pris","price","belopp"]));
     return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
-      (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLowerCase().includes(q));
+      (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLocaleLowerCase("sv-SE").includes(q)) &&
+      (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
+      (minPrice === null || (Number.isFinite(price) && price >= minPrice)) &&
+      (maxPrice === null || (Number.isFinite(price) && price <= maxPrice));
   });
   const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
   const priceValue = a => { const n=Number(first(a,["pris","price","belopp"])); return Number.isFinite(n) ? n : Number.POSITIVE_INFINITY; };
@@ -495,6 +515,20 @@ async function loadAds() {
 }
 const sortAds = document.getElementById("sortAds");
 sortAds.addEventListener("change", () => { activeSort = sortAds.value; render(); });
+["minPrice","maxPrice","placeFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
+document.getElementById("clearFilters").addEventListener("click", () => {
+  document.getElementById("minPrice").value = "";
+  document.getElementById("maxPrice").value = "";
+  document.getElementById("placeFilter").value = "";
+  document.getElementById("q").value = "";
+  document.querySelectorAll(".cat").forEach(x => x.classList.remove("active"));
+  const allButton = document.querySelector('.cat[data-cat=""]');
+  if (allButton) allButton.classList.add("active");
+  activeCategory = "";
+  sortAds.value = "newest";
+  activeSort = "newest";
+  render();
+});
 let adsRefreshTimer = null;
 function startAdsAutoRefresh() {
   if (adsRefreshTimer) clearInterval(adsRefreshTimer);
