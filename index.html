@@ -70,6 +70,7 @@ button{border:0;border-radius:12px;padding:14px 16px;font-weight:800;cursor:poin
 .ad h3{margin:0 0 8px;font-size:18px}.price{color:var(--accent);font-weight:900;font-size:20px}.meta{color:var(--muted);font-size:13px;margin-top:8px}
 .empty{grid-column:1/-1;background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:22px;color:var(--muted);text-align:center}
 footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);text-align:center;font-size:13px}
+.report-photo-box{margin:14px 0;padding:14px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);display:grid;gap:9px}.report-photo-box input{width:100%;padding:10px;background:#fff;color:#111;border-radius:9px}.report-photo-box img{display:block;max-width:100%;max-height:300px;object-fit:contain;border-radius:9px;background:#080e18}.report-photo-box button{width:100%}
 [hidden]{display:none!important}
 .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;padding:18px;z-index:20}
 .modal{position:relative;width:min(100%,440px);background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.45)}
@@ -748,8 +749,16 @@ button:active{transform:translateY(1px)}
       <label for="vehicleExpertQuestion">Vad vill du veta?</label>
       <textarea id="vehicleExpertQuestion" maxlength="3000" rows="4" required placeholder="Exempel: Hur bedöms axeltryck och tågvikt på en treaxlig dragbil med påhängsvagn?"></textarea>
       <label for="vehicleExpertContext">Fordonsuppgifter (så exakt du kan)</label>
-      <textarea id="vehicleExpertContext" maxlength="3000" rows="4" placeholder="Fordonsslag, märke/modell, årsmodell, första registreringsdatum, totalvikt, tjänstevikt, axelvikter och vad som ska ändras."></textarea>
-      <p class="required-note">Skriv inte personnummer eller andra känsliga personuppgifter. För beräkningar behövs korrekta fordonsdata.</p>
+      <textarea id="vehicleExpertContext" maxlength="6000" rows="4" placeholder="Fordonsslag, märke/modell, årsmodell, vikter, axeluppgifter och vad som ska kontrolleras."></textarea>
+      <div class="report-photo-box">
+        <strong>📷 Fotografera eller välj ett bromsprotokoll</strong>
+        <p class="required-note">Ta en tydlig bild rakt uppifrån. Hela protokollet ska synas och texten vara läsbar.</p>
+        <input id="vehicleExpertPhoto" type="file" accept="image/*" capture="environment">
+        <img id="vehicleExpertPhotoPreview" alt="Förhandsvisning av protokollet" hidden>
+        <button class="secondary" id="vehicleExpertReadPhoto" type="button" disabled>Läs av protokollet</button>
+        <p id="vehicleExpertPhotoStatus" class="status" role="status" aria-live="polite">Ingen bild vald.</p>
+      </div>
+      <p class="required-note">Texten läses av i webbläsaren. Kontrollera alltid avläsningen mot originalet. Skriv inte personnummer eller andra känsliga personuppgifter.</p>
       <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Sök regler och svara</button>
     </form>
     <div id="vehicleExpertLoading" class="status" role="status" aria-live="polite" hidden>Kontrollerar officiella regelkällor…</div>
@@ -2097,6 +2106,49 @@ function closeVehicleExpert() { vehicleExpertModal.hidden = true; document.body.
 document.getElementById("openVehicleExpert").addEventListener("click", openVehicleExpert);
 document.getElementById("closeVehicleExpert").addEventListener("click", closeVehicleExpert);
 vehicleExpertModal.addEventListener("click", event => { if (event.target === vehicleExpertModal) closeVehicleExpert(); });
+const vehicleExpertPhoto = document.getElementById("vehicleExpertPhoto");
+const vehicleExpertPhotoPreview = document.getElementById("vehicleExpertPhotoPreview");
+const vehicleExpertReadPhoto = document.getElementById("vehicleExpertReadPhoto");
+const vehicleExpertPhotoStatus = document.getElementById("vehicleExpertPhotoStatus");
+let vehicleExpertPhotoFile = null;
+let vehicleExpertOcrText = "";
+vehicleExpertPhoto.addEventListener("change", () => {
+  const file = vehicleExpertPhoto.files && vehicleExpertPhoto.files[0];
+  vehicleExpertPhotoFile = null; vehicleExpertOcrText = ""; vehicleExpertReadPhoto.disabled = true;
+  if (!file) { vehicleExpertPhotoPreview.hidden = true; vehicleExpertPhotoStatus.textContent = "Ingen bild vald."; return; }
+  if (!file.type.startsWith("image/")) { vehicleExpertPhoto.value = ""; vehicleExpertPhotoStatus.textContent = "Välj en bildfil."; return; }
+  if (file.size > 8 * 1024 * 1024) { vehicleExpertPhoto.value = ""; vehicleExpertPhotoStatus.textContent = "Bilden är större än 8 MB. Ta en mindre bild."; return; }
+  vehicleExpertPhotoFile = file;
+  vehicleExpertPhotoPreview.src = URL.createObjectURL(file);
+  vehicleExpertPhotoPreview.hidden = false;
+  vehicleExpertReadPhoto.disabled = false;
+  vehicleExpertPhotoStatus.textContent = "Bild vald. Tryck på Läs av protokollet.";
+});
+vehicleExpertReadPhoto.addEventListener("click", async () => {
+  if (!vehicleExpertPhotoFile) return;
+  vehicleExpertReadPhoto.disabled = true; vehicleExpertPhotoStatus.textContent = "Förbereder textavläsning…";
+  try {
+    if (!window.Tesseract) {
+      await new Promise((resolve,reject) => {
+        const script=document.createElement("script"); script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+        script.onload=resolve; script.onerror=()=>reject(new Error("Kunde inte ladda textavläsningen. Kontrollera internetanslutningen."));
+        document.head.appendChild(script);
+      });
+    }
+    vehicleExpertPhotoStatus.textContent = "Läser av bilden. Det kan ta en liten stund…";
+    const worker=await window.Tesseract.createWorker("swe+eng",1,{logger:info=>{if(info.status==="recognizing text") vehicleExpertPhotoStatus.textContent="Läser av protokollet: "+Math.round((info.progress||0)*100)+" %";}});
+    try {
+      const result=await worker.recognize(vehicleExpertPhotoFile);
+      vehicleExpertOcrText=(result.data.text||"").trim();
+    } finally { await worker.terminate(); }
+    if (!vehicleExpertOcrText) throw new Error("Ingen läsbar text hittades. Prova att ta en skarpare bild med bättre ljus.");
+    const context=document.getElementById("vehicleExpertContext");
+    const marker="\n\nAVLÄST TEXT FRÅN FOTOGRAFERAT PROTOKOLL (kontrollera mot originalet):\n";
+    context.value=(context.value.split(marker)[0]+marker+vehicleExpertOcrText).slice(0,6000);
+    vehicleExpertPhotoStatus.textContent="Avläsningen är klar och texten har lagts till i fordonsuppgifterna. Kontrollera siffrorna noggrant.";
+  } catch(error) { vehicleExpertPhotoStatus.textContent=error.message||"Textavläsningen misslyckades."; }
+  finally { vehicleExpertReadPhoto.disabled=!vehicleExpertPhotoFile; }
+});
 vehicleExpertForm.addEventListener("submit", async event => {
   event.preventDefault();
   const question = document.getElementById("vehicleExpertQuestion").value.trim();
