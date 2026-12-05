@@ -2695,6 +2695,51 @@ loadAds();
   }catch(e){message('SIE4-exporten kunde inte skapas: '+e.message,true);}
  });
 
+
+ async function loadPayrollModule(){
+  if(!currentAccountingCompanyId)return;
+  const [er,pr]=await Promise.all([
+   supabaseClient.from('begavo_employees').select('*').eq('company_id',currentAccountingCompanyId).order('last_name'),
+   supabaseClient.from('begavo_payroll_runs').select('id,period_start,period_end,pay_date,status,created_at').eq('company_id',currentAccountingCompanyId).order('created_at',{ascending:false}).limit(12)
+  ]);
+  if(er.error||pr.error){message('Personal/lön kunde inte hämtas: '+(er.error||pr.error).message,true);return;}
+  $('accEmployeeList').innerHTML=(er.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.first_name+' '+x.last_name)+'</strong> · '+escapeHtml(x.employment_type)+'<br><small>Anställd från '+x.start_date+' · Månadslön '+money(x.monthly_salary)+' · skatt '+x.tax_rate+'% · arbetsgivaravgift '+x.employer_fee_rate+'%</small></div>').join('')||'<p class="status">Ingen personal registrerad.</p>';
+  $('accPayrollList').innerHTML=(pr.data||[]).map(x=>'<div class="acc-row"><strong>Lönekörning '+x.period_start+' – '+x.period_end+'</strong><br><small>Utbetalning '+x.pay_date+' · '+x.status+'</small><br><button class="secondary" type="button" data-payroll-print="'+x.id+'">Skriv ut löneunderlag</button></div>').join('')||'<p class="status">Inga lönekörningar ännu.</p>';
+ }
+ $('accEmployeeForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const payload={user_id:user.id,company_id:currentAccountingCompanyId,first_name:$('accEmpFirst').value.trim(),last_name:$('accEmpLast').value.trim(),employee_number:$('accEmpNumber').value.trim()||null,email:$('accEmpEmail').value.trim()||null,employment_type:$('accEmpType').value,start_date:$('accEmpStart').value,monthly_salary:Number($('accEmpSalary').value||0),hourly_rate:Number($('accEmpHourly').value||0),tax_rate:Number($('accEmpTax').value),employer_fee_rate:Number($('accEmpFee').value)};
+  if(payload.monthly_salary<0||payload.hourly_rate<0||payload.tax_rate<0||payload.tax_rate>100||payload.employer_fee_rate<0||payload.employer_fee_rate>100){message('Kontrollera lönebelopp och procentsatser.',true);return;}
+  const {error}=await supabaseClient.from('begavo_employees').insert(payload);
+  if(error){message('Kunde inte spara anställd: '+error.message,true);return;}
+  $('accEmployeeForm').reset();$('accEmpTax').value=30;$('accEmpFee').value=31.42;$('accEmpStart').value=new Date().toISOString().slice(0,10);message('Anställd sparad.');await loadPayrollModule();
+ });
+ $('accPayrollForm').addEventListener('submit',async e=>{
+  e.preventDefault();if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
+  const start=$('accPayrollStart').value,end=$('accPayrollEnd').value,payDate=$('accPayrollPayDate').value;
+  if(!start||!end||!payDate||end<start){message('Kontrollera löneperiod och utbetalningsdag.',true);return;}
+  const {data:{user}}=await supabaseClient.auth.getUser();
+  const {data:employees,error:ee}=await supabaseClient.from('begavo_employees').select('*').eq('company_id',currentAccountingCompanyId).eq('active',true);
+  if(ee){message('Kunde inte läsa personal: '+ee.message,true);return;}
+  if(!employees?.length){message('Lägg upp minst en aktiv anställd först.',true);return;}
+  const {data:run,error:re}=await supabaseClient.from('begavo_payroll_runs').insert({user_id:user.id,company_id:currentAccountingCompanyId,period_start:start,period_end:end,pay_date:payDate,status:'draft'}).select().single();
+  if(re){message('Kunde inte skapa lönekörning: '+re.message,true);return;}
+  const rows=employees.map(emp=>{const gross=Number(emp.monthly_salary||0),tax=Number(emp.tax_rate||0),fee=Number(emp.employer_fee_rate||0);const deduction=Math.round(gross*tax)/100;const employer=Math.round(gross*fee)/100;return {user_id:user.id,payroll_run_id:run.id,employee_id:emp.id,gross_pay:gross,tax_rate:tax,tax_deduction:deduction,employer_fee_rate:fee,employer_fee:employer,net_pay:Math.max(0,Math.round((gross-deduction)*100)/100)};});
+  const {error:le}=await supabaseClient.from('begavo_payroll_lines').insert(rows);
+  if(le){message('Lönekörningen skapades men raderna kunde inte sparas: '+le.message,true);return;}
+  message('Löneunderlag skapat som UTKAST. Granska varje anställd innan godkännande eller utbetalning.');await loadPayrollModule();
+ });
+ $('accPayrollList').addEventListener('click',async e=>{
+  const id=e.target?.dataset?.payrollPrint;if(!id)return;
+  const {data:run,error:re}=await supabaseClient.from('begavo_payroll_runs').select('*').eq('id',id).single();
+  if(re){message('Kunde inte läsa lönekörningen: '+re.message,true);return;}
+  const {data:rows,error}=await supabaseClient.from('begavo_payroll_lines').select('*,begavo_employees(first_name,last_name,employee_number)').eq('payroll_run_id',id);
+  if(error){message('Kunde inte läsa lönerader: '+error.message,true);return;}
+  const body='<p>Period '+run.period_start+' – '+run.period_end+' · Utbetalningsdag '+run.pay_date+' · Status '+run.status+'</p><table><tr><th>Anställd</th><th>Bruttolön</th><th>Skatteavdrag*</th><th>Nettolön</th><th>Arbetsgivaravgift*</th></tr>'+(rows||[]).map(x=>'<tr><td>'+escapeHtml((x.begavo_employees?.first_name||'')+' '+(x.begavo_employees?.last_name||''))+'</td><td>'+money(x.gross_pay)+'</td><td>'+money(x.tax_deduction)+'</td><td>'+money(x.net_pay)+'</td><td>'+money(x.employer_fee)+'</td></tr>').join('')+'</table><p>* Beräknat med manuellt angivna procentsatser. Inte en officiell skatteberäkning. Underlaget omfattar inte automatiskt semesterlön, sjuklön, förmåner, jämkning, frånvaro, pension eller andra tillägg/avdrag.</p>';
+  printDocument('BEGAVO – Löneunderlag',body);
+ });
+
  $('accVoucherForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const d=Number($('accDebitAmount').value),c=Number($('accCreditAmount').value);
