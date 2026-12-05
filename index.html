@@ -715,10 +715,19 @@ function showAdDetails(ad){
       const body = prompt("Skriv ditt meddelande till säljaren:");
       if (!body || !body.trim()) return;
       contact.disabled = true;
-      const { error } = await supabaseClient.from("begavo_messages_v2").insert({ sender_id: session.user.id, receiver_id: ad.user_id, subject, message: body.trim() });
+      const { data: sentMessage, error } = await supabaseClient.from("begavo_messages_v2").insert({ sender_id: session.user.id, receiver_id: ad.user_id, subject, message: body.trim() }).select("id").single();
       contact.disabled = false;
-      if (error) alert("Meddelandet kunde inte skickas: " + error.message);
-      else alert("Meddelandet har skickats!");
+      if (error) {
+        alert("Meddelandet kunde inte skickas: " + error.message);
+      } else {
+        const { data: emailResult, error: emailError } = await supabaseClient.functions.invoke("begavo-message-email", { body: { messageId: sentMessage.id } });
+        if (emailError || emailResult?.emailSent === false) {
+          console.warn("BEGAVO mejlavisering kunde inte skickas:", emailError || emailResult?.error);
+          alert("Meddelandet har skickats! Mejlaviseringen kunde däremot inte skickas just nu.");
+        } else {
+          alert("Meddelandet har skickats! Ett mejl har skickats till mottagaren.");
+        }
+      }
     });
     detailContent.appendChild(contact);
   }
