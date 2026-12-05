@@ -2772,10 +2772,14 @@ loadAds();
   if(!employees?.length){message('Lägg upp minst en aktiv anställd först.',true);return;}
   const {data:run,error:re}=await supabaseClient.from('begavo_payroll_runs').insert({user_id:user.id,company_id:currentAccountingCompanyId,period_start:start,period_end:end,pay_date:payDate,status:'draft'}).select().single();
   if(re){message('Kunde inte skapa lönekörning: '+re.message,true);return;}
-  const rows=employees.map(emp=>{const gross=Number(emp.monthly_salary||0),tax=Number(emp.tax_rate||0),fee=Number(emp.employer_fee_rate||0);const deduction=Math.round(gross*tax)/100;const employer=Math.round(gross*fee)/100;return {user_id:user.id,payroll_run_id:run.id,employee_id:emp.id,gross_pay:gross,tax_rate:tax,tax_deduction:deduction,employer_fee_rate:fee,employer_fee:employer,net_pay:Math.max(0,Math.round((gross-deduction)*100)/100)};});
+  const {data:approvedTime,error:te}=await supabaseClient.from('begavo_time_entries').select('employee_id,regular_hours,overtime_hours,hourly_rate').in('employee_id',employees.map(x=>x.id)).eq('status','approved').gte('work_date',start).lte('work_date',end);
+  if(te){message('Kunde inte läsa godkänd tid: '+te.message,true);return;}
+  const hoursByEmployee=new Map();
+  (approvedTime||[]).forEach(t=>{const x=hoursByEmployee.get(t.employee_id)||0;hoursByEmployee.set(t.employee_id,x+(Number(t.regular_hours||0)+Number(t.overtime_hours||0))*Number(t.hourly_rate||0));});
+  const rows=employees.map(emp=>{const monthly=Number(emp.monthly_salary||0);const hourly=Number(emp.hourly_rate||0);const gross=monthly>0?monthly:Math.round((hoursByEmployee.get(emp.id)||0)*100)/100;const tax=Number(emp.tax_rate||0),fee=Number(emp.employer_fee_rate||0);const deduction=Math.round(gross*tax)/100;const employer=Math.round(gross*fee)/100;return {user_id:user.id,payroll_run_id:run.id,employee_id:emp.id,gross_pay:gross,tax_rate:tax,tax_deduction:deduction,employer_fee_rate:fee,employer_fee:employer,net_pay:Math.max(0,Math.round((gross-deduction)*100)/100)};});
   const {error:le}=await supabaseClient.from('begavo_payroll_lines').insert(rows);
   if(le){message('Lönekörningen skapades men raderna kunde inte sparas: '+le.message,true);return;}
-  message('Löneunderlag skapat som UTKAST. Granska varje anställd innan godkännande eller utbetalning.');await loadPayrollModule();
+  message('Löneunderlag skapat som UTKAST. Timanställda beräknas på godkända tidrapporter inom perioden. Övertid är här räknad med registrerad timlön utan avtalat OB-/övertidstillägg. Granska varje anställd innan godkännande eller utbetalning.');await loadPayrollModule();
  });
  $('accPayrollList').addEventListener('click',async e=>{
   const id=e.target?.dataset?.payrollPrint;if(!id)return;
