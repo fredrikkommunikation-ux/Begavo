@@ -666,11 +666,14 @@ async function openInbox() {
             item.dataset.togglingRead = "true";
             const nextRead = !entry.isRead;
             try {
-              const { error: markError } = await supabaseClient.from("begavo_messages_v2")
+              const { data: updatedMessage, error: markError } = await supabaseClient.from("begavo_messages_v2")
                 .update({ is_read: nextRead, read_at: nextRead ? new Date().toISOString() : null })
                 .eq("id", entry.messageId)
-                .eq("receiver_id", uid);
+                .eq("receiver_id", uid)
+                .select("id,is_read")
+                .single();
               if (markError) throw markError;
+              if (!updatedMessage) throw new Error("Meddelandet kunde inte hittas för din inkorg.");
               entry.isRead = nextRead;
               readMark.className = "inbox-read-mark " + (nextRead ? "is-read" : "is-unread");
               readMark.textContent = nextRead ? "🟢 ✓✓ Läst" : "🟠 ● Oläst";
@@ -684,9 +687,9 @@ async function openInbox() {
             }
           };
           item.addEventListener("click", (event) => {
-            if (event.target.closest("button")) return;
+            if (event.target?.closest?.("button")) return;
             toggleReadStatus();
-          });
+          }, true);
           item.addEventListener("keydown", (event) => {
             if ((event.key === "Enter" || event.key === " ") && !event.target.closest("button")) {
               event.preventDefault();
