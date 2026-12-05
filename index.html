@@ -723,7 +723,7 @@ function showAdDetails(ad){
         const { data: emailResult, error: emailError } = await supabaseClient.functions.invoke("begavo-message-email", { body: { messageId: sentMessage.id } });
         if (emailError || emailResult?.emailSent === false) {
           console.warn("BEGAVO mejlavisering kunde inte skickas:", emailError || emailResult?.error);
-          alert("Meddelandet har skickats! Mejlaviseringen kunde däremot inte skickas just nu.");
+          alert("Meddelandet har skickats, men mejlet misslyckades: " + (emailResult?.error || emailError?.message || "Okänt fel") );
         } else {
           alert("Meddelandet har skickats! Ett mejl har skickats till mottagaren.");
         }
