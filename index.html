@@ -135,7 +135,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .filter-toolbar label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}
 .filter-toolbar input{width:100%;min-width:0;padding:11px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
 .filter-toolbar button{min-height:42px}
-.category-filter-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;padding-top:10px;border-top:1px solid var(--line)}.category-filter-fields label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}.category-filter-fields select,.category-filter-fields input{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 2px}.spec-grid .field{min-width:0}.spec-grid label{display:block;font-weight:700;margin:5px 0}.spec-grid input,.spec-grid select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#111;font:inherit}.spec-heading{font-size:14px;color:#f5d28c;font-weight:800;margin:8px 0}.spec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 16px}.spec-item{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px}.spec-item strong{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}.spec-item span{font-size:14px;color:var(--text)}@media(max-width:520px){.spec-grid,.spec-list{grid-template-columns:1fr}}
+.category-filter-fields{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;padding-top:10px;border-top:1px solid var(--line)}.category-filter-fields label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}.category-filter-fields select,.category-filter-fields input{width:100%;min-width:0;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}.category-filter-fields .spec-heading{grid-column:1/-1}.spec-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 2px}.spec-grid .field{min-width:0}.spec-grid label{display:block;font-weight:700;margin:5px 0}.spec-grid input,.spec-grid select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:#111;font:inherit}.spec-heading{font-size:14px;color:#f5d28c;font-weight:800;margin:8px 0}.spec-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0 16px}.spec-item{background:var(--panel2);border:1px solid var(--line);border-radius:9px;padding:9px 10px}.spec-item strong{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}.spec-item span{font-size:14px;color:var(--text)}@media(max-width:520px){.spec-grid,.spec-list{grid-template-columns:1fr}}
 @media(max-width:600px){.filter-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.filter-toolbar .place-filter{grid-column:1/-1}.filter-toolbar button{grid-column:1/-1;width:100%}}
 .saved-search-bar{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,2fr) auto auto;gap:8px;align-items:center;margin:-4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .saved-search-bar label{font-size:12px;font-weight:700;color:var(--muted)}
@@ -551,9 +551,14 @@ function renderCategorySpecFilters(){
     if(type==="text")return;
     const wrap=document.createElement("label");wrap.textContent=label;
     let input;
-    if(type==="select"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla",""));options.forEach(v=>input.add(new Option(v,v)));}
-    else{input=document.createElement("input");input.type="number";input.min="0";input.step="1";input.placeholder="Alla";input.dataset.specFilter=key;}
-    wrap.appendChild(input);host.appendChild(wrap);
+    if(type==="select"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla",""));options.forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
+    else{
+      const range=document.createElement("div");range.style.display="grid";range.style.gridTemplateColumns="1fr 1fr";range.style.gap="6px";
+      const from=document.createElement("input");from.type="number";from.min="0";from.step="1";from.placeholder="Från";from.dataset.specFilter=key+"__min";
+      const to=document.createElement("input");to.type="number";to.min="0";to.step="1";to.placeholder="Till";to.dataset.specFilter=key+"__max";
+      range.append(from,to);wrap.appendChild(range);
+    }
+    host.appendChild(wrap);
   });
   host.querySelectorAll("[data-spec-filter]").forEach(el=>el.addEventListener("input",render));
 }
@@ -674,7 +679,12 @@ function render() {
       (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
       (minPrice === null || (Number.isFinite(price) && price >= minPrice)) &&
       (maxPrice === null || (Number.isFinite(price) && price <= maxPrice)) &&
-      Object.entries(getSpecFilters()).every(([key,value])=>String(a.specifikationer?.[key]??"").toLocaleLowerCase("sv-SE")===value.toLocaleLowerCase("sv-SE"));
+      Object.entries(getSpecFilters()).every(([key,value])=>{
+        const isMin=key.endsWith("__min"),isMax=key.endsWith("__max"),baseKey=(isMin||isMax)?key.slice(0,-5):key;
+        const actual=a.specifikationer?.[baseKey];
+        if(isMin||isMax){const actualNumber=Number(actual),wanted=Number(value);return Number.isFinite(actualNumber)&&(isMin?actualNumber>=wanted:actualNumber<=wanted);}
+        return String(actual??"").toLocaleLowerCase("sv-SE")===value.toLocaleLowerCase("sv-SE");
+      });
   });
   const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
   const priceValue = a => { const n=Number(first(a,["pris","price","belopp"])); return Number.isFinite(n) ? n : Number.POSITIVE_INFINITY; };
@@ -1066,12 +1076,12 @@ document.getElementById("clearFilters").addEventListener("click", () => {
   document.getElementById("maxPrice").value = "";
   document.getElementById("placeFilter").value = "";
   document.getElementById("countyFilter").value = "";
-  renderCategorySpecFilters();
   document.getElementById("q").value = "";
   document.querySelectorAll(".cat").forEach(x => x.classList.remove("active"));
   const allButton = document.querySelector('.cat[data-cat=""]');
   if (allButton) allButton.classList.add("active");
   activeCategory = "";
+  renderCategorySpecFilters();
   showFavoritesOnly = false;
   const favoritesButton=document.getElementById("favoritesOnlyButton");
   favoritesButton.textContent="♡ Mina favoriter";
