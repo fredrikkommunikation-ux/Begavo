@@ -458,6 +458,46 @@ button:active{transform:translateY(1px)}
 }
 @media(min-width:761px){.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 
+
+/* BEGAVO FRONT PAGE FINAL POLISH — keep every category visible */
+.categories{
+  display:grid!important;
+  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+  overflow:visible!important;
+}
+.categories>.cat{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  align-items:center!important;
+  justify-content:center!important;
+  min-width:0!important;
+  width:100%!important;
+  min-height:64px!important;
+  margin:0!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  line-height:1.25!important;
+  text-align:center!important;
+}
+.categories>.cat[data-cat="Moped"]{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  position:relative!important;
+  z-index:1!important;
+}
+@media(max-width:760px){
+  .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  .categories>.cat{min-height:58px!important;padding:10px 7px!important;font-size:13px!important}
+}
+@media(min-width:761px){
+  .categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+}
+
 </style>
 </head>
 <body>
