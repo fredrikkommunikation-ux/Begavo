@@ -656,29 +656,41 @@ async function openInbox() {
         readMark.title = entry.isRead ? "Mottagaren har läst meddelandet" : "Meddelandet är oläst";
         readMark.setAttribute("aria-label", entry.isRead ? "Läst" : "Oläst");
         item.appendChild(readMark);
-        if (!entry.isSent && !entry.isRead) {
+        if (!entry.isSent) {
           item.style.cursor = "pointer";
-          item.title = "Tryck för att markera meddelandet som läst";
-          item.addEventListener("click", async (event) => {
-            if (event.target.closest("button")) return;
-            if (item.dataset.markingRead === "true") return;
-            item.dataset.markingRead = "true";
+          item.title = "Tryck för att växla mellan läst och oläst";
+          item.setAttribute("role", "button");
+          item.setAttribute("tabindex", "0");
+          const toggleReadStatus = async () => {
+            if (item.dataset.togglingRead === "true") return;
+            item.dataset.togglingRead = "true";
+            const nextRead = !entry.isRead;
             try {
               const { error: markError } = await supabaseClient.from("begavo_messages_v2")
-                .update({ is_read: true, read_at: new Date().toISOString() })
+                .update({ is_read: nextRead, read_at: nextRead ? new Date().toISOString() : null })
                 .eq("id", entry.messageId)
                 .eq("receiver_id", uid);
               if (markError) throw markError;
-              entry.isRead = true;
-              readMark.className = "inbox-read-mark is-read";
-              readMark.textContent = "🟢 ✓✓ Läst";
-              readMark.title = "Meddelandet är läst";
-              readMark.setAttribute("aria-label", "Läst");
-              item.title = "";
+              entry.isRead = nextRead;
+              readMark.className = "inbox-read-mark " + (nextRead ? "is-read" : "is-unread");
+              readMark.textContent = nextRead ? "🟢 ✓✓ Läst" : "🟠 ● Oläst";
+              readMark.title = nextRead ? "Meddelandet är läst" : "Meddelandet är oläst";
+              readMark.setAttribute("aria-label", nextRead ? "Läst" : "Oläst");
             } catch (markError) {
-              console.warn("Kunde inte markera meddelandet som läst:", markError.message);
+              console.warn("Kunde inte ändra meddelandets lässtatus:", markError.message);
               inboxStatus.textContent = "Kunde inte uppdatera lässtatus. Försök igen.";
-              delete item.dataset.markingRead;
+            } finally {
+              delete item.dataset.togglingRead;
+            }
+          };
+          item.addEventListener("click", (event) => {
+            if (event.target.closest("button")) return;
+            toggleReadStatus();
+          });
+          item.addEventListener("keydown", (event) => {
+            if ((event.key === "Enter" || event.key === " ") && !event.target.closest("button")) {
+              event.preventDefault();
+              toggleReadStatus();
             }
           });
         }
@@ -793,7 +805,7 @@ function openBegavoMessageComposer(ad, session, contactButton) {
     if(!body){status.textContent="Skriv ett meddelande innan du skickar.";textarea.focus();return;}
     send.disabled=true;cancel.disabled=true;status.textContent="Skickar ditt meddelande…";
     try{
-      const {data:sentMessage,error}=await supabaseClient.from("begavo_messages_v2").insert({sender_id:session.user.id,receiver_id:ad.user_id,subject,message:body}).select("id").single();
+      const {data:sentMessage,error}=await supabaseClient.from("begavo_messages_v2").insert({sender_id:session.user.id,receiver_id:ad.user_id,subject,message:body,is_read:false,read_at:null}).select("id").single();
       if(error) throw error;
       const {data:emailResult,error:emailError}=await supabaseClient.functions.invoke("begavo-message-email",{body:{messageId:sentMessage.id}});
       dismiss();
