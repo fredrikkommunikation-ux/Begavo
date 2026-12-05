@@ -50,13 +50,13 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .site-header:before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#ffb21c,#f7d27b,#ffb21c)}
 .site-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px}
 .brand{display:flex;align-items:center;gap:15px;min-height:70px;text-decoration:none;color:var(--text);min-width:0}
-.brand-emblem{width:76px;height:76px;flex:0 0 76px;display:grid;place-items:center;background:#fff;border:1px solid rgba(255,255,255,.82);border-radius:50%;box-shadow:0 5px 18px rgba(0,0,0,.25),inset 0 0 0 4px #f4f6f9;overflow:hidden}
-.brand-emblem #siteLogo{display:block;width:62px;height:62px;max-height:62px;object-fit:contain;object-position:center}
+.brand-emblem{width:88px;height:76px;flex:0 0 88px;display:grid;place-items:center;background:transparent;border:0;border-radius:0;box-shadow:none;overflow:visible}
+.brand-emblem #siteLogo{display:block;width:88px;height:72px;max-height:72px;object-fit:contain;object-position:center;mix-blend-mode:multiply;opacity:.88;filter:drop-shadow(0 2px 5px rgba(0,0,0,.22))}
 .brand-copy{display:flex;flex-direction:column;gap:5px;min-width:0}
 .brand-copy strong{font-size:clamp(25px,4vw,34px);font-weight:900;letter-spacing:.13em;line-height:1;color:#fff}
 .brand-copy>span{font-size:13px;letter-spacing:.025em;color:#d2dceb;line-height:1.35}
 .header-note{padding:9px 13px;border:1px solid rgba(255,178,28,.35);border-radius:999px;color:#f5d28c;font-size:12px;font-weight:700;letter-spacing:.04em;white-space:nowrap;background:rgba(7,15,27,.22)}
-@media(max-width:560px){.site-header{padding:15px 14px}.site-header .wrap{gap:8px}.brand{gap:11px;min-height:62px}.brand-emblem{width:62px;height:62px;flex-basis:62px}.brand-emblem #siteLogo{width:50px;height:50px;max-height:50px}.brand-copy strong{font-size:25px;letter-spacing:.1em}.brand-copy>span{font-size:11px;max-width:220px}.header-note{display:none}}
+@media(max-width:560px){.site-header{padding:15px 14px}.site-header .wrap{gap:8px}.brand{gap:11px;min-height:62px}.brand-emblem{width:68px;height:62px;flex-basis:68px}.brand-emblem #siteLogo{width:68px;height:60px;max-height:60px}.brand-copy strong{font-size:25px;letter-spacing:.1em}.brand-copy>span{font-size:11px;max-width:220px}.header-note{display:none}}
 </style>
 </head>
 <body>
@@ -264,7 +264,8 @@ function setAuthUI(session) {
   inboxButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
   // Visa adminingången efter inloggning; openAdmin kontrollerar adminrollen på nytt.
-  adminButton.hidden = !user;
+  adminButton.hidden = !isAdmin;
+  adminButton.textContent = isAdmin ? "⚙ Adminpanel" : "Adminpanel";
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
