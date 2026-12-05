@@ -1188,22 +1188,19 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       bild_url: imageItems[0] ? imageItems[0].url : null,
       bild_path: imageItems[0] ? imageItems[0].path : null
     };
-    let result;
-    if(editingAdId){
-      result = await supabaseClient.from("annonser").update(payload).eq("id",editingAdId).eq("user_id",session.user.id).select("id").maybeSingle();
-      if(!result.error && !result.data) throw new Error("Annonsen hittades inte eller saknar behörighet att ändras.");
-    } else {
-      // Nya annonser ska alltid hamna i granskningskön enligt Supabase RLS-policyn.
-      payload.status = "granskning";
-      payload.kategori = payload.fordonstyp;
-      result = await supabaseClient.from("annonser").insert(payload);
+    payload.kategori = payload.fordonstyp;
+    const { data: moderationResult, error: moderationError } = await supabaseClient.functions.invoke("begavo-moderate-ad", {
+      body: { ad: payload, ad_id: editingAdId || null }
+    });
+    if(moderationError) throw moderationError;
+    if(!moderationResult || !moderationResult.success) {
+      throw new Error(moderationResult?.error || "AI-granskningen kunde inte slutföras.");
     }
-    if(result.error) throw result.error;
     if(editingAdId && uploadedImagePaths.length && editingOldImagePaths.length){
       const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(editingOldImagePaths);
       if(oldImageError) console.warn("Gamla bildfiler kunde inte tas bort:",oldImageError.message);
     }
-    message.textContent = editingAdId ? "Ändringarna har sparats!" : "Annonsen har skickats in och väntar på granskning. Den blir synlig för alla när den har godkänts.";
+    message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll.";
     document.getElementById("adForm").reset();
     editingAdId=null;editingOldImagePaths=[];editingAdData=null;
     await loadAds();
