@@ -317,7 +317,7 @@ function render() {
     const type = String(first(a,["fordonstyp","kategori","typ","category"]) || "");
     const place = String(first(a,["ort","plats","stad","location"]) || "");
     const makeModel = String(first(a,["marke","märke","modell","regnr"]) || "");
-    return (!activeCategory || type.toLowerCase().includes(activeCategory.toLowerCase())) &&
+    return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
       (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLowerCase().includes(q));
   });
   const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
