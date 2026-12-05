@@ -91,18 +91,25 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
   </div>
 </header>
 <main>
-<h1>Hitta ditt nästa fordon</h1>
-<p class="intro">Sök bland annonser eller välj fordonstyp.</p>
-<form class="search" id="searchForm"><input id="q" placeholder="Sök märke, modell eller fordon…" aria-label="Sök annonser"><button type="submit">Sök</button></form>
-<div class="section-title">Välj fordon</div>
+<h1>Köp och sälj fordon &amp; prylar</h1>
+<p class="intro">Hitta begagnat nära dig – eller lägg upp något du vill sälja.</p>
+<form class="search" id="searchForm"><input id="q" placeholder="Sök fordon, prylar, märke eller modell…" aria-label="Sök annonser"><button type="submit">Sök</button></form>
+<div class="section-title">Välj kategori</div>
 <div class="categories" id="categories">
-<button class="cat active" data-cat="">Alla fordon</button>
+<button class="cat active" data-cat="">Alla annonser</button>
 <button class="cat" data-cat="Bil">🚗 Bil</button>
 <button class="cat" data-cat="MC">🏍️ MC</button>
 <button class="cat" data-cat="Moped">🛵 Moped</button>
 <button class="cat" data-cat="A-traktor">🚙 A-traktor</button>
 <button class="cat" data-cat="Husbil">🚐 Husbil</button>
+<button class="cat" data-cat="Husvagn">🚐 Husvagn</button>
 <button class="cat" data-cat="Släp">🚚 Släp</button>
+<button class="cat" data-cat="Verktyg">🧰 Verktyg</button>
+<button class="cat" data-cat="Elektronik">📱 Elektronik</button>
+<button class="cat" data-cat="Hem">🏠 Hem &amp; inredning</button>
+<button class="cat" data-cat="Fritid">⚽ Fritid &amp; sport</button>
+<button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
+<button class="cat" data-cat="Övrigt">📦 Övrigt</button>
 </div>
 <div class="actions"><button class="primary" id="newAd">＋ Lägg in annons</button><button class="secondary" id="login">Logga in</button><button class="secondary" id="myAds" hidden>Mina annonser</button><button class="secondary" id="inboxButton" hidden>Inkorg</button><button class="secondary" id="adminButton" type="button">Adminpanel</button><button class="secondary" id="logout" hidden>Logga ut</button></div>
 <div class="status" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
@@ -140,16 +147,16 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 <div class="modal-backdrop" id="adModal" hidden>
   <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="adTitle">
     <button class="modal-close" id="closeAd" type="button" aria-label="Stäng">×</button>
-    <h2 id="adTitle">Lägg in en fordonsannons</h2>
+    <h2 id="adTitle">Lägg in en annons</h2>
     <p class="modal-help">Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.</p>
     <form id="adForm">
       <div class="form-grid">
-        <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 D5 2012"></div>
-        <div class="field"><label for="adType">Fordonstyp *</label><select id="adType" required><option value="">Välj typ</option><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Släp</option><option>Annat</option></select></div>
+        <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
+        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP, max 5 MB per bild.</span><span class="required-note">JPG, PNG eller WebP. Max 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
-        <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv fordonets skick, miltal, utrustning och annan viktig information."></textarea></div>
+        <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
       <button class="primary auth-submit" id="adSubmit" type="submit">Skicka annons</button>
