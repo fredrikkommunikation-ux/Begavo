@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "index.html"
+      - "1000000872.webp"
       - ".github/workflows/deploy-github-pages.yml"
   workflow_dispatch:
 
@@ -32,6 +33,7 @@ jobs:
         run: |
           mkdir -p site
           cp index.html site/index.html
+          cp 1000000872.webp site/1000000872.webp
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
