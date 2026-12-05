@@ -634,6 +634,7 @@ async function openInbox() {
           messageId: m.id,
           created_at: m.created_at,
           isRead: !!m.is_read,
+          canManageRead: m.receiver_id === uid,
           senderName: sender?.sender_name || (m.sender_id === uid ? "Du" : "Användare"),
           senderEmail: sender?.sender_email || "",
           isSent: m.sender_id === uid
@@ -656,7 +657,7 @@ async function openInbox() {
         readMark.title = entry.isRead ? "Mottagaren har läst meddelandet" : "Meddelandet är oläst";
         readMark.setAttribute("aria-label", entry.isRead ? "Läst" : "Oläst");
         item.appendChild(readMark);
-        if (!entry.isSent) {
+        if (entry.canManageRead) {
           item.style.cursor = "pointer";
           item.title = "Tryck för att växla mellan läst och oläst";
           item.setAttribute("role", "button");
@@ -666,14 +667,12 @@ async function openInbox() {
             item.dataset.togglingRead = "true";
             const nextRead = !entry.isRead;
             try {
-              const { data: updatedMessage, error: markError } = await supabaseClient.from("begavo_messages_v2")
-                .update({ is_read: nextRead, read_at: nextRead ? new Date().toISOString() : null })
-                .eq("id", entry.messageId)
-                .eq("receiver_id", uid)
-                .select("id,is_read")
-                .single();
+              const { data: updatedMessage, error: markError } = await supabaseClient.rpc("begavo_set_message_read_status", {
+                p_message_id: entry.messageId,
+                p_is_read: nextRead
+              });
               if (markError) throw markError;
-              if (!updatedMessage) throw new Error("Meddelandet kunde inte hittas för din inkorg.");
+              if (updatedMessage !== true) throw new Error("Databasen ändrade inte lässtatusen. Kontrollera att meddelandet finns i din inkorg.");
               entry.isRead = nextRead;
               readMark.className = "inbox-read-mark " + (nextRead ? "is-read" : "is-unread");
               readMark.textContent = nextRead ? "🟢 ✓✓ Läst" : "🟠 ● Oläst";
