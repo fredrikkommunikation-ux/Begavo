@@ -503,6 +503,13 @@ function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && ob
 const BEGAVO_BRANDS = [
   "Abarth","Aiways","Alfa Romeo","Alpina","Aston Martin","Audi","Bentley","BMW","BYD","Cadillac","Changan","Chevrolet","Chrysler","Citroën","Cupra","Dacia","Daewoo","Daihatsu","Dodge","DS","Ferrari","Fiat","Fisker","Ford","Genesis","Honda","Hongqi","Hyundai","Infiniti","Isuzu","Iveco","Jaguar","Jeep","Kia","Lamborghini","Lancia","Land Rover","Lexus","Lotus","Lucid","Maserati","Maxus","Mazda","McLaren","Mercedes-Benz","MG","Mini","Mitsubishi","NIO","Nissan","Opel","Peugeot","Polestar","Pontiac","Porsche","Renault","Rolls-Royce","Saab","Seat","Skoda","Smart","Subaru","Suzuki","Tesla","Toyota","Volkswagen","Volvo","XPeng"
 ];
+const BEGAVO_MC_BRANDS = ["Aprilia","Benelli","BMW","BSA","CFMoto","Ducati","Harley-Davidson","Honda","Husqvarna","Indian","Kawasaki","KTM","Kymco","Moto Guzzi","MV Agusta","Piaggio","Royal Enfield","Suzuki","Triumph","Yamaha","Zero"];
+const BEGAVO_MOPED_BRANDS = ["Aprilia","Baotian","CPI","Derbi","Gilera","Honda","Kreidler","Kymco","Peugeot","Piaggio","Rieju","SYM","Vespa","Yamaha","Znen"];
+function begavoBrandsForCategory(category){
+  if(category==="MC") return BEGAVO_MC_BRANDS;
+  if(category==="Moped") return BEGAVO_MOPED_BRANDS;
+  return BEGAVO_BRANDS;
+}
 const BEGAVO_SPEC_FIELDS = {
   "Bil":[
     ["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],
@@ -533,7 +540,7 @@ function renderAdSpecFields(category, values={}){
   if(!fields.length){host.hidden=true;return;} host.hidden=false;
   const heading=document.createElement("div");heading.className="spec-heading";heading.textContent="Specifikationer – "+category+" (frivilligt)";host.appendChild(heading);
   const brandList=document.createElement("datalist");brandList.id="begavoBrandSuggestions";
-  BEGAVO_BRANDS.forEach(brand=>brandList.appendChild(new Option(brand,brand)));
+  begavoBrandsForCategory(category).forEach(brand=>brandList.appendChild(new Option(brand,brand)));
   host.appendChild(brandList);
   const grid=document.createElement("div");grid.className="spec-grid";
   fields.forEach(([key,label,type,options])=>{
@@ -541,7 +548,7 @@ function renderAdSpecFields(category, values={}){
     const id="adSpec_"+key;const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;wrap.appendChild(lab);
     let input;
     if(type==="select"){input=document.createElement("select");input.add(new Option("Välj "+label.toLowerCase()+"…",""));options.forEach(v=>input.add(new Option(v,v)));}
-    else if(key==="marke"){input=document.createElement("select");input.add(new Option("Välj märke…",""));BEGAVO_BRANDS.forEach(v=>input.add(new Option(v,v)));}
+    else if(key==="marke"){input=document.createElement("select");input.add(new Option("Välj märke…",""));begavoBrandsForCategory(category).forEach(v=>input.add(new Option(v,v)));}
     else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=key==="modell"?"Skriv modell, t.ex. V60, Golf eller 3-serie":label;}
     input.id=id;input.dataset.adSpec=key;input.value=values[key]??"";wrap.appendChild(input);grid.appendChild(wrap);
   });
@@ -559,7 +566,7 @@ function renderCategorySpecFilters(){
     const wrap=document.createElement("label");wrap.textContent=label;
     let input;
     if(type==="select"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla",""));options.forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
-    else if(key==="marke"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla märken",""));BEGAVO_BRANDS.forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
+    else if(key==="marke"){input=document.createElement("select");input.dataset.specFilter=key;input.add(new Option("Alla märken",""));begavoBrandsForCategory(activeCategory).forEach(v=>input.add(new Option(v,v)));wrap.appendChild(input);}
     else if(type==="text"){input=document.createElement("input");input.type="search";input.placeholder=key==="modell"?"T.ex. V60, Golf, 3-serie":"Sök";input.dataset.specFilter=key;wrap.appendChild(input);}
     else{
       const range=document.createElement("div");range.style.display="grid";range.style.gridTemplateColumns="1fr 1fr";range.style.gap="6px";
