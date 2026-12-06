@@ -533,7 +533,7 @@ button:active{transform:translateY(1px)}
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">＋ Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button">Logga in</button>
-      <button class="nav-button" id="employeeTimeOpen" type="button">Tidrapportering</button>
+      <button class="nav-button" id="employeeTimeOpen" type="button" hidden>Tidrapportering</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
@@ -1151,14 +1151,30 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
-  const accountingButton = document.getElementById("accountingButton");
-  if (accountingButton) accountingButton.hidden = !user;
   const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
+  // Personal- och ekonomifunktioner visas aldrig för vanliga kundkonton.
+  const accountingButton = document.getElementById("accountingButton");
+  if (accountingButton) accountingButton.hidden = !isAdmin;
+  const employeeTimeButton = document.getElementById("employeeTimeOpen");
+  if (employeeTimeButton) employeeTimeButton.hidden = true;
   // Adminverktygen visas endast för administratören inne i Mina annonser.
   adminButton.hidden = !isAdmin;
   adminButton.textContent = "⚙ Mina adminfunktioner";
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
+}
+async function refreshEmployeePortalVisibility(session) {
+  const button = document.getElementById("employeeTimeOpen");
+  if (!button) return;
+  button.hidden = true;
+  if (!session?.user) return;
+  try {
+    const { data, error } = await supabaseClient.rpc("begavo_employee_portal_access");
+    if (error) return;
+    button.hidden = data?.allowed !== true;
+  } catch (_) {
+    button.hidden = true;
+  }
 }
 function render() {
   const q = document.getElementById("q").value.toLowerCase().trim();
@@ -2533,6 +2549,7 @@ async function loadBegavoRegulationFeed(){
   });
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
     setAuthUI(nextSession);
+    refreshEmployeePortalVisibility(nextSession);
     if (event === "PASSWORD_RECOVERY") {
       setAuthFormMode("recovery");
       document.getElementById("authPassword").value = "";
@@ -2546,6 +2563,7 @@ async function loadBegavoRegulationFeed(){
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
+  await refreshEmployeePortalVisibility(session);
   await handleBegavoPaymentReturn(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
@@ -2926,9 +2944,11 @@ loadAds();
  const modal=$('employeeTimeModal');
  const say=(m,bad=false)=>{const el=$('employeeTimeStatus');if(el){el.textContent=m;el.style.color=bad?'#b42318':'';}};
  const open=async()=>{
-  modal.hidden=false;
   const {data:{session}}=await supabaseClient.auth.getSession();
   if(!session){say('Logga först in med BankID via knappen Logga in.',true);return;}
+  const {data:access,error:accessError}=await supabaseClient.rpc('begavo_employee_portal_access');
+  if(accessError||access?.allowed!==true){say('Du har inte fått behörighet till personalportalen. Kontakta arbetsgivaren.',true);return;}
+  modal.hidden=false;
   await refresh();
  };
  const refresh=async()=>{
