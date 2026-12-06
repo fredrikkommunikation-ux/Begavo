@@ -33,12 +33,24 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Check out BEGAVO development version
+        uses: actions/checkout@v4
+        with:
+          ref: integration/restore-features-2026-12-06
+          path: preview-source
+
       - name: Prepare website files
         run: |
-          mkdir -p site
+          mkdir -p site/forhandsvisning
           cp index.html 1000000872.webp site/
           cp *.html *.xml *.txt site/ 2>/dev/null || true
           test -f preview-header.html && cp preview-header.html site/preview-header.html
+          cp preview-source/index.html site/forhandsvisning/index.html
+          if [ -f preview-source/1000000872.webp ]; then cp preview-source/1000000872.webp site/forhandsvisning/; fi
+          cat > site/forhandsvisning/README.txt <<'EOF'
+          BEGAVO – separat förhandsvisning
+          Detta är utvecklingsversionen. Den publika startsidan ligger kvar oförändrad.
+          EOF
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
