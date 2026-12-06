@@ -1199,7 +1199,7 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
-  const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
+  const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin" && user.app_metadata.bankid_verified === true);
   // Personal- och ekonomifunktioner visas aldrig för vanliga kundkonton.
   const accountingButton = document.getElementById("accountingButton");
   if (accountingButton) accountingButton.hidden = !isAdmin;
