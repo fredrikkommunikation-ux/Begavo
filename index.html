@@ -1196,12 +1196,20 @@ const BEGAVO_MOPED_BRANDS = ["Aprilia","Baotian","CPI","Derbi","Gilera","Honda",
 const BEGAVO_CLOTHING_BRANDS = ["Adidas","Arket","Asics","Bergans","Bik Bok","Calvin Klein","Carhartt","Craft","Didriksons","Dressmann","Gant","H&M","Helly Hansen","Hugo Boss","Jack & Jones","J.Lindeberg","Kappahl","Lacoste","Levi's","Lindex","Mango","Mammut","Nike","Norrøna","Peak Performance","Polo Ralph Lauren","Puma","Reima","RevolutionRace","Röhnisch","Selected","The North Face","Tommy Hilfiger","Under Armour","Uniqlo","Vans","Zara","Övrigt"];
 const BEGAVO_FREETIME_BRANDS = ["Adidas","Asics","Bergans","Black Diamond","Burton","Craft","Fjällräven","Helly Hansen","Haglöfs","Kari Traa","Mammut","Nike","Norrøna","Peak Performance","Puma","Reima","Salomon","The North Face","Under Armour","Wilson","Övrigt"];
 const BEGAVO_CHILD_BRANDS = ["Didriksons","H&M","Kappahl","Lindex","Name It","Polarn O. Pyret","Reima","Åhléns","Övrigt"];
+const BEGAVO_ELECTRONICS_BRANDS = ["Acer","Apple","Asus","Bose","Canon","Dell","Google","GoPro","HP","JBL","Lenovo","LG","Logitech","Microsoft","Nintendo","OnePlus","Panasonic","Philips","PlayStation","Samsung","Sennheiser","Sonos","Sony","TP-Link","Xiaomi","Xbox","Övrigt"];
+const BEGAVO_TOOL_BRANDS = ["Bosch","DeWalt","Einhell","Festool","Hikoki","Makita","Milwaukee","Metabo","Ryobi","Stanley","Wera","Övrigt"];
+const BEGAVO_HOME_BRANDS = ["IKEA","JYSK","Mio","Rusta","Hemtex","Svenskt Tenn","String","Design House Stockholm","HAY","Muuto","Övrigt"];
+const BEGAVO_OTHER_BRANDS = ["Apple","Bosch","Electrolux","IKEA","Samsung","Sony","Övrigt"];
 function begavoBrandsForCategory(category){
   if(category==="MC") return BEGAVO_MC_BRANDS;
   if(category==="Moped") return BEGAVO_MOPED_BRANDS;
   if(category==="Kläder") return BEGAVO_CLOTHING_BRANDS;
   if(category==="Fritid") return BEGAVO_FREETIME_BRANDS;
   if(category==="Barn") return BEGAVO_CHILD_BRANDS;
+  if(category==="Elektronik") return BEGAVO_ELECTRONICS_BRANDS;
+  if(category==="Verktyg") return BEGAVO_TOOL_BRANDS;
+  if(category==="Hem") return BEGAVO_HOME_BRANDS;
+  if(category==="Övrigt") return BEGAVO_OTHER_BRANDS;
   return BEGAVO_BRANDS;
 }
 const BEGAVO_SPEC_FIELDS = {
