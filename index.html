@@ -130,6 +130,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 }
 
 .ad-timestamp{margin-top:5px;font-size:12px;color:#c3ccd9}\n.listing-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.listing-sort-visible{justify-content:flex-start;margin:12px 0 10px;padding:12px 14px;background:#101a25;border:1px solid rgba(201,174,126,.2);border-radius:10px}.listing-sort-visible select{min-width:190px;max-width:100%;padding:11px 13px;border-radius:9px;border:1px solid var(--line);background:#172431;color:var(--text);font:inherit}.listing-sort-visible label{color:#d9c49e;font-size:13px;font-weight:700}#listingHeading{scroll-margin-top:18px}
 .listing-toolbar label{font-size:13px;color:var(--muted);font-weight:700}
 .listing-toolbar select{min-width:190px;padding:11px 13px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit}
 .filter-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(150px,1.3fr) auto;gap:9px;align-items:end;margin:0 0 14px;padding:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
@@ -762,18 +763,18 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
   <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Använder även STRO:s tekniska information vid frågor om däck, fälgar, dimensioner, belastnings- och hastighetsindex. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner. STRO:s Databok är separat material; exakta databoksuppgifter måste kontrolleras där. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
   <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
 </section>
+<div class="listing-toolbar listing-sort-visible">
+  <label for="sortAds">Sortera annonser</label>
+  <select id="sortAds" aria-label="Sortera annonser">
+    <option value="newest">Senast upplagda</option>
+    <option value="oldest">Äldst först</option>
+    <option value="priceAsc">Lägsta pris</option>
+    <option value="priceDesc">Högsta pris</option>
+  </select>
+</div>
 <details class="discovery-controls">
-  <summary>Filter &amp; sortering</summary>
+  <summary>Fler filter</summary>
   <div class="discovery-controls-inner">
-    <div class="listing-toolbar">
-      <label for="sortAds">Sortera</label>
-      <select id="sortAds" aria-label="Sortera annonser">
-        <option value="newest">Senast inkomna</option>
-        <option value="oldest">Äldst först</option>
-        <option value="priceAsc">Pris: lägst först</option>
-        <option value="priceDesc">Pris: högst först</option>
-      </select>
-    </div>
     <div class="filter-toolbar" aria-label="Fler sökfilter">
       <label><span>Från pris (kr)</span><input id="minPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Från"></label>
       <label><span>Till pris (kr)</span><input id="maxPrice" type="number" min="0" step="1" inputmode="numeric" placeholder="Till"></label>
@@ -792,7 +793,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
   </div>
 </details>
 <div class="status account-status-compact" id="accountStatus" aria-live="polite">Du är inte inloggad.</div>
-<div class="section-title">Senaste annonserna</div>
+<div class="section-title" id="listingHeading">Senaste annonserna · Alla kategorier</div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
 
@@ -1173,7 +1174,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_AD_IMAGES = 6;
 let editingOldImagePaths = [];
 let editingAdData = null;
-let allAds = [], activeCategory = "";
+let allAds = [], activeCategory = new URLSearchParams(window.location.search).get("kategori") || "";
 let activeSort = "newest";
 let authMode = "login";
 let supabaseClient = null;
@@ -1377,6 +1378,7 @@ async function refreshEmployeePortalVisibility(session) {
   }
 }
 function render() {
+  updateListingHeading();
   const q = document.getElementById("q").value.toLowerCase().trim();
   const minPriceText = document.getElementById("minPrice")?.value.trim() || "";
   const maxPriceText = document.getElementById("maxPrice")?.value.trim() || "";
@@ -1790,6 +1792,11 @@ async function loadAds() {
     list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
   }
 }
+const validCategoryButtons=[...document.querySelectorAll(".cat")];
+if(activeCategory && !validCategoryButtons.some(b=>b.dataset.cat===activeCategory)) activeCategory="";
+validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));
+function updateListingHeading(){const label=validCategoryButtons.find(b=>b.dataset.cat===activeCategory)?.querySelector(".cat-label")?.textContent?.trim();const heading=document.getElementById("listingHeading");if(heading)heading.textContent=label?"Senaste annonserna · "+label:"Senaste annonserna · Alla kategorier";}
+window.addEventListener("popstate",()=>{activeCategory=new URLSearchParams(window.location.search).get("kategori")||"";if(!validCategoryButtons.some(b=>b.dataset.cat===activeCategory))activeCategory="";validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));renderCategorySpecFilters();render();});
 const sortAds = document.getElementById("sortAds");
 sortAds.addEventListener("change", () => { activeSort = sortAds.value; render(); });
 ["minPrice","maxPrice","placeFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
@@ -1905,7 +1912,7 @@ const searchInput = document.getElementById("q");
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
-document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;render();}));
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
 document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
