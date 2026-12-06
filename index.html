@@ -540,6 +540,32 @@ main{max-width:1180px;padding:26px 20px 56px}
 .vehicle-expert-teaser button{white-space:nowrap}
 @media(max-width:720px){main{padding:17px 13px 40px}.categories{grid-template-columns:1fr}.hero{padding:27px 18px 21px;border-radius:18px}.hero .search{flex-direction:column}.hero .search button{width:100%;min-height:52px}.vehicle-expert-teaser{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:15px}.vehicle-expert-teaser button{grid-column:1/-1;width:100%}}
 @media(max-width:380px){.category-buttons .cat{font-size:12px;padding:9px 7px}.hero h1{font-size:29px}}
+
+/* CATEGORY BUTTON TEXT: keep labels inside their own buttons */
+.category-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+.category-buttons .cat{
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  min-height:54px!important;
+  height:auto!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  word-break:normal!important;
+  line-height:1.25!important;
+  padding:10px 9px!important;
+  font-size:13px!important;
+  text-align:left!important;
+}
+@media(max-width:380px){
+  .category-buttons .cat{font-size:12px!important;padding:9px 7px!important}
+}
+
 </style>
 
 <style>
@@ -647,7 +673,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
       <div class="category-buttons">
         <button class="cat active" data-cat="">Alla annonser</button>
         <button class="cat" data-cat="Bil">🚗 Bilar</button>
-        <button class="cat" data-cat="MC">🏍️ Motorcyklar</button>
+        <button class="cat" data-cat="MC">🏍️ MC</button>
         <button class="cat" data-cat="Moped">🛵 Mopeder</button>
         <button class="cat" data-cat="A-traktor">🚙 A-traktorer</button>
         <button class="cat" data-cat="Husbil">🚐 Husbilar</button>
