@@ -566,6 +566,69 @@ main{max-width:1180px;padding:26px 20px 56px}
   .category-buttons .cat{font-size:12px!important;padding:9px 7px!important}
 }
 
+
+/* BEGAVO SIGNATURE CATEGORY STYLE — refined, icon-free and responsive */
+.category-group{
+  background:linear-gradient(145deg,#121d2b 0%,#0d1520 100%)!important;
+  border:1px solid rgba(201,170,112,.25)!important;
+  border-radius:18px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 12px 28px rgba(0,0,0,.16)!important;
+}
+.category-group h2{
+  color:#d7bd8c!important;
+  letter-spacing:.13em!important;
+  text-transform:uppercase!important;
+  font-size:11px!important;
+  font-weight:800!important;
+}
+.category-buttons .cat{
+  position:relative!important;
+  justify-content:flex-start!important;
+  gap:0!important;
+  padding:13px 12px 13px 17px!important;
+  min-height:52px!important;
+  border:1px solid rgba(188,201,216,.14)!important;
+  border-radius:10px!important;
+  background:linear-gradient(135deg,#1a293a,#142131)!important;
+  color:#edf1f5!important;
+  font-size:13px!important;
+  font-weight:650!important;
+  letter-spacing:.015em!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)!important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+.category-buttons .cat:before{
+  content:"";
+  position:absolute;
+  left:0;top:11px;bottom:11px;width:2px;
+  border-radius:2px;
+  background:#b99a65;
+  opacity:.72;
+}
+.category-buttons .cat:hover{
+  background:linear-gradient(135deg,#24364a,#1a2a3c)!important;
+  border-color:rgba(215,189,140,.48)!important;
+  transform:translateY(-1px);
+}
+.category-buttons .cat.active{
+  outline:none!important;
+  color:#f5dfb8!important;
+  border-color:rgba(215,189,140,.7)!important;
+  background:linear-gradient(135deg,#2b3541,#1b2835)!important;
+  box-shadow:inset 0 0 0 1px rgba(215,189,140,.12),0 5px 16px rgba(0,0,0,.18)!important;
+}
+.category-buttons .cat.active:before{opacity:1;background:#e0c18c}
+@media(max-width:720px){
+  .category-group{padding:14px!important}
+  .category-buttons .cat{min-height:49px!important;padding:11px 10px 11px 15px!important;font-size:13px!important}
+}
+.vehicle-expert-mark{
+  background:linear-gradient(145deg,#d9c49a,#a98c5d)!important;
+  color:#101923!important;
+  border:1px solid rgba(255,255,255,.22)!important;
+  font-size:15px!important;font-weight:900!important;letter-spacing:.04em!important;
+}
+
 </style>
 
 <style>
@@ -672,30 +735,30 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
       <h2>Fordon</h2>
       <div class="category-buttons">
         <button class="cat active" data-cat="">Alla annonser</button>
-        <button class="cat" data-cat="Bil">🚗 Bilar</button>
-        <button class="cat" data-cat="MC">🏍️ MC</button>
-        <button class="cat" data-cat="Moped">🛵 Mopeder</button>
-        <button class="cat" data-cat="A-traktor">🚙 A-traktorer</button>
-        <button class="cat" data-cat="Husbil">🚐 Husbilar</button>
-        <button class="cat" data-cat="Husvagn">🚐 Husvagnar</button>
-        <button class="cat" data-cat="Släp">🚚 Släp</button>
+        <button class="cat" data-cat="Bil">Bilar</button>
+        <button class="cat" data-cat="MC">MC</button>
+        <button class="cat" data-cat="Moped">Mopeder</button>
+        <button class="cat" data-cat="A-traktor">A-traktorer</button>
+        <button class="cat" data-cat="Husbil">Husbilar</button>
+        <button class="cat" data-cat="Husvagn">Husvagnar</button>
+        <button class="cat" data-cat="Släp">Släp</button>
       </div>
     </div>
     <div class="category-group">
       <h2>Prylar</h2>
       <div class="category-buttons">
-        <button class="cat" data-cat="Verktyg">🧰 Verktyg</button>
-        <button class="cat" data-cat="Elektronik">📱 Elektronik</button>
-        <button class="cat" data-cat="Hem">🏠 Hem &amp; inredning</button>
-        <button class="cat" data-cat="Fritid">⚽ Fritid &amp; sport</button>
-        <button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
-        <button class="cat" data-cat="Övrigt">📦 Övrigt</button>
+        <button class="cat" data-cat="Verktyg">Verktyg</button>
+        <button class="cat" data-cat="Elektronik">Elektronik</button>
+        <button class="cat" data-cat="Hem">Hem &amp; inredning</button>
+        <button class="cat" data-cat="Fritid">Fritid &amp; sport</button>
+        <button class="cat" data-cat="Barn">Barn &amp; familj</button>
+        <button class="cat" data-cat="Övrigt">Övrigt</button>
       </div>
     </div>
   </div>
 </section>
 <section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
-  <div class="vehicle-expert-mark">⚙️</div>
+  <div class="vehicle-expert-mark" aria-hidden="true">BE</div>
   <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Använder även STRO:s tekniska information vid frågor om däck, fälgar, dimensioner, belastnings- och hastighetsindex. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner. STRO:s Databok är separat material; exakta databoksuppgifter måste kontrolleras där. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
   <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
 </section>
