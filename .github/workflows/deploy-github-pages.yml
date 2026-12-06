@@ -34,6 +34,7 @@ jobs:
         uses: actions/checkout@v4
 
       # Preview source branch is published under /forhandsvisning/ only.
+      # Keep the main landing page unchanged; this workflow refreshes the preview build.
       - name: Check out BEGAVO development version
         uses: actions/checkout@v4
         with:
