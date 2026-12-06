@@ -1193,9 +1193,15 @@ const BEGAVO_BRANDS = [
 ];
 const BEGAVO_MC_BRANDS = ["Aprilia","Benelli","BMW","BSA","CFMoto","Ducati","Harley-Davidson","Honda","Husqvarna","Indian","Kawasaki","KTM","Kymco","Moto Guzzi","MV Agusta","Piaggio","Royal Enfield","Suzuki","Triumph","Yamaha","Zero"];
 const BEGAVO_MOPED_BRANDS = ["Aprilia","Baotian","CPI","Derbi","Gilera","Honda","Kreidler","Kymco","Peugeot","Piaggio","Rieju","SYM","Vespa","Yamaha","Znen"];
+const BEGAVO_CLOTHING_BRANDS = ["Adidas","Arket","Asics","Bergans","Bik Bok","Calvin Klein","Carhartt","Craft","Didriksons","Dressmann","Gant","H&M","Helly Hansen","Hugo Boss","Jack & Jones","J.Lindeberg","Kappahl","Lacoste","Levi's","Lindex","Mango","Mammut","Nike","Norrøna","Peak Performance","Polo Ralph Lauren","Puma","Reima","RevolutionRace","Röhnisch","Selected","The North Face","Tommy Hilfiger","Under Armour","Uniqlo","Vans","Zara","Övrigt"];
+const BEGAVO_FREETIME_BRANDS = ["Adidas","Asics","Bergans","Black Diamond","Burton","Craft","Fjällräven","Helly Hansen","Haglöfs","Kari Traa","Mammut","Nike","Norrøna","Peak Performance","Puma","Reima","Salomon","The North Face","Under Armour","Wilson","Övrigt"];
+const BEGAVO_CHILD_BRANDS = ["Didriksons","H&M","Kappahl","Lindex","Name It","Polarn O. Pyret","Reima","Åhléns","Övrigt"];
 function begavoBrandsForCategory(category){
   if(category==="MC") return BEGAVO_MC_BRANDS;
   if(category==="Moped") return BEGAVO_MOPED_BRANDS;
+  if(category==="Kläder") return BEGAVO_CLOTHING_BRANDS;
+  if(category==="Fritid") return BEGAVO_FREETIME_BRANDS;
+  if(category==="Barn") return BEGAVO_CHILD_BRANDS;
   return BEGAVO_BRANDS;
 }
 const BEGAVO_SPEC_FIELDS = {
