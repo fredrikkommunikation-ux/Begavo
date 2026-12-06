@@ -33,3 +33,15 @@ Automatiska källkodskontroller: 8 av 8 godkända:
 - Kontrollera att övriga annonser, sökning, inloggning och admin inte påverkas.
 
 **Status:** Kodändring sparad och källkodskontrollerad. Inte publicerad och inte godkänd som produktionsversion.
+
+## Sökning och filter – återinfört i integrationsgrenen
+
+- Pris från och till.
+- Filtrering på ort.
+- Sortering efter senaste, lägsta pris och högsta pris.
+- Spara upp till 20 sökningar lokalt på enheten.
+- Välj en sparad sökning för att återställa sökord, pris, ort, kategori och sortering.
+- Ta bort sparade sökningar.
+- Befintlig återkoppling vid noll sökträffar finns kvar.
+
+Automatisk källkodskontroll efter ändringen: 10 av 10 kontroller godkända. Detta verifierar att koddelarna finns, inte att hela flödet fungerar i en riktig webbläsare.
