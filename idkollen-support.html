@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>BEGAVO – kontakta IDkollen</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--line:#29384f;--text:#f4f7fb;--muted:#a9b6c8;--gold:#c9ae7e}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 85% 0%,#1d3552 0,transparent 38%),var(--bg);color:var(--text);font:16px Arial,Helvetica,sans-serif;min-height:100vh}
+header{padding:22px 18px;border-bottom:1px solid rgba(201,174,126,.35);background:#101827}
+.wrap{width:min(100% - 32px,760px);margin:auto}.brand{font-size:27px;font-weight:900;letter-spacing:.16em}.brand span{color:var(--gold)}.tag{color:var(--muted);font-size:13px;margin-top:6px}
+main{padding:34px 0 56px}.card{background:rgba(18,29,48,.96);border:1px solid var(--line);border-radius:18px;padding:clamp(20px,5vw,34px);box-shadow:0 24px 70px #0005}
+.kicker{color:var(--gold);font-size:11px;letter-spacing:.2em;font-weight:800}h1{font-size:clamp(25px,5vw,34px);margin:12px 0}p{color:var(--muted);line-height:1.6}.recipient{padding:13px 15px;border:1px solid rgba(201,174,126,.25);border-radius:10px;background:#0d1726;margin:20px 0;color:#e8edf2}.recipient strong{color:var(--gold)}
+label{display:block;font-weight:700;font-size:13px;margin:17px 0 7px}input,textarea{width:100%;padding:14px;border:1px solid #3a4b61;border-radius:10px;background:#f8fafc;color:#111;font:inherit}textarea{min-height:260px;resize:vertical;line-height:1.5}
+button{width:100%;margin-top:20px;padding:16px;border:0;border-radius:11px;background:linear-gradient(135deg,#e6c98e,#c9ae7e);color:#171717;font-size:15px;font-weight:900;cursor:pointer}
+.note{font-size:12px;margin-top:14px}.back{display:inline-block;color:var(--gold);margin-top:18px;text-decoration:none}
+#status{min-height:20px;color:#f5d28c;font-size:13px;margin-top:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="brand">BEGA<span>VO</span></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
+<main class="wrap">
+<section class="card">
+<div class="kicker">TEKNISK KONTAKT · BANKID</div>
+<h1>Kontakta IDkollen</h1>
+<p>Här är ett färdigt, brådskande mejl om att få BEGAVO godkänt och aktiverat för BankID och åldersverifiering. Du kan ändra texten innan mejlet öppnas.</p>
+<div class="recipient"><strong>Mottagare</strong><br>support@idkollen.se</div>
+<form id="mailForm">
+<label for="subject">Ämne</label>
+<input id="subject" maxlength="180" required value="BRÅDSKANDE – Godkännande och aktivering av BankID för BEGAVO">
+<label for="body">Meddelande</label>
+<textarea id="body" required>Hej!
+
+Vi håller på att färdigställa BEGAVO, en svensk marknadsplats för fordon och begagnade varor.
+
+Vi behöver skyndsamt få vårt konto godkänt och BankID-integrationen aktiverad så att vi kan färdigställa och lansera plattformen.
+
+Vi önskar därför omgående hjälp med:
+
+1. Godkännande och aktivering av BankID i produktionsmiljö.
+2. Aktivering av åldersverifiering.
+3. Våra eID API-produktionsuppgifter (accountId och secretKey).
+4. Eventuella behörigheter, callback-adresser eller inställningar som krävs.
+
+Det är mycket brådskande för oss att få detta på plats. Vi ber er därför prioritera ärendet och återkomma så snart som möjligt med besked om vad som krävs för att BEGAVO ska kunna tas i drift.
+
+Om det går snabbare tar vi gärna ett telefonsamtal med ansvarig person.
+
+Tack på förhand!
+
+Med vänlig hälsning
+BEGAVO</textarea>
+<button type="submit">Öppna mejlappen och skicka</button>
+<div id="status" role="status" aria-live="polite"></div>
+</form>
+<p class="note">När du trycker på knappen öppnas din valda e-postapp med mottagare, ämne och text ifyllda. Mejlet skickas först när du själv trycker på Skicka i e-postappen. BEGAVO sparar inte mejlet.</p>
+<a class="back" href="./">← Tillbaka till BEGAVO</a>
+</section>
+</main>
+<script>
+document.getElementById("mailForm").addEventListener("submit",function(e){
+ e.preventDefault();
+ const subject=document.getElementById("subject").value.trim();
+ const body=document.getElementById("body").value.trim();
+ if(!subject||!body){document.getElementById("status").textContent="Fyll i ämne och meddelande.";return;}
+ const url="mailto:support@idkollen.se?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+ document.getElementById("status").textContent="Öppnar din e-postapp…";
+ window.location.href=url;
+});
+</script>
+</body>
+</html>
