@@ -43,6 +43,13 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 .admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.admin-stat{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:14px}.admin-stat strong{display:block;color:var(--accent);font-size:26px;margin-top:5px}.admin-section{border-top:1px solid var(--line);padding-top:16px;margin-top:18px}.admin-section h3{margin:0 0 8px}.admin-form{display:grid;gap:10px}.admin-form input,.admin-form textarea{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);font:inherit;background:#fff;color:#111}.admin-form textarea{min-height:90px}.admin-note{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;white-space:pre-wrap;overflow-wrap:anywhere}.admin-note small{display:block;color:var(--muted);margin-top:7px}.admin-actions{display:flex;gap:8px;flex-wrap:wrap}.admin-actions button{flex:1}@media(max-width:420px){.admin-grid{grid-template-columns:1fr}}.form-actions button{flex:1}.required-note{color:var(--muted);font-size:12px}@media(max-width:520px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}}
 @media(min-width:700px){.categories{grid-template-columns:repeat(6,1fr)}.listings{grid-template-columns:repeat(3,minmax(0,1fr))}h1{font-size:34px}}
 @media(max-width:420px){.search{flex-direction:column}.search button{width:100%}.categories{grid-template-columns:repeat(2,1fr)}}
+.begavo-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:12px 0}
+.begavo-filters label{display:grid;gap:5px;color:var(--muted);font-size:12px;font-weight:700}
+.begavo-filters input,.begavo-filters select,.begavo-saved-search select{width:100%;min-width:0;padding:11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit}
+.begavo-saved-search{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 20px}
+.begavo-saved-search select{flex:1;min-width:150px}
+@media(max-width:600px){.begavo-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.begavo-saved-search>*{flex:1 1 100%}}
+
 .ad-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:0 0 12px}.ad-gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:var(--panel2)}.detail-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:9px;margin:12px 0}.detail-gallery img{width:100%;aspect-ratio:4/3;object-fit:contain;background:var(--panel2);border-radius:10px}.image-count{font-size:12px;color:var(--muted)}
 /* BEGAVO image upgrade: large uncropped listing photos and accessible lightbox */
 .ad-gallery{display:block}
@@ -79,6 +86,17 @@ button{transition:filter .15s ease,transform .15s ease}button:hover{filter:brigh
 <h1>Hitta ditt nästa fynd</h1>
 <p class="intro">Köp och sälj fordon, kläder och prylar – enkelt och tryggt.</p>
 <form class="search" id="searchForm"><input id="q" placeholder="Sök fordon, kläder eller prylar…" aria-label="Sök annonser"><button type="submit">Sök</button></form>
+<div class="begavo-filters" aria-label="Filtrera annonser">
+  <label>Pris från <input id="minPrice" type="number" min="0" inputmode="numeric" placeholder="0 kr"></label>
+  <label>Pris till <input id="maxPrice" type="number" min="0" inputmode="numeric" placeholder="Max kr"></label>
+  <label>Ort <input id="placeFilter" type="search" placeholder="T.ex. Lysekil"></label>
+  <label>Sortera <select id="sortAds"><option value="newest">Senaste först</option><option value="priceAsc">Lägsta pris</option><option value="priceDesc">Högsta pris</option></select></label>
+</div>
+<div class="begavo-saved-search">
+  <button class="secondary" id="saveSearchButton" type="button">Spara sökning</button>
+  <select id="savedSearchSelect" aria-label="Mina sparade sökningar"><option value="">Mina sparade sökningar</option></select>
+  <button class="secondary" id="deleteSavedSearchButton" type="button" disabled>Ta bort sparad</button>
+</div>
 <div class="section-title">Välj kategori</div>
 <div class="categories" id="categories">
 <button class="cat active" data-cat="">Alla annonser</button>
@@ -354,8 +372,23 @@ function render() {
     const type = String(first(a,["fordonstyp","kategori","typ","category"]) || "");
     const place = String(first(a,["ort","plats","stad","location"]) || "");
     const makeModel = String(first(a,["marke","märke","modell","regnr"]) || "");
+    const priceValue = Number(first(a,["pris","price","belopp"]));
+    const minValue = document.getElementById("minPrice").value;
+    const maxValue = document.getElementById("maxPrice").value;
+    const placeQuery = document.getElementById("placeFilter").value.toLowerCase().trim();
     return (!activeCategory || type.toLowerCase().includes(activeCategory.toLowerCase())) &&
-      (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLowerCase().includes(q));
+      (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLowerCase().includes(q)) &&
+      (!minValue || (Number.isFinite(priceValue) && priceValue >= Number(minValue))) &&
+      (!maxValue || (Number.isFinite(priceValue) && priceValue <= Number(maxValue))) &&
+      (!placeQuery || place.toLowerCase().includes(placeQuery));
+  });
+  const sortMode = document.getElementById("sortAds").value;
+  filtered.sort((a,b) => {
+    const pa=Number(first(a,["pris","price","belopp"]))||0;
+    const pb=Number(first(b,["pris","price","belopp"]))||0;
+    if(sortMode==="priceAsc") return pa-pb;
+    if(sortMode==="priceDesc") return pb-pa;
+    return new Date(first(b,["created_at","skapad"])||0)-new Date(first(a,["created_at","skapad"])||0);
   });
   list.innerHTML = "";
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
@@ -517,6 +550,54 @@ const searchInput = document.getElementById("q");
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
+["minPrice","maxPrice","placeFilter","sortAds"].forEach(id => document.getElementById(id).addEventListener("input", render));
+document.getElementById("sortAds").addEventListener("change", render);
+const BEGAVO_SAVED_SEARCHES_KEY = "begavo_saved_searches_v1";
+function getBegavoSavedSearches(){
+  try { const data=JSON.parse(localStorage.getItem(BEGAVO_SAVED_SEARCHES_KEY)||"[]"); return Array.isArray(data)?data:[]; }
+  catch { return []; }
+}
+function refreshBegavoSavedSearches(){
+  const select=document.getElementById("savedSearchSelect"), previous=select.value;
+  select.replaceChildren(new Option("Mina sparade sökningar",""));
+  getBegavoSavedSearches().forEach((item,index)=>select.add(new Option(item.name,String(index))));
+  if([...select.options].some(option=>option.value===previous)) select.value=previous;
+  document.getElementById("deleteSavedSearchButton").disabled=!select.value;
+}
+document.getElementById("saveSearchButton").addEventListener("click",()=>{
+  const name=prompt("Namn på sökningen:");
+  if(!name||!name.trim()) return;
+  const searches=getBegavoSavedSearches();
+  searches.push({name:name.trim().slice(0,60),filters:{
+    q:searchInput.value,minPrice:document.getElementById("minPrice").value,
+    maxPrice:document.getElementById("maxPrice").value,place:document.getElementById("placeFilter").value,
+    category:activeCategory,sort:document.getElementById("sortAds").value
+  }});
+  try { localStorage.setItem(BEGAVO_SAVED_SEARCHES_KEY,JSON.stringify(searches.slice(-20))); refreshBegavoSavedSearches(); document.getElementById("savedSearchSelect").value=String(Math.min(searches.length,20)-1); document.getElementById("deleteSavedSearchButton").disabled=false; }
+  catch { alert("Sökningen kunde inte sparas på den här enheten."); }
+});
+document.getElementById("savedSearchSelect").addEventListener("change",()=>{
+  const select=document.getElementById("savedSearchSelect"), item=getBegavoSavedSearches()[Number(select.value)];
+  document.getElementById("deleteSavedSearchButton").disabled=!item;
+  if(!item) return;
+  const x=item.filters||{};
+  searchInput.value=x.q||"";
+  document.getElementById("minPrice").value=x.minPrice||"";
+  document.getElementById("maxPrice").value=x.maxPrice||"";
+  document.getElementById("placeFilter").value=x.place||"";
+  document.getElementById("sortAds").value=x.sort||"newest";
+  activeCategory=x.category||"";
+  document.querySelectorAll(".cat").forEach(button=>button.classList.toggle("active",button.dataset.cat===activeCategory));
+  render();
+});
+document.getElementById("deleteSavedSearchButton").addEventListener("click",()=>{
+  const select=document.getElementById("savedSearchSelect"), index=Number(select.value);
+  if(!select.value) return;
+  const searches=getBegavoSavedSearches(); searches.splice(index,1);
+  localStorage.setItem(BEGAVO_SAVED_SEARCHES_KEY,JSON.stringify(searches));
+  refreshBegavoSavedSearches();
+});
+refreshBegavoSavedSearches();
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;render();}));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
