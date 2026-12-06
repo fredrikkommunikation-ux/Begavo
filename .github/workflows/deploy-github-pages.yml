@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - integration/restore-features-2026-12-06
     paths:
       - "index.html"
       - "*.html"
@@ -13,6 +12,13 @@ on:
       - "*.txt"
       - "1000000872.webp"
       - ".github/workflows/deploy-github-pages.yml"
+  workflow_run:
+    workflows:
+      - "Validate BEGAVO preview code"
+    types:
+      - completed
+    branches:
+      - integration/restore-features-2026-12-06
   workflow_dispatch:
 
 permissions:
@@ -26,6 +32,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -43,7 +50,7 @@ jobs:
           ref: integration/restore-features-2026-12-06
           path: preview-source
 
-      - name: Validate BEGAVO HTML, required modules and inline JavaScript
+      - name: Validate BEGAVO HTML and required modules
         run: |
           python3 - <<'PY'
           from html.parser import HTMLParser
