@@ -785,6 +785,11 @@ main{max-width:1180px;padding:26px 20px 56px}
       <div class="member-list" id="adminReviewList"><p class="status">Hämtar annonser…</p></div>
     </div>
     <div class="admin-section">
+      <h3>Hantera publicerade annonser</h3>
+      <p class="modal-help">Här kan du pausa annonser som inte längre ska visas och återaktivera pausade annonser. Borttagning är permanent.</p>
+      <div class="member-list" id="adminManagedAdsList"><p class="status">Hämtar annonser…</p></div>
+    </div>
+    <div class="admin-section">
       <h3>BEGAVO-logotyp</h3>
       <div style="background:#fff;border-radius:12px;padding:12px;margin:10px 0"><img id="adminLogoPreview" src="" alt="Nuvarande BEGAVO-logotyp" style="display:block;max-width:100%;max-height:130px;object-fit:contain;margin:auto"></div>
       <label for="adminLogoFile">Välj ny logotyp (PNG, JPG eller WebP, max 5 MB)</label>
@@ -1940,6 +1945,64 @@ document.getElementById("adminLogoUpload").addEventListener("click",async()=>{
   finally{button.disabled=false;}
 });
 const adminReviewList = document.getElementById("adminReviewList");
+const adminManagedAdsList = document.getElementById("adminManagedAdsList");
+async function loadAdminManagedAds(){
+  adminManagedAdsList.replaceChildren();
+  const {data,error}=await supabaseClient.from("annonser").select("*").neq("status","granskning").order("created_at",{ascending:false}).limit(300);
+  if(error) throw error;
+  if(!data || !data.length){
+    const empty=document.createElement("p");empty.className="status";empty.textContent="Inga publicerade eller pausade annonser ännu.";adminManagedAdsList.appendChild(empty);return;
+  }
+  data.forEach(ad=>{
+    const card=document.createElement("article");card.className="member-ad";
+    addAdImage(card,ad);
+    const title=document.createElement("h3");title.textContent=first(ad,["rubrik","titel","title"])||"Annons utan rubrik";
+    const details=document.createElement("div");details.className="meta";
+    const rawStatus=String(ad.status||"").toLocaleLowerCase("sv-SE");
+    const isPaused=["paused","pausad"].includes(rawStatus);
+    const isPublic=["approved","aktiv","godkand","godkänd","published","active"].includes(rawStatus);
+    const status=document.createElement("div");status.className="meta";
+    status.textContent="Status: "+(isPaused?"Pausad":isPublic?"Publicerad":rawStatus||"Okänd");
+    details.textContent=[first(ad,["pris"])!==""?Number(first(ad,["pris"])).toLocaleString("sv-SE")+" kr":"Pris saknas",first(ad,["fordonstyp","kategori"]),first(ad,["ort","plats"])].filter(Boolean).join(" · ");
+    const actions=document.createElement("div");actions.className="member-actions";
+    if(isPublic || isPaused){
+      const toggle=document.createElement("button");toggle.className=isPaused?"primary":"secondary";toggle.type="button";toggle.textContent=isPaused?"Återaktivera":"Pausa annons";
+      toggle.addEventListener("click",()=>manageExistingAd(ad,isPaused?"approved":"paused",toggle));
+      actions.appendChild(toggle);
+    }
+    const remove=document.createElement("button");remove.className="secondary";remove.type="button";remove.textContent="Ta bort";
+    remove.addEventListener("click",()=>manageExistingAd(ad,"delete",remove));
+    actions.appendChild(remove);
+    card.append(title,details,status,actions);adminManagedAdsList.appendChild(card);
+  });
+}
+async function manageExistingAd(ad,nextStatus,button){
+  if(nextStatus==="delete" && !confirm("Vill du ta bort annonsen permanent?")) return;
+  button.disabled=true;
+  try{
+    if(nextStatus==="delete"){
+      const {data,error}=await supabaseClient.from("annonser").delete().eq("id",ad.id).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) throw new Error("Annonsen kunde inte tas bort eller saknar behörighet.");
+      const paths=adImageItems(ad).map(x=>x.path).filter(Boolean);
+      if(!paths.length && first(ad,["bild_path"])) paths.push(first(ad,["bild_path"]));
+      if(paths.length){
+        const {error:storageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(paths);
+        if(storageError) console.warn("Annonsen togs bort men bildfilerna kunde inte raderas:",storageError.message);
+      }
+      adminStatus.textContent="Annonsen är permanent borttagen.";
+    }else{
+      const {data,error}=await supabaseClient.from("annonser").update({status:nextStatus,updated_at:new Date().toISOString()}).eq("id",ad.id).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) throw new Error("Annonsens status kunde inte ändras eller saknar behörighet.");
+      adminStatus.textContent=nextStatus==="paused"?"Annonsen är pausad och visas inte offentligt.":"Annonsen är återaktiverad och visas offentligt.";
+    }
+    await loadAdminManagedAds();await loadAds();
+  }catch(error){
+    adminStatus.textContent="Åtgärden misslyckades: "+(error.message||"Okänt fel");
+    button.disabled=false;
+  }
+}
 async function loadAdminReviewQueue(){
   adminReviewList.replaceChildren();
   const {data,error}=await supabaseClient.from("annonser").select("*").eq("status","granskning").order("created_at",{ascending:false});
@@ -1982,7 +2045,7 @@ async function reviewAd(ad,nextStatus){
       if(!data) throw new Error("Annonsen kunde inte uppdateras eller saknar behörighet.");
     }
     adminStatus.textContent=nextStatus==="approved"?"Annonsen är godkänd och kan nu visas offentligt.":nextStatus==="avvisad"?"Annonsen har avvisats.":"Annonsen är borttagen.";
-    await loadAdminReviewQueue();await loadAds();
+    await loadAdminReviewQueue();await loadAdminManagedAds();await loadAds();
   }catch(error){
     adminStatus.textContent="Åtgärden misslyckades: "+(error.message||"Okänt fel");
     buttons.forEach(b=>b.disabled=false);
@@ -2000,6 +2063,7 @@ async function loadAdminPanel(){
     if(settingsResult.error) throw settingsResult.error;
     if(notesResult.error) throw notesResult.error;
     await loadAdminReviewQueue();
+    await loadAdminManagedAds();
     const d=statsResult.data||{};
     const cards=[ ["Annonser",d.annonser], ["Meddelanden",d.meddelanden], ["Favoriter",d.favoriter], ["Olästa notiser",d.olasta_notiser] ];
     adminStats.replaceChildren();
