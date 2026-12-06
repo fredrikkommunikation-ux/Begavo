@@ -805,6 +805,9 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     };
     let result;
     if(editingAdId){
+      // Ändringar av en publicerad annons ska tillbaka till granskning.
+      // Detta krävs av annonser_owner_update-policyn i Supabase (status = granskning).
+      payload.status = "granskning";
       result = await supabaseClient.from("annonser").update(payload).eq("id",editingAdId).eq("user_id",session.user.id).select("id").maybeSingle();
       if(!result.error && !result.data) throw new Error("Annonsen hittades inte eller saknar behörighet att ändras.");
     } else {
