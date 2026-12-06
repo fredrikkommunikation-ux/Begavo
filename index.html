@@ -2675,91 +2675,7 @@ loadAds();
   if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
   w.document.open();
   w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script>
-<div class="modal-backdrop" id="employeeTimeModal" hidden>
- <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="employeeTimeTitle">
-  <button class="modal-close" id="employeeTimeClose" type="button" aria-label="Stäng">×</button>
-  <h2 id="employeeTimeTitle">Min tidrapportering</h2>
-  <p class="modal-help">Logga in med BankID. Första gången kopplar du kontot med en engångskod från arbetsgivaren.</p>
-  <div class="admin-section">
-   <h3>Koppla till arbetsgivaren</h3>
-   <form id="employeeClaimForm" class="admin-form">
-    <input id="employeeInviteCode" maxlength="24" minlength="24" placeholder="24 tecken – engångskod" autocomplete="one-time-code" required>
-    <button class="primary" type="submit">Koppla mitt medarbetarkonto</button>
-   </form>
-  </div>
-  <div class="admin-section">
-   <h3>Registrera arbetstid</h3>
-   <form id="employeeTimeForm" class="admin-form">
-    <label>Arbetsdag <input id="employeeWorkDate" type="date" required></label>
-    <div class="form-grid">
-     <label>Ordinarie timmar <input id="employeeRegularHours" type="number" min="0" max="24" step="0.25" value="8" required></label>
-     <label>Övertidstimmar <input id="employeeOvertimeHours" type="number" min="0" max="24" step="0.25" value="0"></label>
-    </div>
-    <input id="employeeTimeDescription" maxlength="250" placeholder="Kommentar (valfri)">
-    <button class="primary" type="submit">Skicka tidrapport</button>
-   </form>
-   <p class="status" id="employeeTimeStatus" role="status" aria-live="polite"></p>
-   <div id="employeeTimeHistory" class="member-list"></div>
-  </div>
- </section>
-</div>
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const modal=$('employeeTimeModal');
- const say=(m,bad=false)=>{const el=$('employeeTimeStatus');if(el){el.textContent=m;el.style.color=bad?'#b42318':'';}};
- const open=async()=>{
-  modal.hidden=false;
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(!session){say('Logga först in med BankID via knappen Logga in.',true);return;}
-  await refresh();
- };
- const refresh=async()=>{
-  const {data:me,error}=await supabaseClient.rpc('begavo_employee_portal_me');
-  if(error){say('Kunde inte kontrollera medarbetarkontot: '+error.message,true);return;}
-  if(!me?.linked){say('Ditt BankID-konto är ännu inte kopplat. Be arbetsgivaren skapa en engångskod och skriv in den ovan.');$('employeeTimeHistory').innerHTML='';return;}
-  say('Inloggad som '+me.first_name+' '+me.last_name+'.');
-  $('employeeClaimForm').hidden=true;
-  const {data:rows,error:historyError}=await supabaseClient.rpc('begavo_employee_my_time',{p_limit:30});
-  if(historyError){$('employeeTimeHistory').textContent='Kunde inte läsa historiken: '+historyError.message;return;}
-  $('employeeTimeHistory').innerHTML=(rows||[]).map(x=>'<div class="acc-row"><strong>'+x.work_date+'</strong><br><small>'+x.regular_hours+' ordinarie h · '+x.overtime_hours+' övertid h · '+x.status+'</small>'+(x.description?'<br><small>'+String(x.description).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</small>':'')+'</div>').join('')||'<p class="status">Inga tidrapporter ännu.</p>';
- };
- $('employeeTimeOpen').addEventListener('click',open);
- $('employeeTimeClose').addEventListener('click',()=>modal.hidden=true);
- modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
- $('employeeClaimForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const code=$('employeeInviteCode').value.trim().toUpperCase();
-  const {data,error}=await supabaseClient.rpc('begavo_employee_claim_invite',{p_token:code});
-  if(error){say('Kunde inte koppla kontot: '+error.message,true);return;}
-  $('employeeInviteCode').value='';
-  say('Medarbetarkontot är kopplat.');await refresh();
- });
- $('employeeTimeForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const {data:me,error:meError}=await supabaseClient.rpc('begavo_employee_portal_me');
-  if(meError||!me?.linked){say('Koppla först ditt medarbetarkonto med engångskoden.',true);return;}
-  const {error}=await supabaseClient.rpc('begavo_employee_submit_time',{
-   p_work_date:$('employeeWorkDate').value,
-   p_regular_hours:Number($('employeeRegularHours').value),
-   p_overtime_hours:Number($('employeeOvertimeHours').value||0),
-   p_description:$('employeeTimeDescription').value.trim()||null
-  });
-  if(error){say('Tidrapporten kunde inte skickas: '+error.message,true);return;}
-  $('employeeTimeDescription').value='';say('Tidrapporten är inskickad för arbetsgivarens granskning.');await refresh();
- });
- $('accEmployeeList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.employeeInvite;if(!id)return;
-  e.target.disabled=true;
-  const {data,error}=await supabaseClient.rpc('begavo_employee_create_invite',{p_employee_id:id});
-  e.target.disabled=false;
-  if(error){message('Kunde inte skapa BankID-kod: '+error.message,true);return;}
-  const msg='Engångskod för medarbetaren (giltig i 72 timmar): '+data;
-  try{await navigator.clipboard.writeText(data);message(msg+' – kopierad till urklipp.');}
-  catch{message(msg);}
- });
-})();
-</script>
+
 </body></html>');
   w.document.close();
  }
@@ -2972,6 +2888,92 @@ loadAds();
   const id=e.target?.dataset?.reminderDone;if(!id)return;
   const {error}=await supabaseClient.from('begavo_reminders').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',id);
   if(error){message('Kunde inte uppdatera påminnelsen: '+error.message,true);return;}await load();
+ });
+})();
+</script>
+
+<div class="modal-backdrop" id="employeeTimeModal" hidden>
+ <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="employeeTimeTitle">
+  <button class="modal-close" id="employeeTimeClose" type="button" aria-label="Stäng">×</button>
+  <h2 id="employeeTimeTitle">Min tidrapportering</h2>
+  <p class="modal-help">Logga in med BankID. Första gången kopplar du kontot med en engångskod från arbetsgivaren.</p>
+  <div class="admin-section">
+   <h3>Koppla till arbetsgivaren</h3>
+   <form id="employeeClaimForm" class="admin-form">
+    <input id="employeeInviteCode" maxlength="24" minlength="24" placeholder="24 tecken – engångskod" autocomplete="one-time-code" required>
+    <button class="primary" type="submit">Koppla mitt medarbetarkonto</button>
+   </form>
+  </div>
+  <div class="admin-section">
+   <h3>Registrera arbetstid</h3>
+   <form id="employeeTimeForm" class="admin-form">
+    <label>Arbetsdag <input id="employeeWorkDate" type="date" required></label>
+    <div class="form-grid">
+     <label>Ordinarie timmar <input id="employeeRegularHours" type="number" min="0" max="24" step="0.25" value="8" required></label>
+     <label>Övertidstimmar <input id="employeeOvertimeHours" type="number" min="0" max="24" step="0.25" value="0"></label>
+    </div>
+    <input id="employeeTimeDescription" maxlength="250" placeholder="Kommentar (valfri)">
+    <button class="primary" type="submit">Skicka tidrapport</button>
+   </form>
+   <p class="status" id="employeeTimeStatus" role="status" aria-live="polite"></p>
+   <div id="employeeTimeHistory" class="member-list"></div>
+  </div>
+ </section>
+</div>
+<script>
+(function(){
+ const $=id=>document.getElementById(id);
+ const modal=$('employeeTimeModal');
+ const say=(m,bad=false)=>{const el=$('employeeTimeStatus');if(el){el.textContent=m;el.style.color=bad?'#b42318':'';}};
+ const open=async()=>{
+  modal.hidden=false;
+  const {data:{session}}=await supabaseClient.auth.getSession();
+  if(!session){say('Logga först in med BankID via knappen Logga in.',true);return;}
+  await refresh();
+ };
+ const refresh=async()=>{
+  const {data:me,error}=await supabaseClient.rpc('begavo_employee_portal_me');
+  if(error){say('Kunde inte kontrollera medarbetarkontot: '+error.message,true);return;}
+  if(!me?.linked){say('Ditt BankID-konto är ännu inte kopplat. Be arbetsgivaren skapa en engångskod och skriv in den ovan.');$('employeeTimeHistory').innerHTML='';return;}
+  say('Inloggad som '+me.first_name+' '+me.last_name+'.');
+  $('employeeClaimForm').hidden=true;
+  const {data:rows,error:historyError}=await supabaseClient.rpc('begavo_employee_my_time',{p_limit:30});
+  if(historyError){$('employeeTimeHistory').textContent='Kunde inte läsa historiken: '+historyError.message;return;}
+  $('employeeTimeHistory').innerHTML=(rows||[]).map(x=>'<div class="acc-row"><strong>'+x.work_date+'</strong><br><small>'+x.regular_hours+' ordinarie h · '+x.overtime_hours+' övertid h · '+x.status+'</small>'+(x.description?'<br><small>'+String(x.description).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</small>':'')+'</div>').join('')||'<p class="status">Inga tidrapporter ännu.</p>';
+ };
+ $('employeeTimeOpen').addEventListener('click',open);
+ $('employeeTimeClose').addEventListener('click',()=>modal.hidden=true);
+ modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
+ $('employeeClaimForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const code=$('employeeInviteCode').value.trim().toUpperCase();
+  const {data,error}=await supabaseClient.rpc('begavo_employee_claim_invite',{p_token:code});
+  if(error){say('Kunde inte koppla kontot: '+error.message,true);return;}
+  $('employeeInviteCode').value='';
+  say('Medarbetarkontot är kopplat.');await refresh();
+ });
+ $('employeeTimeForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const {data:me,error:meError}=await supabaseClient.rpc('begavo_employee_portal_me');
+  if(meError||!me?.linked){say('Koppla först ditt medarbetarkonto med engångskoden.',true);return;}
+  const {error}=await supabaseClient.rpc('begavo_employee_submit_time',{
+   p_work_date:$('employeeWorkDate').value,
+   p_regular_hours:Number($('employeeRegularHours').value),
+   p_overtime_hours:Number($('employeeOvertimeHours').value||0),
+   p_description:$('employeeTimeDescription').value.trim()||null
+  });
+  if(error){say('Tidrapporten kunde inte skickas: '+error.message,true);return;}
+  $('employeeTimeDescription').value='';say('Tidrapporten är inskickad för arbetsgivarens granskning.');await refresh();
+ });
+ $('accEmployeeList').addEventListener('click',async e=>{
+  const id=e.target?.dataset?.employeeInvite;if(!id)return;
+  e.target.disabled=true;
+  const {data,error}=await supabaseClient.rpc('begavo_employee_create_invite',{p_employee_id:id});
+  e.target.disabled=false;
+  if(error){message('Kunde inte skapa BankID-kod: '+error.message,true);return;}
+  const msg='Engångskod för medarbetaren (giltig i 72 timmar): '+data;
+  try{await navigator.clipboard.writeText(data);message(msg+' – kopierad till urklipp.');}
+  catch{message(msg);}
  });
 })();
 </script>
