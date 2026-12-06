@@ -89,8 +89,10 @@ button{transition:filter .15s ease,transform .15s ease}button:hover{filter:brigh
 <div class="begavo-filters" aria-label="Filtrera annonser">
   <label>Pris från <input id="minPrice" type="number" min="0" inputmode="numeric" placeholder="0 kr"></label>
   <label>Pris till <input id="maxPrice" type="number" min="0" inputmode="numeric" placeholder="Max kr"></label>
+  <label>Län <select id="countyFilter"><option value="">Hela Sverige</option><option>Blekinge län</option><option>Dalarnas län</option><option>Gotlands län</option><option>Gävleborgs län</option><option>Hallands län</option><option>Jämtlands län</option><option>Jönköpings län</option><option>Kalmar län</option><option>Kronobergs län</option><option>Norrbottens län</option><option>Skåne län</option><option>Stockholms län</option><option>Södermanlands län</option><option>Uppsala län</option><option>Värmlands län</option><option>Västerbottens län</option><option>Västernorrlands län</option><option>Västmanlands län</option><option>Västra Götalands län</option><option>Örebro län</option><option>Östergötlands län</option></select></label>
   <label>Ort <input id="placeFilter" type="search" placeholder="T.ex. Lysekil"></label>
   <label>Sortera <select id="sortAds"><option value="newest">Senaste först</option><option value="priceAsc">Lägsta pris</option><option value="priceDesc">Högsta pris</option></select></label>
+  <button class="secondary" id="clearFilters" type="button">Rensa filter</button>
 </div>
 <div class="begavo-saved-search">
   <button class="secondary" id="saveSearchButton" type="button">Spara sökning</button>
@@ -376,11 +378,14 @@ function render() {
     const minValue = document.getElementById("minPrice").value;
     const maxValue = document.getElementById("maxPrice").value;
     const placeQuery = document.getElementById("placeFilter").value.toLowerCase().trim();
+    const countyQuery = document.getElementById("countyFilter").value.toLowerCase().trim();
+    const county = String(first(a,["lan","län","county"]) || "");
     return (!activeCategory || type.toLowerCase().includes(activeCategory.toLowerCase())) &&
       (!q || (title+" "+desc+" "+type+" "+place+" "+makeModel).toLowerCase().includes(q)) &&
       (!minValue || (Number.isFinite(priceValue) && priceValue >= Number(minValue))) &&
       (!maxValue || (Number.isFinite(priceValue) && priceValue <= Number(maxValue))) &&
-      (!placeQuery || place.toLowerCase().includes(placeQuery));
+      (!placeQuery || place.toLowerCase().includes(placeQuery)) &&
+      (!countyQuery || county.toLowerCase() === countyQuery);
   });
   const sortMode = document.getElementById("sortAds").value;
   filtered.sort((a,b) => {
@@ -550,7 +555,7 @@ const searchInput = document.getElementById("q");
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
-["minPrice","maxPrice","placeFilter","sortAds"].forEach(id => document.getElementById(id).addEventListener("input", render));
+["minPrice","maxPrice","placeFilter","sortAds","countyFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
 document.getElementById("sortAds").addEventListener("change", render);
 const BEGAVO_SAVED_SEARCHES_KEY = "begavo_saved_searches_v1";
 function getBegavoSavedSearches(){
@@ -598,6 +603,15 @@ document.getElementById("deleteSavedSearchButton").addEventListener("click",()=>
   refreshBegavoSavedSearches();
 });
 refreshBegavoSavedSearches();
+document.getElementById("clearFilters").addEventListener("click",()=>{
+  searchInput.value="";
+  ["minPrice","maxPrice","placeFilter","countyFilter"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("sortAds").value="newest";
+  activeCategory="";
+  document.querySelectorAll(".cat").forEach(button=>button.classList.toggle("active",button.dataset.cat===""));
+  render();
+});
+
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;render();}));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
