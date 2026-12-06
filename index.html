@@ -980,16 +980,16 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
       <textarea id="vehicleExpertQuestion" maxlength="3000" rows="4" required placeholder="Exempel: Hur bedöms axeltryck och tågvikt på en treaxlig dragbil med påhängsvagn?"></textarea>
       <label for="vehicleExpertContext">Fordonsuppgifter (så exakt du kan)</label>
       <textarea id="vehicleExpertContext" maxlength="6000" rows="4" placeholder="Fordonsslag, märke/modell, årsmodell, vikter, axeluppgifter och vad som ska kontrolleras."></textarea>
-      <div class="report-photo-box">
-        <strong>📷 Fotografera eller välj ett bromsprotokoll</strong>
-        <p class="required-note">Ta en tydlig bild rakt uppifrån. Hela protokollet ska synas och texten vara läsbar.</p>
+      <details class="report-photo-box">
+        <summary><strong>Bifoga en bild eller ett bromsprotokoll (frivilligt)</strong></summary>
+        <p class="required-note">Du kan skicka din fråga helt utan bild. Bifoga bara en bild om den hjälper till att förklara frågan. Vid protokoll: fotografera hela sidan tydligt.</p>
         <input id="vehicleExpertPhoto" type="file" accept="image/*" capture="environment">
         <img id="vehicleExpertPhotoPreview" alt="Förhandsvisning av protokollet" hidden>
         <button class="secondary" id="vehicleExpertReadPhoto" type="button" disabled>Läs av protokollet</button>
-        <p id="vehicleExpertPhotoStatus" class="status" role="status" aria-live="polite">Ingen bild vald.</p>
-      </div>
-      <p class="required-note">Texten läses av i webbläsaren. Kontrollera alltid avläsningen mot originalet. Skriv inte personnummer eller andra känsliga personuppgifter.</p>
-      <p class="required-note"><strong>Pris: 200 kr per fråga.</strong> Betalningen hanteras säkert av Stripe. Frågan skickas till experten först när betalningen är bekräftad.</p>
+        <p id="vehicleExpertPhotoStatus" class="status" role="status" aria-live="polite">Ingen bild vald. Bild är frivillig.</p>
+      </details>
+      <p class="required-note">Om du bifogar ett protokoll läses texten av i webbläsaren. Kontrollera alltid avläsningen mot originalet. Skriv inte personnummer eller andra känsliga personuppgifter.</p>
+      <p class="required-note"><strong>Du behöver inte bifoga någon bild.</strong> Pris: 200 kr per fråga. Betalningen hanteras säkert av Stripe. Frågan skickas till experten först när betalningen är bekräftad.</p>
       <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Betala 200 kr och få svar</button>
     </form>
     <div id="vehicleExpertLoading" class="status" role="status" aria-live="polite" hidden>Kontrollerar officiella regelkällor…</div>
