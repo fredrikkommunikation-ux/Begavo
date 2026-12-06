@@ -68,6 +68,10 @@ input,.field textarea,.field select{border-color:#aeb4bb}
 .brand span.gold{background:linear-gradient(180deg,#fff1c4 0%,#d8b66a 36%,#fff0bd 52%,#98743a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
 header{background-color:#0c0f12;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.065) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.85) 0 1px,transparent 1px 4px),linear-gradient(110deg,#30353a 0%,#090b0e 48%,#171c21 100%);border-bottom:1px solid #737980}
 
+/* BEGAVO RELEASE 2026-12-06: locked approved metallic wordmark */
+header .brand img#siteLogo{display:block!important;width:min(100%,360px)!important;height:auto!important;max-height:150px!important;object-fit:contain!important;object-position:left center!important;visibility:visible!important;opacity:1!important}
+@media(max-width:520px){header .brand img#siteLogo{width:min(100%,300px)!important;max-height:120px!important}}
+
 /* BEGAVO approved wordmark polish */
 .brand{font-family:Georgia,"Times New Roman",serif;font-size:clamp(38px,7vw,54px);font-weight:700;letter-spacing:4px;line-height:1.02;text-shadow:0 2px 1px #000,0 4px 8px rgba(0,0,0,.8),0 0 18px rgba(220,220,220,.12);-webkit-font-smoothing:antialiased}
 .brand .silver{background:linear-gradient(180deg,#fff 0%,#dfe3e7 18%,#9da5ad 42%,#f8f9fa 55%,#7b858e 78%,#e4e7ea 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
@@ -603,19 +607,9 @@ async function openAdmin(){
 const BEGAVO_LOGO_BUCKET = "begavo-brand";
 const BEGAVO_LOGO_PATH = "begavo-logo.png";
 function applyBegavoLogo(url){
-  const brand=document.querySelector("header .brand");
+  // Publika BEGAVO-loggan är fast inbäddad i startsidan.
+  // Adminuppladdningar får aldrig skriva över den publika silver/guld-loggan.
   const preview=document.getElementById("adminLogoPreview");
-  if(brand && url){
-    let img=document.getElementById("siteLogo");
-    if(!img){
-      brand.replaceChildren();
-      img=document.createElement("img");
-      img.id="siteLogo";img.alt="BEGAVO";
-      img.style.cssText="display:block;max-width:min(100%,360px);max-height:86px;object-fit:contain";
-      brand.appendChild(img);
-    }
-    img.src=url;
-  }
   if(preview && url) preview.src=url;
 }
 async function loadBegavoLogo(){
@@ -707,8 +701,7 @@ async function loadAdminPanel(){
     adminStats.replaceChildren();
     cards.forEach(([label,value])=>{const el=document.createElement("div");el.className="admin-stat";el.append(document.createTextNode(label));const strong=document.createElement("strong");strong.textContent=String(value ?? 0);el.appendChild(strong);adminStats.appendChild(el);});
     const settings=Object.fromEntries((settingsResult.data||[]).map(x=>[x.setting_key,x.setting_value]));
-    const logoSetting=settings.site_logo||{};
-    if(logoSetting.path && logoSetting.bucket){const {data:logoData}=supabaseClient.storage.from(logoSetting.bucket).getPublicUrl(logoSetting.path);if(logoData?.publicUrl)applyBegavoLogo(logoData.publicUrl+"?v="+Date.now());}
+    // Den publika startsidans godkända silver/guld-logga ska inte ersättas av äldre uppladdningar.
     document.getElementById("adminSiteName").value=settings.site_name?.value || "BEGAVO";
     document.getElementById("adminNotice").value=settings.internal_notice?.value || "";
     adminNotesList.replaceChildren();
