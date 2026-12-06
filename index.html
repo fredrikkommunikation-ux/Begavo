@@ -514,6 +514,32 @@ button:active{transform:translateY(1px)}
 .reg-updates{max-width:1050px;margin:26px auto;padding:20px;border:1px solid #35465c;border-radius:16px;background:linear-gradient(145deg,#142238,#101a2b);color:#f4f7fb}
 .reg-updates h2{margin:0 0 7px;font-size:22px}.reg-updates .reg-lead{color:#b9c6d8;margin:0 0 14px;line-height:1.5}.reg-status{display:flex;gap:12px;flex-wrap:wrap;margin:10px 0 16px;color:#cbd6e5;font-size:13px}.reg-status span{padding:7px 10px;background:#1d3049;border-radius:8px}.reg-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}.reg-item{padding:13px;background:#0d1726;border:1px solid #30415a;border-radius:11px;min-width:0}.reg-item strong{display:block;margin-bottom:5px}.reg-item p{margin:5px 0;color:#c4cede;font-size:13px;line-height:1.45}.reg-item a{color:#ffd27b;font-size:13px;overflow-wrap:anywhere}.reg-note{font-size:12px;color:#9eacc0;line-height:1.5;margin:14px 0 0}.reg-source-warnings{display:grid;gap:8px;margin:0 0 14px}.reg-source-warning{padding:11px 13px;border:1px solid #8a6530;border-radius:10px;background:#332817;color:#ffe0a0;font-size:13px;line-height:1.45}.reg-source-warning strong{display:block;margin-bottom:3px}.reg-source-warning a{color:#ffdc91;text-decoration:underline;overflow-wrap:anywhere}.reg-empty{color:#c4cede;padding:12px 0}.reg-loading{color:#b9c6d8;font-size:13px}
 @media(max-width:650px){.reg-updates{margin:18px 12px;padding:15px}.reg-updates h2{font-size:19px}}
+
+/* BEGAVO startsida – tydlig struktur för kunder */
+main{max-width:1180px;padding:26px 20px 56px}
+.hero{padding:38px clamp(18px,4vw,48px) 30px;margin:0 0 26px;border:1px solid rgba(255,178,28,.2);border-radius:24px;background:radial-gradient(ellipse at 82% 15%,rgba(255,178,28,.13),transparent 38%),linear-gradient(125deg,#14243a 0%,#101b2d 62%,#1b3049 100%);box-shadow:0 18px 44px rgba(0,0,0,.2)}
+.hero-kicker{font-size:11px;letter-spacing:.16em;font-weight:900;color:#f5c86c;margin-bottom:12px}
+.hero h1{font-size:clamp(30px,5vw,48px);line-height:1.08;letter-spacing:-.035em;margin:0 0 12px}
+.hero h1 span{color:#ffbd42}
+.hero>p{font-size:16px;line-height:1.55;color:#c3cfde;max-width:620px;margin:0 0 22px}
+.hero .search{max-width:850px;margin:0;gap:10px}
+.hero .search input{min-height:58px;padding:17px 19px;border:1px solid #d8e0e9;border-radius:13px;font-size:16px}
+.hero .search button{min-width:120px;border-radius:13px;font-size:16px}
+.category-section{margin:0 0 26px}
+.category-section>.section-title{font-size:23px;font-weight:900;margin:0 0 14px}
+.categories{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.category-group{min-width:0;padding:17px;border:1px solid var(--line);border-radius:17px;background:linear-gradient(145deg,#142238,#101a2b)}
+.category-group h2{font-size:16px;margin:0 0 12px;color:#f6d18b}
+.category-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.category-buttons .cat{min-height:54px;padding:10px 9px;font-size:14px;text-align:left;border-radius:11px;background:#1d3049;border:1px solid #344963}
+.category-buttons .cat.active{outline:2px solid var(--accent);background:#30445e}
+.vehicle-expert-teaser{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin:22px 0 24px;padding:19px 21px;border:1px solid rgba(255,178,28,.32);border-radius:17px;background:linear-gradient(110deg,rgba(255,178,28,.09),rgba(22,39,60,.95) 38%)}
+.vehicle-expert-teaser h2{margin:0 0 6px;font-size:19px}
+.vehicle-expert-teaser p{margin:0;color:#bdc9d8;font-size:13px;line-height:1.55}
+.vehicle-expert-mark{width:48px;height:48px;display:grid;place-items:center;border-radius:14px;background:rgba(255,178,28,.14);font-size:24px}
+.vehicle-expert-teaser button{white-space:nowrap}
+@media(max-width:720px){main{padding:17px 13px 40px}.categories{grid-template-columns:1fr}.hero{padding:27px 18px 21px;border-radius:18px}.hero .search{flex-direction:column}.hero .search button{width:100%;min-height:52px}.vehicle-expert-teaser{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:15px}.vehicle-expert-teaser button{grid-column:1/-1;width:100%}}
+@media(max-width:380px){.category-buttons .cat{font-size:12px;padding:9px 7px}.hero h1{font-size:29px}}
 </style>
 
 <style>
@@ -544,24 +570,41 @@ button:active{transform:translateY(1px)}
   </div>
 </header>
 <main>
-<form class="search" id="searchForm"><input id="q" placeholder="Sök bland annonser…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">⌕</button></form>
-<div class="section-title">Kategorier</div>
-<div class="categories" id="categories">
-<button class="cat active" data-cat="">Alla annonser</button>
-<button class="cat" data-cat="Bil">🚗 Bil</button>
-<button class="cat" data-cat="MC">🏍️ MC</button>
-<button class="cat" data-cat="Moped">🛵 Moped</button>
-<button class="cat" data-cat="A-traktor">🚙 A-traktor</button>
-<button class="cat" data-cat="Husbil">🚐 Husbil</button>
-<button class="cat" data-cat="Husvagn">🚐 Husvagn</button>
-<button class="cat" data-cat="Släp">🚚 Släp</button>
-<button class="cat" data-cat="Verktyg">🧰 Verktyg</button>
-<button class="cat" data-cat="Elektronik">📱 Elektronik</button>
-<button class="cat" data-cat="Hem">🏠 Hem &amp; inredning</button>
-<button class="cat" data-cat="Fritid">⚽ Fritid &amp; sport</button>
-<button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
-<button class="cat" data-cat="Övrigt">📦 Övrigt</button>
-</div>
+<section class="hero" aria-labelledby="homeTitle">
+  <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
+  <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
+  <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
+  <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
+</section>
+<section class="category-section" aria-labelledby="categoryTitle">
+  <div class="section-title" id="categoryTitle">Hitta det du söker</div>
+  <div class="categories" id="categories">
+    <div class="category-group">
+      <h2>Fordon</h2>
+      <div class="category-buttons">
+        <button class="cat active" data-cat="">Alla annonser</button>
+        <button class="cat" data-cat="Bil">🚗 Bilar</button>
+        <button class="cat" data-cat="MC">🏍️ Motorcyklar</button>
+        <button class="cat" data-cat="Moped">🛵 Mopeder</button>
+        <button class="cat" data-cat="A-traktor">🚙 A-traktorer</button>
+        <button class="cat" data-cat="Husbil">🚐 Husbilar</button>
+        <button class="cat" data-cat="Husvagn">🚐 Husvagnar</button>
+        <button class="cat" data-cat="Släp">🚚 Släp</button>
+      </div>
+    </div>
+    <div class="category-group">
+      <h2>Prylar</h2>
+      <div class="category-buttons">
+        <button class="cat" data-cat="Verktyg">🧰 Verktyg</button>
+        <button class="cat" data-cat="Elektronik">📱 Elektronik</button>
+        <button class="cat" data-cat="Hem">🏠 Hem &amp; inredning</button>
+        <button class="cat" data-cat="Fritid">⚽ Fritid &amp; sport</button>
+        <button class="cat" data-cat="Barn">🧸 Barn &amp; familj</button>
+        <button class="cat" data-cat="Övrigt">📦 Övrigt</button>
+      </div>
+    </div>
+  </div>
+</section>
 <section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
   <div class="vehicle-expert-mark">⚙️</div>
   <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner på tunga fordon och fordonskombinationer. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
