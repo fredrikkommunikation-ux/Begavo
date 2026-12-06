@@ -2320,6 +2320,24 @@ document.getElementById("resetPassword").addEventListener("click", async () => {
     showAuthMessage("Kunde inte skicka återställningslänk: " + (error.message || "Försök igen."), true);
   } finally { resetButton.disabled = false; }
 });
+async function begavoFunctionErrorMessage(error) {
+  // Supabase FunctionsHttpError gömmer annars ofta serverns tydliga fel bakom
+  // meddelandet "Edge Function returned a non-2xx status code".
+  try {
+    const response = error && error.context;
+    if (response && typeof response.clone === "function") {
+      const payload = await response.clone().json();
+      if (payload && typeof payload.error === "string" && payload.error.trim()) return payload.error;
+      if (payload && typeof payload.message === "string" && payload.message.trim()) return payload.message;
+    }
+  } catch (_) {}
+  const message = String(error?.message || "");
+  if (/non-2xx|FunctionsHttpError/i.test(message)) {
+    return "BankID-tjänsten svarade med ett serverfel. Kontrollera att BEGAVO:s IDKollen-uppgifter är aktiverade i Supabase.";
+  }
+  return message || "Ett tekniskt fel uppstod. Försök igen.";
+}
+
 document.getElementById("bankidAgeButton").addEventListener("click", async () => {
   const button = document.getElementById("bankidAgeButton");
   button.disabled = true;
@@ -2331,7 +2349,7 @@ document.getElementById("bankidAgeButton").addEventListener("click", async () =>
     sessionStorage.setItem("begavo_age_token", data.token);
     window.location.assign(data.url);
   } catch (error) {
-    showAuthMessage(error.message || "Kunde inte starta BankID. Försök igen.", true);
+    showAuthMessage(await begavoFunctionErrorMessage(error), true);
     button.disabled = false;
   }
 });
@@ -2375,7 +2393,7 @@ document.getElementById("bankidLoginButton").addEventListener("click", async () 
     }
     throw new Error("BankID väntar fortfarande. Tryck igen för att starta en ny inloggning.");
   } catch (error) {
-    showAuthMessage(error.message || "BankID-inloggningen misslyckades.", true);
+    showAuthMessage(await begavoFunctionErrorMessage(error), true);
   } finally {
     button.disabled = false;
   }
@@ -2419,7 +2437,7 @@ async function resumeBegavoBankIdAgeCheck() {
     showAuthMessage("BankID-kontrollen väntar fortfarande. Tryck på verifieringsknappen för att starta om om den inte blev klar.", true);
     button.disabled = false;
   } catch (error) {
-    showAuthMessage(error.message || "Kunde inte läsa BankID-resultatet. Försök igen.", true);
+    showAuthMessage(await begavoFunctionErrorMessage(error), true);
     button.disabled = false;
   }
 }
