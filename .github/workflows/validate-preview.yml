@@ -41,11 +41,16 @@ jobs:
               "savedSearchSelect",
               "openImageLightbox",
               "BankID",
-              "Fordon och prylar. Ny ägare, nytt liv."
+              "Fordon och prylar. Ny ägare, nytt liv.",
+              "BEGAVO ORIGINAL OFFICIAL LOGO RESTORE",
+              "class=\"brand-logo\"",
+              "data:image/png;base64,"
           ]
           missing = [item for item in required if item not in source]
           if missing:
-              raise SystemExit("Missing required BEGAVO features: " + ", ".join(missing))
+              raise SystemExit("Missing required BEGAVO features/logo: " + ", ".join(missing))
+          if "brand-logo{display:block" not in source.replace(" ", "") and ".brand-logo{display:block" not in source.replace(" ", ""):
+              raise SystemExit("Official BEGAVO logo must have an explicit visible image rule.")
 
           class PageCheck(HTMLParser):
               def __init__(self):
