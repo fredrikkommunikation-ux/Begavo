@@ -1,0 +1,110 @@
+name: Validate BEGAVO preview code
+
+on:
+  push:
+    branches:
+      - integration/restore-features-2026-12-06
+    paths:
+      - "index.html"
+      - ".github/workflows/deploy-preview.yml"
+      - ".github/workflows/deploy-github-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-preview-validation
+  cancel-in-progress: true
+
+jobs:
+  validate-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out BEGAVO
+        uses: actions/checkout@v4
+
+      - name: Validate required platform features and HTML structure
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import json, re
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              "BEGAVO CARBON FIBER PROFESSIONAL THEME",
+              "BEGAVO ORANGE + METALLIC FINISH",
+              "accountingModal",
+              "accPayrollForm",
+              "savedSearchSelect",
+              "openImageLightbox",
+              "BankID",
+              "Fordon och prylar. Ny ägare, nytt liv."
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing required BEGAVO features: " + ", ".join(missing))
+
+          class PageCheck(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.html_sv = False
+                  self.viewport = False
+                  self.main = False
+                  self.scripts = []
+                  self.current = None
+                  self.script_type = ""
+                  self.script_src = False
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "html" and attrs.get("lang") == "sv":
+                      self.html_sv = True
+                  if tag == "meta" and attrs.get("name") == "viewport":
+                      self.viewport = True
+                  if tag == "main":
+                      self.main = True
+                  if tag == "script":
+                      self.current = []
+                      self.script_type = attrs.get("type", "").lower()
+                      self.script_src = "src" in attrs
+              def handle_data(self, data):
+                  if self.current is not None:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.current is not None:
+                      self.scripts.append((self.script_type, self.script_src, "".join(self.current)))
+                      self.current = None
+
+          page = PageCheck()
+          page.feed(source)
+          if not page.html_sv or not page.viewport or not page.main:
+              raise SystemExit("HTML structure check failed: expected Swedish html, viewport and main.")
+          js_files = []
+          json_count = 0
+          for i, (kind, external, body) in enumerate(page.scripts):
+              if external or not body.strip():
+                  continue
+              if kind == "application/ld+json":
+                  json.loads(body)
+                  json_count += 1
+              elif kind in ("", "text/javascript", "application/javascript"):
+                  path = Path(f"/tmp/begavo-inline-{i}.js")
+                  path.write_text(body, encoding="utf-8")
+                  js_files.append(str(path))
+          Path("/tmp/begavo-js-files.txt").write_text("\n".join(js_files), encoding="utf-8")
+          print(f"HTML OK; {len(js_files)} inline JavaScript blocks; {json_count} JSON-LD blocks valid.")
+          PY
+
+      - name: Parse-check all inline JavaScript
+        run: |
+          while IFS= read -r file; do
+            [ -z "$file" ] || node --check "$file"
+          done < /tmp/begavo-js-files.txt
+
+      - name: Confirm responsive and carbon-fiber styling
+        run: |
+          grep -q 'BEGAVO CARBON FIBER PROFESSIONAL THEME' index.html
+          grep -q 'BEGAVO ORANGE + METALLIC FINISH' index.html
+          grep -q '@media' index.html
+          echo "Responsive carbon-fiber styling found."
