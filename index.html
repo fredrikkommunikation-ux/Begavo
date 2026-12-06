@@ -564,6 +564,54 @@ button:focus-visible,.button:focus-visible,.nav-button:focus-visible,.cat:focus-
 input,select,textarea{background-color:#0b121b!important;color:#f2f5f8!important;border-color:#465565!important}
 .ad-card,.category-card{border-radius:16px!important}
 @media(prefers-reduced-motion:reduce){button,.button,.nav-button,.cat,.secondary{transition:none!important}}
+
+
+/* BEGAVO polish: ren startsida och enhetliga premiumknappar */
+.seo-copy,
+.reg-updates,
+.founding-note{display:none!important}
+
+button:not(.text-button):not(.modal-close):not(.lightbox-close):not(.lightbox-prev):not(.lightbox-next){
+  min-height:44px;
+  padding:11px 17px;
+  border-radius:11px!important;
+  border:1px solid rgba(198,210,222,.24)!important;
+  background:linear-gradient(145deg,#293746 0%,#17212d 100%)!important;
+  color:#f3f6fa!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 4px 12px rgba(0,0,0,.22)!important;
+  font-size:13px;
+  font-weight:750!important;
+  letter-spacing:.01em;
+  transition:transform .16s ease,filter .16s ease,border-color .16s ease!important;
+}
+button:not(.text-button):not(.modal-close):not(.lightbox-close):not(.lightbox-prev):not(.lightbox-next):hover{
+  transform:translateY(-1px);
+  filter:brightness(1.13);
+  border-color:rgba(224,190,126,.72)!important;
+}
+button:focus-visible{outline:3px solid #e4bb70!important;outline-offset:3px!important}
+button.primary,
+button.nav-login,
+.search button,
+button.sell-hero-button{
+  background:linear-gradient(135deg,#f3d99e 0%,#d7ad62 52%,#b9873d 100%)!important;
+  color:#171c22!important;
+  border-color:#e8c987!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 5px 15px rgba(190,143,66,.22)!important;
+}
+button.cat{min-height:54px;border-radius:12px!important;text-align:left}
+button.cat.active{
+  background:linear-gradient(135deg,rgba(217,173,88,.25),rgba(36,51,68,.98))!important;
+  border-color:#d8b36f!important;
+  box-shadow:inset 0 0 0 1px rgba(232,201,135,.22),0 4px 13px rgba(0,0,0,.22)!important;
+}
+button.secondary{background:linear-gradient(145deg,#263342,#111923)!important;color:#f3f6fa!important}
+button.danger{background:linear-gradient(145deg,#71323b,#421f27)!important;color:#fff!important;border-color:#98505b!important}
+button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:none!important}
+@media(max-width:560px){
+  button:not(.text-button):not(.modal-close):not(.lightbox-close):not(.lightbox-prev):not(.lightbox-next){min-height:46px;padding:11px 13px}
+}
+
 </style>
 
 </head>
