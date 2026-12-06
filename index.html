@@ -576,7 +576,7 @@ document.getElementById("saveSearchButton").addEventListener("click",()=>{
   searches.push({name:name.trim().slice(0,60),filters:{
     q:searchInput.value,minPrice:document.getElementById("minPrice").value,
     maxPrice:document.getElementById("maxPrice").value,place:document.getElementById("placeFilter").value,
-    category:activeCategory,sort:document.getElementById("sortAds").value
+    county:document.getElementById("countyFilter").value,category:activeCategory,sort:document.getElementById("sortAds").value
   }});
   try { localStorage.setItem(BEGAVO_SAVED_SEARCHES_KEY,JSON.stringify(searches.slice(-20))); refreshBegavoSavedSearches(); document.getElementById("savedSearchSelect").value=String(Math.min(searches.length,20)-1); document.getElementById("deleteSavedSearchButton").disabled=false; }
   catch { alert("Sökningen kunde inte sparas på den här enheten."); }
@@ -590,6 +590,7 @@ document.getElementById("savedSearchSelect").addEventListener("change",()=>{
   document.getElementById("minPrice").value=x.minPrice||"";
   document.getElementById("maxPrice").value=x.maxPrice||"";
   document.getElementById("placeFilter").value=x.place||"";
+  document.getElementById("countyFilter").value=x.county||"";
   document.getElementById("sortAds").value=x.sort||"newest";
   activeCategory=x.category||"";
   document.querySelectorAll(".cat").forEach(button=>button.classList.toggle("active",button.dataset.cat===activeCategory));
