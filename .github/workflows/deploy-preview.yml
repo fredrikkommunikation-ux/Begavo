@@ -1,0 +1,65 @@
+name: Publish BEGAVO preview without changing homepage
+
+on:
+  push:
+    branches:
+      - integration/restore-features-2026-12-06
+    paths:
+      - "index.html"
+      - ".github/workflows/deploy-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  deploy-preview:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}forhandsvisning/
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out current public homepage
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: public-source
+
+      - name: Check out BEGAVO development version
+        uses: actions/checkout@v4
+        with:
+          ref: integration/restore-features-2026-12-06
+          path: preview-source
+
+      - name: Assemble public homepage and separate preview
+        run: |
+          mkdir -p site/forhandsvisning
+          cp public-source/index.html site/index.html
+          if [ -f public-source/1000000872.webp ]; then cp public-source/1000000872.webp site/; fi
+          cp preview-source/index.html site/forhandsvisning/index.html
+          if [ -f preview-source/1000000872.webp ]; then cp preview-source/1000000872.webp site/forhandsvisning/; fi
+          cat > site/forhandsvisning/README.txt <<'EOF'
+          BEGAVO – separat förhandsvisning
+          Detta är utvecklingsversionen. Den publika startsidan ligger kvar oförändrad.
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./site
+          name: begavo-preview-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Publish website
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: begavo-preview-${{ github.run_id }}-${{ github.run_attempt }}
