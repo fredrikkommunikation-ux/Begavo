@@ -763,7 +763,7 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
   <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Använder även STRO:s tekniska information vid frågor om däck, fälgar, dimensioner, belastnings- och hastighetsindex. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner. STRO:s Databok är separat material; exakta databoksuppgifter måste kontrolleras där. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
   <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
 </section>
-<div class="listing-toolbar listing-sort-visible">
+<div class="listing-toolbar listing-sort-visible" id="annonser">
   <label for="sortAds">Sortera annonser</label>
   <select id="sortAds" aria-label="Sortera annonser">
     <option value="newest">Senast upplagda</option>
@@ -1795,7 +1795,7 @@ async function loadAds() {
 const validCategoryButtons=[...document.querySelectorAll(".cat")];
 if(activeCategory && !validCategoryButtons.some(b=>b.dataset.cat===activeCategory)) activeCategory="";
 validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));
-function updateListingHeading(){const label=validCategoryButtons.find(b=>b.dataset.cat===activeCategory)?.querySelector(".cat-label")?.textContent?.trim();const heading=document.getElementById("listingHeading");if(heading)heading.textContent=label?"Senaste annonserna · "+label:"Senaste annonserna · Alla kategorier";}
+function updateListingHeading(){const label=activeCategory?validCategoryButtons.find(b=>b.dataset.cat===activeCategory)?.querySelector(".cat-label")?.textContent?.trim():"Alla kategorier";const heading=document.getElementById("listingHeading");if(heading)heading.textContent="Senaste annonserna · "+(label||"Alla kategorier");}
 window.addEventListener("popstate",()=>{activeCategory=new URLSearchParams(window.location.search).get("kategori")||"";if(!validCategoryButtons.some(b=>b.dataset.cat===activeCategory))activeCategory="";validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));renderCategorySpecFilters();render();});
 const sortAds = document.getElementById("sortAds");
 sortAds.addEventListener("change", () => { activeSort = sortAds.value; render(); });
