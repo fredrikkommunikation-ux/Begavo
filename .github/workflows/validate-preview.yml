@@ -7,6 +7,8 @@ on:
     paths:
       - "index.html"
       - ".github/workflows/deploy-preview.yml"
+      - ".github/workflows/deploy-github-pages.yml"
+      - ".github/workflows/validate-preview.yml"
   workflow_dispatch:
 
 permissions:
