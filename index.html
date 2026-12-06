@@ -79,6 +79,24 @@ header .brand img#siteLogo{display:block!important;width:min(100%,360px)!importa
 .tag{font-family:Arial,Helvetica,sans-serif;font-size:13px;letter-spacing:.11em;text-transform:uppercase;color:#d4d0c6;margin-top:8px}
 @media(max-width:520px){.brand{font-size:clamp(34px,10vw,46px);letter-spacing:2.5px}.tag{font-size:10px;letter-spacing:.075em}}
 
+
+/* BEGAVO visual correction: graphite surfaces with clear contrast */
+:root{--bg:#292e34;--panel:#353c43;--panel2:#424a52;--text:#f7f7f5;--muted:#d0d4d8;--accent:#dfc17b;--line:#858d95}
+html{background:#292e34;color-scheme:dark}
+body{background-color:#292e34;background-image:radial-gradient(ellipse at 50% 0%,#454c53 0%,#30363d 48%,#24292e 100%);background-attachment:fixed}
+main{background:transparent}
+header{background-color:#252a2f;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.055) 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,rgba(0,0,0,.42) 0 1px,transparent 1px 4px),linear-gradient(110deg,#454c53 0%,#252a30 52%,#3b4249 100%);border-bottom:2px solid #d8b66a}
+.cat,.secondary,.ad,.modal,.member-ad,.admin-stat,.inbox-item,.admin-note{background-color:#394149;background-image:linear-gradient(145deg,rgba(255,255,255,.075),rgba(0,0,0,.08));border-color:#858d95;box-shadow:inset 0 1px rgba(255,255,255,.12),0 7px 20px rgba(0,0,0,.24)}
+.cat{background-color:#444d56}
+.cat.active{background-color:#555d65;outline:2px solid #dfc17b}
+.ad{background-color:#353d45}
+.empty{background:#394149;border-color:#858d95;color:#e0e3e6}
+.section-title,h1{color:#fff}
+.intro,.status,.meta,.tag{color:#d8dce0}
+.secondary{color:#fff}
+footer{background:rgba(30,35,40,.92);border-top:1px solid #858d95;color:#d0d4d8}
+.price{color:#f0d48f}
+
 </style>
 </head>
 <body>
