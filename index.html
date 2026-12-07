@@ -788,6 +788,82 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
 }
 </style>
 
+
+<style id="begavo-header-final-layout">
+/* BEGAVO: logotyp överst, två lika knappar symmetriskt direkt under */
+.site-header .wrap{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-template-areas:"brand brand" "login sell"!important;
+  align-items:center!important;
+  justify-items:stretch!important;
+  justify-content:center!important;
+  column-gap:12px!important;
+  row-gap:10px!important;
+  width:min(100%,520px)!important;
+  margin-left:auto!important;
+  margin-right:auto!important;
+}
+.site-header .brand{
+  grid-area:brand!important;
+  justify-self:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-height:58px!important;
+  margin:0!important;
+}
+.site-header .account-nav{display:contents!important}
+.site-header .account-nav .nav-login:not([hidden]){
+  grid-area:login!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  height:48px!important;
+  min-height:48px!important;
+  margin:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+}
+.site-header .account-nav .nav-sell:not([hidden]){
+  grid-area:sell!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  height:48px!important;
+  min-height:48px!important;
+  margin:0!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+}
+.site-header .account-nav .nav-button[hidden]{display:none!important}
+@media(max-width:560px){
+  .site-header .wrap{
+    display:grid!important;
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-template-areas:"brand brand" "login sell"!important;
+    width:100%!important;
+    max-width:390px!important;
+    column-gap:10px!important;
+    row-gap:9px!important;
+  }
+  .site-header .brand{min-height:54px!important}
+  .begavo-name{font-size:clamp(32px,9vw,44px)!important}
+  .site-header .account-nav .nav-login:not([hidden]),
+  .site-header .account-nav .nav-sell:not([hidden]){
+    width:100%!important;
+    height:46px!important;
+    min-height:46px!important;
+    padding:0 8px!important;
+    font-size:clamp(11px,3.2vw,13px)!important;
+    white-space:nowrap!important;
+  }
+}
+</style>
+
 </head>
 <body>
 <header class="site-header">
