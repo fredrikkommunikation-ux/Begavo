@@ -3447,6 +3447,59 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
 .founding-note,.business-badge{border-color:rgba(198,161,91,.45)!important}
 @media(max-width:720px){.site-header .wrap{align-items:center!important}.begavo-wordmark{margin:0 auto!important}.begavo-name{font-size:clamp(32px,9vw,44px)!important}}
 
+
+/* BEGAVO – symmetrisk kontomeny: Skapa annons och Logga in */
+.site-header .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+  gap:12px!important;
+  width:min(100%,390px)!important;
+  flex:0 1 390px!important;
+  margin:0!important;
+}
+.site-header .account-nav .nav-button:not([hidden]){
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  height:48px!important;
+  margin:0!important;
+  padding:0 12px!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  line-height:1!important;
+  font-size:13px!important;
+}
+@media(max-width:560px){
+  .site-header .wrap{
+    flex-direction:column!important;
+    align-items:center!important;
+    gap:12px!important;
+  }
+  .site-header .brand{
+    justify-content:center!important;
+    width:100%!important;
+    min-height:58px!important;
+  }
+  .site-header .account-nav{
+    width:100%!important;
+    max-width:390px!important;
+    flex:0 1 auto!important;
+    gap:10px!important;
+  }
+  .site-header .account-nav .nav-button:not([hidden]){
+    min-height:48px!important;
+    height:48px!important;
+    padding:0 8px!important;
+    font-size:clamp(11px,3.2vw,13px)!important;
+  }
+}
+
 </style>
 
 
