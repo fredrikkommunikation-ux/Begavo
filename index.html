@@ -635,6 +635,55 @@ main{max-width:1180px;padding:26px 20px 56px}
 .site-header .brand-emblem{display:none!important}
 .site-header .brand-copy:before{display:none!important;content:none!important;background-image:none!important}
 @media(max-width:600px){.site-header .brand-copy:before{height:118px;width:min(100%,440px);background-position:center}}
+
+/* BEGAVO – logotyp över kontoknapparna, centrerat på alla skärmstorlekar */
+.site-header .wrap{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:12px!important;
+}
+.site-header .brand{
+  display:flex!important;
+  justify-content:center!important;
+  align-items:center!important;
+  width:100%!important;
+  margin:0 auto!important;
+}
+.site-header .begavo-wordmark{margin:0 auto!important}
+.site-header .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+  gap:10px!important;
+  width:min(100%,390px)!important;
+  max-width:390px!important;
+  margin:0 auto!important;
+  flex:0 1 auto!important;
+}
+.site-header .account-nav .nav-button:not([hidden]){
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  height:48px!important;
+  min-height:48px!important;
+  margin:0!important;
+  padding:0 8px!important;
+  text-align:center!important;
+  white-space:nowrap!important;
+  line-height:1!important;
+}
+@media(max-width:560px){
+  .site-header .wrap{gap:10px!important;padding-top:12px!important;padding-bottom:12px!important}
+  .site-header .account-nav{width:100%!important;max-width:390px!important;gap:8px!important}
+  .site-header .account-nav .nav-button:not([hidden]){font-size:clamp(11px,3.2vw,13px)!important}
+}
+
 </style>
 
 <style>
