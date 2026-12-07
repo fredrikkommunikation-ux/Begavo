@@ -854,15 +854,16 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
       <input id="authEmail" type="email" autocomplete="email" required maxlength="254" placeholder="namn@exempel.se">
       <label for="authPassword" id="authPasswordLabel">Lösenord</label>
       <input id="authPassword" type="password" autocomplete="current-password" required minlength="8" maxlength="128" placeholder="Minst 8 tecken">
+      <label for="ageDeclaration" id="ageDeclarationLabel" hidden><input id="ageDeclaration" type="checkbox"> Jag intygar att jag är minst 18 år och godkänner användarvillkoren.</label>
       <label for="authPasswordConfirm" id="authPasswordConfirmLabel" hidden>Upprepa det nya lösenordet</label>
       <input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Skriv lösenordet igen" hidden>
       <button class="primary auth-submit" id="authSubmit" type="submit">Logga in</button>
-      <button class="primary auth-submit" id="bankidLoginButton" type="button">Logga in / skapa konto med BankID</button>
+      <button class="primary auth-submit" id="bankidLoginButton" type="button" hidden>Logga in / skapa konto med BankID</button>
       <button class="primary auth-submit" id="bankidAgeButton" type="button" hidden>Verifiera 18 år med BankID</button>
     </form>
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
     <p class="status" id="authMessage" role="status" aria-live="polite"></p>
-    <p class="privacy-note">BankID används för att identifiera dig och skapa eller öppna ditt BEGAVO-konto. Ditt personnummer lagras inte i klartext av BEGAVO.</p>
+    <p class="privacy-note">Du kan tills vidare skapa konto med e-post och lösenord. BankID-verifiering införs när tjänsten är aktiverad.</p>
   </section>
 </div>
 <div class="modal-backdrop" id="businessModal" hidden>
@@ -2311,12 +2312,15 @@ function setAuthFormMode(mode) {
   document.getElementById("authPasswordConfirmLabel").hidden = !recovery;
   document.getElementById("authPasswordConfirm").hidden = !recovery;
   document.getElementById("authPasswordConfirm").required = recovery;
+  document.getElementById("ageDeclarationLabel").hidden = !signup;
+  document.getElementById("ageDeclaration").required = signup;
+  if (!signup) document.getElementById("ageDeclaration").checked = false;
   document.getElementById("toggleAuth").hidden = recovery;
   document.getElementById("resetPassword").hidden = recovery;
   document.getElementById("authSubmit").textContent = recovery ? "Spara nytt lösenord" : signup ? "Skapa konto" : "Logga in";
   const ageButton = document.getElementById("bankidAgeButton");
-  ageButton.hidden = !signup;
-  document.getElementById("authSubmit").disabled = signup && !sessionStorage.getItem("begavo_age_token");
+  ageButton.hidden = true;
+  document.getElementById("authSubmit").disabled = false;
   if (!recovery) document.getElementById("toggleAuth").textContent = signup ? "Jag har redan ett konto" : "Skapa nytt konto";
 }
 document.getElementById("toggleAuth").addEventListener("click", () => {
@@ -2482,8 +2486,8 @@ authForm.addEventListener("submit", async e => {
       document.getElementById("authEmail").focus();
       return;
     }
-    if (authMode === "signup" && !sessionStorage.getItem("begavo_age_token")) {
-      throw new Error("Verifiera först att du är minst 18 år med BankID.");
+    if (authMode === "signup" && !document.getElementById("ageDeclaration").checked) {
+      throw new Error("Du måste intyga att du är minst 18 år för att skapa konto.");
     }
     const result = authMode === "login"
       ? await supabaseClient.auth.signInWithPassword({ email, password })
@@ -2491,11 +2495,10 @@ authForm.addEventListener("submit", async e => {
           email, password,
           options: {
             emailRedirectTo: window.location.origin + window.location.pathname,
-            data: { begavo_age_token: sessionStorage.getItem("begavo_age_token") }
+            data: { begavo_age_self_declared: true, begavo_age_declaration_date: new Date().toISOString() }
           }
         });
     if (result.error) throw result.error;
-    if (authMode === "signup") sessionStorage.removeItem("begavo_age_token");
     if (authMode === "signup" && !result.data.session) {
       showAuthMessage("Kontot är skapat. Kontrollera din e-post och bekräfta adressen innan du loggar in.");
     } else {
@@ -2506,7 +2509,7 @@ authForm.addEventListener("submit", async e => {
   } catch (error) {
     showAuthMessage("Det gick inte: " + (error.message || "Okänt fel"), true);
   } finally {
-    submit.disabled = authMode === "signup" && !sessionStorage.getItem("begavo_age_token");
+    submit.disabled = false;
   }
 });
 
