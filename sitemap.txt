@@ -1,7 +1,7 @@
-https://fredrikkommunikation-ux.github.io/Begavo/
-https://fredrikkommunikation-ux.github.io/Begavo/begagnade-bilar.html
-https://fredrikkommunikation-ux.github.io/Begavo/begagnade-motorcyklar.html
-https://fredrikkommunikation-ux.github.io/Begavo/begagnade-mopeder.html
-https://fredrikkommunikation-ux.github.io/Begavo/a-traktorer.html
-https://fredrikkommunikation-ux.github.io/Begavo/begagnade-husbilar-husvagnar.html
-https://fredrikkommunikation-ux.github.io/Begavo/begagnade-prylar.html
+https://begavo.se/
+https://begavo.se/begagnade-bilar.html
+https://begavo.se/begagnade-motorcyklar.html
+https://begavo.se/begagnade-mopeder.html
+https://begavo.se/a-traktorer.html
+https://begavo.se/begagnade-husbilar-husvagnar.html
+https://begavo.se/begagnade-prylar.html
