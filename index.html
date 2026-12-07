@@ -684,6 +684,23 @@ main{max-width:1180px;padding:26px 20px 56px}
   .site-header .account-nav .nav-button:not([hidden]){font-size:clamp(11px,3.2vw,13px)!important}
 }
 
+
+/* BEGAVO – önskad placering: logga + Logga in överst, Skapa annons under */
+.site-header .wrap{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;grid-template-areas:"brand login" "sell sell"!important;align-items:center!important;justify-content:stretch!important;column-gap:16px!important;row-gap:10px!important}
+.site-header .brand{grid-area:brand!important;width:auto!important;min-width:0!important;min-height:58px!important;margin:0!important;justify-self:start!important;justify-content:flex-start!important}
+.site-header .account-nav{display:contents!important}
+.site-header .account-nav .nav-login:not([hidden]){grid-area:login!important;justify-self:end!important;width:clamp(104px,24vw,150px)!important;min-height:46px!important;height:46px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.site-header .account-nav .nav-sell:not([hidden]){grid-area:sell!important;justify-self:center!important;width:min(100%,260px)!important;min-height:46px!important;height:46px!important;margin:0!important;display:flex!important;align-items:center!important;justify-content:center!important}
+.site-header .account-nav .nav-button[hidden]{display:none!important}
+@media(max-width:560px){
+.site-header{padding:10px 12px!important}
+.site-header .wrap{grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px!important;row-gap:9px!important}
+.site-header .brand{min-height:52px!important}
+.begavo-name{font-size:clamp(28px,8vw,40px)!important;letter-spacing:.07em!important}
+.site-header .account-nav .nav-login:not([hidden]){width:clamp(94px,29vw,122px)!important;min-height:43px!important;height:43px!important;font-size:12px!important;padding:0 7px!important}
+.site-header .account-nav .nav-sell:not([hidden]){width:min(100%,240px)!important;min-height:45px!important;height:45px!important;font-size:13px!important}
+}
+
 </style>
 
 <style>
