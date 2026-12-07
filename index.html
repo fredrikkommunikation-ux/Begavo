@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#101827">
+<meta name="theme-color" content="#0b0d10">
 <title>BEGAVO – marknadsplats för fordon och prylar</title>
 <meta name="description" content="BEGAVO – köp och sälj fordon, kläder och prylar. Sök bland annonser och hantera dina egna annonser.">
 <meta name="robots" content="index,follow">
@@ -96,6 +96,132 @@ header{background-color:#252a2f;background-image:repeating-linear-gradient(45deg
 .secondary{color:#fff}
 footer{background:rgba(30,35,40,.92);border-top:1px solid #858d95;color:#d0d4d8}
 .price{color:#f0d48f}
+
+
+/* BEGAVO — LOCKED PREMIUM IDENTITY 2026-12-07 */
+:root{
+  --bg:#0b0d10;
+  --panel:#15191e;
+  --panel2:#1d232a;
+  --text:#f4f3ef;
+  --muted:#c0c3c7;
+  --accent:#d7b66d;
+  --line:#737b84;
+}
+html{background:#090b0e;color-scheme:dark}
+body{
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(190,164,105,.12),transparent 42%),
+    radial-gradient(ellipse at 50% 0%,#20262d 0%,#101419 44%,#090b0e 100%);
+  background-attachment:fixed;
+  color:var(--text);
+}
+header{
+  padding:26px 18px 22px;
+  background:linear-gradient(112deg,#252b31 0%,#0b0e12 48%,#20262c 100%);
+  border-bottom:1px solid transparent;
+  border-image:linear-gradient(90deg,#737b84,#e0c47e,#aeb5bc) 1;
+  box-shadow:0 12px 34px rgba(0,0,0,.42);
+}
+header .wrap{max-width:1180px}
+.brand{
+  width:max-content;
+  max-width:100%;
+  font-family:Georgia,"Times New Roman",serif;
+  font-size:clamp(42px,7vw,58px);
+  font-weight:700;
+  letter-spacing:4px;
+  line-height:1;
+  text-shadow:0 2px 2px #000,0 5px 16px rgba(0,0,0,.7);
+}
+.brand .silver{
+  background:linear-gradient(180deg,#fff 0%,#dfe3e7 24%,#929ba4 48%,#f8f9fa 62%,#8d969f 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+}
+.brand .gold{
+  background:linear-gradient(180deg,#fff2c9 0%,#d9b96f 28%,#98743c 49%,#f4dfaa 66%,#a78343 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;
+}
+.tag{
+  margin-top:10px;
+  color:#d5d2ca;
+  font-size:12px;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+}
+main{max-width:1180px;padding-top:34px}
+h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:.01em}
+.intro{color:#c4c8cc}
+.section-title{
+  color:#e7d5a8;
+  font-size:17px;
+  font-weight:700;
+  letter-spacing:.045em;
+}
+.search{gap:10px}
+.search input,#q{
+  min-height:54px;
+  background:#f4f3ef;
+  color:#17191c;
+  border:1px solid #c9b47e;
+  border-radius:10px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.12),0 5px 16px rgba(0,0,0,.2);
+}
+.search input::placeholder{color:#686b6f}
+.search button,.primary{
+  min-height:50px;
+  background:linear-gradient(135deg,#f1dfb0 0%,#c6a45e 35%,#f7e9c2 53%,#a88443 100%);
+  color:#17130a;
+  border:1px solid #e8d39b;
+  border-radius:10px;
+  box-shadow:0 3px 0 #715a31,0 7px 18px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.72);
+}
+.cat,.secondary,.ad,.modal,.member-ad,.admin-stat,.inbox-item,.admin-note{
+  background:linear-gradient(145deg,rgba(35,42,49,.98),rgba(19,23,28,.99));
+  border:1px solid #5f6871;
+  box-shadow:inset 0 1px rgba(255,255,255,.055),0 8px 22px rgba(0,0,0,.24);
+}
+.cat{
+  min-height:82px;
+  border-radius:12px;
+  color:#f1f1ef;
+  font-weight:700;
+  letter-spacing:.01em;
+}
+.cat.active{
+  background:linear-gradient(145deg,#454b50,#252b31);
+  outline:1px solid #d7b66d;
+  box-shadow:0 0 0 3px rgba(215,182,109,.13),inset 0 1px rgba(255,255,255,.12);
+}
+.secondary{color:#f0f0ed;border-color:#858d95;border-radius:10px}
+.ad{border-radius:14px;padding:16px}
+.ad h3{color:#f5f3ed}
+.price{color:#e6cc8b}
+.meta,.status{color:#c4c8cc}
+.empty{
+  background:linear-gradient(145deg,#20262c,#14191e);
+  border:1px dashed #7c858e;
+  color:#d4d7da;
+  border-radius:14px;
+}
+footer{
+  background:rgba(7,9,12,.94);
+  border-top:1px solid #747c84;
+  color:#c2c6ca;
+}
+button{transition:filter .16s ease,transform .16s ease,box-shadow .16s ease}
+button:hover{filter:brightness(1.09);transform:translateY(-1px)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid #e2c47f;outline-offset:2px;
+}
+.modal{background:linear-gradient(145deg,#252c33,#11161b)}
+@media(max-width:520px){
+  header{padding:21px 16px 18px}
+  .brand{font-size:clamp(38px,11vw,48px);letter-spacing:2.5px}
+  .tag{font-size:9px;letter-spacing:.09em}
+  main{padding-top:25px}
+  .cat{min-height:74px;font-size:15px}
+}
 
 </style>
 </head>
