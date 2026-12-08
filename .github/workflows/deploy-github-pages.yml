@@ -18,7 +18,7 @@ on:
     types:
       - completed
     branches:
-      - integration/restore-features-2026-12-06
+      - begavo-registration-fix-test-2026-12-08
   workflow_dispatch:
 
 permissions:
@@ -47,7 +47,7 @@ jobs:
       - name: Check out current BEGAVO development version
         uses: actions/checkout@v4
         with:
-          ref: integration/restore-features-2026-12-06
+          ref: begavo-registration-fix-test-2026-12-08
           path: preview-source
 
       - name: Validate BEGAVO HTML and required modules
