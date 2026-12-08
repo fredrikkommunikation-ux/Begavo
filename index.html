@@ -936,6 +936,14 @@ main{padding-top:34px!important}
 .site-header .account-nav .nav-button[hidden]{display:none!important}
 </style>
 
+
+<style id="registration-fix-test">
+/* Registreringsfix: visa 18-årsintyget som en riktig kryssruta och respektera hidden. */
+#authModal #authForm #ageDeclarationLabel[hidden]{display:none!important}
+#authModal #authForm #ageDeclarationLabel:not([hidden]){display:flex!important;align-items:flex-start!important;gap:10px!important;margin:12px 0 4px!important;line-height:1.45!important;cursor:pointer}
+#authModal #authForm #ageDeclaration{display:inline-block!important;flex:0 0 20px!important;width:20px!important;min-width:20px!important;height:20px!important;min-height:20px!important;margin:1px 0 0!important;padding:0!important}
+</style>
+
 </head>
 <body>
 <header class="site-header">
