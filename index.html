@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090b0e">
 <title>Begagnade bilar, fordon & prylar – köp och sälj | BEGAVO</title>
-<meta name="description" content="Köp och sälj begagnade bilar, motorcyklar, mopeder, A-traktorer, husbilar, husvagnar och prylar på BEGAVO. Hitta begagnat och annonser nära dig i hela Sverige.">
+<meta name="description" content="Köp och sälj begagnade bilar, motorcyklar, mopeder, elsparkcyklar, A-traktorer, husbilar, husvagnar och prylar på BEGAVO. Hitta begagnat och annonser nära dig i hela Sverige.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="googlebot" content="index,follow">
 <link rel="canonical" href="https://begavo.se/">
@@ -485,6 +485,7 @@ button:active{transform:translateY(1px)}
   line-height:1.25!important;
   text-align:center!important;
 }
+.categories>.cat[data-cat="Elsparkcykel"]{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:2!important}
 .categories>.cat[data-cat="Moped"]{
   display:flex!important;
   visibility:visible!important;
@@ -979,6 +980,7 @@ main{padding-top:34px!important}
         <button class="cat" data-cat="Bil"><span class="cat-label">Bilar</span></button>
         <button class="cat" data-cat="MC"><span class="cat-label">MC</span></button>
         <button class="cat" data-cat="Moped"><span class="cat-label">Mopeder</span></button>
+        <button class="cat" data-cat="Elsparkcykel"><span class="cat-label">Elsparkcyklar</span></button>
         <button class="cat" data-cat="A-traktor"><span class="cat-label">A-traktorer</span></button>
         <button class="cat" data-cat="Husbil"><span class="cat-label">Husbilar</span></button>
         <button class="cat" data-cat="Husvagn"><span class="cat-label">Husvagnar</span></button>
@@ -1118,7 +1120,7 @@ main{padding-top:34px!important}
     <form id="adForm">
       <div class="form-grid">
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
-        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
+        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field"><label for="adCounty">Län *</label><select id="adCounty" required><option value="">Välj län</option><option value="Blekinge län">Blekinge län</option><option value="Dalarnas län">Dalarnas län</option><option value="Gotlands län">Gotlands län</option><option value="Gävleborgs län">Gävleborgs län</option><option value="Hallands län">Hallands län</option><option value="Jämtlands län">Jämtlands län</option><option value="Jönköpings län">Jönköpings län</option><option value="Kalmar län">Kalmar län</option><option value="Kronobergs län">Kronobergs län</option><option value="Norrbottens län">Norrbottens län</option><option value="Skåne län">Skåne län</option><option value="Stockholms län">Stockholms län</option><option value="Södermanlands län">Södermanlands län</option><option value="Uppsala län">Uppsala län</option><option value="Värmlands län">Värmlands län</option><option value="Västerbottens län">Västerbottens län</option><option value="Västernorrlands län">Västernorrlands län</option><option value="Västmanlands län">Västmanlands län</option><option value="Västra Götalands län">Västra Götalands län</option><option value="Örebro län">Örebro län</option><option value="Östergötlands län">Östergötlands län</option></select></div>
