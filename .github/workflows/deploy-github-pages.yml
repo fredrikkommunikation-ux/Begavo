@@ -138,6 +138,29 @@ jobs:
           Detta är utvecklingsversionen. Den publika startsidan ligger kvar oförändrad.
           EOF
 
+      - name: Verify every sitemap page exists in published root
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          root = ET.parse("site/sitemap.xml").getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          missing = []
+          for item in root.findall("sm:url/sm:loc", ns):
+              url = (item.text or "").strip()
+              path = url.split("://", 1)[-1].split("/", 1)
+              relative = path[1] if len(path) > 1 else ""
+              relative = relative.split("?", 1)[0].split("#", 1)[0]
+              target = Path("site") / (relative or "index.html")
+              if not target.is_file():
+                  missing.append((url, str(target)))
+          if missing:
+              for url, target in missing:
+                  print(f"MISSING: {url} -> {target}")
+              raise SystemExit(f"{len(missing)} sitemap page(s) missing from deployment.")
+          print("Verified: every URL in sitemap.xml has a matching published file.")
+          PY
+
       - name: Verify sitemap and robots files in published root
         run: |
           test -s site/sitemap.xml
