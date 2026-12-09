@@ -125,6 +125,7 @@ jobs:
       - name: Prepare homepage and isolated preview
         run: |
           mkdir -p site/forhandsvisning
+          touch site/.nojekyll
           cp public-source/index.html site/index.html
           for file in public-source/*.html public-source/*.xml public-source/*.txt; do
             [ -f "$file" ] && cp "$file" site/
