@@ -10,6 +10,7 @@ on:
       - "preview-header.html"
       - "*.xml"
       - "*.txt"
+      - "CNAME"
       - "1000000872.webp"
       - ".github/workflows/deploy-github-pages.yml"
   workflow_run:
@@ -129,6 +130,7 @@ jobs:
             [ -f "$file" ] && cp "$file" site/
           done
           if [ -f public-source/1000000872.webp ]; then cp public-source/1000000872.webp site/; fi
+          if [ -f public-source/CNAME ]; then cp public-source/CNAME site/CNAME; fi
           cp preview-source/index.html site/forhandsvisning/index.html
           if [ -f preview-source/1000000872.webp ]; then cp preview-source/1000000872.webp site/forhandsvisning/; fi
           cat > site/forhandsvisning/README.txt <<'EOF'
