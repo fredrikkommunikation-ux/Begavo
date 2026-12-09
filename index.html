@@ -1655,7 +1655,12 @@ function render() {
     const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
     const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
-    return (!activeCategory || type.trim().toLocaleLowerCase("sv-SE") === activeCategory.trim().toLocaleLowerCase("sv-SE")) &&
+    const normalizedType = type.trim().toLocaleLowerCase("sv-SE");
+    const normalizedCategory = activeCategory.trim().toLocaleLowerCase("sv-SE");
+    const categoryMatches = !activeCategory || (normalizedCategory === "elsparkcykel"
+      ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
+      : normalizedType === normalizedCategory);
+    return categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
