@@ -130,6 +130,14 @@ jobs:
           for file in public-source/*.html public-source/*.xml public-source/*.txt; do
             [ -f "$file" ] && cp "$file" site/
           done
+          # Publish clean directory aliases for all standalone HTML landing pages.
+          for file in public-source/*.html; do
+            [ -f "$file" ] || continue
+            name="$(basename "$file" .html)"
+            [ "$name" = "index" ] && continue
+            mkdir -p "site/$name"
+            cp "$file" "site/$name/index.html"
+          done
           if [ -f public-source/1000000872.webp ]; then cp public-source/1000000872.webp site/; fi
           if [ -f public-source/CNAME ]; then cp public-source/CNAME site/CNAME; fi
           cp preview-source/index.html site/forhandsvisning/index.html
