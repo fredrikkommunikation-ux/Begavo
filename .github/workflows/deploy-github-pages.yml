@@ -200,3 +200,23 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Verify live website after deployment
+        run: |
+          set -eu
+          check_url() {
+            url="$1"
+            attempt=1
+            while [ "$attempt" -le 18 ]; do
+              code="$(curl -L -sS -o /dev/null -w '%{http_code}' "$url" || true)"
+              echo "Försök $attempt: $url -> HTTP $code"
+              [ "$code" = "200" ] && return 0
+              attempt=$((attempt + 1))
+              sleep 10
+            done
+            echo "::error::Webbplatsen svarar inte HTTP 200: $url"
+            return 1
+          }
+          check_url "https://begavo.se/"
+          check_url "https://begavo.se/begagnade-elsparkcyklar.html"
+          check_url "https://begavo.se/begagnade-elsparkcyklar/"
