@@ -461,50 +461,62 @@ button:active{transform:translateY(1px)}
 @media(min-width:761px){.categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}}
 
 
-/* BEGAVO FRONT PAGE FINAL POLISH — keep every category visible */
+/* BEGAVO FRONT PAGE FINAL POLISH — keep category groups and every button visible */
 .categories{
   display:grid!important;
-  grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
   align-items:stretch!important;
-  gap:10px!important;
+  gap:14px!important;
   width:100%!important;
   overflow:visible!important;
 }
-.categories>.cat{
+.categories>.category-group{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  min-width:0!important;
+  width:100%!important;
+}
+.category-buttons{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:8px!important;
+}
+.category-buttons>.cat{
   display:flex!important;
   visibility:visible!important;
   opacity:1!important;
   align-items:center!important;
-  justify-content:center!important;
+  justify-content:flex-start!important;
+  box-sizing:border-box!important;
   min-width:0!important;
   width:100%!important;
-  min-height:64px!important;
+  min-height:54px!important;
   margin:0!important;
   white-space:normal!important;
   overflow:visible!important;
   line-height:1.25!important;
-  text-align:center!important;
+  text-align:left!important;
 }
-.categories>.cat[data-cat="Moped"]{
-  display:flex!important;
-  visibility:visible!important;
-  opacity:1!important;
-  position:relative!important;
-  z-index:1!important;
-}
-.categories>.cat[data-cat="Elsparkcykel"]{
+.category-buttons>.cat[data-cat="Moped"],
+.category-buttons>.cat[data-cat="Elsparkcykel"]{
   display:flex!important;
   visibility:visible!important;
   opacity:1!important;
   position:relative!important;
   z-index:2!important;
 }
-@media(max-width:760px){
-  .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
-  .categories>.cat{min-height:58px!important;padding:10px 7px!important;font-size:13px!important}
+.category-buttons>.cat[data-cat="Elsparkcykel"]{
+  border-color:#ff7900!important;
+  box-shadow:inset 3px 0 0 #ff7900!important;
 }
-@media(min-width:761px){
-  .categories{grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media(max-width:720px){
+  .categories{grid-template-columns:1fr!important;gap:12px!important}
+  .category-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .category-buttons>.cat{min-height:52px!important;padding:10px 9px!important;font-size:13px!important}
+}
+@media(min-width:721px){
+  .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}
 }
 
 
