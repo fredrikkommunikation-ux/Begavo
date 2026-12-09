@@ -138,6 +138,22 @@ jobs:
           Detta är utvecklingsversionen. Den publika startsidan ligger kvar oförändrad.
           EOF
 
+      - name: Verify sitemap and robots files in published root
+        run: |
+          test -s site/sitemap.xml
+          test -s site/robots.txt
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          sitemap = Path("site/sitemap.xml")
+          root = ET.parse(sitemap).getroot()
+          urls = root.findall("{http://www.sitemaps.org/schemas/sitemap/0.9}url")
+          if not urls:
+              raise SystemExit("sitemap.xml contains no URLs")
+          print(f"Verified sitemap.xml in deployment root with {len(urls)} URLs.")
+          print("Verified robots.txt in deployment root.")
+          PY
+
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
 
