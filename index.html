@@ -966,6 +966,9 @@ main{padding-top:34px!important}
  .site-header .account-nav .nav-login:not([hidden]){width:clamp(94px,29vw,122px)!important;min-height:43px!important;height:43px!important;font-size:12px!important;padding:0 7px!important}
  .site-header .account-nav .nav-sell:not([hidden]){width:min(100%,240px)!important;min-height:45px!important;height:45px!important;font-size:13px!important}
 }
+
+.site-header .nav-login{position:relative!important;overflow:visible!important}
+.site-header .nav-login .site-visitor-counter{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.2;font-weight:750;letter-spacing:.02em;color:#f5d28c;text-shadow:0 1px 5px #000;pointer-events:none}
 </style>
 
 
@@ -991,7 +994,7 @@ main{padding-top:34px!important}
     <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><span class="begavo-wordmark-text" aria-hidden="true"><span class="begavo-wordmark-main">BEGA<span>VO</span></span><span class="begavo-wordmark-tagline">FORDON OCH PRYLAR · NY ÄGARE, NYTT LIV</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
-      <button class="nav-button nav-login" id="login" type="button">Logga in</button>
+      <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in"><span id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</span><span>Logga in</span></button>
       <button class="nav-button" id="employeeTimeOpen" type="button" hidden>Tidrapportering</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
@@ -3274,6 +3277,35 @@ async function loadBegavoRegulationFeed(){
   }catch(error){status.textContent="Bevakningsstatus kunde inte hämtas just nu.";if(warnings)warnings.textContent="Källornas status kunde inte verifieras.";verified.textContent="Uppdateringsflödet är tillfälligt otillgängligt.";changes.replaceChildren();}
 }
 
+async function updateSiteVisitorCounter(session) {
+  const display = document.getElementById("siteVisitorCounter");
+  if (!display || !supabaseClient) return;
+  try {
+    const isAdmin = String(session?.user?.email || "").toLowerCase() === "fredrik.kommunikation@gmail.com";
+    if (!isAdmin) {
+      let visitorId = localStorage.getItem("begavo_site_visitor_id");
+      if (!visitorId) {
+        visitorId = (window.crypto && crypto.randomUUID)
+          ? crypto.randomUUID()
+          : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+              const r = Math.random() * 16 | 0;
+              return (c === "x" ? r : (r & 3 | 8)).toString(16);
+            });
+        localStorage.setItem("begavo_site_visitor_id", visitorId);
+      }
+      const { error: recordError } = await supabaseClient.rpc("record_begavo_site_visitor", { p_visitor_id: visitorId });
+      if (recordError) throw recordError;
+    }
+    const { data, error } = await supabaseClient.rpc("get_begavo_site_visitor_count");
+    if (error) throw error;
+    const count = Number(data || 0);
+    display.textContent = "Besökare: " + count.toLocaleString("sv-SE");
+  } catch (error) {
+    display.textContent = "Besökare";
+    console.warn("BEGAVO besöksräknare kunde inte uppdateras:", error);
+  }
+}
+
 (async function initAuth() {
   if (!window.supabase || !window.supabase.createClient) {
     accountStatus.textContent = "Inloggningen kunde inte laddas. Kontrollera internetanslutningen.";
@@ -3299,6 +3331,7 @@ async function loadBegavoRegulationFeed(){
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
   await refreshEmployeePortalVisibility(session);
+  await updateSiteVisitorCounter(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
   await loadBegavoLogo();
