@@ -1008,8 +1008,8 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
         <p id="vehicleExpertPhotoStatus" class="status" role="status" aria-live="polite">Ingen bild vald. Bild är frivillig.</p>
       </details>
       <p class="required-note">Om du bifogar ett protokoll läses texten av i webbläsaren. Kontrollera alltid avläsningen mot originalet. Skriv inte personnummer eller andra känsliga personuppgifter.</p>
-      <p class="required-note"><strong>Du behöver inte bifoga någon bild.</strong> Pris: 200 kr per fråga. Betalningen hanteras säkert av Stripe. Frågan skickas till Fordonsvägledaren först när betalningen är bekräftad.</p>
-      <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Betala 200 kr och få svar</button>
+      <p class="required-note"><strong>Kostnadsfri testperiod.</strong> Du kan ställa frågor utan betalning. Fordonsvägledarens svar är vägledande och måste kontrolleras mot originalkällor.</p>
+      <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Skicka fråga kostnadsfritt</button>
     </form>
     <div id="vehicleExpertLoading" class="status" role="status" aria-live="polite" hidden>Kontrollerar officiella regelkällor…</div>
     <div id="vehicleExpertResult" class="vehicle-expert-result" hidden><h3>Vägledande svar</h3><div id="vehicleExpertAnswer" class="vehicle-expert-answer"></div><div id="vehicleExpertSources" class="vehicle-expert-sources"></div><p class="required-note">Svar från AI är ett beslutsunderlag, inte ett myndighetsbeslut eller löfte om godkännande. Slutligt godkännande görs av behörigt besiktningsorgan.</p></div>
@@ -2731,27 +2731,26 @@ vehicleExpertReadPhoto.addEventListener("click", async () => {
 vehicleExpertForm.addEventListener("submit", async event => {
   event.preventDefault();
   const question=document.getElementById("vehicleExpertQuestion").value.trim();
-  const vehicleContext=document.getElementById("vehicleExpertContext").value.trim();
+  const vehicleContext=document.getElementById("vehicleExpertContext").value.trim().slice(0,3000);
   const submit=document.getElementById("vehicleExpertSubmit"),loading=document.getElementById("vehicleExpertLoading");
   const message=document.getElementById("vehicleExpertMessage");
   if(question.length<5){message.textContent="Skriv en lite mer utförlig fråga.";return;}
   submit.disabled=true;loading.hidden=false;message.style.color="#ffd27b";
-  message.textContent="Skapar säker betalning på 200 kr…";
+  message.textContent="Vi arbetar med din fråga – kostnadsfritt.";
   try{
     const {data:sessionData}=await supabaseClient.auth.getSession();
-    if(!sessionData.session)throw new Error("Din inloggning har gått ut. Logga in igen.");
-    const {data,error}=await supabaseClient.functions.invoke("begavo-create-checkout",{body:{question,vehicle_context:vehicleContext}});
-    if(error){let detail=error.message||"Betalningen kunde inte startas.";try{const response=error.context;if(response&&typeof response.json==="function"){const payload=await response.json();if(payload?.error)detail=payload.error;}}catch(_){}throw new Error(detail);}
+    if(!sessionData.session)throw new Error("Logga in med e-post och lösenord först.");
+    const {data,error}=await supabaseClient.functions.invoke("begavo-vehicle-expert",{body:{question,vehicle_context:vehicleContext}});
+    if(error){let detail=error.message||"Frågan kunde inte tas emot.";try{const response=error.context;if(response&&typeof response.json==="function"){const payload=await response.json();if(payload?.error)detail=payload.error;}}catch(_){}throw new Error(detail);}
     if(data?.error)throw new Error(data.error);
-    if(!data?.url)throw new Error(data?.error||"Betalningssidan kunde inte öppnas.");
-    message.textContent="Du skickas vidare till Stripe för betalning.";
-    window.location.assign(data.url);
+    await showVehicleExpertAnswer(data);
+    message.style.color="#8ee0ad";
+    message.textContent="Klart! Din fråga har besvarats utan betalning.";
   }catch(error){
-    message.textContent=error.message||"Betalningen kunde inte startas.";
-    message.style.color="#ff9b9b";submit.disabled=false;loading.hidden=true;
-  }
+    message.textContent=error.message||"Frågan kunde inte besvaras just nu.";
+    message.style.color="#ff9b9b";
+  }finally{submit.disabled=false;loading.hidden=true;}
 });
-
 async function showVehicleExpertAnswer(data){
   const result=document.getElementById("vehicleExpertResult"),answer=document.getElementById("vehicleExpertAnswer"),sources=document.getElementById("vehicleExpertSources");
   if(!data||!data.answer)throw new Error(data?.error||"Inget svar kunde hämtas.");
@@ -2776,36 +2775,6 @@ async function showVehicleExpertAnswer(data){
   }
   result.hidden=false;result.scrollIntoView({behavior:"smooth",block:"start"});
 }
-async function handleBegavoPaymentReturn(session){
-  const params=new URLSearchParams(window.location.search),state=params.get("begavo_payment");
-  if(state==="cancel"){
-    vehicleExpertModal.hidden=false;document.body.style.overflow="hidden";
-    document.getElementById("vehicleExpertMessage").textContent="Betalningen avbröts. Din fråga har inte skickats till Fordonsvägledaren.";
-    history.replaceState({},document.title,window.location.pathname);return;
-  }
-  if(state!=="success")return;
-  vehicleExpertModal.hidden=false;document.body.style.overflow="hidden";
-  const loading=document.getElementById("vehicleExpertLoading"),message=document.getElementById("vehicleExpertMessage"),submit=document.getElementById("vehicleExpertSubmit");
-  loading.hidden=false;submit.disabled=true;message.style.color="#ffd27b";message.textContent="Kontrollerar att betalningen är registrerad…";
-  try{
-    if(!session)throw new Error("Logga in med samma konto som användes vid betalningen.");
-    const sessionId=params.get("session_id");if(!sessionId)throw new Error("Betalningsreferensen saknas.");
-    const {data:payment,error:paymentError}=await supabaseClient.functions.invoke("begavo-payment-status",{body:{session_id:sessionId}});
-    if(paymentError)throw paymentError;
-    if(payment?.status!=="paid")throw new Error("Stripe har ännu inte bekräftat betalningen. Vänta en liten stund och ladda om sidan.");
-    document.getElementById("vehicleExpertQuestion").value=payment.question||"";
-    document.getElementById("vehicleExpertContext").value=payment.vehicle_context||"";
-    message.textContent="Betalningen är bekräftad. BEGAVO Fordonsvägledare arbetar med din fråga…";
-    const {data,error}=await supabaseClient.functions.invoke("begavo-vehicle-expert",{body:{question:payment.question,vehicle_context:payment.vehicle_context||""}});
-    if(error)throw error;
-    await showVehicleExpertAnswer(data);
-    message.style.color="#8ee0ad";message.textContent="Betalningen är bekräftad – ditt svar är klart.";
-    history.replaceState({},document.title,window.location.pathname);
-  }catch(error){message.textContent=error.message||"Kunde inte verifiera betalningen eller hämta svaret.";message.style.color="#ff9b9b";}
-  finally{loading.hidden=true;submit.disabled=false;}
-}
-
-
 async function loadBegavoRegulationFeed(){
   const status=document.getElementById("regUpdateStatus"),verified=document.getElementById("regVerifiedList"),changes=document.getElementById("regChangeList"),note=document.getElementById("regDisclaimer"),warnings=document.getElementById("regSourceWarnings");
   if(!status||!verified||!changes)return;
@@ -2882,7 +2851,6 @@ async function loadBegavoRegulationFeed(){
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
   await refreshEmployeePortalVisibility(session);
-  await handleBegavoPaymentReturn(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
   await loadBegavoLogo();
