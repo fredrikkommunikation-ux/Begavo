@@ -724,7 +724,7 @@ main{max-width:1180px;padding:26px 20px 56px}
 .site-header .begavo-wordmark img{display:block!important;width:min(190px,42vw)!important;height:86px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;flex:0 1 auto!important}
 @media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 
-.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button.is-liked{color:#ff8a36;border-color:#ff8a36;background:rgba(255,121,0,.12)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
+.ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button.is-liked{color:#ff8a36;border-color:#ff8a36;background:rgba(255,121,0,.12)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
 </style>
 
 <style>
@@ -1624,6 +1624,40 @@ async function loadImageLikes(){
     imageLikes=await r.json();
   }catch(_){imageLikes=[];}
 }
+const adViewVisitor=imageLikeVisitor;
+let adViews=[];
+async function loadAdViews(){
+  try{
+    const r=await fetch(SUPABASE_URL+"/rest/v1/annonsvisningar?select=annons_id,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
+    if(!r.ok) throw new Error("Visningar kunde inte hämtas");
+    adViews=await r.json();
+  }catch(_){adViews=[];}
+}
+function adViewCount(adId){
+  return adViews.filter(x=>String(x.annons_id)===String(adId)).length;
+}
+function paintAdViewCount(adId){
+  const count=adViewCount(adId);
+  document.querySelectorAll("[data-ad-views]").forEach(node=>{
+    if(node.dataset.adViews===String(adId)) node.textContent="👁 "+count+" visningar";
+  });
+}
+async function recordAdView(ad){
+  const adId=String(ad?.id||"");
+  if(!adId||adViews.some(x=>String(x.annons_id)===adId&&x.visitor_id===adViewVisitor))return;
+  try{
+    const response=await fetch(SUPABASE_URL+"/rest/v1/annonsvisningar?on_conflict=annons_id,visitor_id",{
+      method:"POST",
+      headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json","Prefer":"resolution=ignore-duplicates,return=minimal"},
+      body:JSON.stringify({annons_id:adId,visitor_id:adViewVisitor})
+    });
+    if(!response.ok)throw new Error("Visningen kunde inte sparas");
+    if(!adViews.some(x=>String(x.annons_id)===adId&&x.visitor_id===adViewVisitor)){
+      adViews.push({annons_id:adId,visitor_id:adViewVisitor});
+    }
+    paintAdViewCount(adId);
+  }catch(error){console.warn("BEGAVO kunde inte registrera visning:",error.message);}
+}
 function createImageLikeControl(ad,item){
   const adId=String(ad.id||"");
   const imageUrl=String(item.url||"");
@@ -1797,6 +1831,7 @@ function render() {
     const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
     const p=document.createElement("div"); p.className="price"; p.textContent=price ? (Number(price).toLocaleString("sv-SE")+" kr") : "Pris enligt annons"; card.appendChild(p);
     const d=document.createElement("div"); d.className="meta"; d.textContent=[type,place].filter(Boolean).join(" · "); card.appendChild(d);
+    if(a.id){const views=document.createElement("div");views.className="meta ad-view-count";views.dataset.adViews=String(a.id);views.textContent="👁 "+adViewCount(a.id)+" visningar";card.appendChild(views);}
     const addedAt = first(a,["created_at","skapad","createdAt","datum"]);
     if (addedAt) {
       const stamp = new Date(addedAt);
@@ -2121,7 +2156,9 @@ function showAdDetails(ad){
   const shareButton=document.createElement("button");shareButton.className="secondary";shareButton.type="button";shareButton.textContent="Dela annons";
   shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
   const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
+  const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
   detailModal.hidden=false;
+  recordAdView(ad);
 }
 async function loadAds() {
   try {
@@ -2132,7 +2169,7 @@ async function loadAds() {
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
     allAds = await r.json();
-    await loadImageLikes();
+    await Promise.all([loadImageLikes(),loadAdViews()]);
     statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
