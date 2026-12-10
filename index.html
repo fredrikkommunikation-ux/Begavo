@@ -720,6 +720,9 @@ main{max-width:1180px;padding:26px 20px 56px}
 .site-header .account-nav .nav-sell:not([hidden]){width:min(100%,240px)!important;min-height:45px!important;height:45px!important;font-size:13px!important}
 }
 
+/* BEGAVO image logo: stable sizing on Android and desktop */
+.site-header .begavo-wordmark img{display:block!important;width:min(190px,42vw)!important;height:86px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;flex:0 1 auto!important}
+@media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 </style>
 
 <style>
@@ -967,7 +970,7 @@ main{padding-top:34px!important}
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><span class="begavo-name"><span class="begavo-gold">BEGA</span><span class="begavo-silver">VO</span></span></a>
+    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img src="https://sgbtdwfiijfwfykolobn.supabase.co/storage/v1/object/public/begavo-brand/begavo-logo%283%29.png" alt="BEGAVO" width="190" height="90" decoding="async"></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button">Logga in</button>
