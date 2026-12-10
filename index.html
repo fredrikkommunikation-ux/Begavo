@@ -779,8 +779,8 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
 </section>
 <section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
   <div class="vehicle-expert-mark" aria-hidden="true">BE</div>
-  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Använder även STRO:s tekniska information vid frågor om däck, fälgar, dimensioner, belastnings- och hastighetsindex. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner. STRO:s Databok är separat material; exakta databoksuppgifter måste kontrolleras där. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
-  <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
+  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsvägledare</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Använder även STRO:s tekniska information vid frågor om däck, fälgar, dimensioner, belastnings- och hastighetsindex. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner. STRO:s Databok är separat material; exakta databoksuppgifter måste kontrolleras där. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
+  <button class="primary" id="openVehicleExpert" type="button">Ställ en fordonsfråga</button>
 </section>
 <div class="listing-toolbar listing-sort-visible" id="annonser">
   <label for="sortAds">Sortera annonser</label>
@@ -992,8 +992,8 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
 <div class="modal-backdrop" id="vehicleExpertModal" hidden>
   <section class="modal wide vehicle-expert-modal" role="dialog" aria-modal="true" aria-labelledby="vehicleExpertTitle">
     <button class="modal-close" id="closeVehicleExpert" type="button" aria-label="Stäng">×</button>
-    <h2 id="vehicleExpertTitle">BEGAVO Fordonsexperten</h2>
-    <p class="modal-help">Experten hämtar relevanta myndighets- och lagkällor samt STRO:s öppna tekniska vägledning om däck och fälgar när frågan gäller hjul eller däckdimensioner. Den kan även göra matematiska överslagsberäkningar av lastförmåga, axellast och däckdimensioner när tillräckliga indata anges. STRO:s betalda Databok ingår inte automatiskt. En hämtad webbsida är inte automatiskt en verifierad, konsoliderad föreskrift. Kontrollera alltid originaltext, ikraftträdande, tillverkaruppgifter och fordonsdata innan en ändring eller ett besiktningsbeslut.</p>
+    <h2 id="vehicleExpertTitle">BEGAVO Fordonsvägledare</h2>
+    <p class="modal-help">Fordonsvägledaren hämtar relevanta myndighets- och lagkällor samt STRO:s öppna tekniska vägledning om däck och fälgar när frågan gäller hjul eller däckdimensioner. Den kan även göra matematiska överslagsberäkningar av lastförmåga, axellast och däckdimensioner när tillräckliga indata anges. STRO:s betalda Databok ingår inte automatiskt. En hämtad webbsida är inte automatiskt en verifierad, konsoliderad föreskrift. Kontrollera alltid originaltext, ikraftträdande, tillverkaruppgifter och fordonsdata innan en ändring eller ett besiktningsbeslut.</p>
     <form id="vehicleExpertForm">
       <label for="vehicleExpertQuestion">Vad vill du veta?</label>
       <textarea id="vehicleExpertQuestion" maxlength="3000" rows="4" required placeholder="Exempel: Hur bedöms axeltryck och tågvikt på en treaxlig dragbil med påhängsvagn?"></textarea>
@@ -1008,11 +1008,11 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
         <p id="vehicleExpertPhotoStatus" class="status" role="status" aria-live="polite">Ingen bild vald. Bild är frivillig.</p>
       </details>
       <p class="required-note">Om du bifogar ett protokoll läses texten av i webbläsaren. Kontrollera alltid avläsningen mot originalet. Skriv inte personnummer eller andra känsliga personuppgifter.</p>
-      <p class="required-note"><strong>Du behöver inte bifoga någon bild.</strong> Pris: 200 kr per fråga. Betalningen hanteras säkert av Stripe. Frågan skickas till experten först när betalningen är bekräftad.</p>
+      <p class="required-note"><strong>Du behöver inte bifoga någon bild.</strong> Pris: 200 kr per fråga. Betalningen hanteras säkert av Stripe. Frågan skickas till Fordonsvägledaren först när betalningen är bekräftad.</p>
       <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Betala 200 kr och få svar</button>
     </form>
     <div id="vehicleExpertLoading" class="status" role="status" aria-live="polite" hidden>Kontrollerar officiella regelkällor…</div>
-    <div id="vehicleExpertResult" class="vehicle-expert-result" hidden><h3>Bedömning</h3><div id="vehicleExpertAnswer" class="vehicle-expert-answer"></div><div id="vehicleExpertSources" class="vehicle-expert-sources"></div><p class="required-note">Svar från AI är ett beslutsunderlag, inte ett myndighetsbeslut eller löfte om godkännande. Slutligt godkännande görs av behörigt besiktningsorgan.</p></div>
+    <div id="vehicleExpertResult" class="vehicle-expert-result" hidden><h3>Vägledande svar</h3><div id="vehicleExpertAnswer" class="vehicle-expert-answer"></div><div id="vehicleExpertSources" class="vehicle-expert-sources"></div><p class="required-note">Svar från AI är ett beslutsunderlag, inte ett myndighetsbeslut eller löfte om godkännande. Slutligt godkännande görs av behörigt besiktningsorgan.</p></div>
     <p class="status" id="vehicleExpertMessage" role="status" aria-live="polite"></p>
   </section>
 </div>
@@ -2677,7 +2677,7 @@ const vehicleExpertForm = document.getElementById("vehicleExpertForm");
 function openVehicleExpert() {
   if (!supabaseClient) { document.getElementById("accountStatus").textContent = "Inloggningen laddas fortfarande. Försök igen om en liten stund."; return; }
   supabaseClient.auth.getSession().then(({data}) => {
-    if (!data.session) { openAuth(); showAuthMessage("Logga in för att använda BEGAVO Fordonsexperten."); return; }
+    if (!data.session) { openAuth(); showAuthMessage("Logga in för att använda BEGAVO Fordonsvägledare."); return; }
     vehicleExpertModal.hidden = false; document.body.style.overflow = "hidden"; document.getElementById("vehicleExpertQuestion").focus();
   });
 }
@@ -2780,7 +2780,7 @@ async function handleBegavoPaymentReturn(session){
   const params=new URLSearchParams(window.location.search),state=params.get("begavo_payment");
   if(state==="cancel"){
     vehicleExpertModal.hidden=false;document.body.style.overflow="hidden";
-    document.getElementById("vehicleExpertMessage").textContent="Betalningen avbröts. Din fråga har inte skickats till experten.";
+    document.getElementById("vehicleExpertMessage").textContent="Betalningen avbröts. Din fråga har inte skickats till Fordonsvägledaren.";
     history.replaceState({},document.title,window.location.pathname);return;
   }
   if(state!=="success")return;
@@ -2795,7 +2795,7 @@ async function handleBegavoPaymentReturn(session){
     if(payment?.status!=="paid")throw new Error("Stripe har ännu inte bekräftat betalningen. Vänta en liten stund och ladda om sidan.");
     document.getElementById("vehicleExpertQuestion").value=payment.question||"";
     document.getElementById("vehicleExpertContext").value=payment.vehicle_context||"";
-    message.textContent="Betalningen är bekräftad. BEGAVO Fordonsexperten arbetar med din fråga…";
+    message.textContent="Betalningen är bekräftad. BEGAVO Fordonsvägledare arbetar med din fråga…";
     const {data,error}=await supabaseClient.functions.invoke("begavo-vehicle-expert",{body:{question:payment.question,vehicle_context:payment.vehicle_context||""}});
     if(error)throw error;
     await showVehicleExpertAnswer(data);
