@@ -1,3 +1,4 @@
+# Fresh-run trigger: keep each Pages deployment in a clean workflow run.
 name: Deploy BEGAVO to GitHub Pages
 
 on:
