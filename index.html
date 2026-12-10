@@ -2303,8 +2303,15 @@ myAdsButton.addEventListener("click", async () => {
           const {error}=await supabaseClient.from("annonser").delete().eq("id",ad.id).eq("user_id",session.user.id);
           if(error) throw error;
           const paths=adImageItems(ad).map(x=>x.path).filter(Boolean);if(!paths.length && first(ad,["bild_path"])) paths.push(first(ad,["bild_path"]));
-          if(paths.length){const {error:storageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(paths);if(storageError) console.warn("Annonsen togs bort men bildfiler kunde inte tas bort:",storageError.message);}
-          card.remove();myAdsStatus.textContent="Annonsen är borttagen.";await loadAds();
+          let imageCleanupWarning="";
+          if(paths.length){
+            const {error:storageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(paths);
+            if(storageError){
+              console.warn("Annonsen togs bort men bildfiler kunde inte tas bort:",storageError.message);
+              imageCleanupWarning=" Annonsen är borttagen, men bilderna kunde inte raderas automatiskt. Kontakta BEGAVO Support.";
+            }
+          }
+          card.remove();myAdsStatus.textContent=imageCleanupWarning||"Annonsen är borttagen.";await loadAds();
         }catch(err){myAdsStatus.textContent="Kunde inte ta bort annonsen: "+(err.message||"Okänt fel");del.disabled=false;}
       });
       actions.append(edit,del);card.appendChild(actions);
