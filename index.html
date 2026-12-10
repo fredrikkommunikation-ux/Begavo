@@ -1688,7 +1688,7 @@ function createImageLikeControl(ad,item){
     button.classList.toggle("is-liked",liked);
     button.setAttribute("aria-pressed",String(liked));
     button.setAttribute("aria-label",liked?"Ta bort gilla-markering":"Gilla bilden");
-    const heart=document.createElement("span");heart.className="like-heart-icon";heart.textContent=liked?"♥":"♡";button.replaceChildren(heart,document.createTextNode(" "+matches.length));
+    const heart=document.createElement("span");heart.className="like-heart-icon";heart.textContent=liked?"♥":"♡";heart.style.color=liked?"#ff334f":"#ffffff";heart.style.webkitTextFillColor=liked?"#ff334f":"#ffffff";button.style.borderColor=liked?"#ff334f":"rgba(255,178,28,.32)";button.style.background=liked?"rgba(255,51,79,.10)":"#171c22";button.replaceChildren(heart,document.createTextNode(" "+matches.length));
   };
   paint();
   button.addEventListener("click",async()=>{
