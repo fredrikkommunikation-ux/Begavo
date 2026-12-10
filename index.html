@@ -1209,6 +1209,13 @@ main{padding-top:34px!important}
       <p class="modal-help">Här kan du pausa annonser som inte längre ska visas och återaktivera pausade annonser. Borttagning är permanent.</p>
       <div class="member-list" id="adminManagedAdsList"><p class="status">Hämtar annonser…</p></div>
     </div>
+    <div class="admin-section" id="adminImageAuditSection">
+      <h3>Kontroll av annonsbilder</h3>
+      <p class="modal-help">Visar bilder som inte kan kopplas till någon annons. Kontrollen är endast läsande: inga bilder raderas här.</p>
+      <div class="admin-actions"><button class="secondary" id="adminImageAuditRefresh" type="button">Kontrollera annonsbilder</button></div>
+      <p class="status" id="adminImageAuditStatus" role="status" aria-live="polite">Kontrollen körs när adminpanelen öppnas.</p>
+      <div class="member-list" id="adminImageAuditList"></div>
+    </div>
     <div class="admin-section">
       <h3>BEGAVO-logotyp</h3>
       <div style="background:#fff;border-radius:12px;padding:12px;margin:10px 0"><img id="adminLogoPreview" src="" alt="Nuvarande BEGAVO-logotyp" style="display:block;max-width:100%;max-height:130px;object-fit:contain;margin:auto"></div>
@@ -2508,6 +2515,69 @@ async function reviewAd(ad,nextStatus){
     buttons.forEach(b=>b.disabled=false);
   }
 }
+const adminImageAuditStatus=document.getElementById("adminImageAuditStatus");
+const adminImageAuditList=document.getElementById("adminImageAuditList");
+document.getElementById("adminImageAuditRefresh").addEventListener("click",loadAdminImageAudit);
+function normalizeStorageReference(value){
+  if(typeof value!=="string"||!value.trim()) return "";
+  let v=value.trim();
+  try{v=decodeURIComponent(v);}catch(_){}
+  v=v.split("?")[0].split("#")[0];
+  return v.replace(/^https?:\/\/[^/]+\/storage\/v1\/object\/public\//i,"").replace(/^\/+|\/+$/g,"");
+}
+async function loadAdminImageAudit(){
+  adminImageAuditStatus.textContent="Kontrollerar annonsbilder…";
+  adminImageAuditList.replaceChildren();
+  try{
+    const {data:ads,error:adsError}=await supabaseClient.from("annonser").select("bilder,bild_path,bild_url,status");
+    if(adsError) throw adsError;
+    const references=[];
+    (ads||[]).forEach(ad=>{
+      (Array.isArray(ad.bilder)?ad.bilder:[]).forEach(v=>references.push(normalizeStorageReference(v)));
+      references.push(normalizeStorageReference(ad.bild_path),normalizeStorageReference(ad.bild_url));
+    });
+    const files=[];
+    const {data:folders,error:folderError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).list("",{limit:1000});
+    if(folderError) throw folderError;
+    for(const folder of (folders||[])){
+      if(!folder.name) continue;
+      let offset=0;
+      while(true){
+        const {data,error}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).list(folder.name,{limit:1000,offset,sortBy:{column:"created_at",order:"asc"}});
+        if(error) throw error;
+        const batch=(data||[]).filter(item=>item.id||item.metadata).map(item=>({...item,path:folder.name+"/"+item.name}));
+        files.push(...batch);
+        if(!data||data.length<1000) break;
+        offset+=data.length;
+      }
+    }
+    const unmatched=files.filter(file=>{
+      const path=normalizeStorageReference(file.path);
+      const filename=normalizeStorageReference(file.name);
+      return !references.some(ref=>ref && (ref===path || ref.endsWith("/"+filename) || path.endsWith("/"+ref)));
+    });
+    const now=Date.now();
+    const older=unmatched.filter(file=>file.created_at && now-new Date(file.created_at).getTime()>=30*24*60*60*1000).length;
+    if(!unmatched.length){
+      const empty=document.createElement("p");empty.className="status";empty.textContent="Alla annonsbilder har en koppling i annonsregistret.";adminImageAuditList.appendChild(empty);
+    }else{
+      unmatched.forEach(file=>{
+        const card=document.createElement("article");card.className="member-ad";
+        const title=document.createElement("strong");title.textContent=file.name;
+        const meta=document.createElement("div");meta.className="meta";
+        const size=Number(file.metadata?.size||0);
+        const date=file.created_at?new Date(file.created_at):null;
+        const age=date?Math.max(0,Math.floor((now-date.getTime())/86400000)):null;
+        meta.textContent=[date?"Uppladdad "+date.toLocaleDateString("sv-SE"):"Uppladdningsdatum saknas",size?((size/1048576).toFixed(2)+" MB"):"Storlek okänd",age!==null?(age+" dagar gammal"):"Ålder okänd"].join(" · ");
+        const note=document.createElement("p");note.className="status";note.textContent=age!==null&&age>=30?"Äldre än 30 dagar – manuell bedömning krävs.":"Yngre än 30 dagar – ska inte gallras ännu.";
+        card.append(title,meta,note);adminImageAuditList.appendChild(card);
+      });
+    }
+    adminImageAuditStatus.textContent="Kontrollen klar: "+files.length+" filer kontrollerade, "+unmatched.length+" utan annonskoppling. "+older+" är minst 30 dagar gamla. Ingenting har raderats.";
+  }catch(error){
+    adminImageAuditStatus.textContent="Kunde inte kontrollera annonsbilderna: "+(error.message||"Okänt fel");
+  }
+}
 async function loadAdminPanel(){
   adminStatus.textContent="Hämtar statistik och inställningar…";
   try{
@@ -2521,6 +2591,7 @@ async function loadAdminPanel(){
     if(notesResult.error) throw notesResult.error;
     await loadAdminReviewQueue();
     await loadAdminManagedAds();
+    await loadAdminImageAudit();
     const d=statsResult.data||{};
     const cards=[ ["Annonser",d.annonser], ["Meddelanden",d.meddelanden], ["Favoriter",d.favoriter], ["Olästa notiser",d.olasta_notiser] ];
     adminStats.replaceChildren();
