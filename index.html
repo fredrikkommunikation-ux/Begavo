@@ -2197,6 +2197,9 @@ startAdsAutoRefresh();
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("q");
+// Förifyll sökningen när besökaren kommer från en SEO-landningssida.
+const initialSearchQuery = new URLSearchParams(window.location.search).get("q");
+if (initialSearchQuery) searchInput.value = initialSearchQuery.slice(0, 120);
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
