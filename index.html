@@ -1001,10 +1001,7 @@ main{padding-top:34px!important}
     </div>
   </div>
 </section>
-<section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
-  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">BEGAVO Fordonsexperten</h2><p>Hämtar relevanta officiella myndighets- och lagkällor när det går. Använder även STRO:s tekniska information vid frågor om däck, fälgar, dimensioner, belastnings- och hastighetsindex. Ger preliminär vägledning om besiktning och ombyggnad av personbilar, tunga lastbilar, bussar, släp och fordonskombinationer samt A-traktor, traktor B och husbil. Kan göra matematiska överslagsberäkningar för vikt, axellast, axelgrupper, bruttovikt, tågvikt och däckdimensioner. STRO:s Databok är separat material; exakta databoksuppgifter måste kontrolleras där. Källornas fullständiga föreskriftstext och tillämplighet måste kontrolleras innan beslut.</p></div>
-  <button class="primary" id="openVehicleExpert" type="button">Fråga fordonsexperten</button>
-</section>
+
 <div class="listing-toolbar listing-sort-visible" id="annonser">
   <label for="sortAds">Sortera annonser</label>
   <select id="sortAds" aria-label="Sortera annonser">
@@ -1038,6 +1035,12 @@ main{padding-top:34px!important}
 <div class="section-title" id="listingHeading">Senaste annonserna · Alla kategorier</div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
+
+
+<section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
+  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">Fråga om fordon</h2><p>Kostnadsfri vägledning om fordon, besiktning, regler, däck och vikter. Svaren bygger på offentliga myndighetskällor och visar när uppgifterna behöver kontrolleras vidare.</p></div>
+  <button class="primary" id="openVehicleExpert" type="button">Ställ en fråga</button>
+</section>
 
 <div class="business-intro">
   <h2>Driver du företag?</h2>
@@ -3507,6 +3510,14 @@ loadAds();
  });
 })();
 </script>
+
+<style id="begavo-modest-vehicle-help">
+.vehicle-expert-teaser{display:flex;align-items:center;gap:12px;margin:34px auto 22px;padding:12px 14px;max-width:900px;border:1px solid #344256;border-radius:12px;background:#111b29;box-shadow:none}
+.vehicle-expert-copy h2{margin:0 0 3px;font-size:16px;font-weight:650;color:#dce4ee}
+.vehicle-expert-copy p{margin:0;color:#aab7c8;font-size:12px;line-height:1.4}
+.vehicle-expert-teaser button{min-height:38px;padding:8px 13px;font-size:13px;border-radius:9px;white-space:nowrap}
+@media(max-width:600px){.vehicle-expert-teaser{align-items:flex-start;flex-direction:column;margin:28px 12px 18px;padding:12px}.vehicle-expert-teaser button{width:100%}}
+</style>
 </body>
 </html>
 <style>
