@@ -3535,6 +3535,12 @@ loadAds();
  });
 })();
 </script>
+
+<style id="begavo-auth-hidden-fields-fix">
+/* Dolda autentiseringsfält ska förbli dolda även när modalens formulär-CSS är aktiv */
+#authModal #authForm [hidden],
+#authModal #authForm label[hidden]{display:none!important;}
+</style>
 </body>
 </html>
 <style>
