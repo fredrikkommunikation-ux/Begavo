@@ -1253,6 +1253,12 @@ main{padding-top:34px!important}
         <button class="primary" type="submit" id="adminSettingsSave">Spara inställningar</button>
       </form>
     </div>
+    <div class="admin-section" id="adminImageLikesSection">
+      <h3>Hjärtan på annonsbilder</h3>
+      <p class="modal-help">Här visas inloggningsnamn för konton som har gillat bilder. Äldre anonyma hjärtan visas bara i det vanliga antalet.</p>
+      <p class="status" id="adminImageLikesStatus" role="status" aria-live="polite">Hämtar gillningar…</p>
+      <div class="member-list" id="adminImageLikesList"></div>
+    </div>
     <div class="admin-section">
       <h3>Privata adminanteckningar</h3>
       <form class="admin-form" id="adminNoteForm">
@@ -1699,6 +1705,11 @@ function createImageLikeControl(ad,item){
     const liked=imageLikes.some(x=>String(x.annons_id)===adId&&x.bild_url===imageUrl&&x.visitor_id===imageLikeVisitor);
     button.disabled=true;
     try{
+      const {data:{session}}=supabaseClient?await supabaseClient.auth.getSession():{data:{session:null}};
+      if(!liked && session){
+        const {error}=await supabaseClient.from("annonsbild_gillningar_konton").insert({annons_id:adId,bild_url:imageUrl,user_id:session.user.id});
+        if(error && error.code!=="23505") throw error;
+      }
       const query="annons_id=eq."+encodeURIComponent(adId)+"&bild_url=eq."+encodeURIComponent(imageUrl)+"&visitor_id=eq."+encodeURIComponent(imageLikeVisitor);
       const response=await fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar"+(liked?"?"+query:""),{
         method:liked?"DELETE":"POST",
@@ -1706,10 +1717,14 @@ function createImageLikeControl(ad,item){
         ...(liked?{}:{body:JSON.stringify({annons_id:adId,bild_url:imageUrl,visitor_id:imageLikeVisitor})})
       });
       if(!response.ok)throw new Error("Gilla-markeringen kunde inte sparas");
+      if(liked && session){
+        const {error}=await supabaseClient.from("annonsbild_gillningar_konton").delete().eq("annons_id",adId).eq("bild_url",imageUrl).eq("user_id",session.user.id);
+        if(error) console.warn("Kontokopplingen kunde inte tas bort:",error.message);
+      }
       if(liked) imageLikes=imageLikes.filter(x=>!(String(x.annons_id)===adId&&x.bild_url===imageUrl&&x.visitor_id===imageLikeVisitor));
       else imageLikes.push({annons_id:adId,bild_url:imageUrl,visitor_id:imageLikeVisitor});
       paint();
-    }catch(_){button.title="Kunde inte spara. Försök igen.";}
+    }catch(error){button.title="Kunde inte spara. "+(error.message||"Försök igen.");}
     finally{button.disabled=false;}
   });
   wrap.appendChild(button);
@@ -2452,6 +2467,8 @@ const adminModal = document.getElementById("adminModal");
 const adminStatus = document.getElementById("adminStatus");
 const adminStats = document.getElementById("adminStats");
 const adminNotesList = document.getElementById("adminNotesList");
+const adminImageLikesList = document.getElementById("adminImageLikesList");
+const adminImageLikesStatus = document.getElementById("adminImageLikesStatus");
 function closeAdmin(){ adminModal.hidden = true; }
 document.getElementById("closeAdmin").addEventListener("click", closeAdmin);
 adminModal.addEventListener("click", e => { if(e.target === adminModal) closeAdmin(); });
@@ -2692,6 +2709,30 @@ async function loadAdminImageAudit(){
     adminImageAuditStatus.textContent="Kunde inte kontrollera annonsbilderna: "+(error.message||"Okänt fel");
   }
 }
+async function loadAdminImageLikes(){
+  if(!adminImageLikesList || !adminImageLikesStatus) return;
+  adminImageLikesList.replaceChildren();
+  adminImageLikesStatus.textContent="Hämtar kontokopplade hjärtan…";
+  try{
+    const {data,error}=await supabaseClient.rpc("begavo_admin_image_likes");
+    if(error) throw error;
+    if(!data?.length){
+      adminImageLikesStatus.textContent="Inga hjärtan från inloggade konton ännu. Nya gillningar från inloggade användare visas här.";
+      return;
+    }
+    data.forEach(item=>{
+      const card=document.createElement("article");card.className="member-ad";
+      const title=document.createElement("strong");title.textContent=item.annons_rubrik||"Annons utan rubrik";
+      const user=document.createElement("div");user.className="meta";user.textContent="Inloggningsnamn: "+(item.login_name||"Okänt konto");
+      const date=document.createElement("div");date.className="meta";date.textContent=new Date(item.created_at).toLocaleString("sv-SE");
+      const image=document.createElement("img");image.src=item.bild_url;image.alt="Gillad annonsbild";image.loading="lazy";image.style.cssText="width:100%;max-width:180px;max-height:120px;object-fit:cover;border-radius:10px;margin-top:8px";
+      card.append(title,user,date,image);adminImageLikesList.appendChild(card);
+    });
+    adminImageLikesStatus.textContent=data.length+" hjärtan från inloggade konton.";
+  }catch(error){
+    adminImageLikesStatus.textContent="Kunde inte hämta hjärtan: "+(error.message||"Okänt fel");
+  }
+}
 async function loadAdminPanel(){
   adminStatus.textContent="Hämtar statistik och inställningar…";
   try{
@@ -2706,6 +2747,7 @@ async function loadAdminPanel(){
     await loadAdminReviewQueue();
     await loadAdminManagedAds();
     await loadAdminImageAudit();
+    await loadAdminImageLikes();
     const d=statsResult.data||{};
     const cards=[ ["Annonser",d.annonser], ["Meddelanden",d.meddelanden], ["Favoriter",d.favoriter], ["Olästa notiser",d.olasta_notiser] ];
     adminStats.replaceChildren();
