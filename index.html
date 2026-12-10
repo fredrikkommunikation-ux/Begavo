@@ -724,7 +724,7 @@ main{max-width:1180px;padding:26px 20px 56px}
 .site-header .begavo-wordmark img{display:block!important;width:min(190px,42vw)!important;height:86px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;flex:0 1 auto!important}
 @media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 
-.ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button.is-liked{color:#ff8a36;border-color:#ff8a36;background:rgba(255,121,0,.12)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
+.ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button .like-heart-icon{color:#fff}.image-like-button.is-liked .like-heart-icon{color:#ff334f}.image-like-button.is-liked{border-color:#ff334f;background:rgba(255,51,79,.10)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
 </style>
 
 <style>
@@ -1688,7 +1688,7 @@ function createImageLikeControl(ad,item){
     button.classList.toggle("is-liked",liked);
     button.setAttribute("aria-pressed",String(liked));
     button.setAttribute("aria-label",liked?"Ta bort gilla-markering":"Gilla bilden");
-    button.textContent=(liked?"♥ ":"♡ ")+matches.length;
+    const heart=document.createElement("span");heart.className="like-heart-icon";heart.textContent=liked?"♥":"♡";button.replaceChildren(heart,document.createTextNode(" "+matches.length));
   };
   paint();
   button.addEventListener("click",async()=>{
