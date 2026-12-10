@@ -220,3 +220,5 @@ jobs:
             echo "===== https://begavo.se$path via 185.199.108.153 ====="
             curl --resolve begavo.se:443:185.199.108.153 --max-time 20 -sS -o /dev/null -D - -w "HTTP_FINAL=%{http_code} REDIRECT=%{redirect_url}\n" "https://begavo.se$path"
           done
+
+# Trigger Pages deployment for the image-like feature committed in index.html.
