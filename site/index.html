@@ -97,10 +97,13 @@ footer{border-color:#8f713d}
 .brand{font-size:clamp(34px,6vw,48px);font-weight:900;letter-spacing:3px;line-height:1.2}
 .brand .logo-silver{color:#d9dde2;text-shadow:0 1px 2px rgba(255,255,255,.55),0 3px 8px #000}
 .brand .logo-gold{color:#d8b66a;text-shadow:0 1px 2px rgba(255,240,194,.55),0 3px 8px #000}
+/* BEGAVO logo: visible and correctly scaled on desktop and Android */
+.brand #siteLogo{display:block;width:min(190px,42vw);height:90px;max-width:100%;object-fit:contain;object-position:left center;flex:0 1 auto}
+@media(max-width:600px){header{padding:12px 14px}.brand{min-height:72px;min-width:0}.brand #siteLogo{width:min(155px,44vw);height:72px}.tag{font-size:11px;max-width:46%;line-height:1.35}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="brand" aria-label="BEGAVO"><span class="logo-silver">BEGA</span><span class="logo-gold">VO</span></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
+<header><div class="wrap"><div class="brand" aria-label="BEGAVO"><img id="siteLogo" src="https://sgbtdwfiijfwfykolobn.supabase.co/storage/v1/object/public/begavo-brand/begavo-logo.png" alt="BEGAVO" width="190" height="90" decoding="async"></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
 <main>
 <h1>Hitta ditt nästa fynd</h1>
 <p class="intro">Köp och sälj fordon, kläder och prylar – enkelt och tryggt.</p>
