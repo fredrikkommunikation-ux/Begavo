@@ -968,6 +968,22 @@ main{padding-top:34px!important}
 }
 </style>
 
+
+<style id="begavo-seasonal-effects">
+.site-header{position:relative;isolation:isolate;overflow:hidden}
+.site-header>.seasonal-effects{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:layout paint}
+.site-header>.wrap{position:relative;z-index:1}
+.seasonal-particle{position:absolute;top:-24px;left:var(--x);opacity:0;pointer-events:none;will-change:transform,opacity;animation:seasonal-fall var(--duration) linear var(--delay) infinite}
+.seasonal-snow{color:rgba(255,255,255,.82);font-size:var(--size);text-shadow:0 0 7px rgba(190,220,255,.55)}
+.seasonal-leaf{width:var(--size);height:calc(var(--size)*.62);border-radius:100% 0 100% 0;background:linear-gradient(135deg,#d9a34b,#a94c20);box-shadow:0 0 5px rgba(220,145,55,.2)}
+.seasonal-petal{width:var(--size);height:calc(var(--size)*1.35);border-radius:100% 100% 55% 55%;background:linear-gradient(135deg,rgba(255,220,226,.9),rgba(226,151,177,.65))}
+.seasonal-spark{width:var(--size);height:var(--size);border-radius:50%;background:#ffcf80;box-shadow:0 0 9px 3px rgba(255,190,95,.5);animation-name:seasonal-twinkle}
+.seasonal-firework{position:absolute;left:var(--x);top:var(--y);width:4px;height:4px;border-radius:50%;background:#ffd58b;box-shadow:0 0 0 0 rgba(255,213,139,.8);animation:seasonal-burst 2.8s ease-out var(--delay) infinite}
+@keyframes seasonal-fall{0%{transform:translate3d(0,-24px,0) rotate(0);opacity:0}10%{opacity:.8}85%{opacity:.7}100%{transform:translate3d(var(--drift),190px,0) rotate(300deg);opacity:0}}
+@keyframes seasonal-twinkle{0%,100%{opacity:.12;transform:scale(.6)}50%{opacity:.85;transform:scale(1.25)}}
+@keyframes seasonal-burst{0%{opacity:0;transform:scale(.1);box-shadow:0 0 0 0 rgba(255,213,139,.8)}15%{opacity:1}75%{opacity:.85;box-shadow:0 0 0 32px rgba(255,170,75,0)}100%{opacity:0;transform:scale(.2);box-shadow:0 0 0 38px rgba(255,170,75,0)}}
+@media(prefers-reduced-motion:reduce){.seasonal-particle,.seasonal-firework{animation:none!important;display:none!important}}
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -3779,6 +3795,32 @@ loadAds();
 .vehicle-expert-mark{display:none!important}
 @media(max-width:600px){.vehicle-expert-teaser{align-items:flex-start!important;flex-direction:column!important;margin:26px 0 8px!important;padding:11px!important;gap:9px!important}.vehicle-expert-teaser button{width:auto!important;min-height:32px!important}}
 </style>
+
+<script id="begavo-seasonal-controller">
+(()=>{
+ const host=document.querySelector('.site-header');
+ if(!host||host.querySelector('.seasonal-effects'))return;
+ const layer=document.createElement('div');layer.className='seasonal-effects';layer.setAttribute('aria-hidden','true');host.prepend(layer);
+ if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const now=new Date(),month=now.getMonth(),day=now.getDate();
+ let type=month===11||month<=1?'snow':month>=2&&month<=4?'petal':month>=5&&month<=7?'spark':'leaf';
+ const add=(cls,char,x,duration,delay,drift,size)=>{
+  const el=document.createElement('span');el.className='seasonal-particle '+cls;
+  if(char)el.textContent=char;
+  el.style.setProperty('--x',x+'%');el.style.setProperty('--duration',duration+'s');el.style.setProperty('--delay',delay+'s');el.style.setProperty('--drift',drift+'px');el.style.setProperty('--size',size+'px');layer.appendChild(el);
+ };
+ if(type==='snow'){for(let i=0;i<20;i++)add('seasonal-snow','❄',Math.random()*100,9+Math.random()*13,-Math.random()*20,-35+Math.random()*70,8+Math.random()*10)}
+ if(type==='leaf'){for(let i=0;i<13;i++)add('seasonal-leaf','',Math.random()*100,12+Math.random()*12,-Math.random()*22,-50+Math.random()*100,9+Math.random()*9)}
+ if(type==='petal'){for(let i=0;i<12;i++)add('seasonal-petal','',Math.random()*100,11+Math.random()*13,-Math.random()*22,-40+Math.random()*80,7+Math.random()*7)}
+ if(type==='spark'){for(let i=0;i<13;i++)add('seasonal-spark','',Math.random()*100,3+Math.random()*4,-Math.random()*7,0,3+Math.random()*3)}
+ // Nyår: diskreta, små fyrverkerier i bakgrunden bakom varumärket.
+ if((month===11&&day===31)||(month===0&&day===1)){
+  for(let i=0;i<5;i++){const f=document.createElement('i');f.className='seasonal-firework';f.style.setProperty('--x',(12+Math.random()*76)+'%');f.style.setProperty('--y',(12+Math.random()*58)+'%');f.style.setProperty('--delay',(-Math.random()*3)+'s');layer.appendChild(f)}
+ }
+ // Extra diskret julglitter under juldagarna.
+ if(month===11&&day>=20&&day<=26){for(let i=0;i<10;i++)add('seasonal-spark','',Math.random()*100,3+Math.random()*3,-Math.random()*5,0,2+Math.random()*3)}
+})();
+</script>
 </body>
 </html>
 <style>
