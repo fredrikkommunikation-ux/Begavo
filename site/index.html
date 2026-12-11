@@ -162,7 +162,7 @@ footer{border-color:#8f713d}
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 D5 2012"></div>
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Övrigt"><option>Kläder</option><option>Prylar</option><option>Annat</option></optgroup></select></div>
         <div class="field full" id="clothingSizeField" hidden><label for="clothingSize">Storlek *</label><select id="clothingSize"><option value="">Välj storlek</option><option>XXS</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option><option>34</option><option>36</option><option>38</option><option>40</option><option>42</option><option>44</option><option>46</option><option>48</option><option>50</option><option>One size</option></select></div>
-        <div class="field"><label for="adPrice">Pris i kronor *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
+        <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Ange belopp i landets valuta"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP, max 5 MB per bild.</span><span class="required-note">JPG, PNG eller WebP. Max 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skicket, mått eller annan viktig information."></textarea></div>
@@ -327,6 +327,19 @@ function setAuthUI(session) {
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
+// ISO 3166 country to ISO 4217 currency. Listings keep their country's own currency.
+const BEGAVO_CURRENCY_BY_COUNTRY = {"AW":"AWG","AF":"AFN","AO":"AOA","AI":"XCD","AX":"EUR","AL":"ALL","AD":"EUR","AE":"AED","AR":"ARS","AM":"AMD","AS":"USD","TF":"EUR","AG":"XCD","AU":"AUD","AT":"EUR","AZ":"AZN","BI":"BIF","BE":"EUR","BJ":"XOF","BQ":"USD","BF":"XOF","BD":"BDT","BG":"BGN","BH":"BHD","BS":"BSD","BA":"BAM","BL":"EUR","BY":"BYN","BZ":"BZD","BM":"BMD","BO":"BOB","BR":"BRL","BB":"BBD","BN":"BND","BT":"INR","BV":"NOK","BW":"BWP","CF":"XAF","CA":"CAD","CC":"AUD","CH":"CHF","CL":"CLP","CN":"CNY","CI":"XOF","CM":"XAF","CD":"CDF","CG":"XAF","CK":"NZD","CO":"COP","KM":"KMF","CV":"CVE","CU":"CUP","CW":"XCG","CX":"AUD","KY":"KYD","CY":"EUR","CZ":"CZK","DE":"EUR","DJ":"DJF","DM":"XCD","DK":"DKK","DO":"DOP","DZ":"DZD","EC":"USD","EG":"EGP","ER":"ERN","EH":"MAD","ES":"EUR","EE":"EUR","ET":"ETB","FI":"EUR","FJ":"FJD","FK":"FKP","FR":"EUR","FO":"DKK","FM":"USD","GA":"XAF","GB":"GBP","GE":"GEL","GG":"GBP","GH":"GHS","GI":"GIP","GN":"GNF","GP":"EUR","GM":"GMD","GW":"XOF","GQ":"XAF","GR":"EUR","GD":"XCD","GL":"DKK","GT":"GTQ","GF":"EUR","GU":"USD","GY":"GYD","HK":"HKD","HM":"AUD","HN":"HNL","HR":"EUR","HT":"HTG","HU":"HUF","ID":"IDR","IM":"GBP","IN":"INR","IO":"USD","IE":"EUR","IR":"IRR","IQ":"IQD","IS":"ISK","IL":"ILS","IT":"EUR","JM":"JMD","JE":"GBP","JO":"JOD","JP":"JPY","KZ":"KZT","KE":"KES","KG":"KGS","KH":"KHR","KI":"AUD","KN":"XCD","KR":"KRW","KW":"KWD","LA":"LAK","LB":"LBP","LR":"LRD","LY":"LYD","LC":"XCD","LI":"CHF","LK":"LKR","LS":"ZAR","LT":"EUR","LU":"EUR","LV":"EUR","MO":"MOP","MF":"EUR","MA":"MAD","MC":"EUR","MD":"MDL","MG":"MGA","MV":"MVR","MX":"MXN","MH":"USD","MK":"MKD","ML":"XOF","MT":"EUR","MM":"MMK","ME":"EUR","MN":"MNT","MP":"USD","MZ":"MZN","MR":"MRU","MS":"XCD","MQ":"EUR","MU":"MUR","MW":"MWK","MY":"MYR","YT":"EUR","NA":"ZAR","NC":"XPF","NE":"XOF","NG":"NGN","NI":"NIO","NU":"NZD","NL":"EUR","NO":"NOK","NP":"NPR","NR":"AUD","NZ":"NZD","OM":"OMR","PK":"PKR","PA":"PAB","PN":"NZD","PE":"PEN","PH":"PHP","KP":"KPW","PT":"EUR","PY":"PYG","PS":"ILS","PF":"XPF","QA":"QAR","RE":"EUR","RO":"RON","RU":"RUB","RW":"RWF","SA":"SAR","SD":"SDG","SN":"XOF","SG":"SGD","GS":"GBP","SH":"SHP","SJ":"NOK","SB":"SBD","SL":"SLE","SO":"SOS","PM":"EUR","RS":"RSD","SS":"SSP","ST":"STN","SR":"SRD","SK":"EUR","SI":"EUR","SE":"SEK","SZ":"SZL","SX":"XCG","SC":"SCR","SY":"SYP","TC":"USD","TD":"XAF","TG":"XOF","TH":"THB","TJ":"TJS","TK":"NZD","TM":"TMT","TL":"USD","TO":"TOP","TT":"TTD","TN":"TND","TR":"TRY","TV":"AUD","TW":"TWD","TZ":"TZS","UG":"UGX","UA":"UAH","UM":"USD","UY":"UYU","US":"USD","UZ":"UZS","VA":"EUR","VC":"XCD","VE":"VES","VG":"USD","VI":"USD","VN":"VND","VU":"VUV","WF":"XPF","WS":"WST","YE":"YER","ZA":"ZAR","ZM":"ZMW","ZW":"USD"};
+function formatAdPrice(value, ad) {
+  if (value === null || value === undefined || value === "") return "Pris enligt annons";
+  const countryCode = String(ad && ad.country_code || localStorage.getItem("begavo-country") || "SE").toUpperCase();
+  const currency = BEGAVO_CURRENCY_BY_COUNTRY[countryCode];
+  if (!currency) return Number(value).toLocaleString("en") + " " + countryCode;
+  const language = document.getElementById("begavo-language")?.value || localStorage.getItem("begavo-language") || "sv";
+  const locale = language === "sv" ? "sv-SE" : "en-" + countryCode;
+  try { return new Intl.NumberFormat(locale, { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value)); }
+  catch (_) { return new Intl.NumberFormat("en", { style: "currency", currency, maximumFractionDigits: 2 }).format(Number(value)); }
+}
+
 function render() {
   const q = document.getElementById("q").value.toLowerCase().trim();
   const filtered = allAds.filter(a => {
@@ -361,7 +374,7 @@ function render() {
     const card = document.createElement("article"); card.className="ad";
     addAdImage(card, a);
     const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
-    const p=document.createElement("div"); p.className="price"; p.textContent=price ? (Number(price).toLocaleString("sv-SE")+" kr") : "Pris enligt annons"; card.appendChild(p);
+    const p=document.createElement("div"); p.className="price"; p.textContent=formatAdPrice(price, a); card.appendChild(p);
     const d=document.createElement("div"); d.className="meta"; d.textContent=[type,place].filter(Boolean).join(" · "); card.appendChild(d);
     if(desc){const x=document.createElement("p");x.className="meta";x.textContent=String(desc).slice(0,150);card.appendChild(x);}
     const actions=document.createElement("div");actions.className="ad-actions";
@@ -456,7 +469,7 @@ function showAdDetails(ad){
   detailContent.appendChild(title);
   const images=adImageItems(ad);
   if(images.length){const gallery=document.createElement("div");gallery.className="detail-gallery";images.forEach((item,index)=>{const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="lazy";img.referrerPolicy="no-referrer";gallery.appendChild(img);});detailContent.appendChild(gallery);}
-  const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?Number(p).toLocaleString("sv-SE")+" kr":"Pris enligt annons";detailContent.appendChild(price);
+  const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=formatAdPrice(p, ad);detailContent.appendChild(price);
   const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
   const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
   if (ad.user_id) {
@@ -549,7 +562,7 @@ myAdsButton.addEventListener("click", async () => {
       const price = first(ad,["pris","price","belopp"]);
       const type = first(ad,["fordonstyp","kategori","typ"]);
       const place = first(ad,["ort","plats","stad","location"]);
-      details.textContent = [price !== "" ? Number(price).toLocaleString("sv-SE") + " kr" : "Pris saknas", type, place].filter(Boolean).join(" · ");
+      details.textContent = [price !== "" ? formatAdPrice(price, ad) : "Pris saknas", type, place].filter(Boolean).join(" · ");
       card.append(title, details);
       const actions=document.createElement("div");actions.className="member-actions";
       const edit=document.createElement("button");edit.className="secondary";edit.type="button";edit.textContent="Redigera";
@@ -915,7 +928,7 @@ loadAds();
  "Kontakta BEGAVO":"Contact BEGAVO","Du är inte inloggad.":"You are not logged in.",
  "Ansluter till annonser…":"Connecting to listings…","Laddar annonser…":"Loading listings…",
  "Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.":"Enter the details. Your listing will be linked to your account.",
- "Rubrik *":"Title *","Kategori *":"Category *","Pris i kronor *":"Price in local currency *","Ort *":"City / location *","Beskrivning *":"Description *",
+ "Rubrik *":"Title *","Kategori *":"Category *","Pris i lokal valuta *":"Price in local currency *","Ort *":"City / location *","Beskrivning *":"Description *",
  "Skicka annons":"Submit listing","Glömt lösenord?":"Forgot password?",
  "E-postadress":"Email address","Lösenord":"Password","Stäng":"Close",
  "Ändra":"Edit","Ta bort":"Delete","Kontakta säljaren":"Contact seller",
