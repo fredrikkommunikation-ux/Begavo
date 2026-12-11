@@ -95,4 +95,25 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-bilar.html"/>
     <lastmod>2026-12-11</lastmod>
   </url>
+  <url>
+    <loc>https://begavo.se/en/motorcycles/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/motorcycles/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-motorcyklar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-motorcyklar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/mopeds/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/mopeds/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-mopeder.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-mopeder.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/tools/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/tools/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-verktyg.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-verktyg.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
 </urlset>
