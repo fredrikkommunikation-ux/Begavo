@@ -88,4 +88,11 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/"/>
     <lastmod>2026-12-11</lastmod>
   </url>
+  <url>
+    <loc>https://begavo.se/en/used-cars/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/used-cars/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-bilar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-bilar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
 </urlset>
