@@ -104,6 +104,47 @@ footer{border-color:#8f713d}
 </head>
 <body>
 <header><div class="wrap"><div class="brand" aria-label="BEGAVO"><img id="siteLogo" src="https://sgbtdwfiijfwfykolobn.supabase.co/storage/v1/object/public/begavo-brand/begavo-logo.png" alt="BEGAVO" width="190" height="90" decoding="async"></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
+<section class="country-choice" aria-label="Landval">
+  <label for="siteCountry">🌍 Välj land</label>
+  <select id="siteCountry" name="siteCountry">
+    <option value="SE">🇸🇪 Sverige</option>
+  </select>
+  <p id="marketCountryNote" aria-live="polite">Sverige är BEGAVO:s aktiva marknad. Fler länder öppnas efter juridisk kontroll.</p>
+</section>
+<style>
+.country-choice{width:min(100% - 32px,760px);margin:14px auto 4px;padding:12px 14px;border:1px solid rgba(212,175,55,.35);border-radius:14px;background:rgba(18,29,48,.82);display:grid;gap:7px}
+.country-choice label{font-size:13px;font-weight:700;color:#e5c76b}
+.country-choice select{width:100%;min-height:44px;padding:10px 12px;border-radius:9px;border:1px solid #53627a;background:#101827;color:#f4f7fb;font:inherit}
+.country-choice p{margin:0;color:#a9b6c8;font-size:12px;line-height:1.45}
+</style>
+<script>
+(function(){
+  const select=document.getElementById("siteCountry");
+  if(!select)return;
+  const codes="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+  const displayNames=new Intl.DisplayNames(["sv"],{type:"region"});
+  const flag=code=>String.fromCodePoint(...Array.from(code,ch=>127397+ch.charCodeAt(0)));
+  codes.sort((a,b)=>a==="SE"?-1:b==="SE"?1:displayNames.of(a).localeCompare(displayNames.of(b),"sv"));
+  codes.forEach(code=>{
+    const option=document.createElement("option");
+    option.value=code;
+    option.textContent=flag(code)+" "+displayNames.of(code);
+    select.appendChild(option);
+  });
+  let saved="SE";
+  try{saved=localStorage.getItem("begavo-country")||"SE";}catch(e){}
+  select.value=codes.includes(saved)?saved:"SE";
+  const updateNote=()=>{
+    try{localStorage.setItem("begavo-country",select.value);}catch(e){}
+    const note=document.getElementById("marketCountryNote");
+    if(note)note.textContent=select.value==="SE"
+      ?"Sverige är BEGAVO:s aktiva marknad."
+      :"Landet är valbart, men annonser är ännu inte öppna där. Vi öppnar marknader först efter juridisk kontroll.";
+  };
+  select.addEventListener("change",updateNote);
+  updateNote();
+})();
+</script>
 <main>
 <h1>Hitta ditt nästa fynd</h1>
 <p class="intro">Köp och sälj fordon, kläder och prylar – enkelt och tryggt.</p>
