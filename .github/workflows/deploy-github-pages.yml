@@ -204,6 +204,8 @@ jobs:
           set +e
           urls=(
             "https://begavo.se/"
+            "https://begavo.se/begagnade-bilar.html"
+            "https://begavo.se/begagnade-bilar/"
             "https://begavo.se/begagnade-elsparkcyklar.html"
             "https://begavo.se/begagnade-elsparkcyklar/"
             "https://fredrikkommunikation-ux.github.io/Begavo/"
@@ -216,7 +218,7 @@ jobs:
           done
 
           echo "===== DIRECT GITHUB PAGES ORIGIN (bypassing Cloudflare) ====="
-          for path in "/" "/begagnade-elsparkcyklar.html" "/begagnade-elsparkcyklar/"; do
+          for path in "/" "/begagnade-bilar.html" "/begagnade-bilar/" "/begagnade-elsparkcyklar.html" "/begagnade-elsparkcyklar/"; do
             echo "===== https://begavo.se$path via 185.199.108.153 ====="
             curl --resolve begavo.se:443:185.199.108.153 --max-time 20 -sS -o /dev/null -D - -w "HTTP_FINAL=%{http_code} REDIRECT=%{redirect_url}\n" "https://begavo.se$path"
           done
