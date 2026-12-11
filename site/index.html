@@ -1049,9 +1049,14 @@ document.addEventListener("DOMContentLoaded",function(){
  function translate(){
   const map=dictionaries[lang.value]||{};
   document.querySelectorAll(fixedSelectors).forEach(el=>{
-   if(!originals.has(el))originals.set(el,el.textContent);
-   const source=originals.get(el);
-   if(source && !el.querySelector("article,button,input,textarea"))el.textContent=map[source]||source;
+   if(el.querySelector("article,button,input,textarea"))return;
+   const current=el.textContent;
+   let record=originals.get(el);
+   if(!record){record={source:current,last:current};originals.set(el,record);}
+   else if(current!==record.last){record.source=current;}
+   const translated=map[record.source]||record.source;
+   if(current!==translated)el.textContent=translated;
+   record.last=translated;
   });
  }
  let scheduled=false;
