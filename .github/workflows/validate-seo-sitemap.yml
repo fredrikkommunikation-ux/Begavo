@@ -1,0 +1,87 @@
+name: Validate BEGAVO SEO sitemap
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "sitemap.xml"
+      - "robots.txt"
+      - "*.html"
+      - ".github/workflows/validate-seo-sitemap.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "sitemap.xml"
+      - "robots.txt"
+      - "*.html"
+      - ".github/workflows/validate-seo-sitemap.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-sitemap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Verify sitemap URLs and matching pages
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import xml.etree.ElementTree as ET
+
+          domain = "https://begavo.se"
+          sitemap_path = Path("sitemap.xml")
+          robots_path = Path("robots.txt")
+
+          if not sitemap_path.is_file():
+              raise SystemExit("ERROR: sitemap.xml is missing.")
+          if not robots_path.is_file():
+              raise SystemExit("ERROR: robots.txt is missing.")
+
+          try:
+              root = ET.parse(sitemap_path).getroot()
+          except ET.ParseError as error:
+              raise SystemExit(f"ERROR: sitemap.xml is not valid XML: {error}")
+
+          namespace = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          locations = [node.text.strip() for node in root.findall(".//sm:loc", namespace) if node.text]
+
+          if not locations:
+              raise SystemExit("ERROR: sitemap.xml contains no URLs.")
+
+          errors = []
+          seen = set()
+          for url in locations:
+              if url in seen:
+                  errors.append(f"Duplicate URL: {url}")
+                  continue
+              seen.add(url)
+
+              parsed = urlparse(url)
+              if parsed.scheme != "https" or parsed.netloc != "begavo.se":
+                  errors.append(f"URL is not on the canonical BEGAVO domain: {url}")
+                  continue
+              if parsed.query or parsed.fragment:
+                  errors.append(f"Unexpected query or fragment in sitemap URL: {url}")
+                  continue
+
+              relative_path = parsed.path.lstrip("/")
+              page = Path("index.html") if not relative_path else Path(relative_path)
+              if not page.is_file():
+                  errors.append(f"Sitemap URL has no matching published HTML file: {url} (expected {page})")
+
+          robots = robots_path.read_text(encoding="utf-8")
+          if "Sitemap: https://begavo.se/sitemap.xml" not in robots:
+              errors.append("robots.txt must point to https://begavo.se/sitemap.xml")
+
+          if errors:
+              raise SystemExit("\n".join("ERROR: " + error for error in errors))
+
+          print(f"OK: validated {len(locations)} unique sitemap URLs; every URL maps to a file and robots.txt points to the canonical sitemap.")
+          PY
