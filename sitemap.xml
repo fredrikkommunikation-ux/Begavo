@@ -116,4 +116,39 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-verktyg.html"/>
     <lastmod>2026-12-11</lastmod>
   </url>
+  <url>
+    <loc>https://begavo.se/en/motorhomes/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/motorhomes/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-husbilar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-husbilar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/caravans/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/caravans/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-husvagnar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-husvagnar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/trailers/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/trailers/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-slap.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-slap.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/electronics/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/electronics/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnad-elektronik.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnad-elektronik.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/clothes-shoes/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/clothes-shoes/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-klader-skor.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-klader-skor.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
 </urlset>
