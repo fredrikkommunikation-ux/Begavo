@@ -991,7 +991,7 @@ loadAds();
  country.value=codes.includes(savedCountry)?savedCountry:"SE";
  language.value=savedLanguage==="en"?"en":"sv";
  country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();updateCurrencyHint();loadAds();});
- language.addEventListener("change",()=>{localStorage.setItem("begavo-language",language.value);apply();render();});
+ language.addEventListener("change",()=>{localStorage.setItem("begavo-language",language.value);apply();updateCurrencyHint();render();});
  updateCurrencyHint();
  const observer=new MutationObserver(records=>{
    const lang=language.value;
