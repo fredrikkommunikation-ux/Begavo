@@ -198,30 +198,44 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Diagnose live website routes
-        if: always() && steps.deployment.outcome == 'success'
+      - name: Verify every sitemap URL on production and GitHub Pages origin
+        if: steps.deployment.outcome == 'success'
         run: |
-          set +e
-          urls=(
-            "https://begavo.se/"
-            "https://begavo.se/begagnade-bilar.html"
-            "https://begavo.se/begagnade-bilar/"
-            "https://begavo.se/begagnade-elsparkcyklar.html"
-            "https://begavo.se/begagnade-elsparkcyklar/"
-            "https://fredrikkommunikation-ux.github.io/Begavo/"
-            "https://fredrikkommunikation-ux.github.io/Begavo/begagnade-elsparkcyklar.html"
-            "https://fredrikkommunikation-ux.github.io/Begavo/begagnade-elsparkcyklar/"
-          )
-          for url in "${urls[@]}"; do
-            echo "===== $url ====="
-            curl --max-time 20 -sS -o /dev/null -D - -w "HTTP_FINAL=%{http_code} REDIRECT=%{redirect_url}\n" "$url"
-          done
+          set -uo pipefail
+          python3 - <<'PY' > /tmp/begavo-sitemap-urls.txt
+          import xml.etree.ElementTree as ET
+          root = ET.parse("site/sitemap.xml").getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          for node in root.findall("sm:url/sm:loc", ns):
+              url = (node.text or "").strip()
+              if url:
+                  print(url)
+          PY
 
-          echo "===== DIRECT GITHUB PAGES ORIGIN (bypassing Cloudflare) ====="
-          for path in "/" "/begagnade-bilar.html" "/begagnade-bilar/" "/begagnade-elsparkcyklar.html" "/begagnade-elsparkcyklar/"; do
-            echo "===== https://begavo.se$path via 185.199.108.153 ====="
-            curl --resolve begavo.se:443:185.199.108.153 --max-time 20 -sS -o /dev/null -D - -w "HTTP_FINAL=%{http_code} REDIRECT=%{redirect_url}\n" "https://begavo.se$path"
-          done
+          failures=0
+          while IFS= read -r url; do
+            [ -z "$url" ] && continue
+            path="${url#https://begavo.se}"
+            code="$(curl --retry 2 --retry-delay 2 --retry-all-errors --max-time 25 -sS -o /dev/null -w '%{http_code}' "$url" || true)"
+            echo "PRODUCTION $code $url"
+            if [ "$code" != "200" ]; then
+              echo "::error::Production URL failed: $url (HTTP $code)"
+              failures=$((failures + 1))
+            fi
+
+            origin_code="$(curl --resolve begavo.se:443:185.199.108.153 --retry 2 --retry-delay 2 --retry-all-errors --max-time 25 -sS -o /dev/null -w '%{http_code}' "https://begavo.se$path" || true)"
+            echo "PAGES_ORIGIN $origin_code https://begavo.se$path"
+            if [ "$origin_code" != "200" ]; then
+              echo "::error::GitHub Pages origin failed: $path (HTTP $origin_code)"
+              failures=$((failures + 1))
+            fi
+          done < /tmp/begavo-sitemap-urls.txt
+
+          if [ "$failures" -gt 0 ]; then
+            echo "::error::$failures live URL checks failed."
+            exit 1
+          fi
+          echo "All sitemap URLs returned HTTP 200 on production and GitHub Pages origin."
 
 # Fresh deployment run after retry artifact collision; seasonal effects are in the main homepage.
 # Trigger a new push run so Pages receives one clean artifact set.
