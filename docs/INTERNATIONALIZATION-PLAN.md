@@ -24,6 +24,10 @@ Föreslagna fält:
 - `currency`: ISO 4217-valutakod.
 - `legalReviewDate`: datum för senaste juridiska granskning.
 - `legalReviewSources`: officiella källor och dokumenterade bedömningar.
+- `countryCode` ska även kopplas till varje annons så att annonsens marknad är tydlig och inte härleds från språk eller besökarens plats.
+- Varje annons ska behålla sitt ursprungliga land även när den visas i en sökning över flera aktiva marknader.
+- Pris ska lagras tillsammans med en uttrycklig valutakod (ISO 4217); visa inte en annons i en annan valuta utan tydlig omräkning och markering.
+- Befintliga annonser ska migreras till `SE` som standard endast efter kontroll av befintliga data; ingen annons får tappas bort eller ändras i pris.
 
 ### Språk
 Använd BCP 47-taggar, exempelvis `sv-SE`, `en-GB` och `en-US`. Språk får inte antas vara samma sak som land.
@@ -49,6 +53,8 @@ Varje land ska granskas separat, med datum och officiella källor, för:
 En marknad får status `active` först när samtliga tillämpliga krav är dokumenterade och ansvarig granskare har godkänt lanseringen. Vid osäkerhet ska status vara `review_required`, inte aktiv.
 
 ## Rekommenderad genomförandeordning
+
+Innan annonser kan blandas mellan länder måste sökningen filtrera på annonsens `countryCode` och marknadens status. Ett val som ”Alla öppna länder” får bara omfatta marknader med status `active`. Landväljaren på startsidan är i första steget endast en förberedande kontroll: Sverige är valbart och övriga länder visas som kommande, ej valbara marknader.
 
 1. Inventera befintlig frontend, Supabase-tabeller, autentisering, e-post och lagring för antaganden om Sverige/svenska/SEK.
 2. Bestäm var marknad och språk ska lagras utan att störa befintliga svenska användarkonton eller annonser.
