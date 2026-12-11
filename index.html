@@ -1064,7 +1064,7 @@ main{padding-top:34px!important}
       :'Your country and language choice is saved on this device. Full translations are being developed.';
     window.dispatchEvent(new CustomEvent('begavo:preferencesChanged',{detail:preferences}));
   }
-  country.addEventListener('change',()=>{language.value=countryLanguage[country.value]||'en';save();});
+  country.addEventListener('change',save);
   language.addEventListener('change',save);
   save();
 })();
