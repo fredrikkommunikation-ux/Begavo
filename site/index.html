@@ -962,17 +962,13 @@ document.addEventListener("DOMContentLoaded",function(){
    const parent=node.parentElement;if(!parent)continue;
    if(parent.closest(".ad h3,.ad .meta,.ad .price,.ad p:not(.status),.admin-note"))continue;
    if(!originalNodes.has(node))originalNodes.set(node,node.nodeValue);
-   const source=originalNodes.get(node);node.nodeValue=table[source]||source;
+   const source=originalNodes.get(node);const translated=table[source]||source;if(node.nodeValue!==translated)node.nodeValue=translated;
   }
   root.querySelectorAll("input[placeholder],textarea[placeholder],button[aria-label],input[aria-label]").forEach(el=>{
    if(!originalAttrs.has(el))originalAttrs.set(el,{p:el.getAttribute("placeholder"),a:el.getAttribute("aria-label")});
    const old=originalAttrs.get(el);
    if(old.p)el.setAttribute("placeholder",table[old.p]||old.p);
    if(old.a)el.setAttribute("aria-label",table[old.a]||old.a);
-  });
-  root.querySelectorAll("select option,optgroup").forEach(el=>{
-   if(!originalNodes.has(el))originalNodes.set(el,el.textContent);
-   const source=originalNodes.get(el);el.textContent=table[source]||source;
   });
  }
  let busy=false;
