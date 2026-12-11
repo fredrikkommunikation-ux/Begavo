@@ -917,16 +917,45 @@ loadAds();
  "E-postadress":"Email address","Lösenord":"Password","Stäng":"Close",
  "Sverige är valt från början. Välj land för att anpassa BEGAVO.":"Sweden is selected by default. Choose a country to adapt BEGAVO."
  };
- const textNodes=[];
- const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
- while(walker.nextNode())textNodes.push(walker.currentNode);
+ const originalText=new WeakMap();
+ const originalAttributes=new WeakMap();
+ const attributeTranslations={
+   "placeholder":{"Sök fordon, kläder eller prylar…":"Search vehicles, clothing or goods…","Minst 8 tecken":"At least 8 characters","Exempel: Lysekil":"Example: Lysekil"},
+   "aria-label":{"Sök annonser":"Search listings","Stäng":"Close"},
+   "title":{}
+ };
+ const translateTextNode=(node,lang)=>{
+   if(!originalText.has(node))originalText.set(node,node.nodeValue);
+   const original=originalText.get(node), trimmed=original.trim();
+   const translated=lang==="en"?(dict[trimmed]||trimmed):trimmed;
+   const leading=original.match(/^\\s*/)?.[0]||"", trailing=original.match(/\\s*$/)?.[0]||"";
+   const next=leading+translated+trailing;
+   if(node.nodeValue!==next)node.nodeValue=next;
+ };
+ const translateElement=(element,lang)=>{
+   if(element.nodeType===Node.TEXT_NODE){translateTextNode(element,lang);return;}
+   if(element.nodeType!==Node.ELEMENT_NODE)return;
+   for(const [attribute,map] of Object.entries(attributeTranslations)){
+     if(!element.hasAttribute(attribute))continue;
+     let saved=originalAttributes.get(element);
+     if(!saved){saved={};originalAttributes.set(element,saved);}
+     if(saved[attribute]===undefined)saved[attribute]=element.getAttribute(attribute);
+     const original=saved[attribute], next=lang==="en"?(map[original]||original):original;
+     if(element.getAttribute(attribute)!==next)element.setAttribute(attribute,next);
+   }
+   const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+   while(walker.nextNode())translateTextNode(walker.currentNode,lang);
+ };
+ const translateAdded=(node,lang)=>{
+   if(node.nodeType===Node.TEXT_NODE)translateTextNode(node,lang);
+   else if(node.nodeType===Node.ELEMENT_NODE)translateElement(node,lang);
+ };
  const apply=()=>{
    const lang=language.value;
    document.documentElement.lang=lang;
    document.title=lang==="en"?"BEGAVO – buy and sell vehicles and goods":"BEGAVO – köp och sälj fordon och prylar";
-   textNodes.forEach(n=>{if(!n.dataset.originalText)n.dataset.originalText=n.nodeValue;const raw=n.dataset.originalText.trim();n.nodeValue=n.nodeValue.replace(n.nodeValue.trim(),lang==="en"?(dict[raw]||raw):raw);});
+   translateElement(document.body,lang);
    renderCountries(lang);country.value=localStorage.getItem("begavo-country")||"SE";
-   document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;const p=el.dataset.originalPlaceholder;const translations={"Sök fordon, kläder eller prylar…":"Search vehicles, clothing or goods…","Minst 8 tecken":"At least 8 characters","Exempel: Lysekil":"Example: Lysekil"};el.placeholder=lang==="en"?(translations[p]||p):p;});
    document.getElementById("begavo-region-note").textContent=lang==="en"?dict["Sverige är valt från början. Välj land för att anpassa BEGAVO."]:"Sverige är valt från början. Välj land för att anpassa BEGAVO.";
  };
  const savedCountry=localStorage.getItem("begavo-country")||"SE";
@@ -935,6 +964,15 @@ loadAds();
  language.value=savedLanguage==="en"?"en":"sv";
  country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();});
  language.addEventListener("change",()=>{localStorage.setItem("begavo-language",language.value);apply();});
+ const observer=new MutationObserver(records=>{
+   const lang=language.value;
+   for(const record of records){
+     if(record.type==="childList")record.addedNodes.forEach(node=>translateAdded(node,lang));
+     else if(record.type==="characterData")translateTextNode(record.target,lang);
+     else if(record.type==="attributes")translateElement(record.target,lang);
+   }
+ });
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]});
  apply();
 })();
 </script>
