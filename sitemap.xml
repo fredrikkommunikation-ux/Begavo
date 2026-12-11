@@ -151,4 +151,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-klader-skor.html"/>
     <lastmod>2026-12-11</lastmod>
   </url>
+  <url><loc>https://begavo.se/en/a-tractors/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/a-tractors/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/a-traktorer.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/a-traktorer.html"/><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://begavo.se/en/electric-scooters/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/electric-scooters/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-elsparkcyklar.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-elsparkcyklar.html"/><lastmod>2026-12-11</lastmod></url>
 </urlset>
