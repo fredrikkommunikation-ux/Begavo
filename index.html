@@ -1065,7 +1065,11 @@ main{padding-top:34px!important}
     window.dispatchEvent(new CustomEvent('begavo:preferencesChanged',{detail:preferences}));
   }
   country.addEventListener('change',save);
-  language.addEventListener('change',save);
+  language.addEventListener('change',()=>{
+    save();
+    const target=document.querySelector(`link[rel="alternate"][hreflang="${language.value==='en'?'en':'sv-SE'}"]`);
+    if(target&&target.href!==window.location.href)window.location.href=target.href;
+  });
   save();
 })();
 </script>
