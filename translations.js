@@ -69,7 +69,13 @@
     country.value=codes.includes(prefs.country)?prefs.country:'SE';
     language.value=prefs.language==='en'?'en':(prefs.language==='sv'?'sv':(country.value==='SE'?'sv':'en'));
     function save(){const value={country:country.value,language:language.value};try{localStorage.setItem('begavoPreferences',JSON.stringify(value));}catch(_){}window.dispatchEvent(new CustomEvent('begavo:preferencesChanged',{detail:value}));note.textContent=value.language==='en'?'Your country and language choice is saved on this device.':'Ditt land- och språkval sparas på den här enheten.';}
-    country.addEventListener('change',save);language.addEventListener('change',save);save();
+    country.addEventListener('change',save);
+    language.addEventListener('change',()=>{
+      save();
+      const target=document.querySelector(`link[rel="alternate"][hreflang="${language.value==='en'?'en':'sv-SE'}"]`);
+      if(target&&target.href!==window.location.href)window.location.href=target.href;
+    });
+    save();
   }
   function addSelectorStyle(){if(document.getElementById('begavo-global-language-style'))return;const style=document.createElement('style');style.id='begavo-global-language-style';style.textContent='.begavo-global-language{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 4px}.begavo-global-language select{max-width:48%;min-width:125px;padding:9px 10px;border:1px solid #59616a;border-radius:8px;background:#171c22;color:#f1f3f5;font:600 12px Arial,sans-serif}.begavo-global-language-note{width:100%;text-align:center;color:#b9c0c7;font:10px Arial,sans-serif}@media(max-width:520px){.begavo-global-language select{flex:1 1 125px}}';document.head.appendChild(style);}
   window.addEventListener('begavo:preferencesChanged',e=>apply(e.detail&&e.detail.language));
