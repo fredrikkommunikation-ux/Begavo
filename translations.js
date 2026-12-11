@@ -51,6 +51,27 @@
     if(active==='en')translateText(document.body);else restoreText(document.body);
     document.documentElement.lang=active;
   }
+
+  function ensureSelector(){
+    if(document.getElementById('begavoInternationalNav'))return;
+    const header=document.querySelector('header');if(!header)return;
+    const nav=document.createElement('div');nav.id='begavoInternationalNav';nav.className='begavo-global-language';nav.setAttribute('aria-label','Country and language');
+    const country=document.createElement('select');country.id='begavoCountry';country.setAttribute('aria-label','Choose country');
+    const language=document.createElement('select');language.id='begavoLanguage';language.setAttribute('aria-label','Choose language');
+    [['sv','Svenska'],['en','English']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;language.appendChild(o);});
+    const note=document.createElement('span');note.className='begavo-global-language-note';
+    nav.append(country,language,note);
+    (header.querySelector('.wrap')||header).appendChild(nav);
+    const codes=('AD AE AF AL AM AO AR AT AU AZ BA BB BD BE BF BG BH BJ BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CL CM CN CO CR CU CV CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FR GA GB GD GE GH GM GN GQ GR GT GW HN HR HT HU ID IE IL IN IQ IR IS IT JM JO JP KE KG KH KR KW KZ LA LB LK LR LS LT LU LV MA MC MD ME MG MH MK ML MM MN MR MT MU MV MW MX MY MZ NA NE NG NI NL NO NP NR NZ OM PA PE PG PH PK PL PT PW PY QA RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR ST SV SY SZ TD TG TH TJ TM TN TO TR TT TW TZ UA UG US UY UZ VA VC VE VN VU WS YE ZA ZM ZW').split(' ');
+    const names=new Intl.DisplayNames(['sv'],{type:'region'});
+    codes.map(code=>({code,name:names.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name,'sv')).forEach(item=>{const o=document.createElement('option');o.value=item.code;o.textContent=item.name;country.appendChild(o);});
+    let prefs={};try{prefs=JSON.parse(localStorage.getItem('begavoPreferences')||'{}')||{};}catch(_){}
+    country.value=codes.includes(prefs.country)?prefs.country:'SE';
+    language.value=prefs.language==='en'?'en':(prefs.language==='sv'?'sv':(country.value==='SE'?'sv':'en'));
+    function save(){const value={country:country.value,language:language.value};try{localStorage.setItem('begavoPreferences',JSON.stringify(value));}catch(_){}window.dispatchEvent(new CustomEvent('begavo:preferencesChanged',{detail:value}));note.textContent=value.language==='en'?'Your country and language choice is saved on this device.':'Ditt land- och språkval sparas på den här enheten.';}
+    country.addEventListener('change',()=>{language.value=country.value==='SE'?'sv':'en';save();});language.addEventListener('change',save);save();
+  }
+  function addSelectorStyle(){if(document.getElementById('begavo-global-language-style'))return;const style=document.createElement('style');style.id='begavo-global-language-style';style.textContent='.begavo-global-language{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:10px auto 4px}.begavo-global-language select{max-width:48%;min-width:125px;padding:9px 10px;border:1px solid #59616a;border-radius:8px;background:#171c22;color:#f1f3f5;font:600 12px Arial,sans-serif}.begavo-global-language-note{width:100%;text-align:center;color:#b9c0c7;font:10px Arial,sans-serif}@media(max-width:520px){.begavo-global-language select{flex:1 1 125px}}';document.head.appendChild(style);}
   window.addEventListener('begavo:preferencesChanged',e=>apply(e.detail&&e.detail.language));
   const observer=new MutationObserver(records=>{
     if(active!=='en'||busy)return;
@@ -60,6 +81,7 @@
   });
   observer.observe(document.documentElement,{subtree:true,childList:true});
   window.addEventListener('DOMContentLoaded',()=>{
+    addSelectorStyle();ensureSelector();
     let prefs={};try{prefs=JSON.parse(localStorage.getItem('begavoPreferences')||'{}')||{};}catch(_){}
     apply(prefs.language||'sv');
   });
