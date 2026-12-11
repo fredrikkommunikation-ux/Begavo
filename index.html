@@ -2232,14 +2232,38 @@ function applyBegavoLanguage(lang){
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;
  while((node=walker.nextNode())){
-   const original=node.nodeValue;
+   if(node.__begavoOriginalText===undefined) node.__begavoOriginalText=node.nodeValue;
+   const original=node.__begavoOriginalText;
    const trimmed=original.trim();
    if(!trimmed) continue;
    const entry=BEGAVO_TRANSLATIONS[trimmed];
    if(entry) node.nodeValue=original.replace(trimmed,language==="en"?entry[0]:trimmed);
  }
- const placeholders={"q":"What are you looking for? Search by make, model or item…"};
- Object.entries(placeholders).forEach(([id,en])=>{const el=document.getElementById(id);if(el)el.placeholder=language==="en"?en:"Vad letar du efter? Sök märke, modell eller pryl…";});
+ const placeholderTranslations={
+ "Vad letar du efter? Sök märke, modell eller pryl…":"What are you looking for? Search by make, model or item…",
+ "Från":"From","Till":"To","Ort":"Location","namn@exempel.se":"name@example.com","Minst 8 tecken":"At least 8 characters",
+ "Skriv lösenordet igen":"Enter the password again","Exempel: Bilfirma AB":"Example: Car dealer Ltd","Namn":"Name","Telefonnummer":"Phone number",
+ "info@foretag.se":"info@business.com","Berätta kort om företaget och vad ni säljer.":"Briefly describe your business and what you sell.",
+ "Exempel: Volvo V70 eller gräsklippare":"Example: Volvo V70 or lawn mower","Exempel: 85000":"Example: 85000","Exempel: Lysekil":"Example: Lysekil",
+ "Exempel: 070-123 45 67":"Example: +46 70 123 45 67","Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe the item, condition, dimensions, age and other important details.",
+ "Skriv ett internt meddelande eller lämna tomt.":"Write an internal message or leave blank.","Exempel: Att göra":"Example: To do",
+ "Skriv en anteckning som bara administratörer kan läsa.":"Write a note that only administrators can read.",
+ "Fordonsslag, märke/modell, årsmodell, vikter, axeluppgifter och vad som ska kontrolleras.":"Vehicle type, make/model, model year, weights, axle details and what needs checking.",
+ "Företagsnamn / ditt namn":"Business name / your name","Dokumentets / handbokens namn":"Document / handbook title",
+ "Vad dokumentet omfattar / varför det behövs":"What the document covers / why it is needed","Myndighet / utgivare":"Authority / publisher",
+ "Utgåva / versionsnummer":"Edition / version number","Officiell källänk (https://...)":"Official source link (https://...)",
+ "Dokumentlänk / filplats / pärm":"Document link / file location / binder","Dokumentansvarig":"Document owner",
+ "Förnamn":"First name","Efternamn":"Last name","Anställningsnummer":"Employee number","E-post (valfri)":"Email (optional)",
+ "Arbetsuppgift / kommentar (valfri)":"Task / comment (optional)","Vad gäller affärshändelsen?":"What is the business transaction?",
+ "Debet kr":"Debit (SEK)","Kredit kr":"Credit (SEK)","Anteckning (valfri)":"Note (optional)",
+ "Exempel: Skicka in momsdeklaration":"Example: Submit VAT return","Exempel: Momsdeklaration":"Example: VAT return",
+ "Officiell länk (valfri)":"Official link (optional)","24 tecken – engångskod":"24 characters – one-time code","Kommentar (valfri)":"Comment (optional)"
+};
+ document.querySelectorAll("[placeholder]").forEach(el=>{
+   if(!el.dataset.begavoOriginalPlaceholder)el.dataset.begavoOriginalPlaceholder=el.getAttribute("placeholder");
+   const original=el.dataset.begavoOriginalPlaceholder;
+   el.setAttribute("placeholder",language==="en"?(placeholderTranslations[original]||original):original);
+ });
  try{localStorage.setItem(LANGUAGE_STORAGE_KEY,language);}catch(_){}
  siteLanguage.value=language;
 }
