@@ -162,7 +162,7 @@ footer{border-color:#8f713d}
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 D5 2012"></div>
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Övrigt"><option>Kläder</option><option>Prylar</option><option>Annat</option></optgroup></select></div>
         <div class="field full" id="clothingSizeField" hidden><label for="clothingSize">Storlek *</label><select id="clothingSize"><option value="">Välj storlek</option><option>XXS</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option><option>XXXL</option><option>34</option><option>36</option><option>38</option><option>40</option><option>42</option><option>44</option><option>46</option><option>48</option><option>50</option><option>One size</option></select></div>
-        <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Ange belopp i landets valuta"></div>
+        <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Ange belopp i landets valuta"><span id="adCurrencyHint" class="required-note" aria-live="polite"></span></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP, max 5 MB per bild.</span><span class="required-note">JPG, PNG eller WebP. Max 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skicket, mått eller annan viktig information."></textarea></div>
@@ -909,6 +909,14 @@ loadAds();
  const country=document.getElementById("begavo-country");
  const language=document.getElementById("begavo-language");
  if(!country||!language)return;
+ const updateCurrencyHint=()=>{
+   const code=(country.value||"SE").toUpperCase();
+   const currency=BEGAVO_CURRENCY_BY_COUNTRY[code]||"";
+   const hint=document.getElementById("adCurrencyHint");
+   if(hint) hint.textContent=language.value==="en"
+     ? "Enter the amount in "+(currency||"the local")+" currency ("+(currency||"currency unavailable")+")."
+     : "Ange belopp i "+(currency||"landets")+" valuta ("+(currency||"valuta saknas")+").";
+ };
  const codes=("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
  const display=new Intl.DisplayNames(["sv"],{type:"region"});
  const renderCountries=(locale)=>{const names=new Intl.DisplayNames([locale],{type:"region"});codes.sort((a,b)=>names.of(a).localeCompare(names.of(b),locale));country.replaceChildren();codes.forEach(code=>{const o=document.createElement("option");o.value=code;o.textContent=names.of(code);country.appendChild(o);});};
@@ -982,8 +990,9 @@ loadAds();
  const savedLanguage=localStorage.getItem("begavo-language")||(savedCountry==="SE"?"sv":"en");
  country.value=codes.includes(savedCountry)?savedCountry:"SE";
  language.value=savedLanguage==="en"?"en":"sv";
- country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();loadAds();});
+ country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();updateCurrencyHint();loadAds();});
  language.addEventListener("change",()=>{localStorage.setItem("begavo-language",language.value);apply();render();});
+ updateCurrencyHint();
  const observer=new MutationObserver(records=>{
    const lang=language.value;
    for(const record of records){
