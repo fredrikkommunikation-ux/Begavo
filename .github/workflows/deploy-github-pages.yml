@@ -222,3 +222,4 @@ jobs:
           done
 
 # Fresh deployment run after retry artifact collision; seasonal effects are in the main homepage.
+# Trigger a new push run so Pages receives one clean artifact set.
