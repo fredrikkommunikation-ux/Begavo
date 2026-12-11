@@ -3563,7 +3563,9 @@ loadAds();
   const w=window.open('','_blank','width=900,height=700');
   if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
   w.document.open();
-  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script>
+<script src="./translations.js" defer></script>
+</body></html>');
   w.document.close();
  }
  $('accPrintOverview').addEventListener('click',()=>{
