@@ -2834,11 +2834,11 @@ document.getElementById("resetPassword").addEventListener("click", async () => {
   resetButton.disabled = true;
   showAuthMessage("Skickar återställningslänk…");
   try {
-    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+    const { error } = await supabaseClient.auth.resetPasswordForEmail(email, { redirectTo: "https://begavo.se/" });
     if (error) throw error;
     showAuthMessage("Om adressen finns registrerad skickar vi ett mejl med en länk för att välja ett nytt lösenord. Kontrollera även skräpposten.");
   } catch (error) {
-    showAuthMessage("Kunde inte skicka återställningslänk: " + (error.message || "Försök igen."), true);
+    showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "För många mejl har begärts på kort tid. Vänta innan du försöker igen. Kontrollera även skräpposten." : "Kunde inte skicka återställningslänk: " + (error.message || "Försök igen."), true);
   } finally { resetButton.disabled = false; }
 });
 async function begavoFunctionErrorMessage(error) {
@@ -2993,7 +2993,7 @@ authForm.addEventListener("submit", async e => {
       : await supabaseClient.auth.signUp({
           email, password,
           options: {
-            emailRedirectTo: window.location.origin + window.location.pathname,
+            emailRedirectTo: "https://begavo.se/",
             data: { begavo_age_self_declared: true, begavo_age_declaration_date: new Date().toISOString() }
           }
         });
@@ -3006,7 +3006,7 @@ authForm.addEventListener("submit", async e => {
       if (result.data.session) setTimeout(closeAuth, 900);
     }
   } catch (error) {
-    showAuthMessage("Det gick inte: " + (error.message || "Okänt fel"), true);
+    showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "BEGAVO har tillfälligt nått gränsen för bekräftelsemejl. Vänta innan du försöker igen. Kontot kan redan vara skapat – försök logga in senare." : "Det gick inte: " + (error.message || "Okänt fel"), true);
   } finally {
     submit.disabled = false;
   }
