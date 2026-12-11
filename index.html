@@ -55,6 +55,7 @@ main{max-width:1050px;margin:auto;padding:22px 16px 50px}
 h1{font-size:26px;margin:6px 0 8px} .intro{color:var(--muted);margin:0 0 20px}
 .founding-note{display:inline-block;margin:-8px 0 14px;padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:rgba(255,178,28,.07);color:#f5d28c;font-size:12px;font-weight:700;letter-spacing:.035em}
 .search{display:flex;gap:8px;margin:18px 0 22px}
+.country-market-control{display:grid;grid-template-columns:1fr;gap:6px;max-width:360px;margin:14px 0 4px}.country-market-control label{font-weight:800;font-size:13px;color:var(--text)}.country-market-control select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:16px}.country-market-note{margin:0;color:var(--muted);font-size:12px}
 input{min-width:0;flex:1;padding:16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:#111;font-size:16px}
 button{border:0;border-radius:12px;padding:14px 16px;font-weight:800;cursor:pointer}
 .search button,.primary{background:var(--accent);color:#171717}
@@ -1010,6 +1011,7 @@ main{padding-top:34px!important}
   <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
   <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
+  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
@@ -1801,6 +1803,7 @@ function render() {
   const countyQuery = document.getElementById("countyFilter")?.value || "";
   const minPrice = minPriceText === "" ? null : Number(minPriceText);
   const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
+  const marketCountry=getMarketCountry();
   const filtered = allAds.filter(a => {
     const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
     const desc = String(first(a,["beskrivning","description","text"]) || "");
@@ -1817,7 +1820,8 @@ function render() {
     const categoryMatches = !activeCategory || (normalizedCategory === "elsparkcykel"
       ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
       : normalizedType === normalizedCategory);
-    return categoryMatches &&
+    const adCountry=String(a.country_code||"SE").toUpperCase();
+    return adCountry===marketCountry && categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
@@ -2194,6 +2198,11 @@ function showAdDetails(ad){
   detailModal.hidden=false;
   recordAdView(ad);
 }
+const COUNTRY_STORAGE_KEY="begavo_market_country_v1";
+const countryMarket=document.getElementById("countryMarket");
+function getMarketCountry(){return /^[A-Z]{2}$/.test(countryMarket?.value||"")?countryMarket.value:"SE";}
+try{const savedCountry=localStorage.getItem(COUNTRY_STORAGE_KEY);if(savedCountry&&countryMarket.querySelector('option[value="'+savedCountry+'"]'))countryMarket.value=savedCountry;}catch(_){}
+countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};render();statusEl.textContent="Visar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+".";});
 async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
@@ -3136,6 +3145,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       beskrivning: document.getElementById("adDescription").value.trim(),
       kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
+      country_code: getMarketCountry(),
       bilder: imageItems.map(item => item.url),
       bild_url: imageItems[0] ? imageItems[0].url : null,
       bild_path: imageItems[0] ? imageItems[0].path : null
