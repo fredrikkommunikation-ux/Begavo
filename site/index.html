@@ -104,6 +104,13 @@ footer{border-color:#8f713d}
 </head>
 <body>
 <header><div class="wrap"><div class="brand" aria-label="BEGAVO"><img id="siteLogo" src="https://sgbtdwfiijfwfykolobn.supabase.co/storage/v1/object/public/begavo-brand/begavo-logo.png" alt="BEGAVO" width="190" height="90" decoding="async"></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
+
+<section id="begavo-region" aria-label="Land och språk" style="max-width:1050px;margin:12px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+ <label style="color:#d9dde2;font-size:13px;font-weight:700">Land <select id="begavo-country" style="margin-left:6px;max-width:190px;padding:10px;border-radius:9px"></select></label>
+ <label style="color:#d9dde2;font-size:13px;font-weight:700">Språk <select id="begavo-language" style="margin-left:6px;padding:10px;border-radius:9px"><option value="sv">Svenska</option><option value="en">English</option></select></label>
+ <span id="begavo-region-note" style="color:#b7bec7;font-size:12px">Sverige är valt från början. Välj land för att anpassa BEGAVO.</span>
+</section>
+
 <main>
 <h1>Hitta ditt nästa fynd</h1>
 <p class="intro">Köp och sälj fordon, kläder och prylar – enkelt och tryggt.</p>
@@ -880,5 +887,56 @@ document.getElementById("supportForm").addEventListener("submit", async e => {
 })();
 loadAds();
 </script>
+
+<script>
+/* BEGAVO international foundation: ISO country picker + persistent language preference. */
+(()=>{
+ const country=document.getElementById("begavo-country");
+ const language=document.getElementById("begavo-language");
+ if(!country||!language)return;
+ const codes=("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
+ const display=new Intl.DisplayNames(["sv"],{type:"region"});
+ codes.sort((a,b)=>display.of(a).localeCompare(display.of(b),"sv"));
+ codes.forEach(code=>{const o=document.createElement("option");o.value=code;o.textContent=display.of(code);country.appendChild(o);});
+ const dict={
+ "BEGAVO – köp och sälj fordon och prylar":"BEGAVO – buy and sell vehicles and goods",
+ "Fordon och prylar. Ny ägare, nytt liv.":"Vehicles and goods. A new owner, a new life.",
+ "Hitta ditt nästa fynd":"Find your next great deal",
+ "Köp och sälj fordon, kläder och prylar – enkelt och tryggt.":"Buy and sell vehicles, clothing and goods – simply and safely.",
+ "Sök":"Search","Välj kategori":"Choose a category","Alla annonser":"All listings",
+ "Bil":"Car","Moped":"Moped","Husbil":"Motorhome","Husvagn":"Caravan","Kläder":"Clothing","Prylar":"Goods",
+ "Senaste annonser":"Latest listings","＋ Lägg in annons":"＋ Post an ad","Lägg in annons":"Post an ad",
+ "Logga in":"Log in","Skapa nytt konto":"Create an account","Logga ut":"Log out",
+ "Mina annonser":"My listings","Inkorg":"Inbox","Adminpanel":"Admin panel",
+ "Kontakta BEGAVO":"Contact BEGAVO","Du är inte inloggad.":"You are not logged in.",
+ "Ansluter till annonser…":"Connecting to listings…","Laddar annonser…":"Loading listings…",
+ "Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.":"Enter the details. The listing will be linked to your account.",
+ "Rubrik *":"Title *","Kategori *":"Category *","Välj kategori":"Choose a category",
+ "Pris i kronor *":"Price *","Ort *":"Location *","Beskrivning *":"Description *",
+ "Skicka annons":"Submit listing","Glömt lösenord?":"Forgot password?",
+ "E-postadress":"Email address","Lösenord":"Password","Stäng":"Close",
+ "Sverige är valt från början. Välj land för att anpassa BEGAVO.":"Sweden is selected by default. Choose a country to adapt BEGAVO."
+ };
+ const textNodes=[];
+ const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+ while(walker.nextNode())textNodes.push(walker.currentNode);
+ const apply=()=>{
+   const lang=language.value;
+   document.documentElement.lang=lang;
+   document.title=lang==="en"?"BEGAVO – buy and sell vehicles and goods":"BEGAVO – köp och sälj fordon och prylar";
+   textNodes.forEach(n=>{if(!n.dataset.originalText)n.dataset.originalText=n.nodeValue;const raw=n.dataset.originalText.trim();if(dict[raw])n.nodeValue=n.nodeValue.replace(raw,lang==="en"?dict[raw]:raw);});
+   document.querySelectorAll("input[placeholder],textarea[placeholder]").forEach(el=>{if(!el.dataset.originalPlaceholder)el.dataset.originalPlaceholder=el.placeholder;const p=el.dataset.originalPlaceholder;const translations={"Sök fordon, kläder eller prylar…":"Search vehicles, clothing or goods…","Minst 8 tecken":"At least 8 characters","Exempel: Lysekil":"Example: Lysekil"};el.placeholder=lang==="en"?(translations[p]||p):p;});
+   document.getElementById("begavo-region-note").textContent=lang==="en"?dict["Sverige är valt från början. Välj land för att anpassa BEGAVO."]:"Sverige är valt från början. Välj land för att anpassa BEGAVO.";
+ };
+ const savedCountry=localStorage.getItem("begavo-country")||"SE";
+ const savedLanguage=localStorage.getItem("begavo-language")||(savedCountry==="SE"?"sv":"en");
+ country.value=codes.includes(savedCountry)?savedCountry:"SE";
+ language.value=savedLanguage==="en"?"en":"sv";
+ country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();});
+ language.addEventListener("change",()=>{localStorage.setItem("begavo-language",language.value);apply();});
+ apply();
+})();
+</script>
+
 </body>
 </html>
