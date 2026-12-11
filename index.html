@@ -725,6 +725,11 @@ main{max-width:1180px;padding:26px 20px 56px}
 @media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 
 .ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button .like-heart-icon{color:#fff}.image-like-button.is-liked .like-heart-icon{color:#ff334f}.image-like-button.is-liked{border-color:#ff334f;background:rgba(255,51,79,.10)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
+
+.market-picker{display:grid;grid-template-columns:1fr;gap:7px;max-width:430px;margin:0 0 22px;padding:14px 15px;border:1px solid rgba(255,178,28,.32);border-radius:14px;background:linear-gradient(135deg,rgba(255,178,28,.08),rgba(26,41,64,.72))}
+.market-picker label{font-size:13px;font-weight:800;color:var(--text)}
+.market-picker select{width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:700}
+.market-picker p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
 </style>
 
 <style>
@@ -1011,6 +1016,19 @@ main{padding-top:34px!important}
   <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
+  <div class="market-picker" aria-labelledby="marketPickerLabel">
+    <label id="marketPickerLabel" for="marketCountry">Visa annonser från</label>
+    <select id="marketCountry" name="marketCountry">
+      <option value="SE" selected>🇸🇪 Sverige</option>
+      <option value="NO" disabled>🇳🇴 Norge – kommer senare</option>
+      <option value="DK" disabled>🇩🇰 Danmark – kommer senare</option>
+      <option value="FI" disabled>🇫🇮 Finland – kommer senare</option>
+      <option value="DE" disabled>🇩🇪 Tyskland – kommer senare</option>
+      <option value="GB" disabled>🇬🇧 Storbritannien – kommer senare</option>
+      <option value="US" disabled>🇺🇸 USA – kommer senare</option>
+    </select>
+    <p>Just nu visas annonser från Sverige. Fler länder öppnas först när språk och regler är kontrollerade.</p>
+  </div>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
 <section class="category-section" aria-labelledby="categoryTitle">
