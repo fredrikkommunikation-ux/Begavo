@@ -960,7 +960,7 @@ document.addEventListener("DOMContentLoaded",function(){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT); let node;
   while((node=walker.nextNode())){
    const parent=node.parentElement;if(!parent)continue;
-   if(parent.closest(".ad h3,.ad .meta,.ad .price,.ad p:not(.status),.admin-note"))continue;
+   if(parent.closest(".tag,main h1,main .intro,#searchForm button,#categories,#newAd,#login,#myAds,#inboxButton,#adminButton,#logout,#contactSupport,#accountStatus,main .section-title,#status,#listings,footer,.ad h3,.ad .meta,.ad .price,.ad p:not(.status),.admin-note,#detailContent p:not(.status),#inboxList p,#inboxList strong,#myAdsList h3,#myAdsList p:not(.status)"))continue;
    if(!originalNodes.has(node))originalNodes.set(node,node.nodeValue);
    const source=originalNodes.get(node);const translated=table[source]||source;if(node.nodeValue!==translated)node.nodeValue=translated;
   }
