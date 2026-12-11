@@ -994,5 +994,28 @@ document.addEventListener("DOMContentLoaded",function(){
  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
  run();
 });
-</script></body>
+</script>
+<script id="begavo-form-language-support">
+document.addEventListener("DOMContentLoaded",function(){
+ const language=document.getElementById("siteLanguage"); if(!language)return;
+ const selectors=["#authTitle","#authHelp",'label[for="authEmail"]','label[for="authPassword"]',"#authSubmit","#toggleAuth","#resetPassword","#adTitle","#adModal .modal-help",'label[for="adTitleInput"]','label[for="adType"]','label[for="adPrice"]','label[for="adLocation"]','label[for="adImage"]','label[for="adDescription"]',"#adSubmit","#supportTitle","#supportModal .modal-help",'label[for="supportName"]','label[for="supportEmail"]','label[for="supportSubject"]','label[for="supportMessage"]',"#supportSubmit"];
+ const original=selectors.map(s=>document.querySelector(s)?.textContent||"");
+ const words={
+ en:["Log in to BEGAVO","Use your email address and password.","Email address","Password","Log in","Create a new account","Forgot password?","Post an ad","Fill in the details. The ad will be linked to your signed-in account.","Title *","Category *","Price in SEK *","Location *","Ad images (optional)","Description *","Submit ad","Contact BEGAVO","Describe your issue and it will be sent to the BEGAVO team.","Name","Your email address","Subject","Message","Send message"],
+ de:["Bei BEGAVO anmelden","Verwende deine E-Mail-Adresse und dein Passwort.","E-Mail-Adresse","Passwort","Anmelden","Neues Konto erstellen","Passwort vergessen?","Anzeige aufgeben","Fülle die Angaben aus. Die Anzeige wird mit deinem angemeldeten Konto verknüpft.","Titel *","Kategorie *","Preis in SEK *","Ort *","Anzeigenbilder (optional)","Beschreibung *","Anzeige senden","BEGAVO kontaktieren","Beschreibe dein Anliegen. Es wird an das BEGAVO-Team gesendet.","Name","Deine E-Mail-Adresse","Betreff","Nachricht","Nachricht senden"],
+ no:["Logg inn på BEGAVO","Bruk e-postadressen og passordet ditt.","E-postadresse","Passord","Logg inn","Opprett ny konto","Glemt passord?","Legg ut en annonse","Fyll inn opplysningene. Annonsen knyttes til kontoen du er logget inn på.","Tittel *","Kategori *","Pris i SEK *","Sted *","Annonsebilder (valgfritt)","Beskrivelse *","Send annonse","Kontakt BEGAVO","Beskriv saken din, så sendes den til BEGAVO-teamet.","Navn","Din e-postadresse","Emne","Melding","Send melding"],
+ da:["Log ind på BEGAVO","Brug din e-mailadresse og adgangskode.","E-mailadresse","Adgangskode","Log ind","Opret ny konto","Glemt adgangskode?","Opret en annonce","Udfyld oplysningerne. Annoncen knyttes til din konto.","Titel *","Kategori *","Pris i SEK *","By *","Annoncebilleder (valgfrit)","Beskrivelse *","Send annonce","Kontakt BEGAVO","Beskriv din henvendelse, så sendes den til BEGAVO-teamet.","Navn","Din e-mailadresse","Emne","Besked","Send besked"],
+ fi:["Kirjaudu BEGAVOon","Käytä sähköpostiosoitettasi ja salasanaasi.","Sähköpostiosoite","Salasana","Kirjaudu sisään","Luo uusi tili","Unohditko salasanan?","Lisää ilmoitus","Täytä tiedot. Ilmoitus liitetään kirjautuneeseen tiliisi.","Otsikko *","Kategoria *","Hinta SEK *","Paikkakunta *","Ilmoituskuvat (valinnainen)","Kuvaus *","Lähetä ilmoitus","Ota yhteyttä BEGAVOon","Kuvaile asiasi, niin se lähetetään BEGAVO-tiimille.","Nimi","Sähköpostiosoitteesi","Aihe","Viesti","Lähetä viesti"],
+ fr:["Se connecter à BEGAVO","Utilisez votre adresse e-mail et votre mot de passe.","Adresse e-mail","Mot de passe","Connexion","Créer un compte","Mot de passe oublié ?","Déposer une annonce","Remplissez les informations. L’annonce sera liée à votre compte connecté.","Titre *","Catégorie *","Prix en SEK *","Lieu *","Images de l’annonce (facultatif)","Description *","Envoyer l’annonce","Contacter BEGAVO","Décrivez votre demande : elle sera envoyée à l’équipe BEGAVO.","Nom","Votre adresse e-mail","Sujet","Message","Envoyer le message"],
+ es:["Iniciar sesión en BEGAVO","Utiliza tu dirección de correo electrónico y contraseña.","Correo electrónico","Contraseña","Iniciar sesión","Crear una cuenta","¿Olvidaste tu contraseña?","Publicar un anuncio","Completa los datos. El anuncio se vinculará a tu cuenta iniciada.","Título *","Categoría *","Precio en SEK *","Localidad *","Imágenes del anuncio (opcional)","Descripción *","Enviar anuncio","Contactar con BEGAVO","Describe tu consulta y se enviará al equipo de BEGAVO.","Nombre","Tu correo electrónico","Asunto","Mensaje","Enviar mensaje"]
+ };
+ function apply(){
+  const code=language.value, values=words[code];
+  selectors.forEach((s,i)=>{const el=document.querySelector(s);if(el)el.textContent=values?values[i]:original[i];});
+ }
+ apply(); language.addEventListener("change",apply);
+});
+</script>
+
+</body>
 </html>
