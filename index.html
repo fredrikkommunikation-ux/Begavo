@@ -2268,7 +2268,9 @@ function currentCountryCode(){
   return /^[A-Z]{2}$/.test(code)?code:"SE";
 }
 let loadedCountryCode="";
+let adsLoadSequence=0;
 async function loadAds() {
+  const requestId=++adsLoadSequence;
   try {
     // Public listings are isolated to the selected local marketplace.
     // Existing ads are assigned SE by the database migration.
@@ -2278,8 +2280,11 @@ async function loadAds() {
       headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    allAds = await r.json();
+    const countryAds=await r.json();
+    if(requestId!==adsLoadSequence) return;
+    allAds=countryAds;
     await Promise.all([loadImageLikes(),loadAdViews()]);
+    if(requestId!==adsLoadSequence) return;
     statusEl.textContent = "Visar " + allAds.length + " annonser på vald marknad.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
@@ -2288,6 +2293,7 @@ async function loadAds() {
       if(sharedAd){showAdDetails(sharedAd);window.history.replaceState({}, "", window.location.pathname+window.location.hash);}
     }
   } catch(e) {
+    if(requestId!==adsLoadSequence) return;
     statusEl.textContent = "Startsidan fungerar. Annonskopplingen behöver kontrolleras i Supabase.";
     list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
   }
