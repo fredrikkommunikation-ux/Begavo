@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://begavo.se/</loc>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/"/>
     <lastmod>2026-12-09</lastmod>
   </url>
   <url>
@@ -77,4 +81,80 @@
     <loc>https://begavo.se/begagnad-renault-megane.html</loc>
     <lastmod>2026-12-10</lastmod>
   </url>
+  <url>
+    <loc>https://begavo.se/en/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/used-cars/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/used-cars/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-bilar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-bilar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/motorcycles/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/motorcycles/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-motorcyklar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-motorcyklar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/mopeds/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/mopeds/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-mopeder.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-mopeder.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/tools/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/tools/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-verktyg.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-verktyg.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/motorhomes/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/motorhomes/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-husbilar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-husbilar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/caravans/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/caravans/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-husvagnar.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-husvagnar.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/trailers/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/trailers/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-slap.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-slap.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/electronics/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/electronics/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnad-elektronik.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnad-elektronik.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/clothes-shoes/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/clothes-shoes/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-klader-skor.html"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-klader-skor.html"/>
+    <lastmod>2026-12-11</lastmod>
+  </url>
+  <url><loc>https://begavo.se/en/a-tractors/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/a-tractors/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/a-traktorer.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/a-traktorer.html"/><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://begavo.se/en/electric-scooters/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/electric-scooters/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-elsparkcyklar.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-elsparkcyklar.html"/><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://begavo.se/en/leisure-sports/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/leisure-sports/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnad-fritid-sport.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnad-fritid-sport.html"/><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://begavo.se/en/home-interiors/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/home-interiors/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnad-hem-inredning.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnad-hem-inredning.html"/><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://begavo.se/en/children-family/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/children-family/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnade-barnartiklar.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnade-barnartiklar.html"/><lastmod>2026-12-11</lastmod></url>
+  <url><loc>https://begavo.se/en/other-goods/</loc><xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/other-goods/"/><xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/begagnat-ovrigt.html"/><xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/begagnat-ovrigt.html"/><lastmod>2026-12-11</lastmod></url>
 </urlset>

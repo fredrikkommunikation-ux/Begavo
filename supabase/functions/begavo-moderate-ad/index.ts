@@ -1,0 +1,225 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+
+const cleanText = (value: unknown, max: number) =>
+  typeof value === "string" ? value.trim().slice(0, max) : "";
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "POST required" }, 405);
+
+  try {
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) return json({ error: "Du måste vara inloggad." }, 401);
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    const openAiKey = Deno.env.get("OPENAI_API_KEY");
+    if (!supabaseUrl || !serviceKey) return json({ error: "Serverns databaskonfiguration saknas." }, 500);
+
+    const admin = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    const { data: authData, error: authError } = await admin.auth.getUser(token);
+    const user = authData?.user;
+    if (authError || !user) return json({ error: "Din inloggning har gått ut. Logga in igen." }, 401);
+
+    const body = await req.json();
+    const ad = body?.ad;
+    const adId = typeof body?.ad_id === "string" ? body.ad_id : null;
+    if (!ad || typeof ad !== "object") return json({ error: "Annonsuppgifter saknas." }, 400);
+
+    const rubrik = cleanText(ad.rubrik, 100);
+    const beskrivning = cleanText(ad.beskrivning, 5000);
+    const kategori = cleanText(ad.kategori || ad.fordonstyp, 60);
+    const fordonstyp = cleanText(ad.fordonstyp || ad.kategori, 60);
+    const ort = cleanText(ad.ort, 80);
+    const lan = cleanText(ad.lan, 80);
+    const countryCode = cleanText(ad.country_code || "SE", 2).toUpperCase();
+    if (!/^[A-Z]{2}$/.test(countryCode)) {
+      return json({ error: "Välj ett giltigt land innan annonsen sparas." }, 400);
+    }
+    const specifikationer = ad.specifikationer && typeof ad.specifikationer === "object" && !Array.isArray(ad.specifikationer)
+      ? Object.fromEntries(Object.entries(ad.specifikationer).slice(0, 30).map(([key, value]) => [cleanText(key, 40), cleanText(String(value ?? ""), 100)]).filter(([key, value]) => key && value))
+      : {};
+    const pris = Number(ad.pris);
+    if (!rubrik || !kategori || !Number.isFinite(pris) || pris < 0 || !ort || !lan || !beskrivning) {
+      return json({ error: "Rubrik, kategori, pris, ort och beskrivning måste fyllas i." }, 400);
+    }
+
+    const bilder = Array.isArray(ad.bilder) ? ad.bilder.filter((v: unknown) => typeof v === "string").slice(0, 6) : [];
+    const imageBase = `${supabaseUrl}/storage/v1/object/public/begavo-ad-images/${user.id}/`;
+    for (const url of bilder) {
+      if (!url.startsWith(imageBase)) return json({ error: "En annonsbild har en ogiltig adress. Ladda upp bilden igen." }, 400);
+    }
+    const bildUrl = bilder[0] || null;
+    const bildPath = cleanText(ad.bild_path, 300);
+    if (bildPath && !bildPath.startsWith(user.id + "/")) {
+      return json({ error: "Ogiltig bildsökväg." }, 400);
+    }
+
+    if (adId) {
+      const { data: existing, error: existingError } = await admin
+        .from("annonser").select("id,user_id").eq("id", adId).maybeSingle();
+      if (existingError) throw existingError;
+      if (!existing || existing.user_id !== user.id) return json({ error: "Annonsen hittades inte eller tillhör inte ditt konto." }, 403);
+    }
+
+    const textToCheck = [
+      "BEGAVO-annons",
+      "Rubrik: " + rubrik,
+      "Kategori: " + kategori,
+      "Pris: " + pris + " SEK",
+      "Län: " + lan,
+      "Land: " + countryCode,
+      "Ort: " + ort,
+      "Specifikationer: " + JSON.stringify(specifikationer),
+      "Beskrivning: " + beskrivning,
+    ].join("\n");
+
+    // Riskvaror och möjliga regelbrott skickas alltid till mänsklig kontroll.
+        const riskPattern = /\b(vapen|pistol|gev[aä]r|ammunition|patroner|knogj[aä]rn|spr[aä]ngmedel|fyrverkeri|narkotika|cannabis|marijuana|kokain|heroin|receptbelagd|l[aä]kemedel|alkohol|cigaretter|snus|vape|e[- ]cigarett|sexleksak|f[oö]rfalsk|kopior|stulen|pass|id[- ]kort)\b/i;
+    let reviewReasons: string[] = [];
+    if (riskPattern.test(textToCheck)) reviewReasons.push("Möjlig riskvara eller regelöverträdelse");
+    if (!openAiKey) reviewReasons.push("AI-granskningen är inte konfigurerad");
+
+    let moderationFlagged = false;
+    let flaggedCategories: string[] = [];
+    let moderationId: string | null = null;
+
+    if (openAiKey) {
+      // Moderation API tillåter högst en bild per input. Granska texten ihop med varje bild separat.
+      const moderationInputs: Array<Array<Record<string, unknown>>> = bilder.length
+        ? bilder.map((url: string) => [
+            { type: "text", text: textToCheck },
+            { type: "image_url", image_url: { url } },
+          ])
+        : [[{ type: "text", text: textToCheck }]];
+
+      try {
+        const allFlaggedCategories = new Set<string>();
+        for (let index = 0; index < moderationInputs.length; index++) {
+          const response = await fetch("https://api.openai.com/v1/moderations", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${openAiKey}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ model: "omni-moderation-latest", input: moderationInputs[index] }),
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result?.error?.message || "AI-granskningen kunde inte slutföras.");
+          const moderation = result?.results?.[0];
+          if (!moderation) throw new Error("AI-granskningen gav inget resultat.");
+          if (index === 0) moderationId = result.id || null;
+          if (moderation.flagged === true) moderationFlagged = true;
+          for (const [name, flagged] of Object.entries(moderation.categories || {})) {
+            if (flagged === true) allFlaggedCategories.add(name);
+          }
+        }
+        flaggedCategories = [...allFlaggedCategories];
+        console.log("BEGAVO moderation result:", JSON.stringify({ checkedInputs: moderationInputs.length, flagged: moderationFlagged, flaggedCategories }));
+        if (moderationFlagged) reviewReasons.push("AI har markerat innehåll för kontroll");
+      } catch (moderationError) {
+        console.error("BEGAVO moderation API error:", moderationError instanceof Error ? moderationError.message : "unknown");
+        reviewReasons.push("AI-tjänsten svarade inte – manuell kontroll krävs");
+      }
+    }
+
+    // Save first in the permitted pending-review state. Only the server then attempts approval.
+    const payload = {
+      rubrik,
+      beskrivning,
+      pris,
+      kategori,
+      fordonstyp,
+      ort,
+      lan,
+      country_code: countryCode,
+      specifikationer,
+      kontakt: cleanText(ad.kontakt, 30) || null,
+      user_id: user.id,
+      bilder,
+      bild_url: bildUrl,
+      bild_path: bildPath || null,
+      status: "granskning",
+      updated_at: new Date().toISOString(),
+    };
+
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+    if (!anonKey) throw new Error("SUPABASE_ANON_KEY saknas i Edge Function secrets.");
+    const userDb = createClient(supabaseUrl, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+
+    let saved;
+    if (adId) {
+      const { data, error } = await userDb.from("annonser")
+        .update(payload).eq("id", adId).eq("user_id", user.id)
+        .select("id,status").single();
+      if (error) throw new Error("Spara annons misslyckades: " + error.message);
+      saved = data;
+    } else {
+      const { data, error } = await userDb.from("annonser")
+        .insert(payload).select("id,status").single();
+      if (error) throw new Error("Spara annons misslyckades: " + error.message);
+      saved = data;
+    }
+
+    let finalStatus = "granskning";
+    if (reviewReasons.length === 0) {
+      const { data: approved, error: approvalError } = await admin.from("annonser")
+        .update({ status: "approved", updated_at: new Date().toISOString() })
+        .eq("id", saved.id).eq("user_id", user.id)
+        .select("id,status").single();
+      if (!approvalError && approved) {
+        finalStatus = approved.status;
+      } else {
+        console.error("BEGAVO approval update failed:", approvalError?.message || "No approved row returned");
+        reviewReasons.push("Automatisk publicering kunde inte slutföras – manuell kontroll krävs");
+      }
+    }
+
+    console.log("BEGAVO moderation decision:", JSON.stringify({ adId: saved.id, finalStatus, reviewReasons, flaggedCategories }));
+    // Godkännandeavisering skapas av databastriggern vid statusbyte till approved,
+    // även när en administratör godkänner manuellt. Här skapas endast väntar-aviseringen.
+    if (finalStatus !== "approved") {
+      const { error: notificationInsertError } = await admin.from("begavo_notifications_v2").insert({
+        user_id: user.id,
+        notification_type: "ad_review",
+        content: 'Din annons "' + rubrik + '" är mottagen och väntar på manuell granskning.',
+        is_read: false,
+      });
+      if (notificationInsertError) console.error("BEGAVO notification insert failed:", notificationInsertError.message);
+    }
+    return json({
+      success: true,
+      id: saved.id,
+      status: finalStatus,
+      moderation: moderationFlagged ? "flagged" : reviewReasons.length ? "manual_review" : "passed",
+      reasons: reviewReasons,
+      flagged_categories: flaggedCategories,
+      moderation_id: moderationId,
+      message: finalStatus === "approved"
+        ? "Annonsen har AI-granskats och publicerats."
+        : "Annonsen är sparad och väntar på manuell kontroll.",
+    });
+  } catch (error) {
+    console.error("begavo-moderate-ad:", error);
+    return json({ error: "Annonsen kunde inte granskas och sparas. Försök igen." }, 500);
+  }
+});

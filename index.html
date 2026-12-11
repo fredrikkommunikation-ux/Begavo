@@ -10,6 +10,9 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="googlebot" content="index,follow">
 <link rel="canonical" href="https://begavo.se/">
+<link rel="alternate" hreflang="sv-SE" href="https://begavo.se/">
+<link rel="alternate" hreflang="en" href="https://begavo.se/en/">
+<link rel="alternate" hreflang="x-default" href="https://begavo.se/">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="BEGAVO">
@@ -987,6 +990,17 @@ main{padding-top:34px!important}
 @keyframes seasonal-burst{0%{opacity:0;transform:scale(.1);box-shadow:0 0 0 0 rgba(255,213,139,.8)}15%{opacity:1}75%{opacity:.85;box-shadow:0 0 0 32px rgba(255,170,75,0)}100%{opacity:0;transform:scale(.2);box-shadow:0 0 0 38px rgba(255,170,75,0)}}
 @media(prefers-reduced-motion:reduce){.seasonal-particle,.seasonal-firework{animation:none!important;display:none!important}}
 </style>
+
+<style id="begavo-international-selector">
+/* BEGAVO international selector – phase 1 */
+.international-nav{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;width:100%;margin:0 auto 2px}
+.international-nav label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.international-nav select{min-width:0;max-width:48%;padding:10px 12px;border:1px solid #59616a;border-radius:8px;background:#171c22;color:#f1f3f5;font:600 12px Arial,sans-serif}
+.international-nav select:focus{outline:2px solid #c6a15b;outline-offset:2px}
+.international-note{width:100%;text-align:center;color:#b9c0c7;font-size:10px;line-height:1.4}
+@media(min-width:561px){.site-header .wrap{flex-wrap:wrap}.international-nav{order:3;max-width:520px;margin:0 auto}.site-header .brand{flex:1}}
+@media(max-width:560px){.international-nav{gap:7px}.international-nav select{flex:1 1 145px;max-width:calc(50% - 4px);padding:10px 8px}.international-note{font-size:9px}}
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -1004,6 +1018,61 @@ main{padding-top:34px!important}
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
     </nav>
   </div>
+
+<div class="international-nav" id="begavoInternationalNav" aria-label="Land och språk">
+  <label for="begavoCountry">Välj land</label>
+  <select id="begavoCountry" autocomplete="country-name" aria-label="Välj land">
+    <option value="SE">Sverige</option>
+  </select>
+  <label for="begavoLanguage">Välj språk</label>
+  <select id="begavoLanguage" aria-label="Välj språk">
+    <option value="sv">Svenska</option>
+    <option value="en">English</option>
+  </select>
+  <div class="international-note" id="begavoInternationalNote">Sverige är valt som standard. Fler språk lanseras stegvis.</div>
+</div>
+<script id="begavo-international-selector-script">
+(function(){
+  'use strict';
+  const country=document.getElementById('begavoCountry');
+  const language=document.getElementById('begavoLanguage');
+  const note=document.getElementById('begavoInternationalNote');
+  if(!country||!language)return;
+  const codes=('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW').split(' ');
+  const names=new Intl.DisplayNames(['sv'],{type:'region'});
+  const fragment=document.createDocumentFragment();
+  codes.filter(c=>c!=='AQ'&&c!=='BV'&&c!=='HM'&&c!=='TF'&&c!=='UM').map(code=>({code,name:names.of(code)||code})).sort((a,b)=>a.name.localeCompare(b.name,'sv')).forEach(item=>{
+    const option=document.createElement('option');option.value=item.code;option.textContent=item.name;fragment.appendChild(option);
+  });
+  country.replaceChildren(fragment);
+  const countryLanguage={SE:'sv',FI:'fi',IS:'is',NO:'no',DK:'da',GB:'en',IE:'en',US:'en',CA:'en',AU:'en',NZ:'en',IN:'en',SG:'en',PH:'en',ZA:'en'};
+  const supportedLanguages=[['sv','Svenska'],['en','English']];
+  language.replaceChildren(...supportedLanguages.map(([value,label])=>{const o=document.createElement('option');o.value=value;o.textContent=label;return o;}));
+  let saved={};
+  try{saved=JSON.parse(localStorage.getItem('begavoPreferences')||'{}')||{};}catch(_){}
+  const validCountry=codes.includes(saved.country)?saved.country:'SE';
+  country.value=validCountry;
+  language.value=supportedLanguages.some(x=>x[0]===saved.language)?saved.language:(countryLanguage[validCountry]||'en');
+  function save(){
+    const preferences={country:country.value,language:language.value};
+    try{localStorage.setItem('begavoPreferences',JSON.stringify(preferences));}catch(_){}
+    document.documentElement.lang=language.value;
+    document.documentElement.dataset.country=country.value;
+    document.documentElement.dataset.language=language.value;
+    note.textContent=language.value==='sv'
+      ?'Land och språk sparas på den här enheten. Engelska är under uppbyggnad.'
+      :'Your country and language choice is saved on this device. Full translations are being developed.';
+    window.dispatchEvent(new CustomEvent('begavo:preferencesChanged',{detail:preferences}));
+  }
+  country.addEventListener('change',save);
+  language.addEventListener('change',()=>{
+    save();
+    const target=document.querySelector(`link[rel="alternate"][hreflang="${language.value==='en'?'en':'sv-SE'}"]`);
+    if(target&&target.href!==window.location.href)window.location.href=target.href;
+  });
+  save();
+})();
+</script>
 </header>
 <main>
 <section class="hero" aria-labelledby="homeTitle">
@@ -2194,17 +2263,29 @@ function showAdDetails(ad){
   detailModal.hidden=false;
   recordAdView(ad);
 }
+function currentCountryCode(){
+  const code=String(document.documentElement.dataset.country||"SE").toUpperCase();
+  return /^[A-Z]{2}$/.test(code)?code:"SE";
+}
+let loadedCountryCode="";
+let adsLoadSequence=0;
 async function loadAds() {
+  const requestId=++adsLoadSequence;
   try {
-    // Public annonser hämtas med publishable key som apikey.
-    // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
-    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?select=*&order=created_at.desc&limit=1000", {
+    // Public listings are isolated to the selected local marketplace.
+    // Existing ads are assigned SE by the database migration.
+    const countryCode=currentCountryCode();
+    loadedCountryCode=countryCode;
+    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?select=*&country_code=eq."+encodeURIComponent(countryCode)+"&order=created_at.desc&limit=1000", {
       headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    allAds = await r.json();
+    const countryAds=await r.json();
+    if(requestId!==adsLoadSequence) return;
+    allAds=countryAds;
     await Promise.all([loadImageLikes(),loadAdViews()]);
-    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
+    if(requestId!==adsLoadSequence) return;
+    statusEl.textContent = "Visar " + allAds.length + " annonser på vald marknad.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
@@ -2212,6 +2293,7 @@ async function loadAds() {
       if(sharedAd){showAdDetails(sharedAd);window.history.replaceState({}, "", window.location.pathname+window.location.hash);}
     }
   } catch(e) {
+    if(requestId!==adsLoadSequence) return;
     statusEl.textContent = "Startsidan fungerar. Annonskopplingen behöver kontrolleras i Supabase.";
     list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
   }
@@ -2447,7 +2529,14 @@ myAdsButton.addEventListener("click", async () => {
               imageCleanupWarning=" Annonsen är borttagen, men bilderna kunde inte raderas automatiskt. Kontakta BEGAVO Support.";
             }
           }
-          card.remove();myAdsStatus.textContent=imageCleanupWarning||"Annonsen är borttagen.";await loadAds();
+          card.remove();myAdsStatus.textContent=imageCleanupWarning||"Annonsen är borttagen.";await window.addEventListener("begavo:preferencesChanged",event=>{
+   const next=String(event.detail?.country||"SE").toUpperCase();
+   if(next!==loadedCountryCode){
+     document.documentElement.dataset.country=next;
+     loadAds();
+   }
+ });
+ loadAds();
         }catch(err){myAdsStatus.textContent="Kunde inte ta bort annonsen: "+(err.message||"Okänt fel");del.disabled=false;}
       });
       actions.append(edit,del);card.appendChild(actions);
@@ -3126,7 +3215,11 @@ document.getElementById("adForm").addEventListener("submit", async e => {
         imageItems.push({url, path});
       }
     }
+    const originalCountryCode=editingAdId
+      ? (editingAdData?.country_code || allAds.find(a=>a.id===editingAdId)?.country_code || "SE")
+      : currentCountryCode();
     const payload = {
+      country_code: originalCountryCode,
       rubrik: document.getElementById("adTitleInput").value.trim(),
       fordonstyp: document.getElementById("adType").value,
       pris: Number(document.getElementById("adPrice").value),
@@ -3501,7 +3594,9 @@ loadAds();
   const w=window.open('','_blank','width=900,height=700');
   if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
   w.document.open();
-  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script>
+<script src="./translations.js" defer></script>
+</body></html>');
   w.document.close();
  }
  $('accPrintOverview').addEventListener('click',()=>{
