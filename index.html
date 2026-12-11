@@ -725,6 +725,17 @@ main{max-width:1180px;padding:26px 20px 56px}
 @media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 
 .ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button .like-heart-icon{color:#fff}.image-like-button.is-liked .like-heart-icon{color:#ff334f}.image-like-button.is-liked{border-color:#ff334f;background:rgba(255,51,79,.10)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
+
+.market-picker{display:grid;grid-template-columns:1fr;gap:7px;max-width:430px;margin:0 0 22px;padding:14px 15px;border:1px solid rgba(255,178,28,.32);border-radius:14px;background:linear-gradient(135deg,rgba(255,178,28,.08),rgba(26,41,64,.72))}
+.market-picker label{font-size:13px;font-weight:800;color:var(--text)}
+.market-picker select{width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#111;font:inherit;font-weight:700}
+.market-picker p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
+
+/* BEGAVO language selector */
+.language-picker{display:grid;gap:6px;margin-top:12px;max-width:360px}
+.language-picker label{font-size:13px;font-weight:700;color:var(--text)}
+.language-picker select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#171c22;color:var(--text);font:inherit}
+.language-picker p{margin:0;color:var(--muted);font-size:12px;line-height:1.45}
 </style>
 
 <style>
@@ -1011,6 +1022,40 @@ main{padding-top:34px!important}
   <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
+  <div class="market-picker" aria-labelledby="marketPickerLabel">
+    <label id="marketPickerLabel" for="marketCountry">Visa annonser från</label>
+    <select id="marketCountry" name="marketCountry">
+      <option value="SE" selected>🇸🇪 Sverige</option>
+      <option value="NO" disabled>🇳🇴 Norge – kommer senare</option>
+      <option value="DK" disabled>🇩🇰 Danmark – kommer senare</option>
+      <option value="FI" disabled>🇫🇮 Finland – kommer senare</option>
+      <option value="DE" disabled>🇩🇪 Tyskland – kommer senare</option>
+      <option value="GB" disabled>🇬🇧 Storbritannien – kommer senare</option>
+      <option value="US" disabled>🇺🇸 USA – kommer senare</option>
+    </select>
+    <p>Just nu visas annonser från Sverige. Fler länder öppnas först när språk och regler är kontrollerade.</p>
+    <div class="market-picker" aria-label="Landval">
+      <label id="marketPickerLabel" for="siteCountry">Land / Country</label>
+      <select id="siteCountry" name="siteCountry">
+        <option value="SE">🇸🇪 Sverige</option>
+      </select>
+      <p id="marketCountryNote">Alla länder kan väljas. Annonser är tills vidare endast öppna i Sverige.</p>
+    </div>
+    <div class="language-picker" aria-label="Språkval">
+      <label for="siteLanguage">Språk / Language</label>
+      <select id="siteLanguage" name="siteLanguage">
+        <option value="sv">🇸🇪 Svenska</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="no">🇳🇴 Norsk</option>
+        <option value="da">🇩🇰 Dansk</option>
+        <option value="fi">🇫🇮 Suomi</option>
+        <option value="fr">🇫🇷 Français</option>
+        <option value="es">🇪🇸 Español</option>
+      </select>
+      <p id="languageNote">Välj det språk du vill använda. Ditt val sparas på den här enheten.</p>
+    </div>
+  </div>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
 <section class="category-section" aria-labelledby="categoryTitle">
@@ -3501,7 +3546,73 @@ loadAds();
   const w=window.open('','_blank','width=900,height=700');
   if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
   w.document.open();
-  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script>
+<script id="begavo-language-selector">
+(function(){
+  const select=document.getElementById("siteLanguage");
+  if(!select)return;
+  const countrySelect=document.getElementById("siteCountry");
+  if(countrySelect){
+    const countryCodes="AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW".split(" ");
+    const names=new Intl.DisplayNames(["sv"],{type:"region"});
+    const flag=code=>String.fromCodePoint(...[...code].map(ch=>127397+ch.charCodeAt(0)));
+    countryCodes.sort((a,b)=>a==="SE"?-1:b==="SE"?1:names.of(a).localeCompare(names.of(b),"sv"));
+    countryCodes.forEach(code=>{
+      const option=document.createElement("option");
+      option.value=code;
+      option.textContent=flag(code)+" "+names.of(code);
+      countrySelect.appendChild(option);
+    });
+    let savedCountry="SE";
+    try{savedCountry=localStorage.getItem("begavo-country")||"SE";}catch(e){}
+    countrySelect.value=countryCodes.includes(savedCountry)?savedCountry:"SE";
+    countrySelect.addEventListener("change",()=>{
+      try{localStorage.setItem("begavo-country",countrySelect.value);}catch(e){}
+      const note=document.getElementById("marketCountryNote");
+      if(note)note.textContent=countrySelect.value==="SE"?"Annonser är öppna i Sverige.":"Landet är valbart, men annonser är ännu inte öppna där. Vi öppnar marknader först efter juridisk kontroll.";
+    });
+    countrySelect.dispatchEvent(new Event("change"));
+  }
+  const dictionaries={
+    sv:{kicker:"SVERIGES MARKNADSPLATS FÖR BEGAGNAT",headline:"Fordon och prylar.\nRedo för en ny ägare.",intro:"Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.",search:"Vad letar du efter? Sök märke, modell eller pryl…",searchButton:"Sök",market:"Visa annonser från",marketNote:"Just nu visas annonser från Sverige. Fler länder öppnas först när språk och regler är kontrollerade.",language:"Språk / Language",languageNote:"Välj det språk du vill använda. Ditt val sparas på den här enheten.",categories:"Hitta det du söker",vehicles:"Fordon",goods:"Prylar",all:"Alla annonser",cars:"Bilar",mc:"MC",mopeds:"Mopeder",scooters:"Elsparkcyklar",tractors:"A-traktorer",motorhomes:"Husbilar",caravans:"Husvagnar",trailers:"Släp",tools:"Verktyg",electronics:"Elektronik",clothes:"Kläder & skor",home:"Hem & inredning",leisure:"Fritid & sport",children:"Barn & familj",other:"Övrigt",sort:"Sortera annonser",newest:"Senast upplagda",oldest:"Äldst först",low:"Lägsta pris",high:"Högsta pris",filters:"Fler filter",latest:"Senaste annonser"},
+    en:{kicker:"MARKETPLACE FOR PRE-OWNED FINDS",headline:"Vehicles and goods.\nReady for a new owner.",intro:"Find your next vehicle or item – or give your own belongings a new life.",search:"What are you looking for? Search make, model or item…",searchButton:"Search",market:"Show listings from",marketNote:"Listings are currently shown from Sweden. More countries will open after language and legal checks.",language:"Language",languageNote:"Choose the language you want to use. Your choice is saved on this device.",categories:"Find what you are looking for",vehicles:"Vehicles",goods:"Goods",all:"All listings",cars:"Cars",mc:"Motorcycles",mopeds:"Mopeds",scooters:"E-scooters",tractors:"A-tractors",motorhomes:"Motorhomes",caravans:"Caravans",trailers:"Trailers",tools:"Tools",electronics:"Electronics",clothes:"Clothing & shoes",home:"Home & interior",leisure:"Leisure & sports",children:"Children & family",other:"Other",sort:"Sort listings",newest:"Newest first",oldest:"Oldest first",low:"Lowest price",high:"Highest price",filters:"More filters",latest:"Latest listings"},
+    de:{kicker:"MARKTPLATZ FÜR GEBRAUCHTES",headline:"Fahrzeuge und Dinge.\nBereit für einen neuen Besitzer.",intro:"Finden Sie Ihr nächstes Fahrzeug oder Ihren nächsten Fund – oder geben Sie Ihren Dingen ein neues Leben.",search:"Wonach suchen Sie? Marke, Modell oder Artikel…",searchButton:"Suchen",market:"Anzeigen aus",marketNote:"Derzeit werden Anzeigen aus Schweden angezeigt. Weitere Länder folgen nach Sprach- und Rechtsprüfung.",language:"Sprache",languageNote:"Wählen Sie Ihre Sprache. Die Auswahl wird auf diesem Gerät gespeichert.",categories:"Finden Sie, was Sie suchen",vehicles:"Fahrzeuge",goods:"Waren",all:"Alle Anzeigen",cars:"Autos",mc:"Motorräder",mopeds:"Mopeds",scooters:"E-Scooter",tractors:"A-Traktoren",motorhomes:"Wohnmobile",caravans:"Wohnwagen",trailers:"Anhänger",tools:"Werkzeuge",electronics:"Elektronik",clothes:"Kleidung & Schuhe",home:"Wohnen & Einrichtung",leisure:"Freizeit & Sport",children:"Kinder & Familie",other:"Sonstiges",sort:"Anzeigen sortieren",newest:"Neueste zuerst",oldest:"Älteste zuerst",low:"Niedrigster Preis",high:"Höchster Preis",filters:"Weitere Filter",latest:"Neueste Anzeigen"},
+    no:{kicker:"MARKEDSPLASS FOR BRUKT",headline:"Kjøretøy og ting.\nKlar for en ny eier.",intro:"Finn ditt neste kjøretøy eller din neste ting – eller gi dine egne ting nytt liv.",search:"Hva leter du etter? Søk merke, modell eller ting…",searchButton:"Søk",market:"Vis annonser fra",marketNote:"Akkurat nå vises annonser fra Sverige. Flere land åpnes etter språk- og regelkontroll.",language:"Språk",languageNote:"Velg språket du vil bruke. Valget lagres på denne enheten.",categories:"Finn det du leter etter",vehicles:"Kjøretøy",goods:"Ting",all:"Alle annonser",cars:"Biler",mc:"Motorsykler",mopeds:"Mopeder",scooters:"Elsparkesykler",tractors:"A-traktorer",motorhomes:"Bobiler",caravans:"Campingvogner",trailers:"Tilhengere",tools:"Verktøy",electronics:"Elektronikk",clothes:"Klær og sko",home:"Hjem og interiør",leisure:"Fritid og sport",children:"Barn og familie",other:"Annet",sort:"Sorter annonser",newest:"Nyeste først",oldest:"Eldste først",low:"Laveste pris",high:"Høyeste pris",filters:"Flere filtre",latest:"Siste annonser"},
+    da:{kicker:"MARKEDSPLADS FOR BRUGT",headline:"Køretøjer og ting.\nKlar til en ny ejer.",intro:"Find dit næste køretøj eller din næste ting – eller giv dine egne ting nyt liv.",search:"Hvad leder du efter? Søg mærke, model eller ting…",searchButton:"Søg",market:"Vis annoncer fra",marketNote:"Lige nu vises annoncer fra Sverige. Flere lande åbner efter sprog- og regelkontrol.",language:"Sprog",languageNote:"Vælg det sprog, du vil bruge. Dit valg gemmes på denne enhed.",categories:"Find det, du søger",vehicles:"Køretøjer",goods:"Ting",all:"Alle annoncer",cars:"Biler",mc:"Motorcykler",mopeds:"Knallerter",scooters:"El-løbehjul",tractors:"A-traktorer",motorhomes:"Autocampere",caravans:"Campingvogne",trailers:"Trailere",tools:"Værktøj",electronics:"Elektronik",clothes:"Tøj og sko",home:"Bolig og indretning",leisure:"Fritid og sport",children:"Børn og familie",other:"Øvrigt",sort:"Sorter annoncer",newest:"Nyeste først",oldest:"Ældste først",low:"Laveste pris",high:"Højeste pris",filters:"Flere filtre",latest:"Seneste annoncer"},
+    fi:{kicker:"KÄYTETYN TAVARAN MARKKINAPAIKKA",headline:"Ajoneuvot ja tavarat.\nValmiina uudelle omistajalle.",intro:"Löydä seuraava ajoneuvosi tai tavarasi – tai anna omille tavaroillesi uusi elämä.",search:"Mitä etsit? Hae merkkiä, mallia tai tavaraa…",searchButton:"Hae",market:"Näytä ilmoitukset maasta",marketNote:"Tällä hetkellä näytetään Ruotsin ilmoituksia. Muut maat avataan kieli- ja lakitarkistusten jälkeen.",language:"Kieli",languageNote:"Valitse haluamasi kieli. Valinta tallennetaan tälle laitteelle.",categories:"Löydä etsimäsi",vehicles:"Ajoneuvot",goods:"Tavarat",all:"Kaikki ilmoitukset",cars:"Autot",mc:"Moottoripyörät",mopeds:"Mopot",scooters:"Sähköpotkulaudat",tractors:"A-traktorit",motorhomes:"Matkailuautot",caravans:"Asuntovaunut",trailers:"Perävaunut",tools:"Työkalut",electronics:"Elektroniikka",clothes:"Vaatteet ja kengät",home:"Koti ja sisustus",leisure:"Vapaa-aika ja urheilu",children:"Lapset ja perhe",other:"Muut",sort:"Järjestä ilmoitukset",newest:"Uusimmat ensin",oldest:"Vanhimmat ensin",low:"Edullisin ensin",high:"Kallein ensin",filters:"Lisää suodattimia",latest:"Uusimmat ilmoitukset"},
+    fr:{kicker:"PLACE DE MARCHÉ DE L’OCCASION",headline:"Véhicules et objets.\nPrêts pour un nouveau propriétaire.",intro:"Trouvez votre prochain véhicule ou objet – ou donnez une nouvelle vie aux vôtres.",search:"Que recherchez-vous ? Marque, modèle ou objet…",searchButton:"Rechercher",market:"Afficher les annonces de",marketNote:"Les annonces affichées proviennent actuellement de Suède. D’autres pays seront ouverts après vérification linguistique et juridique.",language:"Langue",languageNote:"Choisissez la langue à utiliser. Votre choix est enregistré sur cet appareil.",categories:"Trouvez ce que vous cherchez",vehicles:"Véhicules",goods:"Objets",all:"Toutes les annonces",cars:"Voitures",mc:"Motos",mopeds:"Cyclomoteurs",scooters:"Trottinettes électriques",tractors:"Tracteurs A",motorhomes:"Camping-cars",caravans:"Caravanes",trailers:"Remorques",tools:"Outils",electronics:"Électronique",clothes:"Vêtements et chaussures",home:"Maison et décoration",leisure:"Loisirs et sport",children:"Enfants et famille",other:"Autres",sort:"Trier les annonces",newest:"Plus récentes",oldest:"Plus anciennes",low:"Prix croissant",high:"Prix décroissant",filters:"Plus de filtres",latest:"Dernières annonces"},
+    es:{kicker:"MERCADO DE SEGUNDA MANO",headline:"Vehículos y artículos.\nListos para un nuevo dueño.",intro:"Encuentra tu próximo vehículo u objeto, o dale una nueva vida a tus cosas.",search:"¿Qué buscas? Busca marca, modelo o artículo…",searchButton:"Buscar",market:"Mostrar anuncios de",marketNote:"Actualmente se muestran anuncios de Suecia. Se abrirán más países tras revisar el idioma y la normativa.",language:"Idioma",languageNote:"Elige el idioma que quieres usar. Tu elección se guarda en este dispositivo.",categories:"Encuentra lo que buscas",vehicles:"Vehículos",goods:"Artículos",all:"Todos los anuncios",cars:"Coches",mc:"Motocicletas",mopeds:"Ciclomotores",scooters:"Patinetes eléctricos",tractors:"Tractores A",motorhomes:"Autocaravanas",caravans:"Caravanas",trailers:"Remolques",tools:"Herramientas",electronics:"Electrónica",clothes:"Ropa y zapatos",home:"Hogar y decoración",leisure:"Ocio y deporte",children:"Niños y familia",other:"Otros",sort:"Ordenar anuncios",newest:"Más recientes",oldest:"Más antiguos",low:"Precio más bajo",high:"Precio más alto",filters:"Más filtros",latest:"Últimos anuncios"}
+  };
+  const labels={ "":"all", "Bil":"cars", "MC":"mc", "Moped":"mopeds", "Elsparkcykel":"scooters", "A-traktor":"tractors", "Husbil":"motorhomes", "Husvagn":"caravans", "Släp":"trailers", "Verktyg":"tools", "Elektronik":"electronics", "Kläder":"clothes", "Hem":"home", "Fritid":"leisure", "Barn":"children", "Övrigt":"other" };
+  function applyLanguage(lang){
+    const d=dictionaries[lang]||dictionaries.sv;
+    document.documentElement.lang=lang==="no"?"nb":lang;
+    const set=(sel,val)=>{const el=document.querySelector(sel);if(el&&val)el.textContent=val;};
+    set(".hero-kicker",d.kicker);
+    const h=document.getElementById("homeTitle");if(h)h.innerHTML=d.headline.replace("\n","<br>").replace("Redo för en ny ägare.","<span>Redo för en ny ägare.</span>");
+    set(".hero > p",d.intro);
+    const q=document.getElementById("q");if(q)q.placeholder=d.search;
+    const sb=document.querySelector("#searchForm button");if(sb)sb.innerHTML=d.searchButton+' <span aria-hidden="true">⌕</span>';
+    set("#marketPickerLabel",d.market);
+    const mp=document.querySelector(".market-picker > p");if(mp)mp.textContent=d.marketNote;
+    set(".language-picker label",d.language);set("#languageNote",d.languageNote);
+    set("#categoryTitle",d.categories);
+    const groups=document.querySelectorAll(".category-group h2");if(groups[0])groups[0].textContent=d.vehicles;if(groups[1])groups[1].textContent=d.goods;
+    document.querySelectorAll(".cat").forEach(btn=>{const key=labels[btn.dataset.cat];const span=btn.querySelector(".cat-label");if(key&&span)span.textContent=d[key];});
+    set('label[for="sortAds"]',d.sort);
+    const opts=document.querySelectorAll("#sortAds option");if(opts.length>=4){opts[0].textContent=d.newest;opts[1].textContent=d.oldest;opts[2].textContent=d.low;opts[3].textContent=d.high;}
+    set(".discovery-controls summary",d.filters);
+    set(".listing-toolbar .section-title",d.latest);
+    try{localStorage.setItem("begavo-language",lang);}catch(e){}
+  }
+  let saved="sv";try{saved=localStorage.getItem("begavo-language")||"sv";}catch(e){}
+  if(!dictionaries[saved])saved="sv";
+  select.value=saved;applyLanguage(saved);
+  select.addEventListener("change",()=>applyLanguage(select.value));
+})();
+</script>
+
+</body></html>');
   w.document.close();
  }
  $('accPrintOverview').addEventListener('click',()=>{
