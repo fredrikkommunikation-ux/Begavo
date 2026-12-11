@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
   <url>
     <loc>https://begavo.se/</loc>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/"/>
     <lastmod>2026-12-09</lastmod>
   </url>
   <url>
@@ -76,5 +80,12 @@
   <url>
     <loc>https://begavo.se/begagnad-renault-megane.html</loc>
     <lastmod>2026-12-10</lastmod>
+  </url>
+  <url>
+    <loc>https://begavo.se/en/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://begavo.se/en/"/>
+    <xhtml:link rel="alternate" hreflang="sv-SE" href="https://begavo.se/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://begavo.se/"/>
+    <lastmod>2026-12-11</lastmod>
   </url>
 </urlset>
