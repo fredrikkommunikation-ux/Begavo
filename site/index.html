@@ -109,6 +109,13 @@ footer{border-color:#8f713d}
   <select id="siteCountry" name="siteCountry">
     <option value="SE">🇸🇪 Sverige</option>
   </select>
+  <label for="siteLanguage">🌐 Välj språk / Choose language</label>
+  <select id="siteLanguage" name="siteLanguage" aria-label="Välj språk">
+    <option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option>
+    <option value="de">🇩🇪 Deutsch</option><option value="no">🇳🇴 Norsk</option>
+    <option value="da">🇩🇰 Dansk</option><option value="fi">🇫🇮 Suomi</option>
+    <option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option>
+  </select>
   <p id="marketCountryNote" aria-live="polite">Sverige är BEGAVO:s aktiva marknad. Fler länder öppnas efter juridisk kontroll.</p>
 </section>
 <style>
@@ -143,6 +150,27 @@ footer{border-color:#8f713d}
   };
   select.addEventListener("change",updateNote);
   updateNote();
+})();
+</script>
+<script id="begavo-language-foundation">
+(function(){
+ const select=document.getElementById("siteLanguage"); if(!select)return;
+ const ids=["tag","title","intro","search","searchButton","choose","all","car","mc","moped","tractor","motorhome","trailer","caravan","clothes","goods","newAd","login","myAds","inbox","admin","logout","contact","signedOut","latest","connecting","loading","footer","safety"];
+ const selectors=[".tag","main h1","main .intro","#q","#searchForm button","main .section-title","#categories .cat:nth-child(1)","#categories .cat:nth-child(2)","#categories .cat:nth-child(3)","#categories .cat:nth-child(4)","#categories .cat:nth-child(5)","#categories .cat:nth-child(6)","#categories .cat:nth-child(7)","#categories .cat:nth-child(8)","#categories .cat:nth-child(9)","#categories .cat:nth-child(10)","#newAd","#login","#myAds","#inboxButton","#adminButton","#logout","#contactSupport","#accountStatus","main .section-title:nth-of-type(2)","#status","#listings .empty","footer","footer span"];
+ const original=selectors.map(s=>document.querySelector(s)?.textContent||"");
+ const originalPlaceholder=document.getElementById("q")?.placeholder||"";
+ function apply(code){
+  const values=code==="sv"?null:translations[code];
+  document.documentElement.lang=code==="no"?"nb":code;
+  if(!values){selectors.forEach((s,i)=>{const el=document.querySelector(s);if(el)el.textContent=original[i];});const q=document.getElementById("q");if(q)q.placeholder=originalPlaceholder;document.title="BEGAVO – köp och sälj fordon och prylar";return;}
+  selectors.forEach((s,i)=>{const el=document.querySelector(s);if(el&&values[i])el.textContent=values[i];});
+  const q=document.getElementById("q");if(q){q.placeholder=values[3];q.setAttribute("aria-label",values[3]);}
+  document.title="BEGAVO – "+values[1];
+  const countryLabel=document.querySelector('label[for="siteCountry"]');if(countryLabel)countryLabel.textContent=code==="en"?"🌍 Choose country":"🌍 "+({de:"Land auswählen",no:"Velg land",da:"Vælg land",fi:"Valitse maa",fr:"Choisir le pays",es:"Elegir país"}[code]||"Välj land");
+ }
+ let saved="sv";try{saved=localStorage.getItem("begavo-language")||"sv";}catch(e){}
+ select.value=translations[saved]?saved:"sv";apply(select.value);
+ select.addEventListener("change",()=>{try{localStorage.setItem("begavo-language",select.value);}catch(e){}apply(select.value);});
 })();
 </script>
 <main>
