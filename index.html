@@ -1498,21 +1498,34 @@ function formatAdPrice(amount, countryCode="SE") {
   const value=Number(amount||0);
   const currency=BEGAVO_CURRENCY_BY_COUNTRY[country];
   if(!currency) return value.toLocaleString("en")+" "+country;
-  const locale=country==="SE"?"sv-SE":"en-"+country;
+  const language=(document.documentElement.lang||"sv").split("-")[0];
+  const locale=language+"-"+country;
   try { return new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:2}).format(value); }
-  catch (_) { return new Intl.NumberFormat("en",{style:"currency",currency,maximumFractionDigits:2}).format(value); }
+  catch (_) { try{return new Intl.NumberFormat(country==="SE"?"sv-SE":"en-"+country,{style:"currency",currency,maximumFractionDigits:2}).format(value);}catch(__){return value.toLocaleString(language)+" "+currency;} }
 }
 function getMarketCurrencyCode(countryCode=getMarketCountry()){
   return BEGAVO_CURRENCY_BY_COUNTRY[String(countryCode||"SE").toUpperCase()]||"";
 }
 function updateCurrencyLabels(){
   const currency=getMarketCurrencyCode();
+  const lang=(document.documentElement.lang||"sv").split("-")[0];
+  const words={
+    sv:["Pris","Från pris","Till pris"],en:["Price","Minimum price","Maximum price"],
+    de:["Preis","Mindestpreis","Höchstpreis"],fr:["Prix","Prix minimum","Prix maximum"],
+    es:["Precio","Precio mínimo","Precio máximo"],pt:["Preço","Preço mínimo","Preço máximo"],
+    it:["Prezzo","Prezzo minimo","Prezzo massimo"],nl:["Prijs","Minimumprijs","Maximumprijs"],
+    pl:["Cena","Cena minimalna","Cena maksymalna"],fi:["Hinta","Alin hinta","Ylin hinta"],
+    no:["Pris","Laveste pris","Høyeste pris"],da:["Pris","Laveste pris","Højeste pris"],
+    ar:["السعر","أقل سعر","أعلى سعر"],ja:["価格","最低価格","最高価格"]
+  };
+  const labels=words[lang]||words.sv;
+  const suffix=" ("+(currency||"lokal valuta")+")";
   const priceLabel=document.querySelector('label[for="adPrice"]');
-  if(priceLabel)priceLabel.textContent="Pris ("+(currency||"lokal valuta")+") *";
+  if(priceLabel)priceLabel.textContent=labels[0]+suffix+" *";
   const minLabel=document.querySelector('#minPrice')?.closest("label")?.querySelector("span");
   const maxLabel=document.querySelector('#maxPrice')?.closest("label")?.querySelector("span");
-  if(minLabel)minLabel.textContent="Från pris ("+(currency||"lokal valuta")+")";
-  if(maxLabel)maxLabel.textContent="Till pris ("+(currency||"lokal valuta")+")";
+  if(minLabel)minLabel.textContent=labels[1]+suffix;
+  if(maxLabel)maxLabel.textContent=labels[2]+suffix;
 }
 
 const BEGAVO_BRANDS = [
@@ -3850,6 +3863,7 @@ loadAds();
     const selectedCountry=document.getElementById("countryMarket")?.value||"SE";
     if(typeof populateCountryMarket==="function"){populateCountryMarket();document.getElementById("countryMarket").value=selectedCountry;}
     translateElement(document.body);
+    if(typeof updateCurrencyLabels==="function")updateCurrencyLabels();
   }
   let saved=null;
   try{saved=localStorage.getItem(LANGUAGE_STORAGE_KEY);}catch(_){}
