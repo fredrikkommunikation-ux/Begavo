@@ -1843,44 +1843,48 @@ async function refreshEmployeePortalVisibility(session) {
 }
 const begavoListingTranslationCache=new Map();
 function selectedListingLanguage(){return document.getElementById("begavoLanguage")?.value||"sv";}
+const listingTranslationLabels={
+  en:{loading:"Translating…",button:"🌐 Translate ad",done:"✓ Translated"},
+  de:{loading:"Übersetze…",button:"🌐 Anzeige übersetzen",done:"✓ Übersetzt"},
+  ar:{loading:"جارٍ الترجمة…",button:"🌐 ترجمة الإعلان",done:"✓ تمت الترجمة"},
+  fi:{loading:"Käännetään…",button:"🌐 Käännä ilmoitus",done:"✓ Käännetty"},
+  pl:{loading:"Tłumaczenie…",button:"🌐 Przetłumacz ogłoszenie",done:"✓ Przetłumaczono"},
+  is:{loading:"Þýði…",button:"🌐 Þýða auglýsingu",done:"✓ Þýtt"},
+  uk:{loading:"Перекладаємо…",button:"🌐 Перекласти оголошення",done:"✓ Перекладено"}
+};
 async function translateListingContent(titleText,descriptionText,targetLanguage){
   const title=String(titleText||"").trim(),description=String(descriptionText||"").trim();
   if(!targetLanguage||targetLanguage==="sv")return {title,description};
-  const sourceText=[title,description].filter(Boolean).join("\n\n");
-  if(!sourceText)return {title,description};
+  const sourceText=title+"\n"+description;
+  if(!sourceText.trim())return {title,description};
   const cacheKey=targetLanguage+"|"+sourceText;
   if(begavoListingTranslationCache.has(cacheKey))return begavoListingTranslationCache.get(cacheKey);
-  if(!("LanguageDetector" in self)||!("Translator" in self))throw new Error("Automatisk översättning stöds inte i den här webbläsaren.");
-  const detector=await LanguageDetector.create();
-  const detected=(await detector.detect(sourceText))?.[0];
-  const sourceLanguage=String(detected?.detectedLanguage||"").toLowerCase().split("-")[0];
-  if(!sourceLanguage||detected.confidence<0.55)throw new Error("Kunde inte identifiera annonsens språk.");
-  if(sourceLanguage===targetLanguage)return {title,description};
-  const options={sourceLanguage,targetLanguage};
-  const availability=await Translator.availability(options);
-  if(availability==="unavailable")throw new Error("Översättning till valt språk stöds inte i den här webbläsaren.");
-  const translator=await Translator.create(options);
-  const marker="\n\n---BEGAVO-DESCRIPTION---\n\n";
-  const translated=await translator.translate(title+(description?marker+description:""));
-  const parts=translated.split(marker);
-  const result={title:parts[0]||title,description:description?(parts.slice(1).join(marker)||description):""};
+  const response=await fetch(SUPABASE_URL+"/functions/v1/begavo-translate-listing",{
+    method:"POST",
+    headers:{"apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({title,description,target:targetLanguage})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||!data.title&&!data.description)throw new Error(data.error||"Översättningen kunde inte genomföras.");
+  const result={title:data.title||title,description:data.description||description};
   begavoListingTranslationCache.set(cacheKey,result);
   return result;
 }
 async function applyListingTranslation(ad,titleNode,descriptionNode,button){
   const target=selectedListingLanguage();
   if(target==="sv")return;
+  const labels=listingTranslationLabels[target]||listingTranslationLabels.en;
   const originalTitle=first(ad,["rubrik","titel","title","namn","modell","fordon"])||"Fordon till salu";
   const originalDescription=first(ad,["beskrivning","description","text"])||"";
-  if(button){button.disabled=true;button.textContent="Översätter…";}
+  if(button){button.disabled=true;button.textContent=labels.loading;}
   try{
     const translated=await translateListingContent(originalTitle,originalDescription,target);
     titleNode.textContent=translated.title;
     if(descriptionNode&&translated.description)descriptionNode.textContent=translated.description;
-    if(button){button.textContent="✓ Översatt";button.disabled=false;}
+    if(button){button.textContent=labels.done;button.disabled=false;}
   }catch(error){
-    if(button){button.disabled=false;button.textContent="🌐 Översätt annons";button.title=error.message||"Översättningen kunde inte genomföras.";}
-    console.info("BEGAVO: annonsöversättning är inte tillgänglig:",error.message||error);
+    if(button){button.disabled=false;button.textContent=labels.button;button.title=error.message||"Översättningen kunde inte genomföras.";}
+    console.info("BEGAVO: annonsöversättning kunde inte genomföras:",error.message||error);
   }
 }
 
