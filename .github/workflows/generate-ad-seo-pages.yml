@@ -1,5 +1,10 @@
 name: Generate BEGAVO SEO pages for approved ads
 on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/scripts/generate-ad-seo-pages.mjs"
+      - ".github/workflows/generate-ad-seo-pages.yml"
   workflow_dispatch:
   schedule:
     - cron: "17 4 * * *"
