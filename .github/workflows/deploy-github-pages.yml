@@ -11,6 +11,7 @@ on:
       - "preview-header.html"
       - "*.xml"
       - "*.txt"
+      - "*.js"
       - "CNAME"
       - "1000000872.webp"
       - ".github/workflows/deploy-github-pages.yml"
@@ -128,7 +129,7 @@ jobs:
           mkdir -p site/forhandsvisning
           touch site/.nojekyll
           cp public-source/index.html site/index.html
-          for file in public-source/*.html public-source/*.xml public-source/*.txt; do
+          for file in public-source/*.html public-source/*.xml public-source/*.txt public-source/*.js; do
             [ -f "$file" ] && cp "$file" site/
           done
           for file in public-source/*.html; do
