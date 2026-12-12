@@ -988,6 +988,7 @@ main{padding-top:34px!important}
 @keyframes seasonal-burst{0%{opacity:0;transform:scale(.1);box-shadow:0 0 0 0 rgba(255,213,139,.8)}15%{opacity:1}75%{opacity:.85;box-shadow:0 0 0 32px rgba(255,170,75,0)}100%{opacity:0;transform:scale(.2);box-shadow:0 0 0 38px rgba(255,170,75,0)}}
 @media(prefers-reduced-motion:reduce){.seasonal-particle,.seasonal-firework{animation:none!important;display:none!important}}
 </style>
+<style>html[dir="rtl"] body{direction:rtl;text-align:right}html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{direction:rtl;text-align:right}html[dir="rtl"] button,html[dir="rtl"] .country-market-note,html[dir="rtl"] label{direction:rtl}html[dir="rtl"] .site-header .brand{direction:ltr}html[dir="rtl"] .ad-actions,html[dir="rtl"] .form-actions{direction:rtl}</style>
 </head>
 <body>
 <header class="site-header">
@@ -1012,7 +1013,7 @@ main{padding-top:34px!important}
   <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
-  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">Svenska</option><option value="en">English</option><option value="de">Deutsch</option></select></div>
+  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">Svenska</option><option value="en">English</option><option value="de">Deutsch</option><option value="ar">العربية</option></select></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
@@ -4193,9 +4194,40 @@ loadAds();
     "Sök fordon, kläder eller prylar…":"Søg efter køretøjer, tøj eller ting…"
   });
   Object.assign(translationsByLanguage.ar,{
+    "Land / marknad":"البلد / السوق","Språk / Language":"اللغة",
+    "Du ser annonser från det valda landet. Sverige är förvalt.":"ستظهر لك الإعلانات من البلد المحدد. السويد هي البلد الافتراضي.",
     "Välj land":"اختر البلد","Välj språk":"اختر اللغة",
     "Region / delstat *":"المنطقة / الولاية *","Telefon (valfritt)":"الهاتف (اختياري)",
-    "Sök fordon, kläder eller prylar…":"ابحث عن مركبات أو ملابس أو أغراض…"
+    "Sök fordon, kläder eller prylar…":"ابحث عن مركبات أو ملابس أو أغراض…",
+    "SVERIGES MARKNADSPLATS FÖR BEGAGNAT":"السوق السويدي للسلع المستعملة",
+    "Fordon och prylar.":"مركبات وأغراض.","Redo för en ny ägare.":"جاهزة لمالك جديد.",
+    "Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.":"اعثر على مركبتك أو غرضك القادم، أو امنح أغراضك حياة جديدة.",
+    "Sök annonser":"ابحث في الإعلانات","Sök":"بحث","Vad letar du efter? Sök märke, modell eller pryl…":"عمّ تبحث؟ ابحث عن الماركة أو الطراز أو الغرض…",
+    "Välj kategori":"اختر الفئة","Alla annonser":"جميع الإعلانات","Fordon":"المركبات","Prylar":"الأغراض",
+    "Bilar":"سيارات","Bil":"سيارة","MC":"دراجات نارية","Mopeder":"دراجات نارية صغيرة",
+    "A-traktorer":"جرارات A","Husbilar":"بيوت متنقلة","Husvagnar":"مقطورات تخييم",
+    "Släp":"مقطورات","Elsparkcyklar":"دراجات كهربائية","Verktyg":"أدوات","Elektronik":"إلكترونيات",
+    "Kläder & skor":"ملابس وأحذية","Hem & inredning":"المنزل والديكور","Fritid & sport":"الترفيه والرياضة",
+    "Barn & familj":"الأطفال والعائلة","Övrigt":"أخرى","Senaste annonser":"أحدث الإعلانات",
+    "Lägg in annons":"أضف إعلانًا","Skapa annons":"إنشاء إعلان","Logga in":"تسجيل الدخول",
+    "Logga ut":"تسجيل الخروج","Skapa nytt konto":"إنشاء حساب جديد","Mina annonser":"إعلاناتي",
+    "Inkorg":"صندوق الوارد","Adminpanel":"لوحة الإدارة","Kontakta BEGAVO":"تواصل مع BEGAVO",
+    "Du är inte inloggad.":"أنت غير مسجل الدخول.","Laddar annonser…":"جارٍ تحميل الإعلانات…",
+    "Rubrik *":"العنوان *","Kategori *":"الفئة *","Pris i lokal valuta *":"السعر بالعملة المحلية *",
+    "Ort *":"المدينة *","Beskrivning *":"الوصف *","Skicka annons":"إرسال الإعلان",
+    "Glömt lösenord?":"هل نسيت كلمة المرور؟","E-postadress":"البريد الإلكتروني","Lösenord":"كلمة المرور",
+    "Stäng":"إغلاق","Ändra":"تعديل","Ta bort":"حذف","Kontakta säljaren":"تواصل مع البائع",
+    "Det finns ännu inga publicerade annonser.":"لا توجد إعلانات منشورة حتى الآن.",
+    "Visa annons":"عرض الإعلان","Dela annons":"مشاركة الإعلان","Inlagd:":"تاريخ الإضافة:",
+    "Publicerad:":"تاريخ النشر:","Företag":"شركة","Annonsbild (valfritt)":"صورة الإعلان (اختياري)",
+    "Telefonnummer (frivilligt)":"رقم الهاتف (اختياري)",
+    "Beskriv varan, skick, mått, ålder och annan viktig information.":"صف السلعة وحالتها وأبعادها وعمرها وأي معلومات مهمة أخرى.",
+    "Från":"من","Till":"إلى","Filtrera":"تصفية","Rensa filter":"مسح عوامل التصفية",
+    "Sortera":"ترتيب","Pris":"السعر","Årsmodell":"سنة الصنع","Miltal":"المسافة المقطوعة",
+    "Bränsle":"الوقود","Växellåda":"ناقل الحركة","Färg":"اللون","Manuell":"يدوي",
+    "Automat":"أوتوماتيكي","Bensin":"بنزين","Diesel":"ديزل","El":"كهرباء",
+    "Bilder":"الصور","Publicera":"نشر","Avbryt":"إلغاء","Spara":"حفظ",
+    "Meddelanden":"الرسائل","Skicka":"إرسال","Skriv ett meddelande…":"اكتب رسالة…"
   });
   Object.assign(translationsByLanguage.ja,{
     "Välj land":"国を選択","Välj språk":"言語を選択",
@@ -4204,6 +4236,7 @@ loadAds();
   });
   // Utökat gränssnittsspråk: annonsformulär, kategorigrupper och vanliga statusmeddelanden.
   const commonUiTranslations={
+    ar:{"Exempel: Volvo V70 eller gräsklippare":"مثال: فولفو V70 أو جزازة عشب","Exempel: 85000":"مثال: 85000","Exempel: Lysekil":"مثال: الرياض","Exempel: Västra Götaland / Bavaria":"مثال: الرياض / جدة","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"اختياري. سيظهر الرقم علنًا في الإعلان ليتمكن المشترون من الاتصال بك.","Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"اختر حتى 6 صور. JPG أو PNG أو WebP — سيتم ضغط الصور الكبيرة تلقائيًا.","Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"لا تختر صورًا تحتوي على بيانات شخصية أو لوحات تسجيل إذا كنت لا تريد نشرها.","Sökning på":"البحث عن","Visar":"عرض","träff.":"نتيجة.","träffar.":"نتائج."},
     en:{"Fordon":"Vehicles","Prylar":"Goods","Exempel: Volvo V70 eller gräsklippare":"Example: Volvo V70 or lawn mower","Exempel: 85000":"Example: 85000","Exempel: Lysekil":"Example: London","Exempel: Västra Götaland / Bavaria":"Example: Bavaria / California","Telefonnummer (frivilligt)":"Phone number (optional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Your number will be shown publicly in the listing so buyers can call you.","Annonsbild (valfritt)":"Listing image (optional)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe the item, condition, dimensions, age and other important details.","* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.":"* Required fields. Publishing requires the listing database columns and permissions to be configured.","Visa annons":"View listing","Dela annons":"Share listing","Inlagd:":"Posted:","Publicerad:":"Published:","Företag":"Business","Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Choose up to 6 images. JPG, PNG or WebP – large images are compressed automatically.","Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"Avoid images containing personal information or registration plates if you do not want to publish them.","Sökning på":"Search for","Visar":"Showing","träff.":"result.","träffar.":"results."},
     de:{"Fordon":"Fahrzeuge","Prylar":"Artikel","Exempel: Volvo V70 eller gräsklippare":"Beispiel: Volvo V70 oder Rasenmäher","Exempel: 85000":"Beispiel: 85000","Exempel: Lysekil":"Beispiel: Berlin","Exempel: Västra Götaland / Bavaria":"Beispiel: Bayern / Berlin","Telefonnummer (frivilligt)":"Telefonnummer (optional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Die Nummer wird öffentlich in der Anzeige angezeigt.","Annonsbild (valfritt)":"Anzeigenbild (optional)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Beschreibe Artikel, Zustand, Maße, Alter und weitere wichtige Informationen.","Visa annons":"Anzeige ansehen","Dela annons":"Anzeige teilen","Företag":"Gewerbe","Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Wähle bis zu 6 Bilder. JPG, PNG oder WebP – große Bilder werden automatisch komprimiert."},
     fr:{"Fordon":"Véhicules","Prylar":"Objets","Exempel: Volvo V70 eller gräsklippare":"Exemple : Volvo V70 ou tondeuse","Exempel: 85000":"Exemple : 85000","Exempel: Lysekil":"Exemple : Paris","Exempel: Västra Götaland / Bavaria":"Exemple : Bretagne / Île-de-France","Telefonnummer (frivilligt)":"Numéro de téléphone (facultatif)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Facultatif. Le numéro sera visible publiquement dans l’annonce.","Annonsbild (valfritt)":"Photo de l’annonce (facultatif)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Décrivez l’article, son état, ses dimensions, son âge et toute information utile.","Visa annons":"Voir l’annonce","Dela annons":"Partager l’annonce","Företag":"Professionnel"},
@@ -4314,7 +4347,7 @@ loadAds();
   let saved=null;
   try{saved=localStorage.getItem(LANGUAGE_STORAGE_KEY);}catch(_){}
   const browserLanguage=(navigator.language||"sv").toLowerCase();
-  const supportedLanguages=['sv','en','de'];
+  const supportedLanguages=['sv','en','de','ar'];
   const detectedLanguage=browserLanguage.split("-")[0];
   language.value=supportedLanguages.includes(saved)?saved:(supportedLanguages.includes(detectedLanguage)?detectedLanguage:"sv");
   language.addEventListener("change",()=>{
