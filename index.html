@@ -1841,6 +1841,48 @@ async function refreshEmployeePortalVisibility(session) {
     button.hidden = true;
   }
 }
+const begavoListingTranslationCache=new Map();
+async function translateListingContent(titleText,descriptionText,targetLanguage){
+  const title=String(titleText||"").trim(),description=String(descriptionText||"").trim();
+  if(!targetLanguage||targetLanguage==="sv")return {title,description};
+  const sourceText=[title,description].filter(Boolean).join("\n\n");
+  if(!sourceText)return {title,description};
+  const cacheKey=targetLanguage+"|"+sourceText;
+  if(begavoListingTranslationCache.has(cacheKey))return begavoListingTranslationCache.get(cacheKey);
+  if(!("LanguageDetector" in self)||!("Translator" in self))throw new Error("Automatisk översättning stöds inte i den här webbläsaren.");
+  const detector=await LanguageDetector.create();
+  const detected=(await detector.detect(sourceText))?.[0];
+  const sourceLanguage=String(detected?.detectedLanguage||"").toLowerCase().split("-")[0];
+  if(!sourceLanguage||detected.confidence<0.55)throw new Error("Kunde inte identifiera annonsens språk.");
+  if(sourceLanguage===targetLanguage)return {title,description};
+  const options={sourceLanguage,targetLanguage};
+  const availability=await Translator.availability(options);
+  if(availability==="unavailable")throw new Error("Översättning till valt språk stöds inte i den här webbläsaren.");
+  const translator=await Translator.create(options);
+  const marker="\n\n---BEGAVO-DESCRIPTION---\n\n";
+  const translated=await translator.translate(title+(description?marker+description:""));
+  const parts=translated.split(marker);
+  const result={title:parts[0]||title,description:description?(parts.slice(1).join(marker)||description):""};
+  begavoListingTranslationCache.set(cacheKey,result);
+  return result;
+}
+async function applyListingTranslation(ad,titleNode,descriptionNode,button){
+  const target=activeLanguage();
+  if(target==="sv")return;
+  const originalTitle=first(ad,["rubrik","titel","title","namn","modell","fordon"])||"Fordon till salu";
+  const originalDescription=first(ad,["beskrivning","description","text"])||"";
+  if(button){button.disabled=true;button.textContent="Översätter…";}
+  try{
+    const translated=await translateListingContent(originalTitle,originalDescription,target);
+    titleNode.textContent=translated.title;
+    if(descriptionNode&&translated.description)descriptionNode.textContent=translated.description;
+    if(button){button.textContent="✓ Översatt";button.disabled=false;}
+  }catch(error){
+    if(button){button.disabled=false;button.textContent="🌐 Översätt annons";button.title=error.message||"Översättningen kunde inte genomföras.";}
+    console.info("BEGAVO: annonsöversättning är inte tillgänglig:",error.message||error);
+  }
+}
+
 function render() {
   updateListingHeading();
   const q = document.getElementById("q").value.toLowerCase().trim();
@@ -1930,8 +1972,15 @@ function render() {
         card.appendChild(when);
       }
     }
-    if(desc){const x=document.createElement("p");x.className="meta";x.textContent=String(desc).slice(0,150);card.appendChild(x);}
+    let listingDescriptionNode=null;
+    if(desc){listingDescriptionNode=document.createElement("p");listingDescriptionNode.className="meta";listingDescriptionNode.textContent=String(desc).slice(0,150);card.appendChild(listingDescriptionNode);}
     const actions=document.createElement("div");actions.className="ad-actions";
+    if(activeLanguage()!=="sv"){
+      const translateButton=document.createElement("button");translateButton.className="secondary";translateButton.type="button";translateButton.textContent="🌐 Översätt annons";
+      translateButton.addEventListener("click",()=>applyListingTranslation(a,h,listingDescriptionNode,translateButton));
+      actions.appendChild(translateButton);
+      applyListingTranslation(a,h,listingDescriptionNode,translateButton);
+    }
     const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="Visa annons";
     more.addEventListener("click",()=>showAdDetails(a));actions.appendChild(more);
     if (a.id !== undefined && a.id !== null) {
@@ -2339,6 +2388,12 @@ function showAdDetails(ad){
   const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
   if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
   const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
+  if(activeLanguage()!=="sv"){
+    const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent="🌐 Översätt annons";
+    translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
+    detailContent.appendChild(translateButton);
+    applyListingTranslation(ad,title,desc,translateButton);
+  }
   const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
   if (ad.user_id) {
     const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
