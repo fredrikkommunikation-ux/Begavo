@@ -3850,7 +3850,8 @@ loadAds();
       const next=translationsByLanguage[activeLanguage()]?.[original]||(activeLanguage()==="en"?(map[original]||original):original);
       if(element.getAttribute(attribute)!==next)element.setAttribute(attribute,next);
     }
-    if(element.tagName==="TEXTAREA")return;\n    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    if(element.tagName==="TEXTAREA")return;
+    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
     while(walker.nextNode()){
       const node=walker.currentNode;
       if(!node.parentElement.closest("script,style,noscript,textarea,[data-no-translate]"))translateText(node);
