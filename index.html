@@ -4207,6 +4207,28 @@ loadAds();
     "Bilder":"Myndir","Publicera":"Birta","Avbryt":"Hætta við","Spara":"Vista",
     "Meddelanden":"Skilaboð","Skicka":"Senda","Skriv ett meddelande…":"Skrifaðu skilaboð…"
   });
+  Object.assign(translationsByLanguage.is,{
+    "Välj land":"Veldu land","Välj språk":"Veldu tungumál","Region / delstat *":"Svæði / fylki *",
+    "Telefon (valfritt)":"Sími (valfrjálst)","Telefonnummer (frivilligt)":"Símanúmer (valfrjálst)",
+    "Fordon":"Ökutæki","Prylar":"Hlutir","Exempel: Volvo V70 eller gräsklippare":"Dæmi: Volvo V70 eða sláttuvél",
+    "Exempel: 85000":"Dæmi: 85000","Exempel: Lysekil":"Dæmi: Reykjavík",
+    "Exempel: Västra Götaland / Bavaria":"Dæmi: höfuðborgarsvæðið / Norðurland",
+    "Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Valfrjálst. Símanúmerið birtist opinberlega í auglýsingunni svo kaupendur geti hringt í þig.",
+    "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Veldu allt að 6 myndir. JPG, PNG eða WebP – stórar myndir eru þjappaðar sjálfkrafa.",
+    "Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"Ekki velja myndir með persónuupplýsingum eða skráningarmerkjum ef þú vilt ekki birta þær.",
+    "Visa annons":"Skoða auglýsingu","Dela annons":"Deila auglýsingu","Inlagd:":"Sett inn:","Publicerad:":"Birt:",
+    "Annonsbild (valfritt)":"Mynd af auglýsingu (valfrjálst)","Företag":"Fyrirtæki",
+    "Beskriv varan, skick, mått, ålder och annan viktig information.":"Lýstu vörunni, ástandi hennar, stærð, aldri og öðrum mikilvægum upplýsingum.",
+    "Filtrera":"Sía","Rensa filter":"Hreinsa síur","Sortera":"Raða","Pris":"Verð","Årsmodell":"Árgerð",
+    "Miltal":"Akstur","Bränsle":"Eldsneyti","Växellåda":"Gírskipting","Färg":"Litur",
+    "Manuell":"Beinskipt","Automat":"Sjálfskipt","Bensin":"Bensín","Diesel":"Dísil","El":"Rafmagn",
+    "Bilder":"Myndir","Publicera":"Birta","Avbryt":"Hætta við","Spara":"Vista",
+    "Meddelanden":"Skilaboð","Skicka":"Senda","Skriv ett meddelande…":"Skrifaðu skilaboð…",
+    "Sök fordon, kläder eller prylar…":"Leitaðu að ökutækjum, fötum eða hlutum…",
+    "Vad letar du efter? Sök märke, modell eller pryl…":"Að hverju leitar þú? Leitaðu eftir tegund, gerð eða hlut…",
+    "Kontomeny":"Aðgangsvalmynd","Fler sökfilter":"Fleiri leitarsíur",
+    "Sökning på":"Leit að","Visar":"Sýni","träff.":"niðurstöðu.","träffar.":"niðurstöður."
+  });
   Object.assign(translationsByLanguage.pl,{
     "Välj land":"Wybierz kraj","Välj språk":"Wybierz język",
     "Region / delstat *":"Region / województwo *","Telefon (valfritt)":"Telefon (opcjonalnie)",
@@ -4418,6 +4440,7 @@ loadAds();
       no:"BEGAVO – kjøp og selg kjøretøy og ting",
       da:"BEGAVO – køb og sælg køretøjer og ting",
       ar:"BEGAVO – شراء وبيع المركبات والأغراض",
+      is:"BEGAVO – kaup og sala á ökutækjum og hlutum",
       ja:"BEGAVO – 車や商品の売買"
     };
     document.title=localizedTitles[lang]||localizedTitles.sv;
@@ -4435,6 +4458,7 @@ loadAds();
       no:"Du ser annonser fra det valgte landet. Sverige er valgt som standard.",
       da:"Du ser annoncer fra det valgte land. Sverige er valgt som standard.",
       ar:"سترى إعلانات من البلد المحدد. تم اختيار السويد افتراضيًا.",
+      is:"Þú sérð auglýsingar frá völdu landi. Svíþjóð er sjálfgefið valin.",
       ja:"選択した国の出品が表示されます。初期設定はスウェーデンです。"
     };
     const marketNote=document.querySelector(".country-market-note");
