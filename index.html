@@ -1020,8 +1020,8 @@ main{padding-top:34px!important}
   <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
   <h1 id="homeTitle">Begagnat – fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
-  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
-  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">Svenska</option><option value="en">English</option><option value="de">Deutsch</option><option value="ar">العربية</option><option value="fi">Suomi</option><option value="pl">Polski</option><option value="is">Íslenska</option></select></div>
+  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
+  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
@@ -2370,7 +2370,7 @@ function populateCountryMarket(){
   ordered.forEach(code=>{
     const option=document.createElement("option");
     option.value=code;
-    option.textContent=names.of(code);
+    option.textContent=String.fromCodePoint(...code.split("").map(ch=>127397+ch.charCodeAt(0)))+" "+names.of(code);
     countryMarket.appendChild(option);
   });
   countryMarket.value="SE";
@@ -4599,7 +4599,58 @@ loadAds();
   const originalText=new WeakMap();
   const originalAttributes=new WeakMap();
   function activeLanguage(){return translationsByLanguage[language.value]?language.value:"sv";}
-  function translateText(node){
+  // Українська: переклад основних розділів, оголошень та форм BEGAVO.
+  translationsByLanguage.uk={
+    "Land / marknad":"Країна / ринок","Språk / Language":"Мова",
+    "Du ser annonser från det valda landet. Sverige är förvalt.":"Ви бачите оголошення з вибраної країни. За замовчуванням вибрано Швецію.",
+    "SVERIGES MARKNADSPLATS FÖR BEGAGNAT":"ШВЕДСЬКИЙ МАЙДАНЧИК ВЖИВАНИХ ТОВАРІВ",
+    "Fordon och prylar.":"Транспорт і товари.","Redo för en ny ägare.":"Готові до нового власника.",
+    "Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.":"Знайдіть наступний транспортний засіб чи річ або подаруйте своїм речам нове життя.",
+    "Vad letar du efter? Sök märke, modell eller pryl…":"Що ви шукаєте? Введіть марку, модель або назву товару…",
+    "Sök annonser":"Шукати оголошення","Sök":"Пошук","Välj kategori":"Оберіть категорію",
+    "Alla annonser":"Усі оголошення","Bilar":"Автомобілі","Bil":"Автомобіль","MC":"Мотоцикли","Mopeder":"Мопеди",
+    "A-traktorer":"Трактори A","Husbilar":"Ав будинки на колесах","Husvagnar":"Каравани","Släp":"Причепи",
+    "Elsparkcyklar":"Електросамокати","Verktyg":"Інструменти","Elektronik":"Електроніка","Kläder & skor":"Одяг і взуття",
+    "Hem & inredning":"Дім та інтер’єр","Fritid & sport":"Дозвілля та спорт","Barn & familj":"Діти та сім’я","Övrigt":"Інше",
+    "Senaste annonser":"Останні оголошення","Lägg in annons":"Додати оголошення","Skapa annons":"Створити оголошення",
+    "Logga in":"Увійти","Logga ut":"Вийти","Skapa nytt konto":"Створити обліковий запис","Mina annonser":"Мої оголошення",
+    "Inkorg":"Вхідні повідомлення","Adminpanel":"Панель адміністратора","Kontakta BEGAVO":"Зв’язатися з BEGAVO",
+    "Du är inte inloggad.":"Ви не увійшли в систему.","Ansluter till annonser…":"Підключення до оголошень…",
+    "Laddar annonser…":"Завантаження оголошень…","Rubrik *":"Назва *","Kategori *":"Категорія *",
+    "Pris i lokal valuta *":"Ціна в місцевій валюті *","Ort *":"Місто / населений пункт *","Beskrivning *":"Опис *",
+    "Skicka annons":"Надіслати оголошення","Glömt lösenord?":"Забули пароль?","E-postadress":"Електронна пошта",
+    "Lösenord":"Пароль","Stäng":"Закрити","Ändra":"Змінити","Ta bort":"Видалити","Kontakta säljaren":"Зв’язатися з продавцем",
+    "Pris enligt annons":"Ціна за оголошенням","Det finns ännu inga publicerade annonser.":"Поки що немає опублікованих оголошень.",
+    "Inga annonser matchar de valda filtren.":"Жодне оголошення не відповідає вибраним фільтрам.",
+    "Prova ett annat sökord.":"Спробуйте інший пошуковий запит.",
+    "Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.":"Заповніть дані. Оголошення буде пов’язане з вашим обліковим записом.",
+    "Hitta det du söker":"Знайдіть те, що шукаєте","Fordon":"Транспорт","Prylar":"Товари",
+    "Sortera annonser":"Сортувати оголошення","Senast upplagda":"Спочатку нові","Äldst först":"Спочатку старі",
+    "Lägsta pris":"Найнижча ціна","Högsta pris":"Найвища ціна","Fler filter":"Більше фільтрів",
+    "Från pris (kr)":"Ціна від","Till pris (kr)":"Ціна до","Län":"Регіон","Hela Sverige":"Уся Швеція",
+    "Ort":"Місто","Rensa":"Очистити","Mina sparade sökningar":"Мої збережені пошуки",
+    "Välj sparad sökning…":"Оберіть збережений пошук…","💾 Spara sökning":"💾 Зберегти пошук",
+    "♡ Favoriter":"♡ Обране","Senaste annonserna · Alla kategorier":"Останні оголошення · Усі категорії",
+    "Fråga om fordon":"Запитати про транспорт","Ställ en fråga":"Поставити запитання",
+    "Driver du företag?":"Ви представляєте компанію?","Skapa företagskonto":"Створити бізнес-обліковий запис",
+    "Integritetspolicy":"Політика конфіденційності","Användarvillkor":"Умови користування",
+    "Kontakta BEGAVO Support":"Зв’язатися зі службою підтримки BEGAVO",
+    "Logga in på BEGAVO":"Увійти до BEGAVO","Logga in med e-post och lösenord.":"Увійдіть за допомогою електронної пошти та пароля.",
+    "Jag intygar att jag är minst 18 år och godkänner användarvillkoren.":"Підтверджую, що мені виповнилося 18 років, і погоджуюся з умовами користування.",
+    "Upprepa det nya lösenordet":"Повторіть новий пароль","Skapa konto":"Створити обліковий запис",
+    "Jag har redan ett konto":"У мене вже є обліковий запис","Spara nytt lösenord":"Зберегти новий пароль",
+    "Företagskonto på BEGAVO":"Бізнес-обліковий запис на BEGAVO","Företagsnamn *":"Назва компанії *",
+    "Organisationsnummer (valfritt)":"Реєстраційний номер компанії (необов’язково)",
+    "Kontaktperson":"Контактна особа","Telefon":"Телефон","E-post för kunder":"Електронна пошта для клієнтів",
+    "Webbplats":"Вебсайт","Kort presentation":"Короткий опис","Spara företagsuppgifter":"Зберегти дані компанії",
+    "Lägg in en annons":"Додати оголошення","Välj kategori":"Оберіть категорію","Annonsbild (valfritt)":"Фото оголошення (необов’язково)",
+    "Mina meddelanden":"Мої повідомлення","Meddelanden och aviseringar":"Повідомлення та сповіщення",
+    "Hämtar meddelanden…":"Завантаження повідомлень…","Skicka ett meddelande":"Надіслати повідомлення",
+    "Ditt meddelande":"Ваше повідомлення","Avbryt":"Скасувати","Skicka meddelande  ➤":"Надіслати повідомлення  ➤",
+    "Dela":"Поділитися","Dela annons":"Поділитися оголошенням","Spara":"Зберегти","Sparad":"Збережено",
+    "Bild på fordonet":"Фото транспортного засобу","Inlagd:":"Опубліковано:","visningar":"переглядів"
+  };
+    function translateText(node){
     if(!originalText.has(node))originalText.set(node,node.nodeValue);
     const original=originalText.get(node);
     const trimmed=original.trim();
@@ -4612,7 +4663,8 @@ loadAds();
       ar:{count:n=>`عرض ${n} إعلانات من قاعدة بيانات BEGAVO.`,views:n=>`👁 ${n} مشاهدة`,posted:d=>`أُضيف في: ${d}`,visitors:n=>`الزوار: ${n}`},
       fi:{count:n=>`Näytetään ${n} ilmoitusta BEGAVOn tietokannasta.`,views:n=>`👁 ${n} katselukertaa`,posted:d=>`Lisätty: ${d}`,visitors:n=>`Kävijät: ${n}`},
       pl:{count:n=>`Wyświetlanie ${n} ogłoszeń z bazy BEGAVO.`,views:n=>`👁 ${n} wyświetleń`,posted:d=>`Dodano: ${d}`,visitors:n=>`Odwiedzający: ${n}`},
-      is:{count:n=>`Sýni ${n} auglýsingar úr BEGAVO-gagnagrunninum.`,views:n=>`👁 ${n} skoðanir`,posted:d=>`Sett inn: ${d}`,visitors:n=>`Gestir: ${n}`}
+      is:{count:n=>`Sýni ${n} auglýsingar úr BEGAVO-gagnagrunninum.`,views:n=>`👁 ${n} skoðanir`,posted:d=>`Sett inn: ${d}`,visitors:n=>`Gestir: ${n}`},
+      uk:{count:n=>`Показано ${n} оголошень з бази даних BEGAVO.`,views:n=>`👁 ${n} переглядів`,posted:d=>`Опубліковано: ${d}`,visitors:n=>`Відвідувачі: ${n}`}
     }[lang];
     let match=trimmed.match(/^Visar (\\d+) annonser från BEGAVO-databasen\\.$/);
     if(match&&dynamicLabels)translated=dynamicLabels.count(match[1]);
@@ -4628,7 +4680,8 @@ loadAds();
       ar:{company:"شركة · ",loading:"جارٍ تحميل الإعلانات من ",price:"السعر حسب الإعلان"},
       fi:{company:"Yritys · ",loading:"Haetaan ilmoituksia kohteesta ",price:"Hinta ilmoituksen mukaan"},
       pl:{company:"Firma · ",loading:"Pobieranie ogłoszeń z ",price:"Cena według ogłoszenia"},
-      is:{company:"Fyrirtæki · ",loading:"Sæki auglýsingar frá ",price:"Verð samkvæmt auglýsingu"}
+      is:{company:"Fyrirtæki · ",loading:"Sæki auglýsingar frá ",price:"Verð samkvæmt auglýsingu"},
+      uk:{company:"Компанія · ",loading:"Завантаження оголошень з ",price:"Ціна за оголошенням"}
     }[lang];
     if(marketUi){
       if(trimmed.startsWith("Företag · "))translated=marketUi.company+trimmed.slice("Företag · ".length);
@@ -4683,6 +4736,8 @@ loadAds();
       da:"BEGAVO – køb og sælg køretøjer og ting",
       ar:"BEGAVO – شراء وبيع المركبات والأغراض",
       is:"BEGAVO – kaup og sala á ökutækjum og hlutum",
+      uk:"BEGAVO – купуйте та продавайте транспорт і товари",
+      uk:"BEGAVO – купуйте та продавайте транспорт і товари",
       ja:"BEGAVO – 車や商品の売買"
     };
     document.title=localizedTitles[lang]||localizedTitles.sv;
@@ -4701,7 +4756,9 @@ loadAds();
       da:"Du ser annoncer fra det valgte land. Sverige er valgt som standard.",
       ar:"سترى إعلانات من البلد المحدد. تم اختيار السويد افتراضيًا.",
       is:"Þú sérð auglýsingar frá völdu landi. Svíþjóð er sjálfgefið valin.",
-      ja:"選択した国の出品が表示されます。初期設定はスウェーデンです。"
+      uk:"Ви бачите оголошення з вибраної країни. За замовчуванням вибрано Швецію.",
+      ja:"選択した国の出品が表示されます。初期設定はスウェーデンです。",
+      uk:"Ви бачите оголошення з вибраної країни. За замовчуванням вибрано Швецію."
     };
     const marketNote=document.querySelector(".country-market-note");
     if(marketNote)marketNote.textContent=localizedMarketNotes[lang]||localizedMarketNotes.sv;
@@ -4713,7 +4770,7 @@ loadAds();
   let saved=null;
   try{saved=localStorage.getItem(LANGUAGE_STORAGE_KEY);}catch(_){}
   const browserLanguage=(navigator.language||"sv").toLowerCase();
-  const supportedLanguages=['sv','en','de','ar','fi','pl','is'];
+  const supportedLanguages=['sv','en','de','ar','fi','pl','is','uk'];
   const detectedLanguage=browserLanguage.split("-")[0];
   language.value=supportedLanguages.includes(saved)?saved:"sv";
   language.addEventListener("change",()=>{
