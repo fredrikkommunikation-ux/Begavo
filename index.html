@@ -1012,6 +1012,7 @@ main{padding-top:34px!important}
   <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
+  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">Svenska</option><option value="en">English</option></select></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
@@ -3542,7 +3543,141 @@ loadAds();
   const w=window.open('','_blank','width=900,height=700');
   if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
   w.document.open();
-  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script>
+<script>
+(function(){
+  const language=document.getElementById("begavoLanguage");
+  if(!language)return;
+  const LANGUAGE_STORAGE_KEY="begavo_language_v1";
+  const translations={
+    "Land / marknad":"Country / market",
+    "Språk / Language":"Language",
+    "Du ser annonser från det valda landet. Sverige är förvalt.":"You see listings from the selected country. Sweden is selected by default.",
+    "SVERIGES MARKNADSPLATS FÖR BEGAGNAT":"THE MARKETPLACE FOR PRE-OWNED GOODS",
+    "Fordon och prylar.":"Vehicles and goods.",
+    "Redo för en ny ägare.":"Ready for a new owner.",
+    "Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.":"Find your next vehicle or item – or give your belongings a new life.",
+    "Vad letar du efter? Sök märke, modell eller pryl…":"What are you looking for? Search by make, model or item…",
+    "Sök annonser":"Search listings",
+    "Sök":"Search",
+    "Välj kategori":"Choose a category",
+    "Alla annonser":"All listings",
+    "Bilar":"Cars",
+    "Bil":"Car",
+    "MC":"Motorcycles",
+    "Mopeder":"Mopeds",
+    "A-traktorer":"A-tractors",
+    "Husbilar":"Motorhomes",
+    "Husvagnar":"Caravans",
+    "Släp":"Trailers",
+    "Elsparkcyklar":"Electric scooters",
+    "Verktyg":"Tools",
+    "Elektronik":"Electronics",
+    "Kläder & skor":"Clothing & shoes",
+    "Hem & inredning":"Home & interiors",
+    "Fritid & sport":"Leisure & sports",
+    "Barn & familj":"Children & family",
+    "Övrigt":"Other",
+    "Senaste annonser":"Latest listings",
+    "Lägg in annons":"Post a listing",
+    "Skapa annons":"Create listing",
+    "Logga in":"Log in",
+    "Logga ut":"Log out",
+    "Skapa nytt konto":"Create an account",
+    "Mina annonser":"My listings",
+    "Inkorg":"Inbox",
+    "Adminpanel":"Admin panel",
+    "Kontakta BEGAVO":"Contact BEGAVO",
+    "Du är inte inloggad.":"You are not logged in.",
+    "Ansluter till annonser…":"Connecting to listings…",
+    "Laddar annonser…":"Loading listings…",
+    "Rubrik *":"Title *",
+    "Kategori *":"Category *",
+    "Pris i lokal valuta *":"Price in local currency *",
+    "Ort *":"Location *",
+    "Beskrivning *":"Description *",
+    "Skicka annons":"Submit listing",
+    "Glömt lösenord?":"Forgot password?",
+    "E-postadress":"Email address",
+    "Lösenord":"Password",
+    "Stäng":"Close",
+    "Ändra":"Edit",
+    "Ta bort":"Delete",
+    "Kontakta säljaren":"Contact seller",
+    "Pris enligt annons":"Price as listed",
+    "Det finns ännu inga publicerade annonser.":"There are no published listings yet.",
+    "Inga annonser matchar de valda filtren.":"No listings match the selected filters.",
+    "Prova ett annat sökord.":"Try another search term.",
+    "Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.":"Enter the details. Your listing will be linked to your signed-in account."
+  };
+  const attributeTranslations={
+    placeholder:{
+      "Vad letar du efter? Sök märke, modell eller pryl…":"What are you looking for? Search by make, model or item…",
+      "Sök fordon, kläder eller prylar…":"Search vehicles, clothing or goods…",
+      "E-postadress":"Email address",
+      "Lösenord":"Password"
+    },
+    "aria-label":{"Sök annonser":"Search listings","Välj land":"Choose country","Välj språk":"Choose language"},
+    title:{}
+  };
+  const originalText=new WeakMap();
+  const originalAttributes=new WeakMap();
+  function activeLanguage(){return language.value==="en"?"en":"sv";}
+  function translateText(node){
+    if(!originalText.has(node))originalText.set(node,node.nodeValue);
+    const original=originalText.get(node);
+    const trimmed=original.trim();
+    const translated=activeLanguage()==="en"?(translations[trimmed]||trimmed):trimmed;
+    const leading=(original.match(/^\s*/)||[""])[0];
+    const trailing=(original.match(/\s*$/)||[""])[0];
+    const next=leading+translated+trailing;
+    if(node.nodeValue!==next)node.nodeValue=next;
+  }
+  function translateElement(element){
+    if(element.nodeType===Node.TEXT_NODE){translateText(element);return;}
+    if(element.nodeType!==Node.ELEMENT_NODE)return;
+    if(/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(element.tagName)||element.closest("[data-no-translate]"))return;
+    for(const [attribute,map] of Object.entries(attributeTranslations)){
+      if(!element.hasAttribute(attribute))continue;
+      let saved=originalAttributes.get(element);
+      if(!saved){saved={};originalAttributes.set(element,saved);}
+      if(saved[attribute]===undefined)saved[attribute]=element.getAttribute(attribute);
+      const original=saved[attribute];
+      const next=activeLanguage()==="en"?(map[original]||original):original;
+      if(element.getAttribute(attribute)!==next)element.setAttribute(attribute,next);
+    }
+    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    while(walker.nextNode()){
+      const node=walker.currentNode;
+      if(!node.parentElement.closest("script,style,noscript,textarea,[data-no-translate]"))translateText(node);
+    }
+  }
+  function applyLanguage(){
+    const lang=activeLanguage();
+    document.documentElement.lang=lang;
+    document.title=lang==="en"?"BEGAVO – buy and sell vehicles and goods":"BEGAVO – köp och sälj fordon och prylar";
+    translateElement(document.body);
+  }
+  let saved=null;
+  try{saved=localStorage.getItem(LANGUAGE_STORAGE_KEY);}catch(_){}
+  const browserLanguage=(navigator.language||"sv").toLowerCase();
+  language.value=saved==="en"||(!saved&&browserLanguage.startsWith("en"))?"en":"sv";
+  language.addEventListener("change",()=>{
+    try{localStorage.setItem(LANGUAGE_STORAGE_KEY,language.value);}catch(_){}
+    applyLanguage();
+  });
+  const observer=new MutationObserver(records=>{
+    for(const record of records){
+      if(record.type==="childList")record.addedNodes.forEach(node=>translateElement(node));
+      else if(record.type==="characterData")translateText(record.target);
+      else if(record.type==="attributes")translateElement(record.target);
+    }
+  });
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]});
+  applyLanguage();
+})();
+</script>
+</body></html>');
   w.document.close();
  }
  $('accPrintOverview').addEventListener('click',()=>{
