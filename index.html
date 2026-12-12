@@ -4548,6 +4548,19 @@ loadAds();
     if(match&&dynamicLabels)translated=dynamicLabels.posted(match[1]);
     match=trimmed.match(/^Besökare:\\s*(\\d+|…|\\.\\.\\.)$/);
     if(match&&dynamicLabels)translated=dynamicLabels.visitors(match[1]);
+    const marketUi={
+      en:{company:"Business · ",loading:"Loading listings from ",price:"Price as listed"},
+      de:{company:"Unternehmen · ",loading:"Anzeigen aus ",price:"Preis laut Anzeige"},
+      ar:{company:"شركة · ",loading:"جارٍ تحميل الإعلانات من ",price:"السعر حسب الإعلان"},
+      fi:{company:"Yritys · ",loading:"Haetaan ilmoituksia kohteesta ",price:"Hinta ilmoituksen mukaan"},
+      pl:{company:"Firma · ",loading:"Pobieranie ogłoszeń z ",price:"Cena według ogłoszenia"},
+      is:{company:"Fyrirtæki · ",loading:"Sæki auglýsingar frá ",price:"Verð samkvæmt auglýsingu"}
+    }[lang];
+    if(marketUi){
+      if(trimmed.startsWith("Företag · "))translated=marketUi.company+trimmed.slice("Företag · ".length);
+      else if(trimmed.startsWith("Hämtar annonser från "))translated=marketUi.loading+trimmed.slice("Hämtar annonser från ".length);
+      else if(trimmed==="Pris enligt annons")translated=marketUi.price;
+    }
     if(trimmed.includes(" · ")){
       const parts=trimmed.split(" · ");
       if(parts.length===2&&dict[parts[0]])translated=dict[parts[0]]+" · "+parts[1];
