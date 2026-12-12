@@ -108,7 +108,7 @@ footer{border-color:#8f713d}
 
 <section id="begavo-region" aria-label="Land och språk" style="max-width:1050px;margin:12px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
  <label style="color:#d9dde2;font-size:13px;font-weight:700">Land <select id="begavo-country" style="margin-left:6px;max-width:190px;padding:10px;border-radius:9px"></select></label>
- <label style="color:#d9dde2;font-size:13px;font-weight:700">Språk <select id="begavo-language" style="margin-left:6px;padding:10px;border-radius:9px"><option value="sv">Svenska</option><option value="en">English</option></select></label>
+ <label style="color:#d9dde2;font-size:13px;font-weight:700">Språk <select id="begavo-language" style="margin-left:6px;padding:10px;border-radius:9px"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="uk">🇺🇦 Українська</option></select></label>
  <span id="begavo-region-note" style="color:#b7bec7;font-size:12px">Sverige är valt från början. Välj land för att anpassa BEGAVO.</span>
 </section>
 
@@ -920,7 +920,7 @@ loadAds();
  };
  const codes=("AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").split(" ");
  const display=new Intl.DisplayNames(["sv"],{type:"region"});
- const renderCountries=(locale)=>{const names=new Intl.DisplayNames([locale],{type:"region"});codes.sort((a,b)=>names.of(a).localeCompare(names.of(b),locale));country.replaceChildren();codes.forEach(code=>{const o=document.createElement("option");o.value=code;o.textContent=names.of(code);country.appendChild(o);});};
+ const flagFor=(code)=>String.fromCodePoint(...code.toUpperCase().split("").map(ch=>127397+ch.charCodeAt(0))); const renderCountries=(locale)=>{const names=new Intl.DisplayNames([locale],{type:"region"});codes.sort((a,b)=>names.of(a).localeCompare(names.of(b),locale));country.replaceChildren();codes.forEach(code=>{const o=document.createElement("option");o.value=code;o.textContent=flagFor(code)+" "+names.of(code);country.appendChild(o);});};
  renderCountries("sv");
  const dict={
  "BEGAVO – köp och sälj fordon och prylar":"BEGAVO – buy and sell vehicles and goods",
@@ -944,7 +944,31 @@ loadAds();
  "Pris enligt annons":"Price as listed","Det finns ännu inga publicerade annonser.":"There are no published listings yet.",
  "Inga annonser matchar de valda filtren.":"No listings match the selected filters.",
  "Prova ett annat sökord.":"Try another search term.",
- "Sverige är valt från början. Välj land för att anpassa BEGAVO.":"Sweden is selected by default. Choose a country to adapt BEGAVO."
+ "Sverige är valt från början. Välj land för att anpassa BEGAVO.":"Швеція вибрана за замовчуванням. Оберіть країну, щоб налаштувати BEGAVO."
+ };
+ const dictUk={
+ "BEGAVO – köp och sälj fordon och prylar":"BEGAVO – купуйте та продавайте транспорт і товари",
+ "Fordon och prylar. Ny ägare, nytt liv.":"Транспорт і речі. Новий власник — нове життя.",
+ "Hitta ditt nästa fynd":"Знайдіть свою наступну вигідну покупку",
+ "Köp och sälj fordon, kläder och prylar – enkelt och tryggt.":"Купуйте та продавайте транспорт, одяг і товари — просто та безпечно.",
+ "Sök":"Пошук","Välj kategori":"Оберіть категорію","Alla annonser":"Усі оголошення",
+ "🚗 Bil":"🚗 Автомобілі","🏍️ MC":"🏍️ Мотоцикли","🛵 Moped":"🛵 Мопеди","🚙 A-traktor":"🚙 Трактори A",
+ "🚐 Husbil":"🚐 Будинки на колесах","🚚 Släp":"🚚 Причепи","🏕️ Husvagn":"🏕️ Каравани",
+ "👕 Kläder":"👕 Одяг","📦 Prylar":"📦 Товари",
+ "Senaste annonser":"Останні оголошення","＋ Lägg in annons":"＋ Додати оголошення","Lägg in annons":"Додати оголошення",
+ "Logga in":"Увійти","Skapa nytt konto":"Створити обліковий запис","Logga ut":"Вийти",
+ "Mina annonser":"Мої оголошення","Inkorg":"Вхідні повідомлення","Adminpanel":"Панель адміністратора",
+ "Kontakta BEGAVO":"Зв’язатися з BEGAVO","Du är inte inloggad.":"Ви не увійшли в систему.",
+ "Ansluter till annonser…":"Підключення до оголошень…","Laddar annonser…":"Завантаження оголошень…",
+ "Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.":"Заповніть дані. Оголошення буде пов’язане з вашим обліковим записом.",
+ "Rubrik *":"Назва *","Kategori *":"Категорія *","Pris i lokal valuta *":"Ціна в місцевій валюті *","Ort *":"Місто / населений пункт *","Beskrivning *":"Опис *",
+ "Skicka annons":"Надіслати оголошення","Glömt lösenord?":"Забули пароль?",
+ "E-postadress":"Електронна пошта","Lösenord":"Пароль","Stäng":"Закрити",
+ "Ändra":"Змінити","Ta bort":"Видалити","Kontakta säljaren":"Зв’язатися з продавцем",
+ "Pris enligt annons":"Ціна за оголошенням","Det finns ännu inga publicerade annonser.":"Поки що немає опублікованих оголошень.",
+ "Inga annonser matchar de valda filtren.":"Жодне оголошення не відповідає вибраним фільтрам.",
+ "Prova ett annat sökord.":"Спробуйте інший пошуковий запит.",
+ "Sverige är valt från början. Välj land för att anpassa BEGAVO.":"Швеція вибрана за замовчуванням. Оберіть країну, щоб налаштувати BEGAVO."
  };
  const originalText=new WeakMap();
  const originalAttributes=new WeakMap();
@@ -956,7 +980,7 @@ loadAds();
  const translateTextNode=(node,lang)=>{
    if(!originalText.has(node))originalText.set(node,node.nodeValue);
    const original=originalText.get(node), trimmed=original.trim();
-   const translated=lang==="en"?(dict[trimmed]||trimmed):trimmed;
+   const translated=lang==="en"?(dict[trimmed]||trimmed):lang==="uk"?(dictUk[trimmed]||trimmed):trimmed;
    const leading=original.match(/^\\s*/)?.[0]||"", trailing=original.match(/\\s*$/)?.[0]||"";
    const next=leading+translated+trailing;
    if(node.nodeValue!==next)node.nodeValue=next;
@@ -982,16 +1006,16 @@ loadAds();
  const apply=()=>{
    const lang=language.value;
    document.documentElement.lang=lang;
-   document.title=lang==="en"?"BEGAVO – buy and sell vehicles and goods":"BEGAVO – köp och sälj fordon och prylar";
+   document.title=lang==="en"?"BEGAVO – buy and sell vehicles and goods":lang==="uk"?"BEGAVO – купуйте та продавайте транспорт і товари":"BEGAVO – köp och sälj fordon och prylar";
    translateElement(document.body,lang);
    renderCountries(lang);country.value=localStorage.getItem("begavo-country")||"SE";
-   document.getElementById("begavo-region-note").textContent=lang==="en"?dict["Sverige är valt från början. Välj land för att anpassa BEGAVO."]:"Sverige är valt från början. Välj land för att anpassa BEGAVO.";
+   document.getElementById("begavo-region-note").textContent=lang==="en"?dict["Sverige är valt från början. Välj land för att anpassa BEGAVO."]:lang==="uk"?dictUk["Sverige är valt från början. Välj land för att anpassa BEGAVO."]:"Sverige är valt från början. Välj land för att anpassa BEGAVO.";
  };
  const savedCountry=localStorage.getItem("begavo-country")||"SE";
  const savedLanguage=localStorage.getItem("begavo-language")||(savedCountry==="SE"?"sv":"en");
  country.value=codes.includes(savedCountry)?savedCountry:"SE";
- language.value=savedLanguage==="en"?"en":"sv";
- country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();updateCurrencyHint();loadAds();});
+ language.value=["en","uk"].includes(savedLanguage)?savedLanguage:"sv";
+ country.addEventListener("change",()=>{localStorage.setItem("begavo-country",country.value);if(language.value!=="uk")language.value=country.value==="SE"?"sv":"en";localStorage.setItem("begavo-language",language.value);apply();updateCurrencyHint();loadAds();});
  language.addEventListener("change",()=>{localStorage.setItem("begavo-language",language.value);apply();updateCurrencyHint();render();});
  updateCurrencyHint();
  const observer=new MutationObserver(records=>{
