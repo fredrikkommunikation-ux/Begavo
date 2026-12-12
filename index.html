@@ -4768,6 +4768,12 @@ loadAds();
      "Motorcyklar":"Мотоцикли","Begagnade bilar":"Вживані автомобілі","Begagnade prylar":"Вживані товари",
      "Husbilar":"Автобудинки","A-traktorer":"A-трактори","Husvagnar":"Кемпери та каравани"
   };
+  // Språkfix: fånga dynamiska annonsfält och SEK-filter på alla språk.
+  Object.assign(translationsByLanguage.uk,{
+    "Från pris (SEK)":"Ціна від (SEK)","Till pris (SEK)":"Ціна до (SEK)",
+    "visningar":"переглядів","Inlagd:":"Опубліковано:","♡ Spara":"♡ Зберегти",
+    "💾 Spara sökning":"💾 Зберегти пошук","Ta bort":"Видалити"
+  });
     function translateText(node){
     if(!originalText.has(node))originalText.set(node,node.nodeValue);
     const original=originalText.get(node);
@@ -4784,11 +4790,11 @@ loadAds();
       is:{count:n=>`Sýni ${n} auglýsingar úr BEGAVO-gagnagrunninum.`,views:n=>`👁 ${n} skoðanir`,posted:d=>`Sett inn: ${d}`,visitors:n=>`Gestir: ${n}`},
       uk:{count:n=>`Показано ${n} оголошень з бази даних BEGAVO.`,views:n=>`👁 ${n} переглядів`,posted:d=>`Опубліковано: ${d}`,visitors:n=>`Відвідувачі: ${n}`}
     }[lang];
-    let match=trimmed.match(/^Visar (\\d+) annonser från BEGAVO-databasen\\.$/);
+    let match=trimmed.match(/^Visar (\d+) annonser från BEGAVO-databasen\.$/);
     if(match&&dynamicLabels)translated=dynamicLabels.count(match[1]);
-    match=trimmed.match(/^👁\\s*(\\d+)\\s+visningar$/);
+    match=trimmed.match(/^👁\s*(\d+)\s+visningar$/);
     if(match&&dynamicLabels)translated=dynamicLabels.views(match[1]);
-    match=trimmed.match(/^Inlagd:\\s*(.+)$/);
+    match=trimmed.match(/^Inlagd:\s*(.+)$/);
     if(match&&dynamicLabels)translated=dynamicLabels.posted(match[1]);
     match=trimmed.match(/^Besökare:\\s*(\\d+|…|\\.\\.\\.)$/);
     if(match&&dynamicLabels)translated=dynamicLabels.visitors(match[1]);
