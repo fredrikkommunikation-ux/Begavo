@@ -4543,7 +4543,7 @@ loadAds();
     if(match&&dynamicLabels)translated=dynamicLabels.views(match[1]);
     match=trimmed.match(/^Inlagd:\\s*(.+)$/);
     if(match&&dynamicLabels)translated=dynamicLabels.posted(match[1]);
-    match=trimmed.match(/^Besökare:\\s*(\\d+)$/);
+    match=trimmed.match(/^Besökare:\\s*(\\d+|…|\\.\\.\\.)$/);
     if(match&&dynamicLabels)translated=dynamicLabels.visitors(match[1]);
     if(trimmed.includes(" · ")){
       const parts=trimmed.split(" · ");
