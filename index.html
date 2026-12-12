@@ -1842,7 +1842,11 @@ async function refreshEmployeePortalVisibility(session) {
   }
 }
 const begavoListingTranslationCache=new Map();
-function selectedListingLanguage(){return document.getElementById("begavoLanguage")?.value||"sv";}
+function selectedListingLanguage(){
+  const selected=document.getElementById("begavoLanguage")?.value;
+  return selected&&selected!=="sv"?selected:(document.documentElement.lang||selected||"sv");
+}
+window.addEventListener("begavo-language-ready",()=>{if(typeof render==="function")render();});
 const listingTranslationLabels={
   en:{loading:"Translating…",button:"🌐 Translate ad",done:"✓ Translated"},
   de:{loading:"Übersetze…",button:"🌐 Anzeige übersetzen",done:"✓ Übersetzt"},
@@ -1992,7 +1996,7 @@ function render() {
     if(desc){listingDescriptionNode=document.createElement("p");listingDescriptionNode.className="meta";listingDescriptionNode.textContent=String(desc).slice(0,150);card.appendChild(listingDescriptionNode);}
     const actions=document.createElement("div");actions.className="ad-actions";
     if(selectedListingLanguage()!=="sv"){
-      const translateButton=document.createElement("button");translateButton.className="secondary";translateButton.type="button";translateButton.textContent="🌐 Översätt annons";
+      const translateButton=document.createElement("button");translateButton.className="secondary";translateButton.type="button";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
       translateButton.addEventListener("click",()=>applyListingTranslation(a,h,listingDescriptionNode,translateButton));
       actions.appendChild(translateButton);
       applyListingTranslation(a,h,listingDescriptionNode,translateButton);
@@ -2405,7 +2409,7 @@ function showAdDetails(ad){
   if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
   const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
   if(activeLanguage()!=="sv"){
-    const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent="🌐 Översätt annons";
+    const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
     translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
     detailContent.appendChild(translateButton);
     applyListingTranslation(ad,title,desc,translateButton);
@@ -4858,6 +4862,7 @@ loadAds();
   });
   observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]});
   applyLanguage();
+  window.dispatchEvent(new Event("begavo-language-ready"));
 })();
 </script>
 
