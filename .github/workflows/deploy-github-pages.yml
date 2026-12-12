@@ -245,5 +245,4 @@ jobs:
           fi
           echo "All sitemap URLs returned HTTP 200 on production and GitHub Pages origin."
 
-# Fresh deployment run after retry artifact collision; seasonal effects are in the main homepage.
-# Trigger a new push run so Pages receives one clean artifact set.
+# A retry in the same run can leave multiple github-pages artifacts. Always publish from a fresh push run.
