@@ -1490,6 +1490,13 @@ const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
+function formatAdPrice(amount, countryCode="SE") {
+  const country=String(countryCode||"SE").toUpperCase();
+  const currencies={SE:"SEK",NO:"NOK",DK:"DKK",FI:"EUR",IS:"ISK",DE:"EUR",NL:"EUR",BE:"EUR",FR:"EUR",ES:"EUR",IT:"EUR",PT:"EUR",IE:"EUR",GB:"GBP",PL:"PLN",CZ:"CZK",AT:"EUR",CH:"CHF",US:"USD",CA:"CAD",AU:"AUD",NZ:"NZD"};
+  const locales={SE:"sv-SE",NO:"nb-NO",DK:"da-DK",FI:"fi-FI",IS:"is-IS",DE:"de-DE",NL:"nl-NL",BE:"nl-BE",FR:"fr-FR",ES:"es-ES",IT:"it-IT",PT:"pt-PT",IE:"en-IE",GB:"en-GB",PL:"pl-PL",CZ:"cs-CZ",AT:"de-AT",CH:"de-CH",US:"en-US",CA:"en-CA",AU:"en-AU",NZ:"en-NZ"};
+  const currency=currencies[country]||"SEK";
+  return new Intl.NumberFormat(locales[country]||"sv-SE",{style:"currency",currency,maximumFractionDigits:0}).format(Number(amount||0));
+}
 
 const BEGAVO_BRANDS = [
   "Abarth","Aiways","Alfa Romeo","Alpina","Aston Martin","Audi","Bentley","BMW","BYD","Cadillac","Changan","Chevrolet","Chrysler","Citroën","Cupra","Dacia","Daewoo","Daihatsu","Dodge","DS","Ferrari","Fiat","Fisker","Ford","Genesis","Honda","Hongqi","Hyundai","Infiniti","Isuzu","Iveco","Jaguar","Jeep","Kia","Lamborghini","Lancia","Land Rover","Lexus","Lotus","Lucid","Maserati","Maxus","Mazda","McLaren","Mercedes-Benz","MG","Mini","Mitsubishi","NIO","Nissan","Opel","Peugeot","Polestar","Pontiac","Porsche","Renault","Rolls-Royce","Saab","Seat","Skoda","Smart","Subaru","Suzuki","Tesla","Toyota","Volkswagen","Volvo","XPeng"
@@ -1867,7 +1874,7 @@ function render() {
       const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Företag · "+a.company_name;card.appendChild(badge);
     }
     const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
-    const p=document.createElement("div"); p.className="price"; p.textContent=price ? (Number(price).toLocaleString("sv-SE")+" kr") : "Pris enligt annons"; card.appendChild(p);
+    const p=document.createElement("div"); p.className="price"; p.textContent=price ? (formatAdPrice(price,a.country_code)) : "Pris enligt annons"; card.appendChild(p);
     const d=document.createElement("div"); d.className="meta"; d.textContent=[type,place].filter(Boolean).join(" · "); card.appendChild(d);
     if(a.id){const views=document.createElement("div");views.className="meta ad-view-count";views.dataset.adViews=String(a.id);views.textContent="👁 "+adViewCount(a.id)+" visningar";card.appendChild(views);}
     const addedAt = first(a,["created_at","skapad","createdAt","datum"]);
@@ -2175,7 +2182,7 @@ function showAdDetails(ad){
   detailContent.appendChild(title);
   const images=adImageItems(ad);
   if(images.length){const gallery=document.createElement("div");gallery.className="detail-gallery";images.forEach((item,index)=>{const tile=document.createElement("div");tile.className="detail-image-tile";const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="lazy";img.referrerPolicy="no-referrer";img.addEventListener("click",()=>openImageLightbox(images,index));tile.appendChild(img);tile.appendChild(createImageLikeControl(ad,item));gallery.appendChild(tile);});detailContent.appendChild(gallery);}
-  const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?Number(p).toLocaleString("sv-SE")+" kr":"Pris enligt annons";detailContent.appendChild(price);
+  const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?formatAdPrice(p,ad.country_code):"Pris enligt annons";detailContent.appendChild(price);
   const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
   const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
   if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
@@ -2400,7 +2407,7 @@ myAdsButton.addEventListener("click", async () => {
       const price = first(ad,["pris","price","belopp"]);
       const type = first(ad,["fordonstyp","kategori","typ"]);
       const place = first(ad,["ort","plats","stad","location"]);
-      details.textContent = [price !== "" ? Number(price).toLocaleString("sv-SE") + " kr" : "Pris saknas", type, place].filter(Boolean).join(" · ");
+      details.textContent = [price !== "" ? formatAdPrice(price,ad.country_code) : "Pris saknas", type, place].filter(Boolean).join(" · ");
       const status = document.createElement("div");
       status.className = "meta";
       const rawStatus = String(first(ad,["status"]) || "").toLocaleLowerCase("sv-SE");
@@ -2567,7 +2574,7 @@ async function loadAdminManagedAds(){
     const isPublic=["approved","aktiv","godkand","godkänd","published","active"].includes(rawStatus);
     const status=document.createElement("div");status.className="meta";
     status.textContent="Status: "+(isPaused?"Pausad":isPublic?"Publicerad":rawStatus||"Okänd");
-    details.textContent=[first(ad,["pris"])!==""?Number(first(ad,["pris"])).toLocaleString("sv-SE")+" kr":"Pris saknas",first(ad,["fordonstyp","kategori"]),first(ad,["ort","plats"])].filter(Boolean).join(" · ");
+    details.textContent=[first(ad,["pris"])!==""?formatAdPrice(first(ad,["pris"]),ad.country_code):"Pris saknas",first(ad,["fordonstyp","kategori"]),first(ad,["ort","plats"])].filter(Boolean).join(" · ");
     const actions=document.createElement("div");actions.className="member-actions";
     if(isPublic || isPaused){
       const toggle=document.createElement("button");toggle.className=isPaused?"primary":"secondary";toggle.type="button";toggle.textContent=isPaused?"Återaktivera":"Pausa annons";
@@ -2619,7 +2626,7 @@ async function loadAdminReviewQueue(){
     addAdImage(card,ad);
     const title=document.createElement("h3");title.textContent=first(ad,["rubrik","titel","title"])||"Annons utan rubrik";
     const details=document.createElement("div");details.className="meta";
-    details.textContent=[first(ad,["pris"])!==""?Number(first(ad,["pris"])).toLocaleString("sv-SE")+" kr":"Pris saknas",first(ad,["fordonstyp","kategori"]),first(ad,["ort","plats"])].filter(Boolean).join(" · ");
+    details.textContent=[first(ad,["pris"])!==""?formatAdPrice(first(ad,["pris"]),ad.country_code):"Pris saknas",first(ad,["fordonstyp","kategori"]),first(ad,["ort","plats"])].filter(Boolean).join(" · ");
     const description=document.createElement("p");description.textContent=first(ad,["beskrivning"])||"Ingen beskrivning.";
     const actions=document.createElement("div");actions.className="member-actions";
     const approve=document.createElement("button");approve.className="primary";approve.type="button";approve.textContent="Godkänn";
