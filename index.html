@@ -1,8 +1,9 @@
 <!doctype html>
-<html lang="sv">
+<html lang="sv" translate="no">
 <head>
 <!-- BEGAVO: self-message test enabled 2026-12-05 -->
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090b0e">
 <title>Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO</title>
@@ -990,6 +991,12 @@ main{padding-top:34px!important}
 @media(prefers-reduced-motion:reduce){.seasonal-particle,.seasonal-firework{animation:none!important;display:none!important}}
 </style>
 <style>html[dir="rtl"] body{direction:rtl;text-align:right}html[dir="rtl"] input,html[dir="rtl"] textarea,html[dir="rtl"] select{direction:rtl;text-align:right}html[dir="rtl"] button,html[dir="rtl"] .country-market-note,html[dir="rtl"] label{direction:rtl}html[dir="rtl"] .site-header .brand{direction:ltr}html[dir="rtl"] .ad-actions,html[dir="rtl"] .form-actions{direction:rtl}</style>
+<style id="begavo-brand-language-fix">
+/* Håll BEGAVO som ett enda obrutet ord på alla skärmstorlekar. */
+.begavo-wordmark-main{display:inline-block!important;white-space:nowrap!important;word-break:keep-all!important;overflow-wrap:normal!important;letter-spacing:.055em!important}
+.begavo-wordmark-main span{display:inline!important;white-space:nowrap!important}
+@media(max-width:560px){.begavo-wordmark-main{letter-spacing:.045em!important}}
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -4583,6 +4590,12 @@ loadAds();
     ar:{"Ort":"المدينة","namn@exempel.se":"name@example.com","Minst 8 tecken":"8 أحرف على الأقل","Skriv lösenordet igen":"أعد كتابة كلمة المرور","Namn":"الاسم","Telefonnummer":"رقم الهاتف","Exempel: Bilfirma AB":"مثال: شركة سيارات","info@foretag.se":"info@company.com","Berätta kort om företaget och vad ni säljer.":"اكتب نبذة قصيرة عن شركتك وما تبيعه.","Exempel: Volvo V70 eller gräsklippare":"مثال: فولفو V70 أو جزازة العشب","Exempel: 85000":"مثال: 85000","Exempel: Lysekil":"مثال: Lysekil","Exempel: Västra Götaland / Bavaria":"مثال: Västra Götaland / بافاريا","Exempel: 070-123 45 67":"مثال: 070-123 45 67","Skriv ett internt meddelande eller lämna tomt.":"اكتب رسالة داخلية أو اترك الحقل فارغًا.","Exempel: Att göra":"مثال: قائمة المهام","Skriv en anteckning som bara administratörer kan läsa.":"اكتب ملاحظة لا يمكن قراءتها إلا من قبل المسؤولين.","Företagsnamn / ditt namn":"اسم الشركة / اسمك","Organisationsnummer (valfritt)":"رقم تسجيل الشركة (اختياري)","Dokumentets / handbokens namn":"اسم المستند / الدليل","Vad dokumentet omfattar / varför det behövs":"محتوى المستند / سبب الحاجة إليه","Myndighet / utgivare":"الجهة الرسمية / الناشر","Utgåva / versionsnummer":"الإصدار / رقم النسخة","Officiell källänk (https://...)":"رابط المصدر الرسمي (https://...)","Dokumentlänk / filplats / pärm":"رابط المستند / موقع الملف / المجلد","Dokumentansvarig":"مسؤول المستند","Förnamn":"الاسم الأول","Efternamn":"اسم العائلة","Anställningsnummer":"رقم الموظف","E-post (valfri)":"البريد الإلكتروني (اختياري)","Arbetsuppgift / kommentar (valfri)":"المهمة / تعليق (اختياري)","Vad gäller affärshändelsen?":"ما موضوع المعاملة المالية؟","Debet kr":"مدين SEK","Kredit kr":"دائن SEK","Exempel: Skicka in momsdeklaration":"مثال: تقديم إقرار ضريبة القيمة المضافة","Anteckning (valfri)":"ملاحظة (اختياري)","Exempel: Momsdeklaration":"مثال: إقرار ضريبة القيمة المضافة","Officiell länk (valfri)":"رابط رسمي (اختياري)","Hej! Jag är intresserad av din annons…":"مرحبًا! أنا مهتم بإعلانك…","24 tecken – engångskod":"24 حرفًا – رمز لمرة واحدة","Kommentar (valfri)":"تعليق (اختياري)"}
   };
   for(const [code,entries] of Object.entries(sharedFormAttributeTranslations))Object.assign(translationsByLanguage[code],entries);
+  const reverseTranslations=new Map();
+  for(const dictionary of Object.values(translationsByLanguage)){
+    for(const [swedish,translated] of Object.entries(dictionary)){
+      if(!reverseTranslations.has(translated))reverseTranslations.set(translated,swedish);
+    }
+  }
   const originalText=new WeakMap();
   const originalAttributes=new WeakMap();
   function activeLanguage(){return translationsByLanguage[language.value]?language.value:"sv";}
@@ -4592,7 +4605,7 @@ loadAds();
     const trimmed=original.trim();
     const lang=activeLanguage();
     const dict=translationsByLanguage[lang]||{};
-    let translated=dict[trimmed]||trimmed;
+    let translated=lang==="sv"?(reverseTranslations.get(trimmed)||trimmed):(dict[trimmed]||trimmed);
     const dynamicLabels={
       en:{count:n=>`Showing ${n} listings from the BEGAVO database.`,views:n=>`👁 ${n} views`,posted:d=>`Listed: ${d}`,visitors:n=>`Visitors: ${n}`},
       de:{count:n=>`Es werden ${n} Anzeigen aus der BEGAVO-Datenbank angezeigt.`,views:n=>`👁 ${n} Aufrufe`,posted:d=>`Eingestellt: ${d}`,visitors:n=>`Besucher: ${n}`},
@@ -4702,7 +4715,7 @@ loadAds();
   const browserLanguage=(navigator.language||"sv").toLowerCase();
   const supportedLanguages=['sv','en','de','ar','fi','pl','is'];
   const detectedLanguage=browserLanguage.split("-")[0];
-  language.value=supportedLanguages.includes(saved)?saved:(supportedLanguages.includes(detectedLanguage)?detectedLanguage:"sv");
+  language.value=supportedLanguages.includes(saved)?saved:"sv";
   language.addEventListener("change",()=>{
     try{localStorage.setItem(LANGUAGE_STORAGE_KEY,language.value);}catch(_){}
     applyLanguage();
