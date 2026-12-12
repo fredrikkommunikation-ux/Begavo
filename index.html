@@ -3712,6 +3712,23 @@ loadAds();
       "Sök annonser":"出品を検索","Sök":"検索","Välj kategori":"カテゴリーを選択","Alla annonser":"すべての出品","Bilar":"自動車","Bil":"車","MC":"オートバイ","Mopeder":"原付","A-traktorer":"Aトラクター","Husbilar":"キャンピングカー","Husvagnar":"キャンピングトレーラー","Släp":"トレーラー","Elsparkcyklar":"電動キックボード","Verktyg":"工具","Elektronik":"電子機器","Kläder & skor":"衣類・靴","Hem & inredning":"家具・インテリア","Fritid & sport":"レジャー・スポーツ","Barn & familj":"子ども・家族","Övrigt":"その他","Senaste annonser":"新着出品","Lägg in annons":"出品する","Skapa annons":"出品を作成","Logga in":"ログイン","Logga ut":"ログアウト","Skapa nytt konto":"アカウントを作成","Mina annonser":"自分の出品","Inkorg":"受信箱","Adminpanel":"管理パネル","Kontakta BEGAVO":"BEGAVOに問い合わせ","Du är inte inloggad.":"ログインしていません。","Laddar annonser…":"出品を読み込み中…","Rubrik *":"タイトル *","Kategori *":"カテゴリー *","Pris i lokal valuta *":"現地通貨での価格 *","Ort *":"場所 *","Beskrivning *":"説明 *","Skicka annons":"出品を送信","Glömt lösenord?":"パスワードをお忘れですか？","E-postadress":"メールアドレス","Lösenord":"パスワード","Stäng":"閉じる","Ändra":"編集","Ta bort":"削除","Kontakta säljaren":"出品者に連絡","Det finns ännu inga publicerade annonser.":"公開中の出品はまだありません。"
     }
   };
+  // Shared translations for sorting and discovery filters.
+  const discoveryUiTranslations={
+    en:{"Sortera annonser":"Sort listings","Senast upplagda":"Newest first","Äldst först":"Oldest first","Lägsta pris":"Lowest price","Högsta pris":"Highest price","Fler filter":"More filters"},
+    de:{"Sortera annonser":"Anzeigen sortieren","Senast upplagda":"Neueste zuerst","Äldst först":"Älteste zuerst","Lägsta pris":"Niedrigster Preis","Högsta pris":"Höchster Preis","Fler filter":"Weitere Filter"},
+    fr:{"Sortera annonser":"Trier les annonces","Senast upplagda":"Plus récentes","Äldst först":"Plus anciennes","Lägsta pris":"Prix le plus bas","Högsta pris":"Prix le plus élevé","Fler filter":"Plus de filtres"},
+    es:{"Sortera annonser":"Ordenar anuncios","Senast upplagda":"Más recientes","Äldst först":"Más antiguos","Lägsta pris":"Precio más bajo","Högsta pris":"Precio más alto","Fler filter":"Más filtros"},
+    pt:{"Sortera annonser":"Ordenar anúncios","Senast upplagda":"Mais recentes","Äldst först":"Mais antigos","Lägsta pris":"Preço mais baixo","Högsta pris":"Preço mais alto","Fler filter":"Mais filtros"},
+    it:{"Sortera annonser":"Ordina annunci","Senast upplagda":"Più recenti","Äldst först":"Meno recenti","Lägsta pris":"Prezzo più basso","Högsta pris":"Prezzo più alto","Fler filter":"Altri filtri"},
+    nl:{"Sortera annonser":"Advertenties sorteren","Senast upplagda":"Nieuwste eerst","Äldst först":"Oudste eerst","Lägsta pris":"Laagste prijs","Högsta pris":"Hoogste prijs","Fler filter":"Meer filters"},
+    pl:{"Sortera annonser":"Sortuj ogłoszenia","Senast upplagda":"Najnowsze","Äldst först":"Najstarsze","Lägsta pris":"Najniższa cena","Högsta pris":"Najwyższa cena","Fler filter":"Więcej filtrów"},
+    fi:{"Sortera annonser":"Järjestä ilmoitukset","Senast upplagda":"Uusimmat ensin","Äldst först":"Vanhimmat ensin","Lägsta pris":"Edullisin hinta","Högsta pris":"Korkein hinta","Fler filter":"Lisää suodattimia"},
+    no:{"Sortera annonser":"Sorter annonser","Senast upplagda":"Nyeste først","Äldst först":"Eldste først","Lägsta pris":"Laveste pris","Högsta pris":"Høyeste pris","Fler filter":"Flere filtre"},
+    da:{"Sortera annonser":"Sorter annoncer","Senast upplagda":"Nyeste først","Äldst först":"Ældste først","Lägsta pris":"Laveste pris","Högsta pris":"Højeste pris","Fler filter":"Flere filtre"},
+    ar:{"Sortera annonser":"ترتيب الإعلانات","Senast upplagda":"الأحدث أولاً","Äldst först":"الأقدم أولاً","Lägsta pris":"أقل سعر","Högsta pris":"أعلى سعر","Fler filter":"المزيد من عوامل التصفية"},
+    ja:{"Sortera annonser":"出品を並べ替え","Senast upplagda":"新着順","Äldst först":"古い順","Lägsta pris":"価格が安い順","Högsta pris":"価格が高い順","Fler filter":"その他の絞り込み"}
+  };
+  Object.entries(discoveryUiTranslations).forEach(([code,entries])=>Object.assign(translationsByLanguage[code],entries));
   // Keep form and accessibility labels translated in every supported interface language.
   Object.assign(translationsByLanguage.en,{
     "Välj land":"Choose country","Välj språk":"Choose language",
