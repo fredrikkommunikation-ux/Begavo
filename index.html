@@ -4018,7 +4018,17 @@ loadAds();
   "Spara inställningar": "Save settings",
   "Privata adminanteckningar": "Private admin notes",
   "Uppdatera panelen": "Refresh panel",
-  "placeholder:Beskriv varan, skick, mått, ålder och annan viktig information.": "Describe the item, condition, dimensions, age and other important details."
+  "placeholder:Beskriv varan, skick, mått, ålder och annan viktig information.": "Describe the item, condition, dimensions, age and other important details.",
+  "Dela": "Share",
+  "Dela annons": "Share listing",
+  "Spara": "Save",
+  "Sparad": "Saved",
+  "Bild på fordonet": "Vehicle image",
+  "Elsparkcykel": "Electric scooter",
+  "Bil": "Car",
+  "Moped": "Moped",
+  "Inlagd:": "Listed:",
+  "visningar": "views"
 });
   const translationsByLanguage={
     en:translations,
@@ -4430,7 +4440,23 @@ loadAds();
     if(!originalText.has(node))originalText.set(node,node.nodeValue);
     const original=originalText.get(node);
     const trimmed=original.trim();
-    const translated=translationsByLanguage[activeLanguage()]?.[trimmed]||trimmed;
+    const lang=activeLanguage();
+    const dict=translationsByLanguage[lang]||{};
+    let translated=dict[trimmed]||trimmed;
+    if(lang==="en"&&!dict[trimmed]){
+      let match=trimmed.match(/^Visar (\\d+) annonser från BEGAVO-databasen\\.$/);
+      if(match)translated=`Showing ${match[1]} listings from the BEGAVO database.`;
+      match=trimmed.match(/^👁\\s*(\\d+)\\s+visningar$/);
+      if(match)translated=`👁 ${match[1]} views`;
+      match=trimmed.match(/^Inlagd:\\s*(.+)$/);
+      if(match)translated=`Listed: ${match[1]}`;
+      match=trimmed.match(/^Besökare:\\s*(\\d+)$/);
+      if(match)translated=`Visitors: ${match[1]}`;
+      if(trimmed.includes(" · ")){
+        const parts=trimmed.split(" · ");
+        if(parts.length===2&&dict[parts[0]])translated=dict[parts[0]]+" · "+parts[1];
+      }
+    }
     const leading=(original.match(/^\s*/)||[""])[0];
     const trailing=(original.match(/\s*$/)||[""])[0];
     const next=leading+translated+trailing;
