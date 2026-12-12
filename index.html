@@ -4840,6 +4840,20 @@ loadAds();
     const selectedCountry=document.getElementById("countryMarket")?.value||"SE";
     if(typeof populateCountryMarket==="function"){populateCountryMarket();document.getElementById("countryMarket").value=selectedCountry;}
     translateElement(document.body);
+    const localizedBrandTaglines={
+      sv:"FORDON OCH PRYLAR · NY ÄGARE, NYTT LIV",
+      en:"VEHICLES AND GOODS · A NEW OWNER, A NEW LIFE",
+      de:"FAHRZEUGE UND DINGE · NEUER BESITZER, NEUES LEBEN",
+      ar:"مركبات وأغراض · مالك جديد، حياة جديدة",
+      fi:"AJONEUVOJA JA TAVAROITA · UUSI OMISTAJA, UUSI ELÄMÄ",
+      pl:"POJAZDY I PRZEDMIOTY · NOWY WŁAŚCICIEL, NOWE ŻYCIE",
+      is:"ÖKUTÆKI OG HLUTIR · NÝR EIGANDI, NÝTT LÍF",
+      uk:"ТРАНСПОРТ І РЕЧІ · НОВИЙ ВЛАСНИК, НОВЕ ЖИТТЯ"
+    };
+    const brandTagline=document.querySelector(".begavo-wordmark-tagline");
+    if(brandTagline)brandTagline.textContent=localizedBrandTaglines[lang]||localizedBrandTaglines.sv;
+    const brandLink=document.querySelector(".begavo-wordmark");
+    if(brandLink)brandLink.setAttribute("aria-label",lang==="uk"?"BEGAVO – транспорт і речі. Новий власник, нове життя.":lang==="en"?"BEGAVO – vehicles and goods. A new owner, a new life.":lang==="de"?"BEGAVO – Fahrzeuge und Dinge. Neuer Besitzer, neues Leben.":lang==="ar"?"BEGAVO – مركبات وأغراض. مالك جديد، حياة جديدة.":lang==="fi"?"BEGAVO – ajoneuvoja ja tavaroita. Uusi omistaja, uusi elämä.":lang==="pl"?"BEGAVO – pojazdy i przedmioty. Nowy właściciel, nowe życie.":lang==="is"?"BEGAVO – ökutæki og hlutir. Nýr eigandi, nýtt líf.":"BEGAVO – Fordon och prylar. Ny ägare, nytt liv.");
     if(typeof updateCurrencyLabels==="function")updateCurrencyLabels();
   }
   let saved=null;
