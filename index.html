@@ -1168,7 +1168,7 @@ main{padding-top:34px!important}
       <div class="form-grid">
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
-        <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="1" required placeholder="Exempel: 85000"></div>
+        <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="any" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
@@ -1501,6 +1501,18 @@ function formatAdPrice(amount, countryCode="SE") {
   const locale=country==="SE"?"sv-SE":"en-"+country;
   try { return new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:2}).format(value); }
   catch (_) { return new Intl.NumberFormat("en",{style:"currency",currency,maximumFractionDigits:2}).format(value); }
+}
+function getMarketCurrencyCode(countryCode=getMarketCountry()){
+  return BEGAVO_CURRENCY_BY_COUNTRY[String(countryCode||"SE").toUpperCase()]||"";
+}
+function updateCurrencyLabels(){
+  const currency=getMarketCurrencyCode();
+  const priceLabel=document.querySelector('label[for="adPrice"]');
+  if(priceLabel)priceLabel.textContent="Pris ("+(currency||"lokal valuta")+") *";
+  const minLabel=document.querySelector('#minPrice')?.closest("label")?.querySelector("span");
+  const maxLabel=document.querySelector('#maxPrice')?.closest("label")?.querySelector("span");
+  if(minLabel)minLabel.textContent="Från pris ("+(currency||"lokal valuta")+")";
+  if(maxLabel)maxLabel.textContent="Till pris ("+(currency||"lokal valuta")+")";
 }
 
 const BEGAVO_BRANDS = [
@@ -2231,7 +2243,8 @@ function populateCountryMarket(){
 populateCountryMarket();
 function getMarketCountry(){return /^[A-Z]{2}$/.test(countryMarket?.value||"")?countryMarket.value:"SE";}
 try{const savedCountry=localStorage.getItem(COUNTRY_STORAGE_KEY);if(savedCountry&&countryMarket.querySelector('option[value="'+savedCountry+'"]'))countryMarket.value=savedCountry;}catch(_){}
-countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";});
+updateCurrencyLabels();
+countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";});
 async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
