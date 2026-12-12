@@ -1816,7 +1816,7 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
-  const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin" && user.app_metadata.bankid_verified === true);
+  const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin");
   // Personal- och ekonomifunktioner visas aldrig för vanliga kundkonton.
   const accountingButton = document.getElementById("accountingButton");
   if (accountingButton) accountingButton.hidden = !isAdmin;
@@ -4938,18 +4938,29 @@ loadAds();
     PS:"ar",SY:"ar",LY:"ar",SD:"ar"
   };
   const savedMarketCountry=(localStorage.getItem("begavo_market_country_v1")||"SE").toUpperCase();
-  language.value=supportedLanguages.includes(saved)?saved:(countryLanguageMap[savedMarketCountry]||"en");
+  const savedLanguageIsManual=localStorage.getItem("begavo_language_manual_v2")==="true";
+  const marketLanguage=countryLanguageMap[savedMarketCountry]||"en";
+  // Landvalet styr språket som standard. Ett uttryckligt språkval kan fortfarande åsidosätta det.
+  language.value=savedLanguageIsManual&&supportedLanguages.includes(saved)?saved:marketLanguage;
   language.addEventListener("change",()=>{
-    try{localStorage.setItem(LANGUAGE_STORAGE_KEY,language.value);}catch(_){}
+    try{
+      localStorage.setItem(LANGUAGE_STORAGE_KEY,language.value);
+      localStorage.setItem("begavo_language_manual_v2","true");
+    }catch(_){}
     // Starta om från sidans svenska originaltext så att tidigare översättningar aldrig blir kvar.
     window.location.reload();
   });
   window.addEventListener("begavo-country-market-changed",event=>{
     const country=String(event.detail?.country||"SE").toUpperCase();
     const nextLanguage=countryLanguageMap[country]||"en";
-    if(supportedLanguages.includes(nextLanguage)&&language.value!==nextLanguage){
+    if(!supportedLanguages.includes(nextLanguage))return;
+    try{
+      localStorage.setItem(LANGUAGE_STORAGE_KEY,nextLanguage);
+      localStorage.removeItem("begavo_language_manual_v2");
+    }catch(_){}
+    if(language.value!==nextLanguage){
       language.value=nextLanguage;
-      language.dispatchEvent(new Event("change"));
+      window.location.reload();
     }
   });
   const observer=new MutationObserver(records=>{
