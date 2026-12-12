@@ -23,6 +23,8 @@ on:
     branches:
       - begavo-registration-fix-test-2026-12-08
   workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * *"
 
 permissions:
   contents: read
@@ -123,6 +125,11 @@ jobs:
           while IFS= read -r file; do
             [ -z "$file" ] || node --check "$file"
           done < /tmp/begavo-js-files.txt
+
+      - name: Generate SEO pages for every approved ad
+        run: |
+          cd public-source
+          node .github/scripts/generate-ad-seo-pages.mjs
 
       - name: Prepare homepage and isolated preview
         run: |
