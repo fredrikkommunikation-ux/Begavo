@@ -2205,12 +2205,71 @@ async function shareAd(ad){
   url.search="";
   url.hash="";
   if(ad.id!==undefined && ad.id!==null) url.searchParams.set("annons",String(ad.id));
-  const shareData={title:"BEGAVO – "+title,text:"Kolla in den här annonsen på BEGAVO.",url:url.toString()};
-  try{
-    if(navigator.share){await navigator.share(shareData);}
-    else if(navigator.clipboard && navigator.clipboard.writeText){await navigator.clipboard.writeText(url.toString());alert("Annonslänken är kopierad!");}
-    else {window.prompt("Kopiera annonslänken:",url.toString());}
-  }catch(error){if(error && error.name!=="AbortError") alert("Kunde inte dela annonsen. Försök igen.");}
+  const link=url.toString();
+  const description="Kolla in den här annonsen på BEGAVO.";
+  const shareData={title:"BEGAVO – "+title,text:description,url:link};
+  if(navigator.share){
+    try{await navigator.share(shareData);return;}
+    catch(error){if(error && error.name==="AbortError")return;}
+  }
+  const lang=String(document.documentElement.lang||"sv").toLowerCase().split("-")[0];
+  const words={
+    sv:{heading:"Dela annonsen",copy:"Kopiera länk",done:"Länken är kopierad!",close:"Stäng",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"E-post",x:"X"},
+    en:{heading:"Share this listing",copy:"Copy link",done:"Link copied!",close:"Close",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"Email",x:"X"},
+    de:{heading:"Anzeige teilen",copy:"Link kopieren",done:"Link kopiert!",close:"Schließen",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"E-Mail",x:"X"},
+    ar:{heading:"مشاركة الإعلان",copy:"نسخ الرابط",done:"تم نسخ الرابط!",close:"إغلاق",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"البريد الإلكتروني",x:"X"},
+    fi:{heading:"Jaa ilmoitus",copy:"Kopioi linkki",done:"Linkki kopioitu!",close:"Sulje",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"Sähköposti",x:"X"},
+    pl:{heading:"Udostępnij ogłoszenie",copy:"Kopiuj link",done:"Link skopiowany!",close:"Zamknij",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"E-mail",x:"X"},
+    is:{heading:"Deila auglýsingu",copy:"Afrita tengil",done:"Tengill afritaður!",close:"Loka",facebook:"Facebook",whatsapp:"WhatsApp",telegram:"Telegram",email:"Tölvupóstur",x:"X"}
+  };
+  const t=words[lang]||words.sv;
+  const backdrop=document.createElement("div");
+  backdrop.className="modal-backdrop";
+  backdrop.style.zIndex="1500";
+  const panel=document.createElement("section");
+  panel.className="modal";
+  panel.setAttribute("role","dialog");
+  panel.setAttribute("aria-modal","true");
+  panel.style.maxWidth="440px";
+  const heading=document.createElement("h2");
+  heading.textContent=t.heading;
+  const sub=document.createElement("p");
+  sub.className="modal-help";
+  sub.textContent=title;
+  const actions=document.createElement("div");
+  actions.style.cssText="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:16px";
+  const destinations=[
+    [t.facebook,"https://www.facebook.com/sharer/sharer.php?u="+encodeURIComponent(link)],
+    [t.whatsapp,"https://api.whatsapp.com/send?text="+encodeURIComponent(title+" – "+link)],
+    [t.telegram,"https://t.me/share/url?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(title)],
+    [t.x,"https://twitter.com/intent/tweet?url="+encodeURIComponent(link)+"&text="+encodeURIComponent(title)],
+    [t.email,"mailto:?subject="+encodeURIComponent("BEGAVO – "+title)+"&body="+encodeURIComponent(description+" "+link)]
+  ];
+  destinations.forEach(([label,href])=>{
+    const a=document.createElement("a");
+    a.href=href;a.textContent=label;a.target=href.startsWith("mailto:")?"_self":"_blank";
+    a.rel="noopener noreferrer";
+    a.style.cssText="display:flex;align-items:center;justify-content:center;min-height:44px;padding:10px;border:1px solid #59616a;border-radius:9px;background:#20262d;color:#f4f5f6;text-decoration:none;font-weight:700";
+    actions.appendChild(a);
+  });
+  const copy=document.createElement("button");
+  copy.type="button";copy.className="primary";copy.textContent=t.copy;copy.style.width="100%";copy.style.marginTop="12px";
+  copy.addEventListener("click",async()=>{
+    try{
+      if(navigator.clipboard&&navigator.clipboard.writeText)await navigator.clipboard.writeText(link);
+      else{const field=document.createElement("textarea");field.value=link;field.style.position="fixed";field.style.opacity="0";document.body.appendChild(field);field.select();document.execCommand("copy");field.remove();}
+      copy.textContent=t.done;
+    }catch(_){window.prompt(t.copy,link);}
+  });
+  const close=document.createElement("button");
+  close.type="button";close.className="secondary";close.textContent=t.close;close.style.width="100%";close.style.marginTop="8px";
+  const dismiss=()=>backdrop.remove();
+  close.addEventListener("click",dismiss);
+  backdrop.addEventListener("click",e=>{if(e.target===backdrop)dismiss();});
+  panel.append(heading,sub,actions,copy,close);
+  backdrop.appendChild(panel);
+  document.body.appendChild(backdrop);
+  close.focus();
 }
 function openBegavoMessageComposer(ad, session, contactButton) {
   const subject = "Fråga om: " + (first(ad,["rubrik","titel","title","namn"]) || "annons");
