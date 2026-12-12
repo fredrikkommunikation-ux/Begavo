@@ -3860,6 +3860,24 @@ loadAds();
       ja:"BEGAVO – 車や商品の売買"
     };
     document.title=localizedTitles[lang]||localizedTitles.sv;
+    const localizedMarketNotes={
+      sv:"Du ser annonser från det valda landet. Sverige är förvalt.",
+      en:"You see listings from the selected country. Sweden is selected by default.",
+      de:"Du siehst Anzeigen aus dem ausgewählten Land. Schweden ist vorausgewählt.",
+      fr:"Vous voyez les annonces du pays sélectionné. La Suède est sélectionnée par défaut.",
+      es:"Verás anuncios del país seleccionado. Suecia está seleccionada por defecto.",
+      pt:"Você vê anúncios do país selecionado. A Suécia é selecionada por padrão.",
+      it:"Visualizzi gli annunci del paese selezionato. La Svezia è selezionata per impostazione predefinita.",
+      nl:"Je ziet advertenties uit het geselecteerde land. Zweden is standaard geselecteerd.",
+      pl:"Widzisz ogłoszenia z wybranego kraju. Domyślnie wybrana jest Szwecja.",
+      fi:"Näet valitun maan ilmoitukset. Ruotsi on oletusvalinta.",
+      no:"Du ser annonser fra det valgte landet. Sverige er valgt som standard.",
+      da:"Du ser annoncer fra det valgte land. Sverige er valgt som standard.",
+      ar:"سترى إعلانات من البلد المحدد. تم اختيار السويد افتراضيًا.",
+      ja:"選択した国の出品が表示されます。初期設定はスウェーデンです。"
+    };
+    const marketNote=document.querySelector(".country-market-note");
+    if(marketNote)marketNote.textContent=localizedMarketNotes[lang]||localizedMarketNotes.sv;
     const selectedCountry=document.getElementById("countryMarket")?.value||"SE";
     if(typeof populateCountryMarket==="function"){populateCountryMarket();document.getElementById("countryMarket").value=selectedCountry;}
     translateElement(document.body);
