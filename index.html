@@ -1013,7 +1013,7 @@ main{padding-top:34px!important}
   <h1 id="homeTitle">Fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
-  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">Svenska</option><option value="en">English</option><option value="de">Deutsch</option><option value="ar">العربية</option></select></div>
+  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">Svenska</option><option value="en">English</option><option value="de">Deutsch</option><option value="ar">العربية</option><option value="fi">Suomi</option></select></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
 </section>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
@@ -4183,6 +4183,39 @@ loadAds();
     "Region / delstat *":"Alue / osavaltio *","Telefon (valfritt)":"Puhelin (valinnainen)",
     "Sök fordon, kläder eller prylar…":"Hae ajoneuvoja, vaatteita tai tavaroita…"
   });
+  Object.assign(translationsByLanguage.fi,{
+    "Land / marknad":"Maa / markkina","Språk / Language":"Kieli",
+    "Du ser annonser från det valda landet. Sverige är förvalt.":"Näet valitun maan ilmoitukset. Ruotsi on oletusvalinta.",
+    "SVERIGES MARKNADSPLATS FÖR BEGAGNAT":"RUOTSIN KÄYTETTYJEN TAVAROIDEN MARKKINAPAIKKA",
+    "Fordon och prylar.":"Ajoneuvoja ja tavaroita.","Redo för en ny ägare.":"Valmiina uudelle omistajalle.",
+    "Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.":"Löydä seuraava ajoneuvosi tai tavarasi – tai anna omille tavaroillesi uusi elämä.",
+    "Sök annonser":"Hae ilmoituksia","Sök":"Hae","Vad letar du efter? Sök märke, modell eller pryl…":"Mitä etsit? Hae merkin, mallin tai tavaran mukaan…",
+    "Välj kategori":"Valitse kategoria","Alla annonser":"Kaikki ilmoitukset","Fordon":"Ajoneuvot","Prylar":"Tavarat",
+    "Bilar":"Autot","Bil":"Auto","MC":"Moottoripyörät","Mopeder":"Mopot","A-traktorer":"A-traktorit",
+    "Husbilar":"Matkailuautot","Husvagnar":"Asuntovaunut","Släp":"Perävaunut","Elsparkcyklar":"Sähköpotkulaudat",
+    "Verktyg":"Työkalut","Elektronik":"Elektroniikka","Kläder & skor":"Vaatteet ja kengät",
+    "Hem & inredning":"Koti ja sisustus","Fritid & sport":"Vapaa-aika ja urheilu","Barn & familj":"Lapset ja perhe",
+    "Övrigt":"Muut","Senaste annonser":"Uusimmat ilmoitukset","Lägg in annons":"Lisää ilmoitus",
+    "Skapa annons":"Luo ilmoitus","Logga in":"Kirjaudu sisään","Logga ut":"Kirjaudu ulos",
+    "Skapa nytt konto":"Luo tili","Mina annonser":"Omat ilmoitukset","Inkorg":"Saapuneet",
+    "Adminpanel":"Ylläpito","Kontakta BEGAVO":"Ota yhteyttä BEGAVOon",
+    "Du är inte inloggad.":"Et ole kirjautunut sisään.","Laddar annonser…":"Ladataan ilmoituksia…",
+    "Rubrik *":"Otsikko *","Kategori *":"Kategoria *","Pris i lokal valuta *":"Hinta paikallisessa valuutassa *",
+    "Ort *":"Paikkakunta *","Beskrivning *":"Kuvaus *","Skicka annons":"Lähetä ilmoitus",
+    "Glömt lösenord?":"Unohditko salasanan?","E-postadress":"Sähköpostiosoite","Lösenord":"Salasana",
+    "Stäng":"Sulje","Ändra":"Muokkaa","Ta bort":"Poista","Kontakta säljaren":"Ota yhteyttä myyjään",
+    "Det finns ännu inga publicerade annonser.":"Ilmoituksia ei ole vielä julkaistu.",
+    "Visa annons":"Näytä ilmoitus","Dela annons":"Jaa ilmoitus","Inlagd:":"Lisätty:",
+    "Publicerad:":"Julkaistu:","Företag":"Yritys","Annonsbild (valfritt)":"Ilmoituksen kuva (valinnainen)",
+    "Telefonnummer (frivilligt)":"Puhelinnumero (valinnainen)",
+    "Beskriv varan, skick, mått, ålder och annan viktig information.":"Kuvaile tuotetta, sen kuntoa, mittoja, ikää ja muita tärkeitä tietoja.",
+    "Från":"Alkaen","Till":"Asti","Filtrera":"Suodata","Rensa filter":"Tyhjennä suodattimet",
+    "Sortera":"Lajittele","Pris":"Hinta","Årsmodell":"Vuosimalli","Miltal":"Ajokilometrit",
+    "Bränsle":"Polttoaine","Växellåda":"Vaihteisto","Färg":"Väri","Manuell":"Manuaali",
+    "Automat":"Automaatti","Bensin":"Bensiini","Diesel":"Diesel","El":"Sähkö",
+    "Bilder":"Kuvat","Publicera":"Julkaise","Avbryt":"Peruuta","Spara":"Tallenna",
+    "Meddelanden":"Viestit","Skicka":"Lähetä","Skriv ett meddelande…":"Kirjoita viesti…"
+  });
   Object.assign(translationsByLanguage.no,{
     "Välj land":"Velg land","Välj språk":"Velg språk",
     "Region / delstat *":"Region / delstat *","Telefon (valfritt)":"Telefon (valgfritt)",
@@ -4347,7 +4380,7 @@ loadAds();
   let saved=null;
   try{saved=localStorage.getItem(LANGUAGE_STORAGE_KEY);}catch(_){}
   const browserLanguage=(navigator.language||"sv").toLowerCase();
-  const supportedLanguages=['sv','en','de','ar'];
+  const supportedLanguages=['sv','en','de','ar','fi'];
   const detectedLanguage=browserLanguage.split("-")[0];
   language.value=supportedLanguages.includes(saved)?saved:(supportedLanguages.includes(detectedLanguage)?detectedLanguage:"sv");
   language.addEventListener("change",()=>{
