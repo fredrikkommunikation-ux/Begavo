@@ -62,7 +62,7 @@ jobs:
           from pathlib import Path
           import json
 
-          source = Path("preview-source/index.html").read_text(encoding="utf-8")
+          source = Path("public-source/index.html").read_text(encoding="utf-8")
           required = [
               "BEGAVO CARBON FIBER PROFESSIONAL THEME",
               "BEGAVO ORANGE + METALLIC FINISH",
@@ -143,9 +143,19 @@ jobs:
             [ -f "$file" ] || continue
             name="$(basename "$file" .html)"
             [ "$name" = "index" ] && continue
+            case "$name" in
+              "BEGAVO-index-med-ny-logga"|"BEGAVO-index-med-ny-logga (1)"|"preview-header"|"idkollen-support")
+                echo "Skip non-public backup/preview/paused-service page: $name.html"
+                continue
+                ;;
+            esac
             mkdir -p "site/$name"
             cp "$file" "site/$name/index.html"
           done
+          test ! -e "site/BEGAVO-index-med-ny-logga/index.html"
+          test ! -e "site/BEGAVO-index-med-ny-logga (1)/index.html"
+          test ! -e "site/preview-header/index.html"
+          test ! -e "site/idkollen-support/index.html"
           if [ -f public-source/1000000872.webp ]; then cp public-source/1000000872.webp site/; fi
           if [ -f public-source/CNAME ]; then cp public-source/CNAME site/CNAME; fi
           cp preview-source/index.html site/forhandsvisning/index.html
