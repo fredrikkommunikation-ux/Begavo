@@ -4796,6 +4796,28 @@ loadAds();
     const lang=activeLanguage();
     document.documentElement.lang=lang;
     document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+    const searchCopy={
+      sv:{placeholder:"Sök fordon, kläder eller prylar…",button:"Sök",label:"Sök annonser"},
+      en:{placeholder:"Search vehicles, clothing or goods…",button:"Search",label:"Search listings"},
+      de:{placeholder:"Fahrzeuge, Kleidung oder Artikel suchen…",button:"Suchen",label:"Anzeigen suchen"},
+      ar:{placeholder:"ابحث عن مركبات أو ملابس أو سلع…",button:"بحث",label:"البحث عن الإعلانات"},
+      fi:{placeholder:"Hae ajoneuvoja, vaatteita tai tavaroita…",button:"Hae",label:"Hae ilmoituksia"},
+      pl:{placeholder:"Szukaj pojazdów, ubrań lub przedmiotów…",button:"Szukaj",label:"Szukaj ogłoszeń"},
+      is:{placeholder:"Leitaðu að ökutækjum, fatnaði eða hlutum…",button:"Leita",label:"Leita að auglýsingum"},
+      uk:{placeholder:"Шукайте транспорт, одяг або речі…",button:"Пошук",label:"Шукати оголошення"}
+    }[lang]||null;
+    if(searchCopy){
+      const searchInput=document.getElementById("q");
+      if(searchInput){
+        searchInput.placeholder=searchCopy.placeholder;
+        searchInput.setAttribute("aria-label",searchCopy.label);
+      }
+      const searchButton=document.querySelector("#searchForm button[type='submit']");
+      if(searchButton){
+        searchButton.setAttribute("aria-label",searchCopy.label);
+        if(searchButton.firstChild&&searchButton.firstChild.nodeType===Node.TEXT_NODE)searchButton.firstChild.nodeValue=searchCopy.button+" ";
+      }
+    }
     const localizedTitles={
       sv:"BEGAVO – köp och sälj fordon och prylar",
       en:"BEGAVO – buy and sell vehicles and goods",
