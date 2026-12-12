@@ -4718,7 +4718,8 @@ loadAds();
   language.value=supportedLanguages.includes(saved)?saved:"sv";
   language.addEventListener("change",()=>{
     try{localStorage.setItem(LANGUAGE_STORAGE_KEY,language.value);}catch(_){}
-    applyLanguage();
+    // Starta om från sidans svenska originaltext så att tidigare översättningar aldrig blir kvar.
+    window.location.reload();
   });
   const observer=new MutationObserver(records=>{
     for(const record of records){
