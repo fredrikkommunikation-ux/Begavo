@@ -3156,7 +3156,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       beskrivning: document.getElementById("adDescription").value.trim(),
       kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
-      country_code: getMarketCountry(),
+      country_code: editingAdId ? (editingAdData?.country_code || getMarketCountry()) : getMarketCountry(),
       bilder: imageItems.map(item => item.url),
       bild_url: imageItems[0] ? imageItems[0].url : null,
       bild_path: imageItems[0] ? imageItems[0].path : null
