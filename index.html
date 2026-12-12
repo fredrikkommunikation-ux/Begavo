@@ -1842,6 +1842,7 @@ async function refreshEmployeePortalVisibility(session) {
   }
 }
 const begavoListingTranslationCache=new Map();
+function selectedListingLanguage(){return document.getElementById("begavoLanguage")?.value||"sv";}
 async function translateListingContent(titleText,descriptionText,targetLanguage){
   const title=String(titleText||"").trim(),description=String(descriptionText||"").trim();
   if(!targetLanguage||targetLanguage==="sv")return {title,description};
@@ -1867,7 +1868,7 @@ async function translateListingContent(titleText,descriptionText,targetLanguage)
   return result;
 }
 async function applyListingTranslation(ad,titleNode,descriptionNode,button){
-  const target=activeLanguage();
+  const target=selectedListingLanguage();
   if(target==="sv")return;
   const originalTitle=first(ad,["rubrik","titel","title","namn","modell","fordon"])||"Fordon till salu";
   const originalDescription=first(ad,["beskrivning","description","text"])||"";
@@ -1975,7 +1976,7 @@ function render() {
     let listingDescriptionNode=null;
     if(desc){listingDescriptionNode=document.createElement("p");listingDescriptionNode.className="meta";listingDescriptionNode.textContent=String(desc).slice(0,150);card.appendChild(listingDescriptionNode);}
     const actions=document.createElement("div");actions.className="ad-actions";
-    if(activeLanguage()!=="sv"){
+    if(selectedListingLanguage()!=="sv"){
       const translateButton=document.createElement("button");translateButton.className="secondary";translateButton.type="button";translateButton.textContent="🌐 Översätt annons";
       translateButton.addEventListener("click",()=>applyListingTranslation(a,h,listingDescriptionNode,translateButton));
       actions.appendChild(translateButton);
