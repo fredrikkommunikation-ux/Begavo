@@ -3819,7 +3819,7 @@ loadAds();
       "Vad letar du efter? Sök märke, modell eller pryl…":"What are you looking for? Search by make, model or item…",
       "Sök fordon, kläder eller prylar…":"Search vehicles, clothing or goods…",
       "E-postadress":"Email address",
-      "Lösenord":"Password"
+      "Lösenord":"Password",\n      "Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe the item, condition, dimensions, age and other important details."
     },
     "aria-label":{"Sök annonser":"Search listings","Välj land":"Choose country","Välj språk":"Choose language"},
     title:{}
@@ -3840,7 +3840,7 @@ loadAds();
   function translateElement(element){
     if(element.nodeType===Node.TEXT_NODE){translateText(element);return;}
     if(element.nodeType!==Node.ELEMENT_NODE)return;
-    if(/^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA)$/.test(element.tagName)||element.closest("[data-no-translate]"))return;
+    if(/^(SCRIPT|STYLE|NOSCRIPT)$/.test(element.tagName)||element.closest("[data-no-translate]"))return;
     for(const [attribute,map] of Object.entries(attributeTranslations)){
       if(!element.hasAttribute(attribute))continue;
       let saved=originalAttributes.get(element);
@@ -3850,7 +3850,7 @@ loadAds();
       const next=translationsByLanguage[activeLanguage()]?.[original]||(activeLanguage()==="en"?(map[original]||original):original);
       if(element.getAttribute(attribute)!==next)element.setAttribute(attribute,next);
     }
-    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
+    if(element.tagName==="TEXTAREA")return;\n    const walker=document.createTreeWalker(element,NodeFilter.SHOW_TEXT);
     while(walker.nextNode()){
       const node=walker.currentNode;
       if(!node.parentElement.closest("script,style,noscript,textarea,[data-no-translate]"))translateText(node);
