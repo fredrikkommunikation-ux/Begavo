@@ -4420,6 +4420,28 @@ loadAds();
   for(const [lang,entries] of Object.entries(commonUiTranslations)){
     Object.assign(translationsByLanguage[lang],entries);
   }
+  // Complete common public-facing controls for all languages currently enabled in the selector.
+  const enabledLanguageUi={
+    en:{
+      "Sortera annonser":"Sort listings","Senast upplagda":"Newest first","Äldst först":"Oldest first","Lägsta pris":"Lowest price","Högsta pris":"Highest price","Fler filter":"More filters","Från pris (SEK)":"Minimum price (SEK)","Till pris (SEK)":"Maximum price (SEK)","Län":"County / region","Hela Sverige":"All of Sweden","Rensa":"Clear","Mina sparade sökningar":"My saved searches","Välj sparad sökning…":"Choose a saved search…","Visar annonser från BEGAVO-databasen.":"Listings from the BEGAVO database.","Elsparkcykel":"Electric scooter","Moped":"Moped","Bil":"Car","Dela":"Share","Dela annons":"Share listing","Spara":"Save","Sparad":"Saved","Bild på fordonet":"Vehicle image","Inlagd:":"Listed:","visningar":"views","Du ser annonser från det valda landet. Sverige är förvalt.":"You see listings from the selected country. Sweden is selected by default."
+    },
+    de:{
+      "Sortera annonser":"Anzeigen sortieren","Senast upplagda":"Neueste zuerst","Äldst först":"Älteste zuerst","Lägsta pris":"Niedrigster Preis","Högsta pris":"Höchster Preis","Fler filter":"Weitere Filter","Från pris (SEK)":"Mindestpreis (SEK)","Till pris (SEK)":"Höchstpreis (SEK)","Län":"Region","Hela Sverige":"Ganz Schweden","Rensa":"Zurücksetzen","Mina sparade sökningar":"Meine gespeicherten Suchen","Välj sparad sökning…":"Gespeicherte Suche auswählen…","Elsparkcykel":"Elektroroller","Moped":"Moped","Bil":"Auto","Dela":"Teilen","Dela annons":"Anzeige teilen","Spara":"Speichern","Sparad":"Gespeichert","Bild på fordonet":"Fahrzeugbild","Inlagd:":"Eingestellt:","visningar":"Aufrufe"
+    },
+    ar:{
+      "Sortera annonser":"ترتيب الإعلانات","Senast upplagda":"الأحدث أولاً","Äldst först":"الأقدم أولاً","Lägsta pris":"السعر الأقل","Högsta pris":"السعر الأعلى","Fler filter":"المزيد من عوامل التصفية","Från pris (SEK)":"الحد الأدنى للسعر (SEK)","Till pris (SEK)":"الحد الأقصى للسعر (SEK)","Län":"المنطقة","Hela Sverige":"كل السويد","Rensa":"مسح","Mina sparade sökningar":"عمليات البحث المحفوظة","Välj sparad sökning…":"اختر بحثًا محفوظًا…","Elsparkcykel":"سكوتر كهربائي","Moped":"دراجة صغيرة","Bil":"سيارة","Dela":"مشاركة","Dela annons":"مشاركة الإعلان","Spara":"حفظ","Sparad":"تم الحفظ","Bild på fordonet":"صورة المركبة","Inlagd:":"تاريخ الإضافة:","visningar":"مشاهدة"
+    },
+    fi:{
+      "Sortera annonser":"Lajittele ilmoitukset","Senast upplagda":"Uusimmat ensin","Äldst först":"Vanhimmat ensin","Lägsta pris":"Halvin ensin","Högsta pris":"Kallein ensin","Fler filter":"Lisää suodattimia","Från pris (SEK)":"Vähimmäishinta (SEK)","Till pris (SEK)":"Enimmäishinta (SEK)","Län":"Maakunta","Hela Sverige":"Koko Ruotsi","Rensa":"Tyhjennä","Mina sparade sökningar":"Tallennetut haut","Välj sparad sökning…":"Valitse tallennettu haku…","Elsparkcykel":"Sähköpotkulauta","Moped":"Mopo","Bil":"Auto","Dela":"Jaa","Dela annons":"Jaa ilmoitus","Spara":"Tallenna","Sparad":"Tallennettu","Bild på fordonet":"Ajoneuvon kuva","Inlagd:":"Lisätty:","visningar":"katselukertaa"
+    },
+    pl:{
+      "Sortera annonser":"Sortuj ogłoszenia","Senast upplagda":"Najnowsze","Äldst först":"Najstarsze","Lägsta pris":"Najniższa cena","Högsta pris":"Najwyższa cena","Fler filter":"Więcej filtrów","Från pris (SEK)":"Cena minimalna (SEK)","Till pris (SEK)":"Cena maksymalna (SEK)","Län":"Region","Hela Sverige":"Cała Szwecja","Rensa":"Wyczyść","Mina sparade sökningar":"Moje zapisane wyszukiwania","Välj sparad sökning…":"Wybierz zapisane wyszukiwanie…","Elsparkcykel":"Hulajnoga elektryczna","Moped":"Motorower","Bil":"Samochód","Dela":"Udostępnij","Dela annons":"Udostępnij ogłoszenie","Spara":"Zapisz","Sparad":"Zapisano","Bild på fordonet":"Zdjęcie pojazdu","Inlagd:":"Dodano:","visningar":"wyświetleń"
+    },
+    is:{
+      "Sortera annonser":"Raða auglýsingum","Senast upplagda":"Nýjustu fyrst","Äldst först":"Elstu fyrst","Lägsta pris":"Lægsta verð","Högsta pris":"Hæsta verð","Fler filter":"Fleiri síur","Från pris (SEK)":"Lágmarksverð (SEK)","Till pris (SEK)":"Hámarksverð (SEK)","Län":"Sýsla","Hela Sverige":"Allt Svíþjóð","Rensa":"Hreinsa","Mina sparade sökningar":"Vistaðar leitir mínar","Välj sparad sökning…":"Veldu vistaða leit…","Elsparkcykel":"Rafhlaupahjól","Moped":"Létt bifhjól","Bil":"Bíll","Dela":"Deila","Dela annons":"Deila auglýsingu","Spara":"Vista","Sparad":"Vistað","Bild på fordonet":"Mynd af ökutækinu","Inlagd:":"Sett inn:","visningar":"skoðanir"
+    }
+  };
+  for(const [code,entries] of Object.entries(enabledLanguageUi))Object.assign(translationsByLanguage[code],entries);
   const attributeTranslations={
     placeholder:{
       "Vad letar du efter? Sök märke, modell eller pryl…":"What are you looking for? Search by make, model or item…",
@@ -4443,19 +4465,25 @@ loadAds();
     const lang=activeLanguage();
     const dict=translationsByLanguage[lang]||{};
     let translated=dict[trimmed]||trimmed;
-    if(lang==="en"&&!dict[trimmed]){
-      let match=trimmed.match(/^Visar (\\d+) annonser från BEGAVO-databasen\\.$/);
-      if(match)translated=`Showing ${match[1]} listings from the BEGAVO database.`;
-      match=trimmed.match(/^👁\\s*(\\d+)\\s+visningar$/);
-      if(match)translated=`👁 ${match[1]} views`;
-      match=trimmed.match(/^Inlagd:\\s*(.+)$/);
-      if(match)translated=`Listed: ${match[1]}`;
-      match=trimmed.match(/^Besökare:\\s*(\\d+)$/);
-      if(match)translated=`Visitors: ${match[1]}`;
-      if(trimmed.includes(" · ")){
-        const parts=trimmed.split(" · ");
-        if(parts.length===2&&dict[parts[0]])translated=dict[parts[0]]+" · "+parts[1];
-      }
+    const dynamicLabels={
+      en:{count:n=>`Showing ${n} listings from the BEGAVO database.`,views:n=>`👁 ${n} views`,posted:d=>`Listed: ${d}`,visitors:n=>`Visitors: ${n}`},
+      de:{count:n=>`Es werden ${n} Anzeigen aus der BEGAVO-Datenbank angezeigt.`,views:n=>`👁 ${n} Aufrufe`,posted:d=>`Eingestellt: ${d}`,visitors:n=>`Besucher: ${n}`},
+      ar:{count:n=>`عرض ${n} إعلانات من قاعدة بيانات BEGAVO.`,views:n=>`👁 ${n} مشاهدة`,posted:d=>`أُضيف في: ${d}`,visitors:n=>`الزوار: ${n}`},
+      fi:{count:n=>`Näytetään ${n} ilmoitusta BEGAVOn tietokannasta.`,views:n=>`👁 ${n} katselukertaa`,posted:d=>`Lisätty: ${d}`,visitors:n=>`Kävijät: ${n}`},
+      pl:{count:n=>`Wyświetlanie ${n} ogłoszeń z bazy BEGAVO.`,views:n=>`👁 ${n} wyświetleń`,posted:d=>`Dodano: ${d}`,visitors:n=>`Odwiedzający: ${n}`},
+      is:{count:n=>`Sýni ${n} auglýsingar úr BEGAVO-gagnagrunninum.`,views:n=>`👁 ${n} skoðanir`,posted:d=>`Sett inn: ${d}`,visitors:n=>`Gestir: ${n}`}
+    }[lang];
+    let match=trimmed.match(/^Visar (\\d+) annonser från BEGAVO-databasen\\.$/);
+    if(match&&dynamicLabels)translated=dynamicLabels.count(match[1]);
+    match=trimmed.match(/^👁\\s*(\\d+)\\s+visningar$/);
+    if(match&&dynamicLabels)translated=dynamicLabels.views(match[1]);
+    match=trimmed.match(/^Inlagd:\\s*(.+)$/);
+    if(match&&dynamicLabels)translated=dynamicLabels.posted(match[1]);
+    match=trimmed.match(/^Besökare:\\s*(\\d+)$/);
+    if(match&&dynamicLabels)translated=dynamicLabels.visitors(match[1]);
+    if(trimmed.includes(" · ")){
+      const parts=trimmed.split(" · ");
+      if(parts.length===2&&dict[parts[0]])translated=dict[parts[0]]+" · "+parts[1];
     }
     const leading=(original.match(/^\s*/)||[""])[0];
     const trailing=(original.match(/\s*$/)||[""])[0];
