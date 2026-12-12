@@ -53,7 +53,7 @@
       const grid = document.createElement("div");
       grid.className = "begavo-widget-grid";
       ads.forEach(ad => {
-        if (ad.status && !["publicerad", "published", "approved", "godkänd", "godkand"].includes(String(ad.status).toLowerCase())) return;
+        if (String(ad.status || "").toLowerCase() !== "approved") return;
         const card = document.createElement("a");
         card.className = "begavo-widget-card";
         card.href = ROOT + (ad.id != null ? "?annons=" + encodeURIComponent(ad.id) : "");
@@ -92,7 +92,7 @@
 
   targets.forEach(target => {
     target.textContent = "Hämtar annonser från BEGAVO…";
-    fetch(API + "?select=*&country_code=eq." + encodeURIComponent(country) + "&order=created_at.desc&limit=" + limit, {
+    fetch(API + "?select=id,rubrik,beskrivning,pris,kategori,ort,bild_url,bilder,skapad,created_at,country_code,status&status=eq.approved&country_code=eq." + encodeURIComponent(country) + "&order=created_at.desc&limit=" + limit, {
       headers: { apikey: KEY, Authorization: "Bearer " + KEY }
     })
       .then(response => { if (!response.ok) throw new Error("feed"); return response.json(); })
