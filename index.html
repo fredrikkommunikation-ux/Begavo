@@ -3607,7 +3607,7 @@ async function updateSiteVisitorCounter(session) {
     const { data, error } = await supabaseClient.rpc("get_begavo_site_visitor_count");
     if (error) throw error;
     const count = Number(data || 0);
-    display.textContent = "Besökare: " + count.toLocaleString("sv-SE");
+    display.textContent = (document.getElementById("begavoLanguage")?.value==="uk"?"Відвідувачі: ":"Besökare: ") + count.toLocaleString("sv-SE");
   } catch (error) {
     display.textContent = "Besökare";
     console.warn("BEGAVO besöksräknare kunde inte uppdateras:", error);
@@ -4755,7 +4755,18 @@ loadAds();
     "Jämtlands län":"Лен Ємтланд","Jönköpings län":"Лен Єнчепінг","Kalmar län":"Лен Кальмар","Kronobergs län":"Лен Крунуберг","Norrbottens län":"Лен Норрботтен",
     "Skåne län":"Лен Сконе","Stockholms län":"Стокгольмський лен","Södermanlands län":"Лен Седерманланд","Uppsala län":"Лен Уппсала","Värmlands län":"Лен Вермланд",
     "Västerbottens län":"Лен Вестерботтен","Västernorrlands län":"Лен Вестерноррланд","Västmanlands län":"Лен Вестманланд","Västra Götalands län":"Лен Вестра-Йоталанд",
-    "Örebro län":"Лен Еребру","Östergötlands län":"Лен Естерйотланд"
+    "Örebro län":"Лен Еребру","Östergötlands län":"Лен Естерйотланд",
+     "Besökare: …":"Відвідувачі: …","Besökare:":"Відвідувачі:","Besökare":"Відвідувачі",
+     "Visa annons":"Переглянути оголошення","Spara":"Зберегти","Dela":"Поділитися",
+     "Kostnadsfri vägledning med stöd av offentliga regler och myndighetskällor. Kontrollera alltid källor och gällande föreskrifter inför beslut.":"Безкоштовна консультація на основі офіційних правил і джерел державних органів. Перед ухваленням рішення перевіряйте джерела та чинні вимоги.",
+     "Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.":"Створіть бізнес-обліковий запис, зберігайте всі оголошення в одному місці та покажіть клієнтам, що ви продаєте як компанія.",
+     "Köp och sälj begagnat i hela Sverige på BEGAVO":"Купуйте та продавайте вживані товари по всій Швеції на BEGAVO",
+     "Utforska vår guide till begagnat och alla kategorier":"Перегляньте наш посібник із вживаних товарів та всі категорії",
+     "hitta rätt bland begagnade fordon och prylar. Läs även":"знайдіть потрібний транспорт і товари. Також читайте",
+     "På BEGAVO kan privatpersoner söka bland annonser och skapa egna annonser med bilder, beskrivning, pris och ort.":"На BEGAVO приватні особи можуть шукати оголошення та створювати власні оголошення з фото, описом, ціною та місцем розташування.",
+     "Fordon och prylar. Ny ägare, nytt liv.":"Транспорт і речі. Новий власник, нове життя.",
+     "Motorcyklar":"Мотоцикли","Begagnade bilar":"Вживані автомобілі","Begagnade prylar":"Вживані товари",
+     "Husbilar":"Автобудинки","A-traktorer":"A-трактори","Husvagnar":"Кемпери та каравани"
   };
     function translateText(node){
     if(!originalText.has(node))originalText.set(node,node.nodeValue);
@@ -4904,7 +4915,9 @@ loadAds();
       is:"ÖKUTÆKI OG HLUTIR · NÝR EIGANDI, NÝTT LÍF",
       uk:"ТРАНСПОРТ І РЕЧІ · НОВИЙ ВЛАСНИК, НОВЕ ЖИТТЯ"
     };
-    const brandTagline=document.querySelector(".begavo-wordmark-tagline");
+    const homeTitle=document.getElementById("homeTitle");
+     if(homeTitle&&lang==="uk")homeTitle.innerHTML="Вживані транспортні засоби та товари.<br><span>Готові до нового власника.</span>";
+     const brandTagline=document.querySelector(".begavo-wordmark-tagline");
     if(brandTagline)brandTagline.textContent=localizedBrandTaglines[lang]||localizedBrandTaglines.sv;
     const brandLink=document.querySelector(".begavo-wordmark");
     if(brandLink)brandLink.setAttribute("aria-label",lang==="uk"?"BEGAVO – транспорт і речі. Новий власник, нове життя.":lang==="en"?"BEGAVO – vehicles and goods. A new owner, a new life.":lang==="de"?"BEGAVO – Fahrzeuge und Dinge. Neuer Besitzer, neues Leben.":lang==="ar"?"BEGAVO – مركبات وأغراض. مالك جديد، حياة جديدة.":lang==="fi"?"BEGAVO – ajoneuvoja ja tavaroita. Uusi omistaja, uusi elämä.":lang==="pl"?"BEGAVO – pojazdy i przedmioty. Nowy właściciel, nowe życie.":lang==="is"?"BEGAVO – ökutæki og hlutir. Nýr eigandi, nýtt líf.":"BEGAVO – Fordon och prylar. Ny ägare, nytt liv.");
