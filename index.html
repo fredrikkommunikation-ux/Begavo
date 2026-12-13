@@ -988,9 +988,9 @@ main{padding-top:34px!important}
 
 <style id="begavo-seasonal-effects">
 body{position:relative}
-body>.seasonal-effects{position:fixed;inset:0;z-index:90;overflow:hidden;pointer-events:none;contain:layout paint}
+body>.seasonal-effects{position:fixed;inset:0;z-index:0!important;overflow:hidden;pointer-events:none!important;contain:layout paint}
 .seasonal-particle{position:absolute;top:-28px;left:var(--x);opacity:0;pointer-events:none;will-change:transform,opacity;animation:seasonal-fall var(--duration) linear var(--delay) infinite}
-.seasonal-snow{color:rgba(255,255,255,.92);font-size:var(--size);text-shadow:0 0 8px rgba(205,228,255,.8),0 0 16px rgba(205,228,255,.4)}
+.seasonal-snow{color:rgba(255,255,255,.78);font-size:var(--size);text-shadow:0 0 6px rgba(205,228,255,.55),0 0 12px rgba(205,228,255,.25)}
 .seasonal-leaf{width:var(--size);height:calc(var(--size)*.62);border-radius:100% 0 100% 0;background:linear-gradient(135deg,#d9a34b,#a94c20);box-shadow:0 0 5px rgba(220,145,55,.2)}
 .seasonal-petal{width:var(--size);height:calc(var(--size)*1.35);border-radius:100% 100% 55% 55%;background:linear-gradient(135deg,rgba(255,220,226,.9),rgba(226,151,177,.65))}
 .seasonal-spark{width:var(--size);height:var(--size);border-radius:50%;background:#ffcf80;box-shadow:0 0 9px 3px rgba(255,190,95,.5);animation-name:seasonal-twinkle}
@@ -5208,7 +5208,7 @@ loadAds();
   if(char)el.textContent=char;
   el.style.setProperty('--x',x+'%');el.style.setProperty('--duration',duration+'s');el.style.setProperty('--delay',delay+'s');el.style.setProperty('--drift',drift+'px');el.style.setProperty('--size',size+'px');layer.appendChild(el);
  };
- if(type==='snow'){for(let i=0;i<42;i++)add('seasonal-snow','❄',Math.random()*100,8+Math.random()*15,-Math.random()*24,-45+Math.random()*90,9+Math.random()*15)}
+ if(type==='snow'){for(let i=0;i<20;i++)add('seasonal-snow','❄',Math.random()*100,13+Math.random()*16,-Math.random()*26,-30+Math.random()*60,6+Math.random()*8)}
  if(type==='leaf'){for(let i=0;i<13;i++)add('seasonal-leaf','',Math.random()*100,12+Math.random()*12,-Math.random()*22,-50+Math.random()*100,9+Math.random()*9)}
  if(type==='petal'){for(let i=0;i<12;i++)add('seasonal-petal','',Math.random()*100,11+Math.random()*13,-Math.random()*22,-40+Math.random()*80,7+Math.random()*7)}
  if(type==='spark'){for(let i=0;i<13;i++)add('seasonal-spark','',Math.random()*100,3+Math.random()*4,-Math.random()*7,0,3+Math.random()*3)}
@@ -5523,4 +5523,55 @@ main{max-width:1280px!important;padding-top:28px!important}
 .price{color:#e2c174!important}
 footer{background:#0d1015!important;border-color:rgba(211,181,111,.3)!important;color:#bfc3ca!important}
 @media(max-width:720px){main{padding:18px 12px 38px!important}.hero{padding:28px 16px!important}.hero .search{display:flex!important}.hero .search button{min-width:72px!important;padding:12px!important}.category-group{padding:14px!important}.category-buttons{gap:8px!important}.category-buttons>.cat{min-height:50px!important;font-size:13px!important}}
+</style>
+<style id="begavo-winter-layer-and-mobile-fix">
+/* Seasonal decoration stays behind every usable part of the site. */
+body>.seasonal-effects{z-index:0!important;pointer-events:none!important}
+body>:not(.seasonal-effects):not(script):not(style){position:relative;z-index:1}
+.site-header,body>main,body>footer{position:relative;z-index:2}
+.seasonal-particle{pointer-events:none!important}
+.seasonal-snow{opacity:.34!important}
+/* Match the approved dark graphite, silver and gold visual without changing site functions. */
+html,body{overflow-x:hidden!important}
+.site-header{padding:18px clamp(12px,3vw,30px)!important}
+.site-header .wrap{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;flex-wrap:wrap!important}
+.site-header .brand{display:flex!important;align-items:center!important;justify-content:flex-start!important;flex:1 1 260px!important;width:auto!important;max-width:560px!important;min-width:0!important;margin:0!important}
+.site-header .brand-logo{display:block!important;width:min(100%,460px)!important;max-width:460px!important;height:auto!important;max-height:none!important;object-fit:contain!important;object-position:left center!important}
+.site-header .account-nav{display:flex!important;align-items:center!important;justify-content:flex-end!important;flex:0 1 auto!important;gap:9px!important;border-top:0!important;padding:0!important}
+.site-header .nav-button{min-height:44px!important;padding:10px 15px!important;border:1px solid rgba(220,195,137,.55)!important;border-radius:11px!important;background:linear-gradient(145deg,#292d34,#15191f)!important;color:#f5f5f5!important}
+.site-header .nav-button.nav-sell,.site-header .nav-button.nav-login{background:linear-gradient(135deg,#f3dfa1,#c49b45)!important;color:#171717!important;border-color:#e4c77c!important}
+main{width:min(100% - 32px,1240px)!important;max-width:1240px!important;margin:0 auto!important;padding:26px 0 40px!important;box-sizing:border-box!important}
+.hero{margin:0 auto 26px!important}
+.categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:18px!important}
+.category-group{min-width:0!important}
+.listings{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(max-width:760px){
+ .site-header{padding:12px!important}
+ .site-header .wrap{display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important}
+ .site-header .brand{flex:0 1 auto!important;width:min(100%,380px)!important;max-width:380px!important;justify-content:center!important;margin:0 auto!important}
+ .site-header .brand-logo{width:100%!important;max-width:380px!important;object-position:center!important}
+ .site-header .account-nav{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;width:100%!important;gap:8px!important}
+ .site-header .account-nav .nav-button{width:100%!important;min-width:0!important;min-height:44px!important;padding:9px 7px!important;font-size:13px!important}
+ main{width:100%!important;padding:14px 12px 32px!important}
+ .hero{padding:25px 14px!important;border-radius:17px!important}
+ .hero h1{font-size:clamp(27px,7vw,39px)!important;line-height:1.13!important}
+ .hero .search{display:flex!important;flex-direction:row!important;gap:5px!important;width:100%!important;box-sizing:border-box!important}
+ .hero .search input{width:100%!important;min-width:0!important;font-size:14px!important}
+ .hero .search button{min-width:72px!important;padding:10px 12px!important;font-size:13px!important}
+ .categories{grid-template-columns:minmax(0,1fr)!important;gap:12px!important}
+ .category-group{padding:14px!important}
+ .category-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .category-buttons>.cat{min-width:0!important;min-height:48px!important;padding:9px 8px!important;font-size:13px!important;overflow-wrap:anywhere!important}
+ .listings{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .ad{min-width:0!important;padding:10px!important}
+ .ad h3{font-size:15px!important;overflow-wrap:anywhere!important}
+ .price{font-size:17px!important}
+}
+@media(max-width:390px){
+ .site-header .brand{width:min(100%,320px)!important}
+ .site-header .account-nav{grid-template-columns:minmax(0,1fr)!important}
+ .hero .search{flex-wrap:nowrap!important}
+ .hero .search button{min-width:64px!important;padding:9px!important}
+ .listings{grid-template-columns:minmax(0,1fr)!important}
+}
 </style>
