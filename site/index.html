@@ -1005,7 +1005,6 @@ main{padding-top:34px!important}
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in"><span id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</span><span>Logga in</span></button>
-      <button class="nav-button" id="employeeTimeOpen" type="button" hidden>Tidrapportering</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="accountingButton" type="button" hidden>Ekonomi</button>
@@ -1139,12 +1138,10 @@ main{padding-top:34px!important}
       <label for="authPasswordConfirm" id="authPasswordConfirmLabel" hidden>Upprepa det nya lösenordet</label>
       <input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Skriv lösenordet igen" hidden>
       <button class="primary auth-submit" id="authSubmit" type="submit">Logga in</button>
-      <button class="primary auth-submit" id="bankidLoginButton" type="button" hidden>Logga in / skapa konto med BankID</button>
-      <button class="primary auth-submit" id="bankidAgeButton" type="button" hidden>Verifiera 18 år med BankID</button>
     </form>
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
     <p class="status" id="authMessage" role="status" aria-live="polite"></p>
-    <p class="privacy-note">Du kan tills vidare skapa konto med e-post och lösenord. BankID-verifiering införs när tjänsten är aktiverad.</p>
+    <p class="privacy-note">Du kan skapa konto och logga in med e-postadress och lösenord.</p>
   </section>
 </div>
 <div class="modal-backdrop" id="businessModal" hidden>
@@ -1314,173 +1311,7 @@ main{padding-top:34px!important}
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-<div class="modal-backdrop" id="accountingModal" hidden>
- <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="accountingTitle">
-  <button class="modal-close" id="closeAccounting" type="button" aria-label="Stäng">×</button>
-  <h2 id="accountingTitle">BEGAVO Ekonomi</h2>
-  <p class="modal-help">Din privata bokföring. Uppgifterna är bara synliga för ditt inloggade konto.</p>
-  <p class="status" id="accStatus" role="status" aria-live="polite">Laddar ekonomin…</p>
-  <div class="admin-grid" id="accStats"></div>
-  <div class="admin-section">
-   <h3>Företagsuppgifter</h3>
-   <form id="accCompanyForm" class="admin-form">
-    <input id="accLegalName" required maxlength="200" placeholder="Företagsnamn / ditt namn">
-    <input id="accOrgNumber" maxlength="30" placeholder="Organisationsnummer (valfritt)">
-    <select id="accCompanyFormType"><option value="enskild_firma">Enskild firma</option><option value="aktiebolag">Aktiebolag</option><option value="handelsbolag">Handelsbolag</option><option value="kommanditbolag">Kommanditbolag</option><option value="ekonomisk_forening">Ekonomisk förening</option><option value="ideell_forening">Ideell förening</option><option value="other">Annat</option></select>
-    <select id="accMethod"><option value="kontantmetoden">Kontantmetoden</option><option value="fakturametoden">Fakturametoden</option></select>
-    <label><input id="accVatRegistered" type="checkbox" checked style="width:auto;display:inline"> Momsregistrerad</label>
-    <label>Momsperiod <select id="accVatPeriod"><option value="month">Månad</option><option value="quarter" selected>Kvartal</option><option value="year">År</option><option value="none">Inte momsregistrerad</option></select></label>
-    <label><input id="accHasFTax" type="checkbox" style="width:auto;display:inline"> Godkänd för F-skatt</label>
-    <label><input id="accIsEmployer" type="checkbox" style="width:auto;display:inline"> Registrerad som arbetsgivare</label>
-    <button class="primary" type="submit">Spara företagsuppgifter</button>
-   </form>
-   <p class="status">BAS-kontoplanen kan läggas in automatiskt efter att företaget sparats.</p>
-   <button class="secondary" id="accSeedAccounts" type="button">Lägg in grundkontoplan</button>
-  </div>
 
-  <div class="admin-section" id="accHandbookSection">
-   <h3>Handböcker och styrande dokument</h3>
-   <p class="modal-help">Företagets register över lagkrav, ackrediteringsunderlag, rutiner, teknisk dokumentation, kompetens och utrustning. Statusen måste granskas av ansvarig person – BEGAVO markerar inte automatiskt ett dokument som juridiskt giltigt.</p>
-   <div class="form-grid">
-    <div><strong id="accHandbookSummary">Laddar dokumentregister…</strong></div>
-    <button class="secondary" id="accHandbookSeed" type="button">Lägg in grundlista för kontrollföretag</button>
-   </div>
-   <form id="accHandbookForm" class="admin-form">
-    <input id="accHandbookTitle" required maxlength="200" placeholder="Dokumentets / handbokens namn">
-    <div class="form-grid">
-     <select id="accHandbookCategory">
-      <option value="law">Lag och föreskrift</option><option value="accreditation">Ackreditering</option><option value="quality_manual">Kvalitetsmanual</option><option value="procedure">Arbetsrutin</option><option value="technical_handbook">Teknisk handbok</option><option value="equipment">Utrustning och kalibrering</option><option value="competence">Kompetens</option><option value="records">Protokoll och register</option><option value="guidance">Vägledning</option><option value="other">Övrigt</option>
-     </select>
-     <select id="accHandbookLevel"><option value="binding">Bindande krav</option><option value="accreditation">Ackrediteringskrav</option><option value="guidance">Vägledning</option><option value="internal">Intern rutin</option><option value="verify" selected>Kontrollera tillämplighet</option></select>
-    </div>
-    <textarea id="accHandbookDescription" rows="2" maxlength="2000" placeholder="Vad dokumentet omfattar / varför det behövs"></textarea>
-    <div class="form-grid"><input id="accHandbookAuthority" maxlength="150" placeholder="Myndighet / utgivare"><input id="accHandbookEdition" maxlength="100" placeholder="Utgåva / versionsnummer"></div>
-    <input id="accHandbookUrl" type="url" maxlength="1000" placeholder="Officiell källänk (https://...)">
-    <div class="form-grid"><label>Senast granskad <input id="accHandbookReviewed" type="date"></label><label>Nästa granskning <input id="accHandbookNextReview" type="date"></label></div>
-    <div class="form-grid"><select id="accHandbookStatus"><option value="needs_review">Behöver granskas</option><option value="current">Aktuell – manuellt verifierad</option><option value="outdated">Föråldrad</option><option value="missing">Saknas</option><option value="not_applicable">Ej tillämplig</option></select><input id="accHandbookLocation" maxlength="500" placeholder="Dokumentlänk / filplats / pärm"></div>
-    <input id="accHandbookResponsible" maxlength="150" placeholder="Dokumentansvarig">
-    <button class="primary" type="submit">Lägg till dokument i registret</button>
-   </form>
-   <div class="member-list" id="accHandbookList"></div>
-  </div>
-  <div class="admin-section" id="accPayrollSection">
-   <h3>Personal och lön</h3>
-   <p class="modal-help">Lägg upp anställda, registrera grundlön och personliga preliminära procentsatser. Löneberäkningen är ett arbetsunderlag – kontrollera skattetabell, jämkning, förmåner, frånvaro och aktuella arbetsgivaravgifter innan lönen godkänns.</p>
-   <form id="accEmployeeForm" class="admin-form">
-    <div class="form-grid"><input id="accEmpFirst" required maxlength="100" placeholder="Förnamn"><input id="accEmpLast" required maxlength="100" placeholder="Efternamn"></div>
-    <div class="form-grid"><input id="accEmpNumber" maxlength="40" placeholder="Anställningsnummer"><input id="accEmpEmail" type="email" maxlength="200" placeholder="E-post (valfri)"></div>
-    <select id="accEmpType"><option value="permanent">Tillsvidare</option><option value="fixed_term">Visstid</option><option value="hourly">Timanställd</option><option value="temporary">Tillfällig</option><option value="owner">Ägare</option></select>
-    <label>Anställningsdatum <input id="accEmpStart" type="date" required></label>
-    <div class="form-grid"><label>Månadslön (kr) <input id="accEmpSalary" type="number" min="0" step="0.01" value="0"></label><label>Timlön (kr) <input id="accEmpHourly" type="number" min="0" step="0.01" value="0"></label></div>
-    <div class="form-grid"><label>Preliminärt skatteavdrag (%) <input id="accEmpTax" type="number" min="0" max="100" step="0.01" value="30"></label><label>Arbetsgivaravgift (%) <input id="accEmpFee" type="number" min="0" max="100" step="0.01" value="31.42"></label></div>
-    <button class="primary" type="submit">Spara anställd</button>
-   </form>
-   <div class="member-list" id="accEmployeeList"></div>
-   <h4>Skapa lönekörning</h4>
-   <form id="accPayrollForm" class="admin-form">
-    <div class="form-grid"><label>Period från <input id="accPayrollStart" type="date" required></label><label>Period till <input id="accPayrollEnd" type="date" required></label></div>
-    <label>Utbetalningsdag <input id="accPayrollPayDate" type="date" required></label>
-    <button class="primary" type="submit">Beräkna löneunderlag för aktiva anställda</button>
-   </form>
-   <div class="member-list" id="accPayrollList"></div>
-   <h4>Tidrapportering</h4>
-   <form id="accTimeForm" class="admin-form">
-    <select id="accTimeEmployee" required><option value="">Välj anställd</option></select>
-    <div class="form-grid"><label>Arbetsdag <input id="accTimeDate" type="date" required></label><label>Ordinarie timmar <input id="accTimeHours" type="number" min="0" max="24" step="0.25" value="8" required></label></div>
-    <div class="form-grid"><label>Övertidstimmar <input id="accTimeOvertime" type="number" min="0" max="24" step="0.25" value="0"></label><label>Timlön (kr) <input id="accTimeRate" type="number" min="0" step="0.01" value="0"></label></div>
-    <input id="accTimeDescription" maxlength="250" placeholder="Arbetsuppgift / kommentar (valfri)">
-    <button class="primary" type="submit">Spara tidrapport</button>
-   </form>
-   <div class="member-list" id="accTimeList"></div>
-   <h4>Frånvaro och ledighet</h4>
-   <form id="accAbsenceForm" class="admin-form">
-    <select id="accAbsenceEmployee" required><option value="">Välj anställd</option></select>
-    <select id="accAbsenceType"><option value="vacation">Semester</option><option value="sick">Sjukfrånvaro</option><option value="parental">Föräldraledighet</option><option value="care_child">Vård av barn</option><option value="unpaid">Obetald ledighet</option><option value="other">Annan frånvaro</option></select>
-    <div class="form-grid"><label>Från <input id="accAbsenceStart" type="date" required></label><label>Till <input id="accAbsenceEnd" type="date" required></label></div>
-    <button class="primary" type="submit">Registrera frånvaro</button>
-   </form>
-   <p class="modal-help">Registrera inte diagnoser eller känsliga hälsouppgifter här. Frånvaron sparas som typ och datum.</p>
-   <div class="member-list" id="accAbsenceList"></div>
-  </div>
-  <div class="admin-section">
-   <h3>Registrera verifikation</h3>
-   <form id="accVoucherForm" class="admin-form">
-    <input id="accVoucherDate" type="date" required>
-    <input id="accVoucherDescription" required maxlength="250" placeholder="Vad gäller affärshändelsen?">
-    <div class="form-grid">
-     <div class="field"><label>Debetkonto</label><select id="accDebitAccount" required></select><input id="accDebitAmount" type="number" min="0.01" step="0.01" required placeholder="Debet kr"></div>
-     <div class="field"><label>Kreditkonto</label><select id="accCreditAccount" required></select><input id="accCreditAmount" type="number" min="0.01" step="0.01" required placeholder="Kredit kr"></div>
-    </div>
-    <button class="primary" type="submit">Bokför balanserad verifikation</button>
-   </form>
-   <p class="status">Systemet kontrollerar att debet och kredit balanserar innan bokföring.</p>
-  </div>
-  <div class="admin-section">
-   <h3>Påminnelser</h3>
-   <form id="accReminderForm" class="admin-form">
-    <input id="accReminderTitle" required maxlength="180" placeholder="Exempel: Skicka in momsdeklaration">
-    <input id="accReminderDate" type="datetime-local" required>
-    <textarea id="accReminderDescription" placeholder="Anteckning (valfri)"></textarea>
-    <button class="primary" type="submit">Skapa påminnelse</button>
-   </form>
-   <div class="member-list" id="accReminderList"></div>
-  </div>
-   <div class="admin-section">
-    <h3>Företagets återkommande redovisning</h3>
-    <p class="modal-help">Lägg in företagets faktiska förfallodatum. BEGAVO skapar påminnelser automatiskt varje dag. Datum måste stämmas av mot Skatteverkets och Bolagsverkets besked för just ditt företag.</p>
-    <form id="accObligationForm" class="admin-form">
-     <input id="accObligationTitle" required maxlength="180" placeholder="Exempel: Momsdeklaration">
-     <select id="accObligationType">
-      <option value="vat">Momsdeklaration / momsbetalning</option>
-      <option value="employer_declaration">Arbetsgivardeklaration</option>
-      <option value="payroll">Löner / arbetsgivaravgifter</option>
-      <option value="preliminary_tax">Preliminärskatt / F-skatt</option>
-      <option value="tax_return">Inkomstdeklaration</option>
-      <option value="annual_report">Årsredovisning</option>
-      <option value="annual_accounts">Årsbokslut</option>
-      <option value="bookkeeping">Löpande bokföring</option>
-      <option value="receipts">Kvitton och underlag</option>
-      <option value="bank_reconciliation">Bankavstämning</option>
-      <option value="insurance">Företagsförsäkring</option>
-      <option value="pension">Pension / försäkringar</option>
-      <option value="custom">Övrigt</option>
-     </select>
-     <input id="accObligationDate" type="date" required>
-     <select id="accObligationFrequency"><option value="monthly">Varje månad</option><option value="quarterly">Varje kvartal</option><option value="yearly">Varje år</option><option value="once">En gång</option></select>
-     <label>Påminn mig dagar före <input id="accObligationLead" type="number" min="0" max="90" value="7" style="width:90px;display:inline"></label>
-     <input id="accObligationSource" type="url" placeholder="Officiell länk (valfri)">
-     <textarea id="accObligationDescription" placeholder="Anteckning (valfri)"></textarea>
-     <button class="primary" type="submit">Spara redovisningsskyldighet</button>
-    </form>
-    <div class="member-list" id="accObligationList"></div>
-   </div>
-   <div class="admin-section">
-    <h3>Utskrifter</h3>
-    <p class="modal-help">Skriv ut på papper eller välj ”Spara som PDF” i utskriftsdialogen.</p>
-    <div class="form-grid">
-     <button class="secondary" id="accPrintOverview" type="button">Skriv ut ekonomisk översikt</button>
-     <button class="secondary" id="accPrintReminders" type="button">Skriv ut påminnelser</button>
-     <button class="secondary" id="accPrintVouchers" type="button">Skriv ut verifikationer</button>
-     <button class="secondary" id="accPrintInvoices" type="button">Skriv ut fakturor</button>
-     <button class="secondary" id="accPrintIncome" type="button">Resultatrapport</button>
-     <button class="secondary" id="accPrintBalance" type="button">Balansrapport</button>
-     <button class="secondary" id="accPrintVat" type="button">Momsöversikt</button>
-     <button class="secondary" id="accExportSie" type="button">Exportera SIE4</button>
-    </div>
-    <p class="modal-help">Rapporter och SIE-export omfattar bokförda verifikationer för valt räkenskapsår. Kontrollera alltid rapporterna mot underlagen före deklaration eller inlämning.</p>
-    <label for="accReportYear">Räkenskapsår</label>
-    <input id="accReportYear" type="number" min="2000" max="2100" step="1">
-   </div>
-  <div class="admin-section">
-   <h3>Senaste verifikationer</h3><div class="member-list" id="accVoucherList"></div>
-  </div>
-  <div class="admin-section">
-   <h3>Kund- och leverantörsfakturor</h3>
-   <p class="modal-help">Fakturaregister och förfallodatum finns i ekonomidatabasen. Fakturautskick, momsrapporter och bankkoppling aktiveras i nästa utvecklingssteg.</p>
-   <div class="member-list" id="accInvoiceList"></div>
-  </div>
- </section>
-</div>
 <script>
 const SUPABASE_URL = "https://sgbtdwfiijfwfykolobn.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
@@ -1808,6 +1639,42 @@ function openAuth() {
   document.getElementById("authEmail").focus();
 }
 function closeAuth() { authModal.hidden = true; }
+
+async function loadPrivateAccountingPortal(session) {
+  if (window.__begavoAdminPortalLoaded || window.__begavoAdminPortalLoading || !session?.access_token) return;
+  window.__begavoAdminPortalLoading = true;
+  try {
+    const response = await fetch(SUPABASE_URL + "/functions/v1/begavo-admin-portal", {
+      method: "GET",
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Authorization": "Bearer " + session.access_token
+      },
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error("Åtkomst nekad eller portalen kunde inte hämtas (" + response.status + ").");
+    const payload = await response.json();
+    if (!payload || typeof payload.html !== "string" || typeof payload.script !== "string") {
+      throw new Error("Portalen returnerade ett ogiltigt svar.");
+    }
+    const host = document.createElement("div");
+    host.id = "begavo-private-accounting-root";
+    host.innerHTML = payload.html;
+    while (host.firstChild) document.body.appendChild(host.firstChild);
+    const script = document.createElement("script");
+    script.id = "begavo-private-accounting-script";
+    script.textContent = payload.script;
+    document.body.appendChild(script);
+    window.__begavoAdminPortalLoaded = true;
+  } catch (error) {
+    console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
+    const button = document.getElementById("accountingButton");
+    if (button) button.hidden = true;
+  } finally {
+    window.__begavoAdminPortalLoading = false;
+  }
+}
+
 function setAuthUI(session) {
   const user = session && session.user;
   loginButton.hidden = !!user;
@@ -1816,30 +1683,17 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
-  const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin" && user.app_metadata.bankid_verified === true);
+  const isAdmin = !!(user && user.email?.toLowerCase() === "fredrik.kommunikation@gmail.com" && user.app_metadata?.role === "admin");
   // Personal- och ekonomifunktioner visas aldrig för vanliga kundkonton.
   const accountingButton = document.getElementById("accountingButton");
   if (accountingButton) accountingButton.hidden = !isAdmin;
-  const employeeTimeButton = document.getElementById("employeeTimeOpen");
-  if (employeeTimeButton) employeeTimeButton.hidden = true;
+  if (isAdmin) loadPrivateAccountingPortal(session);
+  if (!user && window.__begavoAdminPortalLoaded) { window.location.reload(); return; }
   // Adminverktygen visas endast för administratören inne i Mina annonser.
   adminButton.hidden = !isAdmin;
   adminButton.textContent = "⚙ Mina adminfunktioner";
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
-}
-async function refreshEmployeePortalVisibility(session) {
-  const button = document.getElementById("employeeTimeOpen");
-  if (!button) return;
-  button.hidden = true;
-  if (!session?.user) return;
-  try {
-    const { data, error } = await supabaseClient.rpc("begavo_employee_portal_access");
-    if (error) return;
-    button.hidden = data?.allowed !== true;
-  } catch (_) {
-    button.hidden = true;
-  }
 }
 const begavoListingTranslationCache=new Map();
 function selectedListingLanguage(){
@@ -3073,8 +2927,6 @@ function setAuthFormMode(mode) {
   document.getElementById("toggleAuth").hidden = recovery;
   document.getElementById("resetPassword").hidden = recovery;
   document.getElementById("authSubmit").textContent = recovery ? "Spara nytt lösenord" : signup ? "Skapa konto" : "Logga in";
-  const ageButton = document.getElementById("bankidAgeButton");
-  ageButton.hidden = true;
   document.getElementById("authSubmit").disabled = false;
   if (!recovery) document.getElementById("toggleAuth").textContent = signup ? "Jag har redan ett konto" : "Skapa nytt konto";
 }
@@ -3097,127 +2949,8 @@ document.getElementById("resetPassword").addEventListener("click", async () => {
     showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "För många mejl har begärts på kort tid. Vänta innan du försöker igen. Kontrollera även skräpposten." : "Kunde inte skicka återställningslänk: " + (error.message || "Försök igen."), true);
   } finally { resetButton.disabled = false; }
 });
-async function begavoFunctionErrorMessage(error) {
-  // Supabase FunctionsHttpError gömmer annars ofta serverns tydliga fel bakom
-  // meddelandet "Edge Function returned a non-2xx status code".
-  try {
-    const response = error && error.context;
-    if (response && typeof response.clone === "function") {
-      const payload = await response.clone().json();
-      if (payload && typeof payload.error === "string" && payload.error.trim()) return payload.error;
-      if (payload && typeof payload.message === "string" && payload.message.trim()) return payload.message;
-    }
-  } catch (_) {}
-  const message = String(error?.message || "");
-  if (/non-2xx|FunctionsHttpError/i.test(message)) {
-    return "BankID-tjänsten svarade med ett serverfel. Kontrollera att BEGAVO:s IDKollen-uppgifter är aktiverade i Supabase.";
-  }
-  return message || "Ett tekniskt fel uppstod. Försök igen.";
-}
-
-document.getElementById("bankidAgeButton").addEventListener("click", async () => {
-  const button = document.getElementById("bankidAgeButton");
-  button.disabled = true;
-  showAuthMessage("Ansluter till BankID…");
-  try {
-    const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-age", { body: { action: "start" } });
-    if (error) throw error;
-    if (!data?.url || !data?.token) throw new Error(data?.error || "BankID kunde inte startas.");
-    sessionStorage.setItem("begavo_age_token", data.token);
-    window.location.assign(data.url);
-  } catch (error) {
-    showAuthMessage(await begavoFunctionErrorMessage(error), true);
-    button.disabled = false;
-  }
-});
 
 
-document.getElementById("bankidLoginButton").addEventListener("click", async () => {
-  const button = document.getElementById("bankidLoginButton");
-  button.disabled = true;
-  showAuthMessage("Startar säker BankID-inloggning…");
-  try {
-    const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-auth", { body: { action: "start" } });
-    if (error) throw error;
-    if (!data?.token || !data?.launchUrl) throw new Error(data?.error || "BankID kunde inte startas.");
-    sessionStorage.setItem("begavo_bankid_auth_token", data.token);
-    showAuthMessage("Öppnar BankID. Identifiera dig och gå sedan tillbaka hit.");
-    window.location.assign(data.launchUrl);
-    // När användaren återvänder från BankID fortsätter kontrollen i samma flik.
-    for (let attempt = 0; attempt < 150; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      if (document.visibilityState === "hidden") continue;
-      const token = sessionStorage.getItem("begavo_bankid_auth_token");
-      if (!token) return;
-      const { data: result, error: statusError } = await supabaseClient.functions.invoke("begavo-bankid-auth", {
-        body: { action: "status", token }
-      });
-      if (statusError) throw statusError;
-      if (result?.status === "completed" && result?.token_hash && result?.email) {
-        const { data: authData, error: authError } = await supabaseClient.auth.verifyOtp({
-          email: result.email, token_hash: result.token_hash, type: "magiclink"
-        });
-        if (authError) throw authError;
-        sessionStorage.removeItem("begavo_bankid_auth_token");
-        setAuthUI(authData.session);
-        closeAuth();
-        showAuthMessage("");
-        return;
-      }
-      if (result?.status === "failed") throw new Error(result.error || "BankID-inloggningen avbröts eller gick ut.");
-      if (result?.error) throw new Error(result.error);
-      showAuthMessage(result?.hintCode === "userSign" ? "Bekräfta i BankID-appen…" : "Väntar på att BankID ska bli klart…");
-    }
-    throw new Error("BankID väntar fortfarande. Tryck igen för att starta en ny inloggning.");
-  } catch (error) {
-    showAuthMessage(await begavoFunctionErrorMessage(error), true);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-async function resumeBegavoBankIdAgeCheck() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("bankid_age_return") !== "1") return;
-  window.history.replaceState({}, document.title, window.location.pathname);
-  const token = sessionStorage.getItem("begavo_age_token");
-  setAuthFormMode("signup");
-  openAuth();
-  if (!token) {
-    showAuthMessage("BankID-sessionen saknas. Starta ålderskontrollen igen.", true);
-    return;
-  }
-  showAuthMessage("Kontrollerar ditt BankID-resultat…");
-  const button = document.getElementById("bankidAgeButton");
-  button.disabled = true;
-  try {
-    for (let attempt = 0; attempt < 18; attempt++) {
-      const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-age", {
-        body: { action: "status", token }
-      });
-      if (error) throw error;
-      if (data?.status === "completed" && data.verified === true) {
-        document.getElementById("authSubmit").disabled = false;
-        button.hidden = true;
-        showAuthMessage("Åldern är verifierad! Fyll i e-post och lösenord och skapa ditt konto.");
-        return;
-      }
-      if (data?.status === "failed" || (data?.status === "completed" && data.verified !== true)) {
-        sessionStorage.removeItem("begavo_age_token");
-        document.getElementById("authSubmit").disabled = true;
-        button.disabled = false;
-        showAuthMessage("BankID kunde inte bekräfta att du fyllt 18 år. Du kan inte skapa konto.", true);
-        return;
-      }
-      await new Promise(resolve => setTimeout(resolve, 1300));
-    }
-    showAuthMessage("BankID-kontrollen väntar fortfarande. Tryck på verifieringsknappen för att starta om om den inte blev klar.", true);
-    button.disabled = false;
-  } catch (error) {
-    showAuthMessage(await begavoFunctionErrorMessage(error), true);
-    button.disabled = false;
-  }
-}
 
 authForm.addEventListener("submit", async e => {
   e.preventDefault();
@@ -3268,7 +3001,6 @@ authForm.addEventListener("submit", async e => {
   }
 });
 
-resumeBegavoBankIdAgeCheck();
 
 const businessAccountButton = document.getElementById("businessAccount");
 const businessModal = document.getElementById("businessModal");
@@ -3624,7 +3356,6 @@ async function updateSiteVisitorCounter(session) {
   });
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
     setAuthUI(nextSession);
-    refreshEmployeePortalVisibility(nextSession);
     if (event === "PASSWORD_RECOVERY") {
       setAuthFormMode("recovery");
       document.getElementById("authPassword").value = "";
@@ -3638,7 +3369,6 @@ async function updateSiteVisitorCounter(session) {
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
-  await refreshEmployeePortalVisibility(session);
   await updateSiteVisitorCounter(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
@@ -3649,339 +3379,7 @@ loadAds();
 </script>
 <!-- BEGAVO_EKONOMI_MODULE -->
 
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const modal=$('accountingModal'), status=$('accStatus');
- if(!modal || !$('accountingButton')) return;
- let accountRows=[];
- let currentAccountingCompanyId=null;
- $('accReportYear').value=new Date().getFullYear();
- function money(n){return new Intl.NumberFormat('sv-SE',{style:'currency',currency:'SEK'}).format(Number(n||0));}
- function message(s,bad=false){status.textContent=s;status.style.color=bad?'#ff9b9b':'#a9b6c8';}
- function optionList(){const opts=accountRows.map(a=>'<option value="'+a.id+'">'+a.account_number+' – '+a.account_name+'</option>').join('');$('accDebitAccount').innerHTML=opts;$('accCreditAccount').innerHTML=opts;}
- async function load(){
-  if(!supabaseClient?.auth?.getUser){message('Inloggningen är inte klar. Ladda om sidan.',true);return;}
-  const {data:{user},error:authError}=await supabaseClient.auth.getUser();
-  if(authError||!user){message('Logga in för att använda BEGAVO Ekonomi.',true);return;}
-  message('Hämtar bokföring…');
-  const [co,ac,v,rm,inv]=await Promise.all([
-   supabaseClient.from('begavo_companies').select('*').maybeSingle(),
-   supabaseClient.from('begavo_accounts').select('*').eq('active',true).order('account_number'),
-   supabaseClient.from('begavo_vouchers').select('id,voucher_number,voucher_date,description,status').order('voucher_date',{ascending:false}).limit(12),
-   supabaseClient.from('begavo_reminders').select('*').in('status',['open','snoozed']).order('due_at').limit(20),
-   supabaseClient.from('begavo_invoices').select('invoice_number,invoice_type,due_date,total,status').not('status','in','(paid,cancelled,credited)').order('due_date').limit(12)
-  ]);
-  const err=[co,ac,v,rm,inv].find(x=>x.error);
-  if(err){message('Kunde inte läsa ekonomin: '+err.error.message,true);return;}
 
-  currentAccountingCompanyId=co.data?.id||null;
-  if(currentAccountingCompanyId){
-   const {data:handbooks,error:handbookError}=await supabaseClient.from('begavo_company_handbook_register').select('*').eq('company_id',currentAccountingCompanyId).order('category').order('title');
-   if(handbookError){message('Kunde inte läsa handboksregistret: '+handbookError.message,true);return;}
-   renderHandbooks(handbooks||[]);
-  }else{renderHandbooks([]);}
-
-  if(co.data){$('accLegalName').value=co.data.legal_name||'';$('accOrgNumber').value=co.data.org_number||'';$('accCompanyFormType').value=co.data.company_form||'enskild_firma';$('accMethod').value=co.data.accounting_method||'kontantmetoden';$('accVatRegistered').checked=!!co.data.vat_registered;$('accVatPeriod').value=co.data.vat_period||'quarter';$('accHasFTax').checked=!!co.data.has_f_tax;$('accIsEmployer').checked=!!co.data.is_employer;}
-  accountRows=ac.data||[];optionList();
-  $('accStats').innerHTML=[
-   ['Konton',accountRows.length],['Verifikationer',(v.data||[]).length],['Öppna påminnelser',(rm.data||[]).length]
-  ].map(x=>'<div class="admin-stat">'+x[0]+'<strong>'+x[1]+'</strong></div>').join('');
-  $('accReminderList').innerHTML=(rm.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.title)+'</strong><br><small>'+new Date(x.due_at).toLocaleString('sv-SE')+'</small><p>'+escapeHtml(x.description||'')+'</p><button class="secondary" data-reminder-done="'+x.id+'" type="button">Markera klar</button></div>').join('')||'<p class="status">Inga öppna påminnelser.</p>';
-
-  const obligations = currentAccountingCompanyId
-   ? await supabaseClient.from('begavo_obligations').select('*').eq('company_id',currentAccountingCompanyId).order('next_due_date')
-   : {data:[],error:null};
-  if(obligations.error){message('Kunde inte läsa redovisningsskyldigheter: '+obligations.error.message,true);return;}
-  $('accObligationList').innerHTML=(obligations.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.title)+'</strong><br><small>Nästa datum: '+x.next_due_date+' · '+x.frequency+' · påminnelse '+x.remind_days_before+' dagar före</small><p>'+escapeHtml(x.description||'')+'</p><button class="secondary" data-obligation-disable="'+x.id+'" type="button">Avsluta</button></div>').join('')||'<p class="status">Inga återkommande skyldigheter registrerade.</p>';
-  $('accVoucherList').innerHTML=(v.data||[]).map(x=>'<div class="acc-row"><strong>Verifikation '+(x.voucher_number??'Utkast')+'</strong> · '+escapeHtml(x.description)+'<br><small>'+x.voucher_date+' · '+x.status+'</small></div>').join('')||'<p class="status">Inga verifikationer ännu.</p>';
-  $('accInvoiceList').innerHTML=(inv.data||[]).map(x=>'<div class="acc-row"><strong>'+(x.invoice_type==='sales'?'Kundfaktura':'Leverantörsfaktura')+' '+(x.invoice_number??'utkast')+'</strong> · '+money(x.total)+'<br><small>Förfallodatum '+x.due_date+' · '+x.status+'</small></div>').join('')||'<p class="status">Inga obetalda fakturor.</p>';
-  $('accVoucherDate').value=new Date().toISOString().slice(0,10);
-  message(co.data?'Ekonomin är laddad.':'Börja med att spara företagsuppgifterna.');
-  if(currentAccountingCompanyId)await loadPayrollModule();
- }
-
- function renderHandbooks(rows){
-  const labels={law:'Lag/föreskrift',accreditation:'Ackreditering',quality_manual:'Kvalitetsmanual',procedure:'Rutin',technical_handbook:'Teknisk handbok',equipment:'Utrustning',competence:'Kompetens',calibration:'Kalibrering',records:'Register',guidance:'Vägledning',other:'Övrigt'};
-  const states={needs_review:'Behöver granskas',current:'Aktuell – manuellt verifierad',outdated:'Föråldrad',not_applicable:'Ej tillämplig',missing:'Saknas'};
-  $('accHandbookSummary').textContent=rows.length+' dokument · '+rows.filter(x=>x.status==='needs_review'||x.status==='missing'||x.status==='outdated').length+' kräver åtgärd';
-  $('accHandbookList').innerHTML=rows.map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.title)+'</strong><br><small>'+escapeHtml(labels[x.category]||x.category)+' · '+escapeHtml(states[x.status]||x.status)+' · '+escapeHtml(x.requirement_level)+'</small>'+(x.description?'<p>'+escapeHtml(x.description)+'</p>':'')+(x.source_authority?'<small>Utgivare: '+escapeHtml(x.source_authority)+'</small><br>':'')+(x.edition?'<small>Utgåva: '+escapeHtml(x.edition)+'</small><br>':'')+(x.source_url?'<a href="'+escapeHtml(x.source_url)+'" target="_blank" rel="noopener">Öppna officiell källa</a><br>':'')+(x.document_location?'<small>Dokumentplats: '+escapeHtml(x.document_location)+'</small><br>':'')+(x.next_review_on?'<small>Nästa granskning: '+escapeHtml(x.next_review_on)+'</small><br>':'')+'<div class="form-grid"><select data-handbook-status="'+x.id+'">'+Object.entries(states).map(([k,v])=>'<option value="'+k+'" '+(x.status===k?'selected':'')+'>'+v+'</option>').join('')+'</select><button class="secondary" type="button" data-handbook-save="'+x.id+'">Spara status</button></div></div>').join('')||'<p class="status">Inga dokument registrerade. Lägg in grundlistan när företagsuppgifterna är sparade.</p>';
- }
- function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
- $('accountingButton').addEventListener('click',()=>{modal.hidden=false;load();});
- $('accEmpStart').value=new Date().toISOString().slice(0,10);
- $('closeAccounting').addEventListener('click',()=>modal.hidden=true);
- modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
- $('accCompanyForm').addEventListener('submit',async e=>{
-  e.preventDefault();message('Sparar företagsuppgifter…');
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const payload={user_id:user.id,legal_name:$('accLegalName').value.trim(),org_number:$('accOrgNumber').value.trim()||null,company_form:$('accCompanyFormType').value,accounting_method:$('accMethod').value,vat_registered:$('accVatRegistered').checked,vat_period:$('accVatPeriod').value,has_f_tax:$('accHasFTax').checked,is_employer:$('accIsEmployer').checked};
-  const {data:savedCompany,error}=await supabaseClient.from('begavo_companies').upsert(payload,{onConflict:'user_id'}).select().single();
-  if(error){message('Kunde inte spara: '+error.message,true);return;}currentAccountingCompanyId=savedCompany.id;await supabaseClient.rpc('begavo_seed_company_handbooks',{p_company_id:currentAccountingCompanyId});message('Företagsuppgifterna är sparade.');await load();
- });
-
- $('accHandbookSeed').addEventListener('click',async()=>{
-  if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
-  const {data,error}=await supabaseClient.rpc('begavo_seed_company_handbooks',{p_company_id:currentAccountingCompanyId});
-  if(error){message('Grundlistan kunde inte läggas in: '+error.message,true);return;}
-  message('Grundlistan är kontrollerad och inlagd ('+data+' nya rader). Granska tillämpligheten för ert företag.');await load();
- });
- $('accHandbookForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const payload={company_id:currentAccountingCompanyId,user_id:user.id,title:$('accHandbookTitle').value.trim(),category:$('accHandbookCategory').value,requirement_level:$('accHandbookLevel').value,description:$('accHandbookDescription').value.trim()||null,source_authority:$('accHandbookAuthority').value.trim()||null,edition:$('accHandbookEdition').value.trim()||null,source_url:$('accHandbookUrl').value.trim()||null,reviewed_on:$('accHandbookReviewed').value||null,next_review_on:$('accHandbookNextReview').value||null,status:$('accHandbookStatus').value,document_location:$('accHandbookLocation').value.trim()||null,responsible_person:$('accHandbookResponsible').value.trim()||null};
-  const {error}=await supabaseClient.from('begavo_company_handbook_register').insert(payload);
-  if(error){message('Dokumentet kunde inte sparas: '+error.message,true);return;}
-  $('accHandbookForm').reset();message('Dokumentet har lagts till.');await load();
- });
- $('accHandbookList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.handbookSave;if(!id)return;
-  const select=$('accHandbookList').querySelector('[data-handbook-status="'+id+'"]');
-  const {error}=await supabaseClient.from('begavo_company_handbook_register').update({status:select.value,reviewed_on:new Date().toISOString().slice(0,10)}).eq('id',id).eq('company_id',currentAccountingCompanyId);
-  if(error){message('Statusen kunde inte uppdateras: '+error.message,true);return;}
-  message('Dokumentstatusen är uppdaterad.');await load();
- });
- $('accSeedAccounts').addEventListener('click',async()=>{
-  message('Lägger in grundkontoplan…');
-  const {data,error}=await supabaseClient.rpc('begavo_seed_chart_of_accounts');
-  if(error){message('Kontoplanen kunde inte läggas in: '+error.message,true);return;}
-  message('Grundkontoplanen är inlagd ('+data+' nya konton).');await load();
- });
-
- $('accObligationForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const payload={user_id:user.id,company_id:currentAccountingCompanyId,title:$('accObligationTitle').value.trim(),obligation_type:$('accObligationType').value,next_due_date:$('accObligationDate').value,frequency:$('accObligationFrequency').value,remind_days_before:Number($('accObligationLead').value||7),official_source_url:$('accObligationSource').value.trim()||null,description:$('accObligationDescription').value.trim()||null};
-  const {error}=await supabaseClient.from('begavo_obligations').insert(payload);
-  if(error){message('Kunde inte spara: '+error.message,true);return;}
-  $('accObligationForm').reset();$('accObligationLead').value=7;message('Skyldigheten är sparad. BEGAVO bevakar datumet dagligen.');await load();
- });
- $('accObligationList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.obligationDisable;if(!id)return;
-  const {error}=await supabaseClient.from('begavo_obligations').update({enabled:false}).eq('id',id);
-  if(error){message('Kunde inte avsluta: '+error.message,true);return;}message('Påminnelsen är avslutad.');await load();
- });
- function printDocument(title,body){
-  const w=window.open('','_blank','width=900,height=700');
-  if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
-  w.document.open();
-  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script></body></html>');
-  w.document.close();
- }
- $('accPrintOverview').addEventListener('click',()=>{
-  const body='<h2>Företagsuppgifter</h2><p>Företagsform: '+escapeHtml($('accCompanyFormType').selectedOptions[0]?.textContent||'')+'</p><p>Bokföringsmetod: '+escapeHtml($('accMethod').selectedOptions[0]?.textContent||'')+'</p><p>Momsregistrerad: '+($('accVatRegistered').checked?'Ja':'Nej')+'</p><h2>Kontoplan</h2><table><tr><th>Konto</th><th>Benämning</th></tr>'+accountRows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td></tr>').join('')+'</table>';
-  printDocument('BEGAVO – Ekonomisk översikt',body);
- });
- $('accPrintReminders').addEventListener('click',()=>{
-  const rows=[...document.querySelectorAll('#accReminderList .acc-row')].map(x=>'<tr><td>'+x.innerHTML.replace(/<button[\s\S]*?<\/button>/g,'')+'</td></tr>').join('');
-  const obligations=[...document.querySelectorAll('#accObligationList .acc-row')].map(x=>'<tr><td>'+x.innerHTML.replace(/<button[\s\S]*?<\/button>/g,'')+'</td></tr>').join('');
-  printDocument('BEGAVO – Påminnelser och redovisningsdatum','<h2>Aktuella påminnelser</h2><table>'+rows+'</table><h2>Återkommande skyldigheter</h2><table>'+obligations+'</table>');
- });
-
- $('accPrintVouchers').addEventListener('click',async()=>{
-  const {data,error}=await supabaseClient.from('begavo_vouchers').select('id,voucher_number,voucher_date,description,status').order('voucher_date',{ascending:false}).limit(500);
-  if(error){message('Kunde inte hämta verifikationer: '+error.message,true);return;}
-  const ids=(data||[]).map(x=>x.id);
-  const [linesResult,accountsResult]=ids.length?await Promise.all([
-   supabaseClient.from('begavo_voucher_lines').select('voucher_id,account_id,line_description,debit,credit').in('voucher_id',ids),
-   supabaseClient.from('begavo_accounts').select('id,account_number,account_name')
-  ]):[{data:[],error:null},{data:[],error:null}];
-  if(linesResult.error||accountsResult.error){message('Kunde inte hämta konteringsraderna.',true);return;}
-  const accounts=new Map((accountsResult.data||[]).map(a=>[a.id,a]));
-  const rows=(data||[]).map(v=>{
-   const lines=(linesResult.data||[]).filter(l=>l.voucher_id===v.id);
-   const detail=lines.map(l=>{const a=accounts.get(l.account_id)||{};return '<tr><td>'+escapeHtml(a.account_number||'')+'</td><td>'+escapeHtml(a.account_name||'')+'</td><td>'+escapeHtml(l.line_description||'')+'</td><td>'+money(l.debit)+'</td><td>'+money(l.credit)+'</td></tr>';}).join('');
-   return '<h3>Verifikation '+escapeHtml(v.voucher_number??'Utkast')+' · '+escapeHtml(v.voucher_date)+'</h3><p>'+escapeHtml(v.description)+' · '+escapeHtml(v.status)+'</p><table><tr><th>Konto</th><th>Kontonamn</th><th>Text</th><th>Debet</th><th>Kredit</th></tr>'+detail+'</table>';
-  }).join('');
-  printDocument('BEGAVO – Verifikationer',rows||'<p>Inga verifikationer registrerade.</p>');
- });
- $('accPrintInvoices').addEventListener('click',async()=>{
-  const {data,error}=await supabaseClient.from('begavo_invoices').select('invoice_number,invoice_type,issue_date,due_date,status,subtotal,vat_total,total,paid_total,reference').order('issue_date',{ascending:false}).limit(500);
-  if(error){message('Kunde inte hämta fakturor: '+error.message,true);return;}
-  const rows=(data||[]).map(x=>'<tr><td>'+escapeHtml(x.invoice_number??'Utkast')+'</td><td>'+(x.invoice_type==='sales'?'Kundfaktura':'Leverantörsfaktura')+'</td><td>'+escapeHtml(x.issue_date)+'</td><td>'+escapeHtml(x.due_date)+'</td><td>'+escapeHtml(x.status)+'</td><td>'+money(x.subtotal)+'</td><td>'+money(x.vat_total)+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid_total)+'</td></tr>').join('');
-  printDocument('BEGAVO – Fakturaregister','<table><tr><th>Nr</th><th>Typ</th><th>Fakturadatum</th><th>Förfallodatum</th><th>Status</th><th>Exkl. moms</th><th>Moms</th><th>Totalt</th><th>Betalt</th></tr>'+rows+'</table>');
- });
-
-
- async function getReportData(){
-  const year=Number($('accReportYear').value||new Date().getFullYear());
-  if(!Number.isInteger(year)||year<2000||year>2100)throw new Error('Ange ett giltigt räkenskapsår.');
-  const from=year+'-01-01',to=year+'-12-31';
-  const {data:vouchers,error:ve}=await supabaseClient.from('begavo_vouchers').select('id,voucher_number,voucher_date,description').eq('status','posted').gte('voucher_date',from).lte('voucher_date',to).order('voucher_date').order('voucher_number');
-  if(ve)throw ve;
-  const ids=(vouchers||[]).map(v=>v.id);
-  if(!ids.length)return {year,vouchers:[],lines:[],accounts:[]};
-  const [lr,ar]=await Promise.all([
-   supabaseClient.from('begavo_voucher_lines').select('voucher_id,account_id,line_description,debit,credit,vat_code').in('voucher_id',ids),
-   supabaseClient.from('begavo_accounts').select('id,account_number,account_name,account_class')
-  ]);
-  if(lr.error)throw lr.error;if(ar.error)throw ar.error;
-  return {year,vouchers,lines:lr.data||[],accounts:ar.data||[]};
- }
- function aggregateAccounts(data){
-  const map=new Map(data.accounts.map(a=>[a.id,{...a,debit:0,credit:0}]));
-  data.lines.forEach(l=>{const a=map.get(l.account_id);if(a){a.debit+=Number(l.debit||0);a.credit+=Number(l.credit||0);}});
-  return [...map.values()].filter(a=>Math.abs(a.debit)+Math.abs(a.credit)>0.004).sort((a,b)=>String(a.account_number).localeCompare(String(b.account_number),'sv'));
- }
- function reportRows(rows,kind){
-  return rows.filter(a=>kind==='income'?[3,4,5,6,7,8].includes(Number(a.account_class)):kind==='balance'?[1,2].includes(Number(a.account_class)):true);
- }
- function reportAmount(a,kind){
-  const cls=Number(a.account_class);
-  return kind==='income'?(cls===3?a.credit-a.debit:a.debit-a.credit):(cls===1?a.debit-a.credit:a.credit-a.debit);
- }
- function downloadText(filename,textValue,mime){
-  const blob=new Blob([textValue],{type:mime||'text/plain;charset=windows-1252'});
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
- }
- $('accPrintIncome').addEventListener('click',async()=>{
-  try{message('Beräknar resultatrapport…');const d=await getReportData(),rows=reportRows(aggregateAccounts(d),'income');
-   const body='<p>Period: 1 januari–31 december '+d.year+'</p><table><tr><th>Konto</th><th>Benämning</th><th>Belopp</th></tr>'+rows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td><td>'+money(reportAmount(a,'income'))+'</td></tr>').join('')+'</table><h2>Årets resultat</h2><strong>'+money(rows.reduce((n,a)=>n+reportAmount(a,'income'),0))+'</strong><p>Rapporten summerar bokförda konton i klass 3–8 enligt kontoklassernas normala saldo. Kontrollera kontoplan och periodavgränsning.</p>';
-   printDocument('BEGAVO – Resultatrapport '+d.year,body);message('Resultatrapporten är klar.');
-  }catch(e){message('Resultatrapporten kunde inte skapas: '+e.message,true);}
- });
- $('accPrintBalance').addEventListener('click',async()=>{
-  try{message('Beräknar balansrapport…');const d=await getReportData(),rows=reportRows(aggregateAccounts(d),'balance');
-   const body='<p>Saldo för bokförda verifikationer till och med 31 december '+d.year+'. Ingående balanser måste också vara bokförda.</p><table><tr><th>Konto</th><th>Benämning</th><th>Saldo</th></tr>'+rows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td><td>'+money(reportAmount(a,'balance'))+'</td></tr>').join('')+'</table><h2>Summa tillgångar</h2><strong>'+money(rows.filter(a=>Number(a.account_class)===1).reduce((n,a)=>n+reportAmount(a,'balance'),0))+'</strong><h2>Summa eget kapital och skulder</h2><strong>'+money(rows.filter(a=>Number(a.account_class)===2).reduce((n,a)=>n+reportAmount(a,'balance'),0))+'</strong>';
-   printDocument('BEGAVO – Balansrapport '+d.year,body);message('Balansrapporten är klar.');
-  }catch(e){message('Balansrapporten kunde inte skapas: '+e.message,true);}
- });
- $('accPrintVat').addEventListener('click',async()=>{
-  try{message('Sammanställer momskonton…');const d=await getReportData(),rows=aggregateAccounts(d).filter(a=>/^(261|262|263|264|265)/.test(String(a.account_number)));
-   const body='<p>Period: räkenskapsåret '+d.year+'</p><table><tr><th>Konto</th><th>Benämning</th><th>Debet</th><th>Kredit</th><th>Nettosaldo</th></tr>'+rows.map(a=>'<tr><td>'+escapeHtml(a.account_number)+'</td><td>'+escapeHtml(a.account_name)+'</td><td>'+money(a.debit)+'</td><td>'+money(a.credit)+'</td><td>'+money(a.credit-a.debit)+'</td></tr>').join('')+'</table><p><strong>Viktigt:</strong> Detta är en kontoöversikt, inte en färdig momsdeklaration eller Skatteverkets momsrapport. Moms måste stämmas av mot fakturor, verifikationer, EU-handel och aktuella deklarationsrutor.</p>';
-   printDocument('BEGAVO – Momsöversikt '+d.year,body);message('Momsöversikten är klar.');
-  }catch(e){message('Momsöversikten kunde inte skapas: '+e.message,true);}
- });
- $('accExportSie').addEventListener('click',async()=>{
-  try{message('Skapar SIE4-fil…');const d=await getReportData(),accMap=new Map(d.accounts.map(a=>[a.id,a]));
-   const org=String($('accOrgNumber').value||'').replace(/[^0-9]/g,'');
-   const lines=['#FLAGGA 0','#PROGRAM "BEGAVO" "1.0"','#FORMAT PC8','#SIETYP 4',org?'#ORGNR '+org:null,'#FNAMN "'+String($('accLegalName').value||'BEGAVO').replace(/["\\]/g,'')+'"','#RAR 0 '+d.year+'0101 '+d.year+'1231'];
-   d.accounts.forEach(a=>lines.push('#KONTO '+a.account_number+' "'+String(a.account_name||'').replace(/["\\]/g,'')+'"'));
-   d.vouchers.forEach(v=>{
-    lines.push('#VER "'+(v.voucher_number??'')+'" '+v.voucher_date.replace(/-/g,'')+' "'+String(v.description||'').replace(/["\\]/g,'')+'"');
-    lines.push('{');
-    d.lines.filter(l=>l.voucher_id===v.id).forEach(l=>{const a=accMap.get(l.account_id);if(!a)return;const amount=Number(l.debit||0)-Number(l.credit||0);lines.push('#TRANS '+a.account_number+' {} '+amount.toFixed(2).replace('.',',')+' '+v.voucher_date.replace(/-/g,'')+' "'+String(l.line_description||'').replace(/["\\]/g,'')+'"');});
-    lines.push('}');
-   });
-   downloadText('BEGAVO_'+d.year+'.se',lines.filter(Boolean).join('\r\n')+'\r\n','text/plain;charset=windows-1252');message('SIE4-exporten är skapad. Importera och kontrollera den i mottagande bokföringsprogram.');
-  }catch(e){message('SIE4-exporten kunde inte skapas: '+e.message,true);}
- });
-
-
- async function loadPayrollModule(){
-  if(!currentAccountingCompanyId)return;
-  const [er,pr]=await Promise.all([
-   supabaseClient.from('begavo_employees').select('*').eq('company_id',currentAccountingCompanyId).order('last_name'),
-   supabaseClient.from('begavo_payroll_runs').select('id,period_start,period_end,pay_date,status,created_at').eq('company_id',currentAccountingCompanyId).order('created_at',{ascending:false}).limit(12)
-  ]);
-  if(er.error||pr.error){message('Personal/lön kunde inte hämtas: '+(er.error||pr.error).message,true);return;}
-  const employeeOptions='<option value="">Välj anställd</option>'+(er.data||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.first_name+' '+x.last_name)+'</option>').join('');
-  $('accTimeEmployee').innerHTML=employeeOptions;$('accAbsenceEmployee').innerHTML=employeeOptions;
-  $('accEmployeeList').innerHTML=(er.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.first_name+' '+x.last_name)+'</strong> · '+escapeHtml(x.employment_type)+'<br><small>Anställd från '+x.start_date+' · Månadslön '+money(x.monthly_salary)+' · skatt '+x.tax_rate+'% · arbetsgivaravgift '+x.employer_fee_rate+'%</small><br><button class="secondary" type="button" data-employee-invite="'+x.id+'">Skapa BankID-kod för medarbetaren</button></div>').join('')||'<p class="status">Ingen personal registrerad.</p>';
-  $('accPayrollList').innerHTML=(pr.data||[]).map(x=>'<div class="acc-row"><strong>Lönekörning '+x.period_start+' – '+x.period_end+'</strong><br><small>Utbetalning '+x.pay_date+' · '+x.status+'</small><br><button class="secondary" type="button" data-payroll-print="'+x.id+'">Skriv ut löneunderlag</button></div>').join('')||'<p class="status">Inga lönekörningar ännu.</p>';
-  const [tr,ab]=await Promise.all([
-   supabaseClient.from('begavo_time_entries').select('id,employee_id,work_date,regular_hours,overtime_hours,status,description').in('employee_id',(er.data||[]).map(x=>x.id).length?(er.data||[]).map(x=>x.id):['00000000-0000-0000-0000-000000000000']).order('work_date',{ascending:false}).limit(30),
-   supabaseClient.from('begavo_employee_absences').select('id,employee_id,absence_type,start_date,end_date').in('employee_id',(er.data||[]).map(x=>x.id).length?(er.data||[]).map(x=>x.id):['00000000-0000-0000-0000-000000000000']).order('start_date',{ascending:false}).limit(30)
-  ]);
-  if(tr.error||ab.error){message('Kunde inte läsa tid/frånvaro: '+(tr.error||ab.error).message,true);return;}
-  const emps=new Map((er.data||[]).map(x=>[x.id,x]));
-  $('accTimeList').innerHTML=(tr.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml((emps.get(x.employee_id)?.first_name||'')+' '+(emps.get(x.employee_id)?.last_name||''))+'</strong> · '+x.work_date+'<br><small>'+x.regular_hours+' ordinarie h · '+x.overtime_hours+' övertid h · '+escapeHtml(x.status)+'</small></div>').join('')||'<p class="status">Inga tidrapporter ännu.</p>';
-  $('accAbsenceList').innerHTML=(ab.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml((emps.get(x.employee_id)?.first_name||'')+' '+(emps.get(x.employee_id)?.last_name||''))+'</strong><br><small>'+escapeHtml(x.absence_type)+' · '+x.start_date+' – '+x.end_date+'</small></div>').join('')||'<p class="status">Ingen frånvaro registrerad.</p>';
- }
- $('accEmployeeForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const payload={user_id:user.id,company_id:currentAccountingCompanyId,first_name:$('accEmpFirst').value.trim(),last_name:$('accEmpLast').value.trim(),employee_number:$('accEmpNumber').value.trim()||null,email:$('accEmpEmail').value.trim()||null,employment_type:$('accEmpType').value,start_date:$('accEmpStart').value,monthly_salary:Number($('accEmpSalary').value||0),hourly_rate:Number($('accEmpHourly').value||0),tax_rate:Number($('accEmpTax').value),employer_fee_rate:Number($('accEmpFee').value)};
-  if(payload.monthly_salary<0||payload.hourly_rate<0||payload.tax_rate<0||payload.tax_rate>100||payload.employer_fee_rate<0||payload.employer_fee_rate>100){message('Kontrollera lönebelopp och procentsatser.',true);return;}
-  const {error}=await supabaseClient.from('begavo_employees').insert(payload);
-  if(error){message('Kunde inte spara anställd: '+error.message,true);return;}
-  $('accEmployeeForm').reset();$('accEmpTax').value=30;$('accEmpFee').value=31.42;$('accEmpStart').value=new Date().toISOString().slice(0,10);message('Anställd sparad.');await loadPayrollModule();
- });
-
- $('accTimeDate').value=new Date().toISOString().slice(0,10);
- $('accAbsenceStart').value=new Date().toISOString().slice(0,10);$('accAbsenceEnd').value=new Date().toISOString().slice(0,10);
- $('accTimeForm').addEventListener('submit',async e=>{
-  e.preventDefault();const {data:{user}}=await supabaseClient.auth.getUser();
-  const hours=Number($('accTimeHours').value),ot=Number($('accTimeOvertime').value),rate=Number($('accTimeRate').value);
-  if(hours<0||ot<0||hours+ot>24||rate<0){message('Kontrollera timmar och timlön.',true);return;}
-  const {error}=await supabaseClient.from('begavo_time_entries').insert({user_id:user.id,employee_id:$('accTimeEmployee').value,work_date:$('accTimeDate').value,regular_hours:hours,overtime_hours:ot,hourly_rate:rate,description:$('accTimeDescription').value.trim()||null,status:'reported'});
-  if(error){message('Tidrapporten kunde inte sparas: '+error.message,true);return;}
-  $('accTimeForm').reset();$('accTimeDate').value=new Date().toISOString().slice(0,10);message('Tidrapport sparad som rapporterad.');await loadPayrollModule();
- });
- $('accAbsenceForm').addEventListener('submit',async e=>{
-  e.preventDefault();const start=$('accAbsenceStart').value,end=$('accAbsenceEnd').value;
-  if(end<start){message('Slutdatum kan inte ligga före startdatum.',true);return;}
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const {error}=await supabaseClient.from('begavo_employee_absences').insert({user_id:user.id,employee_id:$('accAbsenceEmployee').value,absence_type:$('accAbsenceType').value,start_date:start,end_date:end});
-  if(error){message('Frånvaron kunde inte sparas: '+error.message,true);return;}
-  message('Frånvaron är registrerad.');await loadPayrollModule();
- });
- $('accPayrollForm').addEventListener('submit',async e=>{
-  e.preventDefault();if(!currentAccountingCompanyId){message('Spara företagsuppgifterna först.',true);return;}
-  const start=$('accPayrollStart').value,end=$('accPayrollEnd').value,payDate=$('accPayrollPayDate').value;
-  if(!start||!end||!payDate||end<start){message('Kontrollera löneperiod och utbetalningsdag.',true);return;}
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const {data:employees,error:ee}=await supabaseClient.from('begavo_employees').select('*').eq('company_id',currentAccountingCompanyId).eq('active',true);
-  if(ee){message('Kunde inte läsa personal: '+ee.message,true);return;}
-  if(!employees?.length){message('Lägg upp minst en aktiv anställd först.',true);return;}
-  const {data:run,error:re}=await supabaseClient.from('begavo_payroll_runs').insert({user_id:user.id,company_id:currentAccountingCompanyId,period_start:start,period_end:end,pay_date:payDate,status:'draft'}).select().single();
-  if(re){message('Kunde inte skapa lönekörning: '+re.message,true);return;}
-  const {data:approvedTime,error:te}=await supabaseClient.from('begavo_time_entries').select('employee_id,regular_hours,overtime_hours,hourly_rate').in('employee_id',employees.map(x=>x.id)).eq('status','approved').gte('work_date',start).lte('work_date',end);
-  if(te){message('Kunde inte läsa godkänd tid: '+te.message,true);return;}
-  const hoursByEmployee=new Map();
-  (approvedTime||[]).forEach(t=>{const x=hoursByEmployee.get(t.employee_id)||0;hoursByEmployee.set(t.employee_id,x+(Number(t.regular_hours||0)+Number(t.overtime_hours||0))*Number(t.hourly_rate||0));});
-  const rows=employees.map(emp=>{const monthly=Number(emp.monthly_salary||0);const hourly=Number(emp.hourly_rate||0);const gross=monthly>0?monthly:Math.round((hoursByEmployee.get(emp.id)||0)*100)/100;const tax=Number(emp.tax_rate||0),fee=Number(emp.employer_fee_rate||0);const deduction=Math.round(gross*tax)/100;const employer=Math.round(gross*fee)/100;return {user_id:user.id,payroll_run_id:run.id,employee_id:emp.id,gross_pay:gross,tax_rate:tax,tax_deduction:deduction,employer_fee_rate:fee,employer_fee:employer,net_pay:Math.max(0,Math.round((gross-deduction)*100)/100)};});
-  const {error:le}=await supabaseClient.from('begavo_payroll_lines').insert(rows);
-  if(le){message('Lönekörningen skapades men raderna kunde inte sparas: '+le.message,true);return;}
-  message('Löneunderlag skapat som UTKAST. Timanställda beräknas på godkända tidrapporter inom perioden. Övertid är här räknad med registrerad timlön utan avtalat OB-/övertidstillägg. Granska varje anställd innan godkännande eller utbetalning.');await loadPayrollModule();
- });
- $('accPayrollList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.payrollPrint;if(!id)return;
-  const {data:run,error:re}=await supabaseClient.from('begavo_payroll_runs').select('*').eq('id',id).single();
-  if(re){message('Kunde inte läsa lönekörningen: '+re.message,true);return;}
-  const {data:rows,error}=await supabaseClient.from('begavo_payroll_lines').select('*,begavo_employees(first_name,last_name,employee_number)').eq('payroll_run_id',id);
-  if(error){message('Kunde inte läsa lönerader: '+error.message,true);return;}
-  const body='<p>Period '+run.period_start+' – '+run.period_end+' · Utbetalningsdag '+run.pay_date+' · Status '+run.status+'</p><table><tr><th>Anställd</th><th>Bruttolön</th><th>Skatteavdrag*</th><th>Nettolön</th><th>Arbetsgivaravgift*</th></tr>'+(rows||[]).map(x=>'<tr><td>'+escapeHtml((x.begavo_employees?.first_name||'')+' '+(x.begavo_employees?.last_name||''))+'</td><td>'+money(x.gross_pay)+'</td><td>'+money(x.tax_deduction)+'</td><td>'+money(x.net_pay)+'</td><td>'+money(x.employer_fee)+'</td></tr>').join('')+'</table><p>* Beräknat med manuellt angivna procentsatser. Inte en officiell skatteberäkning. Underlaget omfattar inte automatiskt semesterlön, sjuklön, förmåner, jämkning, frånvaro, pension eller andra tillägg/avdrag.</p>';
-  printDocument('BEGAVO – Löneunderlag',body);
- });
-
- $('accVoucherForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const d=Number($('accDebitAmount').value),c=Number($('accCreditAmount').value);
-  if(!accountRows.length){message('Lägg först in grundkontoplanen.',true);return;}
-  if(Math.abs(d-c)>0.005){message('Debet och kredit måste vara lika stora.',true);return;}
-  if(d<=0||c<=0){message('Ange ett belopp större än noll.',true);return;}
-  message('Skapar och bokför verifikation…');
-  const {data:{user}}=await supabaseClient.auth.getUser();
-  const {data:v,error:ve}=await supabaseClient.from('begavo_vouchers').insert({user_id:user.id,voucher_date:$('accVoucherDate').value,description:$('accVoucherDescription').value.trim(),voucher_type:'manual',status:'draft'}).select().single();
-  if(ve){message('Kunde inte skapa verifikation: '+ve.message,true);return;}
-  const lines=[
-   {user_id:user.id,voucher_id:v.id,account_id:$('accDebitAccount').value,debit:d,credit:0,line_description:v.description},
-   {user_id:user.id,voucher_id:v.id,account_id:$('accCreditAccount').value,debit:0,credit:c,line_description:v.description}
-  ];
-  const {error:le}=await supabaseClient.from('begavo_voucher_lines').insert(lines);
-  if(le){message('Verifikationen sparades som utkast men konteringen misslyckades: '+le.message,true);return;}
-  const {data:posted,error:pe}=await supabaseClient.rpc('begavo_post_voucher',{p_voucher_id:v.id});
-  if(pe){message('Utkast sparat. Kunde inte bokföra: '+pe.message,true);return;}
-  message('Verifikation '+posted.voucher_number+' bokförd och balanserad.');$('accVoucherForm').reset();await load();
- });
- $('accReminderForm').addEventListener('submit',async e=>{
-  e.preventDefault();const {data:{user}}=await supabaseClient.auth.getUser();
-  const due=new Date($('accReminderDate').value);
-  if(Number.isNaN(due.getTime())){message('Välj datum och tid.',true);return;}
-  const {error}=await supabaseClient.from('begavo_reminders').insert({user_id:user.id,title:$('accReminderTitle').value.trim(),description:$('accReminderDescription').value.trim()||null,reminder_type:'custom',due_at:due.toISOString(),repeat_rule:'none'});
-  if(error){message('Påminnelsen kunde inte sparas: '+error.message,true);return;}
-  $('accReminderForm').reset();message('Påminnelsen är sparad.');await load();
- });
- $('accReminderList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.reminderDone;if(!id)return;
-  const {error}=await supabaseClient.from('begavo_reminders').update({status:'completed',completed_at:new Date().toISOString()}).eq('id',id);
-  if(error){message('Kunde inte uppdatera påminnelsen: '+error.message,true);return;}await load();
- });
-})();
-</script>
 
 <script>
 (function(){
@@ -4105,9 +3503,6 @@ loadAds();
   "Logga in med e-post och lösenord.": "Log in with your email address and password.",
   "Jag intygar att jag är minst 18 år och godkänner användarvillkoren.": "I confirm that I am at least 18 years old and accept the terms of use.",
   "Upprepa det nya lösenordet": "Repeat the new password",
-  "Logga in / skapa konto med BankID": "Log in / create account with BankID",
-  "Verifiera 18 år med BankID": "Verify that you are 18 with BankID",
-  "Du kan tills vidare skapa konto med e-post och lösenord. BankID-verifiering införs när tjänsten är aktiverad.": "For now, you can create an account using email and password. BankID verification will be introduced when the service is activated.",
   "Företagskonto på BEGAVO": "Business account on BEGAVO",
   "Fyll i företagets uppgifter en gång. Därefter märks företagets annonser automatiskt och du kan fortsätta använda samma enkla annonsformulär.": "Enter your business details once. Your business listings will then be marked automatically, and you can continue using the same simple listing form.",
   "Företagsnamn *": "Business name *",
@@ -4965,93 +4360,7 @@ loadAds();
 })();
 </script>
 
-<div class="modal-backdrop" id="employeeTimeModal" hidden>
- <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="employeeTimeTitle">
-  <button class="modal-close" id="employeeTimeClose" type="button" aria-label="Stäng">×</button>
-  <h2 id="employeeTimeTitle">Min tidrapportering</h2>
-  <p class="modal-help">Logga in med BankID. Första gången kopplar du kontot med en engångskod från arbetsgivaren.</p>
-  <div class="admin-section">
-   <h3>Koppla till arbetsgivaren</h3>
-   <form id="employeeClaimForm" class="admin-form">
-    <input id="employeeInviteCode" maxlength="24" minlength="24" placeholder="24 tecken – engångskod" autocomplete="one-time-code" required>
-    <button class="primary" type="submit">Koppla mitt medarbetarkonto</button>
-   </form>
-  </div>
-  <div class="admin-section">
-   <h3>Registrera arbetstid</h3>
-   <form id="employeeTimeForm" class="admin-form">
-    <label>Arbetsdag <input id="employeeWorkDate" type="date" required></label>
-    <div class="form-grid">
-     <label>Ordinarie timmar <input id="employeeRegularHours" type="number" min="0" max="24" step="0.25" value="8" required></label>
-     <label>Övertidstimmar <input id="employeeOvertimeHours" type="number" min="0" max="24" step="0.25" value="0"></label>
-    </div>
-    <input id="employeeTimeDescription" maxlength="250" placeholder="Kommentar (valfri)">
-    <button class="primary" type="submit">Skicka tidrapport</button>
-   </form>
-   <p class="status" id="employeeTimeStatus" role="status" aria-live="polite"></p>
-   <div id="employeeTimeHistory" class="member-list"></div>
-  </div>
- </section>
-</div>
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const modal=$('employeeTimeModal');
- const say=(m,bad=false)=>{const el=$('employeeTimeStatus');if(el){el.textContent=m;el.style.color=bad?'#b42318':'';}};
- const open=async()=>{
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(!session){say('Logga först in med BankID via knappen Logga in.',true);return;}
-  const {data:access,error:accessError}=await supabaseClient.rpc('begavo_employee_portal_access');
-  if(accessError||access?.allowed!==true){say('Du har inte fått behörighet till personalportalen. Kontakta arbetsgivaren.',true);return;}
-  modal.hidden=false;
-  await refresh();
- };
- const refresh=async()=>{
-  const {data:me,error}=await supabaseClient.rpc('begavo_employee_portal_me');
-  if(error){say('Kunde inte kontrollera medarbetarkontot: '+error.message,true);return;}
-  if(!me?.linked){say('Ditt BankID-konto är ännu inte kopplat. Be arbetsgivaren skapa en engångskod och skriv in den ovan.');$('employeeTimeHistory').innerHTML='';return;}
-  say('Inloggad som '+me.first_name+' '+me.last_name+'.');
-  $('employeeClaimForm').hidden=true;
-  const {data:rows,error:historyError}=await supabaseClient.rpc('begavo_employee_my_time',{p_limit:30});
-  if(historyError){$('employeeTimeHistory').textContent='Kunde inte läsa historiken: '+historyError.message;return;}
-  $('employeeTimeHistory').innerHTML=(rows||[]).map(x=>'<div class="acc-row"><strong>'+x.work_date+'</strong><br><small>'+x.regular_hours+' ordinarie h · '+x.overtime_hours+' övertid h · '+x.status+'</small>'+(x.description?'<br><small>'+String(x.description).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</small>':'')+'</div>').join('')||'<p class="status">Inga tidrapporter ännu.</p>';
- };
- $('employeeTimeOpen').addEventListener('click',open);
- $('employeeTimeClose').addEventListener('click',()=>modal.hidden=true);
- modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
- $('employeeClaimForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const code=$('employeeInviteCode').value.trim().toUpperCase();
-  const {data,error}=await supabaseClient.rpc('begavo_employee_claim_invite',{p_token:code});
-  if(error){say('Kunde inte koppla kontot: '+error.message,true);return;}
-  $('employeeInviteCode').value='';
-  say('Medarbetarkontot är kopplat.');await refresh();
- });
- $('employeeTimeForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const {data:me,error:meError}=await supabaseClient.rpc('begavo_employee_portal_me');
-  if(meError||!me?.linked){say('Koppla först ditt medarbetarkonto med engångskoden.',true);return;}
-  const {error}=await supabaseClient.rpc('begavo_employee_submit_time',{
-   p_work_date:$('employeeWorkDate').value,
-   p_regular_hours:Number($('employeeRegularHours').value),
-   p_overtime_hours:Number($('employeeOvertimeHours').value||0),
-   p_description:$('employeeTimeDescription').value.trim()||null
-  });
-  if(error){say('Tidrapporten kunde inte skickas: '+error.message,true);return;}
-  $('employeeTimeDescription').value='';say('Tidrapporten är inskickad för arbetsgivarens granskning.');await refresh();
- });
- $('accEmployeeList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.employeeInvite;if(!id)return;
-  e.target.disabled=true;
-  const {data,error}=await supabaseClient.rpc('begavo_employee_create_invite',{p_employee_id:id});
-  e.target.disabled=false;
-  if(error){message('Kunde inte skapa BankID-kod: '+error.message,true);return;}
-  const msg='Engångskod för medarbetaren (giltig i 72 timmar): '+data;
-  try{await navigator.clipboard.writeText(data);message(msg+' – kopierad till urklipp.');}
-  catch{message(msg);}
- });
-})();
-</script>
+
 
 <style id="begavo-auth-hidden-fields-fix">
 /* Dolda autentiseringsfält ska förbli dolda även när modalens formulär-CSS är aktiv */
