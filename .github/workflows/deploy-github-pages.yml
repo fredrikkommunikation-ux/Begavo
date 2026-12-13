@@ -66,10 +66,10 @@ jobs:
           required = [
               "BEGAVO CARBON FIBER PROFESSIONAL THEME",
               "BEGAVO ORANGE + METALLIC FINISH",
-              "accountingModal",
-              "accPayrollForm",
               "savedSearchSelect",
               "openImageLightbox",
+              "begavo-admin-portal",
+              "authForm.addEventListener(\\"submit\\"",
               "Fordon och prylar. Ny ägare, nytt liv."
           ]
           missing = [item for item in required if item not in source]
