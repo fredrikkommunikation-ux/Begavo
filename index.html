@@ -987,16 +987,15 @@ main{padding-top:34px!important}
 
 
 <style id="begavo-seasonal-effects">
-.site-header{position:relative;isolation:isolate;overflow:hidden}
-.site-header>.seasonal-effects{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;contain:layout paint}
-.site-header>.wrap{position:relative;z-index:1}
-.seasonal-particle{position:absolute;top:-24px;left:var(--x);opacity:0;pointer-events:none;will-change:transform,opacity;animation:seasonal-fall var(--duration) linear var(--delay) infinite}
-.seasonal-snow{color:rgba(255,255,255,.82);font-size:var(--size);text-shadow:0 0 7px rgba(190,220,255,.55)}
+body{position:relative}
+body>.seasonal-effects{position:fixed;inset:0;z-index:90;overflow:hidden;pointer-events:none;contain:layout paint}
+.seasonal-particle{position:absolute;top:-28px;left:var(--x);opacity:0;pointer-events:none;will-change:transform,opacity;animation:seasonal-fall var(--duration) linear var(--delay) infinite}
+.seasonal-snow{color:rgba(255,255,255,.92);font-size:var(--size);text-shadow:0 0 8px rgba(205,228,255,.8),0 0 16px rgba(205,228,255,.4)}
 .seasonal-leaf{width:var(--size);height:calc(var(--size)*.62);border-radius:100% 0 100% 0;background:linear-gradient(135deg,#d9a34b,#a94c20);box-shadow:0 0 5px rgba(220,145,55,.2)}
 .seasonal-petal{width:var(--size);height:calc(var(--size)*1.35);border-radius:100% 100% 55% 55%;background:linear-gradient(135deg,rgba(255,220,226,.9),rgba(226,151,177,.65))}
 .seasonal-spark{width:var(--size);height:var(--size);border-radius:50%;background:#ffcf80;box-shadow:0 0 9px 3px rgba(255,190,95,.5);animation-name:seasonal-twinkle}
 .seasonal-firework{position:absolute;left:var(--x);top:var(--y);width:4px;height:4px;border-radius:50%;background:#ffd58b;box-shadow:0 0 0 0 rgba(255,213,139,.8);animation:seasonal-burst 2.8s ease-out var(--delay) infinite}
-@keyframes seasonal-fall{0%{transform:translate3d(0,-24px,0) rotate(0);opacity:0}10%{opacity:.8}85%{opacity:.7}100%{transform:translate3d(var(--drift),190px,0) rotate(300deg);opacity:0}}
+@keyframes seasonal-fall{0%{transform:translate3d(0,-28px,0) rotate(0);opacity:0}10%{opacity:.82}85%{opacity:.72}100%{transform:translate3d(var(--drift),110vh,0) rotate(300deg);opacity:0}}
 @keyframes seasonal-twinkle{0%,100%{opacity:.12;transform:scale(.6)}50%{opacity:.85;transform:scale(1.25)}}
 @keyframes seasonal-burst{0%{opacity:0;transform:scale(.1);box-shadow:0 0 0 0 rgba(255,213,139,.8)}15%{opacity:1}75%{opacity:.85;box-shadow:0 0 0 32px rgba(255,170,75,0)}100%{opacity:0;transform:scale(.2);box-shadow:0 0 0 38px rgba(255,170,75,0)}}
 @media(prefers-reduced-motion:reduce){.seasonal-particle,.seasonal-firework{animation:none!important;display:none!important}}
@@ -5198,7 +5197,7 @@ loadAds();
 
 <script id="begavo-seasonal-controller">
 (()=>{
- const host=document.querySelector('.site-header');
+ const host=document.body;
  if(!host||host.querySelector('.seasonal-effects'))return;
  const layer=document.createElement('div');layer.className='seasonal-effects';layer.setAttribute('aria-hidden','true');host.prepend(layer);
  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
@@ -5209,7 +5208,7 @@ loadAds();
   if(char)el.textContent=char;
   el.style.setProperty('--x',x+'%');el.style.setProperty('--duration',duration+'s');el.style.setProperty('--delay',delay+'s');el.style.setProperty('--drift',drift+'px');el.style.setProperty('--size',size+'px');layer.appendChild(el);
  };
- if(type==='snow'){for(let i=0;i<20;i++)add('seasonal-snow','❄',Math.random()*100,9+Math.random()*13,-Math.random()*20,-35+Math.random()*70,8+Math.random()*10)}
+ if(type==='snow'){for(let i=0;i<42;i++)add('seasonal-snow','❄',Math.random()*100,8+Math.random()*15,-Math.random()*24,-45+Math.random()*90,9+Math.random()*15)}
  if(type==='leaf'){for(let i=0;i<13;i++)add('seasonal-leaf','',Math.random()*100,12+Math.random()*12,-Math.random()*22,-50+Math.random()*100,9+Math.random()*9)}
  if(type==='petal'){for(let i=0;i<12;i++)add('seasonal-petal','',Math.random()*100,11+Math.random()*13,-Math.random()*22,-40+Math.random()*80,7+Math.random()*7)}
  if(type==='spark'){for(let i=0;i<13;i++)add('seasonal-spark','',Math.random()*100,3+Math.random()*4,-Math.random()*7,0,3+Math.random()*3)}
@@ -5488,4 +5487,40 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   .site-header:has(#logout:not([hidden])) .begavo-wordmark-tagline{font-size:8px!important}
   .site-header:has(#logout:not([hidden])) .account-nav{width:100%!important;max-width:440px!important;gap:8px!important}
 }
+</style>
+
+<style id="begavo-premium-seasonal-home">
+:root{--bg:#101319;--panel:#171b22;--panel2:#20252d;--text:#f4f5f7;--muted:#c0c5cd;--accent:#d9b66e;--line:rgba(220,195,137,.32)}
+html,body{background-color:#101319!important;color:#f4f5f7!important}
+body{background-image:radial-gradient(ellipse at 50% 0%,rgba(190,155,83,.10),transparent 42%),repeating-linear-gradient(118deg,rgba(255,255,255,.018) 0 1px,transparent 1px 5px),repeating-linear-gradient(28deg,rgba(0,0,0,.24) 0 2px,transparent 2px 6px)!important;background-attachment:fixed!important}
+.site-header{background:linear-gradient(180deg,rgba(12,15,20,.98),rgba(18,21,27,.96))!important;border-bottom:2px solid #c9a653!important;box-shadow:0 12px 35px rgba(0,0,0,.42)!important}
+.site-header:before{height:2px!important;background:linear-gradient(90deg,transparent,#d8b96f,#f4e1a8,#d8b96f,transparent)!important}
+.site-header .brand-logo{width:min(460px,88vw)!important;max-width:460px!important;max-height:160px!important;filter:drop-shadow(0 3px 14px rgba(0,0,0,.55))!important}
+.site-header .nav-button{border:1px solid rgba(220,195,137,.55)!important;border-radius:12px!important;background:linear-gradient(145deg,#242830,#111419)!important;color:#f5f5f5!important;box-shadow:0 5px 16px rgba(0,0,0,.3)!important}
+.site-header .nav-button.nav-sell,.site-header .nav-button.primary{background:linear-gradient(135deg,#f3dfa1,#c49b45)!important;color:#171717!important;border-color:#f0d58b!important}
+main{max-width:1280px!important;padding-top:28px!important}
+.hero{position:relative!important;overflow:hidden!important;padding:clamp(28px,5vw,58px)!important;border:1px solid rgba(216,185,111,.35)!important;border-radius:22px!important;background:radial-gradient(ellipse at 50% 0%,rgba(212,177,99,.17),transparent 55%),linear-gradient(145deg,rgba(28,31,38,.96),rgba(12,15,20,.97))!important;box-shadow:0 22px 60px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05)!important;text-align:center!important}
+.hero:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.24;background:repeating-linear-gradient(125deg,transparent 0 4px,rgba(255,255,255,.035) 4px 5px,transparent 5px 10px);mask-image:linear-gradient(90deg,#000,transparent 80%)}
+.hero>*{position:relative;z-index:1}
+.hero-kicker{color:#e4c47d!important;letter-spacing:.2em!important}
+.hero h1{font-size:clamp(32px,5.5vw,58px)!important;color:#f0f1f3!important;text-shadow:0 4px 18px rgba(0,0,0,.55)!important}
+.hero h1 span{color:#dfbd70!important}
+.hero>p{margin-left:auto!important;margin-right:auto!important;color:#d0d2d7!important}
+.hero .search{max-width:900px!important;margin:24px auto 0!important;gap:0!important;padding:5px!important;border-radius:18px!important;background:linear-gradient(135deg,#f8f8f8,#d9dce1)!important;box-shadow:0 12px 30px rgba(0,0,0,.32)!important}
+.hero .search input{border:0!important;border-radius:14px 0 0 14px!important;background:transparent!important;color:#15171b!important;min-height:58px!important}
+.hero .search button{min-width:120px!important;border-radius:0 14px 14px 0!important;background:linear-gradient(135deg,#f4dfa0,#c69c47)!important;color:#171717!important}
+.category-section>.section-title{color:#f0d99f!important;text-align:center!important;letter-spacing:.08em!important;text-transform:uppercase!important}
+.categories{gap:18px!important}
+.category-group{background:linear-gradient(145deg,rgba(31,35,42,.96),rgba(13,16,21,.98))!important;border:1px solid rgba(211,181,111,.36)!important;border-radius:18px!important;box-shadow:0 14px 34px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.045)!important;padding:20px!important}
+.category-group h2{color:#e5c77e!important;text-transform:uppercase!important;letter-spacing:.14em!important;border-bottom:1px solid rgba(211,181,111,.32)!important;padding-bottom:10px!important}
+.category-buttons{gap:10px!important}
+.category-buttons>.cat{background:linear-gradient(145deg,#292e36,#15191f)!important;border:1px solid rgba(205,210,218,.28)!important;border-radius:12px!important;color:#f5f5f5!important;box-shadow:0 5px 13px rgba(0,0,0,.25)!important;transition:transform .18s ease,border-color .18s ease,background .18s ease!important}
+.category-buttons>.cat:hover{transform:translateY(-2px)!important;border-color:#d8b96f!important}
+.category-buttons>.cat.active{background:linear-gradient(135deg,#e7d092,#b99348)!important;color:#171717!important;outline:1px solid #f1dda3!important}
+.category-buttons>.cat[data-cat="Elsparkcykel"]{border-color:rgba(205,210,218,.28)!important;box-shadow:0 5px 13px rgba(0,0,0,.25)!important}
+.listing-toolbar,.discovery-controls,.ad,.empty,.vehicle-expert-teaser,.business-intro{background:linear-gradient(145deg,#1d222a,#12161c)!important;border-color:rgba(211,181,111,.25)!important;color:#f0f1f3!important}
+.ad{box-shadow:0 12px 30px rgba(0,0,0,.24)!important}
+.price{color:#e2c174!important}
+footer{background:#0d1015!important;border-color:rgba(211,181,111,.3)!important;color:#bfc3ca!important}
+@media(max-width:720px){main{padding:18px 12px 38px!important}.hero{padding:28px 16px!important}.hero .search{display:flex!important}.hero .search button{min-width:72px!important;padding:12px!important}.category-group{padding:14px!important}.category-buttons{gap:8px!important}.category-buttons>.cat{min-height:50px!important;font-size:13px!important}}
 </style>
