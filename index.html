@@ -5664,5 +5664,201 @@ loadAds();
  if(month===11&&day>=20&&day<=26){for(let i=0;i<10;i++)add('seasonal-spark','',Math.random()*100,3+Math.random()*3,-Math.random()*5,0,2+Math.random()*3)}
 })();
 </script>
+
+<style id="begavo-premium-carbon-redesign">
+/* BEGAVO premium: kolfiber, svart, champagneguld och silver.
+   Endast presentationen ändras – befintlig HTML, annonser och funktioner behålls. */
+:root{
+ --bg:#08090b;--panel:#111316;--panel2:#191c20;--text:#f4f2ec;
+ --muted:#a9adb2;--accent:#d6b46a;--line:rgba(214,180,106,.25);
+ --begavo-gold:#d6b46a;--begavo-silver:#c7cbd0;
+}
+html{background:#08090b!important;scroll-behavior:smooth}
+body{
+ color:var(--text)!important;
+ background-color:#08090b!important;
+ background-image:
+  repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px),
+  repeating-linear-gradient(90deg,rgba(255,255,255,.014) 0,rgba(255,255,255,.014) 1px,transparent 1px,transparent 4px),
+  linear-gradient(135deg,#090a0c 0%,#151719 48%,#08090b 100%)!important;
+ background-attachment:fixed!important;
+ font-family:Arial,Helvetica,sans-serif!important;
+}
+.seasonal-effects{display:none!important}
+.site-header{
+ position:relative!important;padding:22px 18px 18px!important;
+ background:
+  linear-gradient(135deg,rgba(255,255,255,.035),transparent 42%),
+  repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px),
+  linear-gradient(110deg,#090a0c,#1a1c1f 55%,#090a0c)!important;
+ border-bottom:1px solid rgba(214,180,106,.48)!important;
+ box-shadow:0 12px 35px rgba(0,0,0,.48)!important;
+}
+.site-header:before{
+ height:2px!important;
+ background:linear-gradient(90deg,transparent,#9e8248 18%,#f0d99b 50%,#9e8248 82%,transparent)!important;
+}
+.site-header .wrap{
+ max-width:1180px!important;display:flex!important;align-items:center!important;
+ justify-content:space-between!important;gap:22px!important;
+}
+.site-header .brand.begavo-wordmark{
+ display:flex!important;flex:0 1 auto!important;flex-direction:column!important;
+ align-items:flex-start!important;justify-content:center!important;gap:7px!important;
+ width:auto!important;min-height:84px!important;text-decoration:none!important;
+}
+.site-header .brand.begavo-wordmark img{display:none!important}
+.site-header .brand.begavo-wordmark:before{
+ content:"BEGAVO"!important;display:block!important;
+ color:#e4c77f!important;font-size:clamp(35px,5vw,54px)!important;
+ font-weight:900!important;letter-spacing:.19em!important;line-height:1!important;
+ text-shadow:0 2px 18px rgba(214,180,106,.17)!important;
+}
+.site-header .brand.begavo-wordmark:after{
+ content:"FORDON OCH PRYLAR. NY ÄGARE, NYTT LIV."!important;
+ display:block!important;color:#b9bdc2!important;
+ font-size:10px!important;font-weight:700!important;letter-spacing:.19em!important;
+ line-height:1.4!important;
+}
+.site-header .account-nav{
+ display:flex!important;align-items:center!important;justify-content:flex-end!important;
+ flex-wrap:wrap!important;gap:10px!important;
+}
+.site-header .account-nav .nav-button{
+ min-height:44px!important;padding:11px 17px!important;border-radius:8px!important;
+ border:1px solid rgba(199,203,208,.35)!important;
+ background:linear-gradient(180deg,#25282c,#151719)!important;
+ color:#e1e3e5!important;font-size:13px!important;font-weight:800!important;
+ letter-spacing:.025em!important;box-shadow:0 4px 13px rgba(0,0,0,.28)!important;
+}
+.site-header .account-nav .nav-button.primary,
+.site-header .account-nav .nav-sell{
+ color:#17130a!important;background:linear-gradient(135deg,#f0d99b,#c49b4f)!important;
+ border:1px solid #f0d99b!important;
+}
+.site-header .account-nav .nav-button:hover{filter:brightness(1.12)!important;transform:translateY(-1px)}
+.site-header .site-visitor-counter{color:#c9cdd1!important}
+main{max-width:1180px!important;padding:34px 20px 58px!important}
+.hero{
+ position:relative!important;overflow:hidden!important;
+ margin:10px 0 34px!important;padding:clamp(26px,5vw,58px)!important;
+ border:1px solid rgba(214,180,106,.34)!important;border-radius:16px!important;
+ background:
+  linear-gradient(115deg,rgba(8,9,11,.96),rgba(22,24,27,.91)),
+  repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0,rgba(255,255,255,.035) 1px,transparent 1px,transparent 5px)!important;
+ box-shadow:0 20px 55px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.05)!important;
+}
+.hero:after{
+ content:"";position:absolute;inset:0 auto 0 0;width:3px;
+ background:linear-gradient(180deg,transparent,#e0c27b 25%,#a9894e 75%,transparent);
+ pointer-events:none;
+}
+.hero-kicker{
+ color:#d7b96f!important;font-size:11px!important;font-weight:800!important;
+ letter-spacing:.22em!important;margin-bottom:16px!important;
+}
+.hero h1{
+ max-width:850px!important;color:#f5f3ed!important;
+ font-size:clamp(30px,5vw,52px)!important;font-weight:800!important;
+ letter-spacing:-.035em!important;line-height:1.12!important;margin:0 0 14px!important;
+}
+.hero h1 span{color:#d9bd7d!important}
+.hero>p{color:#bfc3c7!important;font-size:16px!important;line-height:1.65!important}
+.country-market-control label,.language-control label{color:#d4d7da!important}
+.country-market-control select,.language-control select{
+ background:#171a1e!important;color:#f0f0ed!important;
+ border:1px solid rgba(199,203,208,.32)!important;border-radius:8px!important;
+}
+.country-market-note{color:#a6abb0!important}
+.search{gap:10px!important;margin:25px 0 0!important}
+.search input{
+ min-height:56px!important;border:1px solid rgba(214,180,106,.5)!important;
+ border-radius:9px!important;background:#f3f2ef!important;color:#171717!important;
+ box-shadow:0 5px 18px rgba(0,0,0,.2)!important;
+}
+.search button,.primary{
+ background:linear-gradient(135deg,#f0d99b,#c49b4f)!important;
+ color:#17130a!important;border:1px solid #f0d99b!important;
+ border-radius:9px!important;font-weight:900!important;
+}
+.section-title,.category-section .section-title{
+ color:#e4c77f!important;font-size:20px!important;font-weight:800!important;
+ letter-spacing:.04em!important;margin:26px 0 15px!important;
+}
+.categories{gap:13px!important}
+.cat{
+ min-height:76px!important;padding:14px 12px!important;
+ color:#e7e8e9!important;
+ background:linear-gradient(145deg,#202327,#121416)!important;
+ border:1px solid rgba(199,203,208,.25)!important;border-radius:10px!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.045)!important;
+ font-weight:800!important;letter-spacing:.015em!important;
+}
+.cat:hover,.cat.active{
+ color:#f2d99c!important;border-color:rgba(214,180,106,.8)!important;
+ background:linear-gradient(145deg,#30291c,#171719)!important;
+}
+.actions .secondary,.secondary{
+ color:#e1e3e5!important;background:linear-gradient(145deg,#24272b,#151719)!important;
+ border:1px solid rgba(199,203,208,.32)!important;border-radius:9px!important;
+}
+.status{color:#aeb3b8!important}
+.listings{gap:16px!important}
+.ad,.member-ad{
+ background:linear-gradient(145deg,rgba(29,32,36,.98),rgba(15,17,19,.98))!important;
+ border:1px solid rgba(199,203,208,.22)!important;border-radius:12px!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.32)!important;
+}
+.ad h3,.member-ad h3{color:#f0eee8!important}
+.price{color:#e1c47f!important}
+.meta,.ad-view-count{color:#aeb4ba!important}
+.empty{
+ background:rgba(20,22,25,.92)!important;border:1px dashed rgba(214,180,106,.38)!important;
+ color:#b8bdc2!important;border-radius:12px!important;
+}
+.seo-copy{
+ color:#aeb4ba!important;border-top:1px solid rgba(214,180,106,.22)!important;
+}
+.seo-copy h2,.seo-copy h3{color:#e2c47e!important}
+footer{
+ background:rgba(7,8,10,.88)!important;border-top:1px solid rgba(214,180,106,.38)!important;
+ color:#aeb4ba!important;line-height:1.9!important;
+}
+footer a{color:#dfc17b!important}
+.modal,.begavo-chat-modal{
+ background:linear-gradient(145deg,#202327,#101214)!important;
+ border:1px solid rgba(214,180,106,.38)!important;color:#f2f0e9!important;
+}
+.modal h2{color:#e4c77f!important}
+.modal-help,.privacy-note{color:#b0b5ba!important}
+.modal input,.field input,.field textarea,.field select{
+ border:1px solid rgba(214,180,106,.35)!important;border-radius:8px!important;
+}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
+ outline:2px solid #e4c77f!important;outline-offset:3px!important;
+}
+@media(max-width:700px){
+ .site-header{padding:16px 14px 14px!important}
+ .site-header .wrap{flex-direction:column!important;align-items:stretch!important;gap:13px!important}
+ .site-header .brand.begavo-wordmark{align-items:center!important;min-height:68px!important}
+ .site-header .brand.begavo-wordmark:before{font-size:clamp(34px,10vw,44px)!important}
+ .site-header .brand.begavo-wordmark:after{font-size:9px!important;letter-spacing:.14em!important;text-align:center!important}
+ .site-header .account-nav{display:grid!important;grid-template-columns:1fr 1fr!important;width:100%!important;gap:8px!important}
+ .site-header .account-nav .nav-button{width:100%!important;min-width:0!important;min-height:43px!important;padding:9px 7px!important;font-size:12px!important}
+ main{padding:22px 13px 42px!important}
+ .hero{padding:26px 18px!important;border-radius:12px!important;margin-top:3px!important}
+ .hero>p{font-size:14px!important}
+ .search{flex-direction:column!important}
+ .search input,.search button{width:100%!important;min-height:52px!important}
+ .categories{gap:9px!important}
+ .cat{min-height:68px!important;font-size:14px!important;padding:11px 8px!important}
+ .listings{grid-template-columns:1fr!important}
+}
+@media(min-width:701px) and (max-width:980px){
+ .site-header .wrap{flex-wrap:wrap!important}
+ .site-header .account-nav{margin-left:auto!important}
+}
+</style>
+
 </body>
 </html>
