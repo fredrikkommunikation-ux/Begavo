@@ -2399,6 +2399,8 @@ function openBegavoMessageComposer(ad, session, contactButton) {
 }
 function showAdDetails(ad){
   detailContent.replaceChildren();
+  detailModal.hidden=false;
+  try {
   const title=document.createElement("h2");title.id="detailTitle";title.textContent=first(ad,["rubrik","titel","title","namn"]) || "Fordon till salu";
   detailContent.appendChild(title);
   const images=adImageItems(ad);
@@ -2431,6 +2433,19 @@ function showAdDetails(ad){
   const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
   detailModal.hidden=false;
   recordAdView(ad);
+  } catch(error) {
+    console.error("BEGAVO kunde inte visa annonsdetaljer:", error);
+    detailContent.replaceChildren();
+    const fallback=document.createElement("div");
+    const heading=document.createElement("h2");
+    heading.textContent=first(ad,["rubrik","titel","title","namn"]) || "Annons";
+    const message=document.createElement("p");
+    message.textContent="Annonsen kunde inte visas fullständigt. Prova igen om en liten stund.";
+    fallback.append(heading,message);
+    detailContent.appendChild(fallback);
+    detailModal.hidden=false;
+  }
+
 }
 const COUNTRY_STORAGE_KEY="begavo_market_country_v1";
 const countryMarket=document.getElementById("countryMarket");
