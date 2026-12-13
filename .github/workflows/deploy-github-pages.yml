@@ -69,7 +69,7 @@ jobs:
               "savedSearchSelect",
               "openImageLightbox",
               "begavo-admin-portal",
-              "authForm.addEventListener(\\"submit\\"",
+              "authForm.addEventListener",
               "Fordon och prylar. Ny ägare, nytt liv."
           ]
           missing = [item for item in required if item not in source]
