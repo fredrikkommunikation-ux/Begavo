@@ -1666,10 +1666,15 @@ async function loadPrivateAccountingPortal(session) {
     script.textContent = payload.script;
     document.body.appendChild(script);
     window.__begavoAdminPortalLoaded = true;
+    const accountingButton = document.getElementById("accountingButton");
+    if (accountingButton) accountingButton.hidden = false;
+    adminButton.hidden = false;
+    adminButton.textContent = "⚙ Mina adminfunktioner";
   } catch (error) {
     console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
     const button = document.getElementById("accountingButton");
     if (button) button.hidden = true;
+    adminButton.hidden = true;
   } finally {
     window.__begavoAdminPortalLoading = false;
   }
@@ -1683,16 +1688,14 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
-  const isAdmin = !!(user && user.email?.toLowerCase() === "fredrik.kommunikation@gmail.com" && user.app_metadata?.role === "admin");
-  // Personal- och ekonomifunktioner visas aldrig för vanliga kundkonton.
+  const hasAdminRole = !!(user && user.app_metadata?.role === "admin");
+  // Både ekonomi och admin visas först efter serverns ägarkontroll.
   const accountingButton = document.getElementById("accountingButton");
-  if (accountingButton) accountingButton.hidden = !isAdmin;
-  if (isAdmin) loadPrivateAccountingPortal(session);
+  if (accountingButton) accountingButton.hidden = true;
+  adminButton.hidden = true;
+  if (hasAdminRole) loadPrivateAccountingPortal(session);
   if (!user && window.__begavoAdminPortalLoaded) { window.location.reload(); return; }
-  // Adminverktygen visas endast för administratören inne i Mina annonser.
-  adminButton.hidden = !isAdmin;
-  adminButton.textContent = "⚙ Mina adminfunktioner";
-  accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
+  accountStatus.textContent = user ? "Inloggad som " + user.email : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
 }
 const begavoListingTranslationCache=new Map();
@@ -2605,9 +2608,15 @@ async function openAdmin(){
     showAuthMessage("Logga in med administratörskontot för att öppna adminpanelen.");
     return;
   }
-  if(session.user.email?.toLowerCase() !== "fredrik.kommunikation@gmail.com" || session.user.app_metadata?.role !== "admin"){
+  if(session.user.app_metadata?.role !== "admin"){
     adminStatus.textContent="Åtkomst nekad. Kontot saknar administratörsbehörighet.";
     adminModal.hidden=false; return;
+  }
+  const {error:ownerCheckError}=await supabaseClient.rpc("begavo_admin_dashboard");
+  if(ownerCheckError){
+    adminStatus.textContent="Åtkomst nekad. Endast ägarkontot har behörighet.";
+    closeAdmin();
+    return;
   }
   adminModal.hidden=false;
   await loadAdminPanel();
@@ -2647,7 +2656,7 @@ document.getElementById("adminLogoUpload").addEventListener("click",async()=>{
   try{
     const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
     if(sessionError) throw sessionError;
-    if(!session || session.user.email?.toLowerCase() !== "fredrik.kommunikation@gmail.com" || session.user.app_metadata?.role!=="admin") throw new Error("Endast ägarkontot får byta logotyp.");
+    if(!session || session.user.app_metadata?.role!=="admin") throw new Error("Endast administratören får byta logotyp.");
     const {error:uploadError}=await supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).upload(BEGAVO_LOGO_PATH,file,{upsert:true,contentType:file.type,cacheControl:"0"});
     if(uploadError) throw uploadError;
     const {data:publicData}=supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).getPublicUrl(BEGAVO_LOGO_PATH);
@@ -3321,7 +3330,7 @@ async function updateSiteVisitorCounter(session) {
   const display = document.getElementById("siteVisitorCounter");
   if (!display || !supabaseClient) return;
   try {
-    const isAdmin = String(session?.user?.email || "").toLowerCase() === "fredrik.kommunikation@gmail.com";
+    const isAdmin = session?.user?.app_metadata?.role === "admin";
     if (!isAdmin) {
       let visitorId = localStorage.getItem("begavo_site_visitor_id");
       if (!visitorId) {
