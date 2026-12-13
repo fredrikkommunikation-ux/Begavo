@@ -2,19 +2,6 @@
 name: Deploy BEGAVO to GitHub Pages
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "*.html"
-      - "*.xml"
-      - "*.txt"
-      - "*.js"
-      - "robots.txt"
-      - "wrangler.jsonc"
-      - "package.json"
-      - ".github/workflows/deploy-github-pages.yml"
   push:
     branches:
       - main
@@ -45,7 +32,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
+  group: pages
   cancel-in-progress: true
 
 jobs:
