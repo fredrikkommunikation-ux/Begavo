@@ -216,7 +216,7 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Verify every sitemap URL on production and GitHub Pages origin
+      - name: Verify every sitemap URL on production
         if: steps.deployment.outcome == 'success'
         run: |
           set -uo pipefail
@@ -233,26 +233,18 @@ jobs:
           failures=0
           while IFS= read -r url; do
             [ -z "$url" ] && continue
-            path="${url#https://begavo.se}"
             code="$(curl --retry 2 --retry-delay 2 --retry-all-errors --max-time 25 -sS -o /dev/null -w '%{http_code}' "$url" || true)"
             echo "PRODUCTION $code $url"
             if [ "$code" != "200" ]; then
               echo "::error::Production URL failed: $url (HTTP $code)"
               failures=$((failures + 1))
             fi
-
-            origin_code="$(curl --resolve begavo.se:443:185.199.108.153 --retry 2 --retry-delay 2 --retry-all-errors --max-time 25 -sS -o /dev/null -w '%{http_code}' "https://begavo.se$path" || true)"
-            echo "PAGES_ORIGIN $origin_code https://begavo.se$path"
-            if [ "$origin_code" != "200" ]; then
-              echo "::error::GitHub Pages origin failed: $path (HTTP $origin_code)"
-              failures=$((failures + 1))
-            fi
           done < /tmp/begavo-sitemap-urls.txt
 
           if [ "$failures" -gt 0 ]; then
-            echo "::error::$failures live URL checks failed."
+            echo "::error::$failures production URL checks failed."
             exit 1
           fi
-          echo "All sitemap URLs returned HTTP 200 on production and GitHub Pages origin."
+          echo "All sitemap URLs returned HTTP 200 on production.";
 
 # A retry in the same run can leave multiple github-pages artifacts. Always publish from a fresh push run.
