@@ -1005,7 +1005,6 @@ main{padding-top:34px!important}
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in"><span id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</span><span>Logga in</span></button>
-      <button class="nav-button" id="employeeTimeOpen" type="button" hidden>Tidrapportering</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="accountingButton" type="button" hidden>Ekonomi</button>
@@ -1139,12 +1138,10 @@ main{padding-top:34px!important}
       <label for="authPasswordConfirm" id="authPasswordConfirmLabel" hidden>Upprepa det nya lösenordet</label>
       <input id="authPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Skriv lösenordet igen" hidden>
       <button class="primary auth-submit" id="authSubmit" type="submit">Logga in</button>
-      <button class="primary auth-submit" id="bankidLoginButton" type="button" hidden>Logga in / skapa konto med BankID</button>
-      <button class="primary auth-submit" id="bankidAgeButton" type="button" hidden>Verifiera 18 år med BankID</button>
     </form>
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
     <p class="status" id="authMessage" role="status" aria-live="polite"></p>
-    <p class="privacy-note">Du kan tills vidare skapa konto med e-post och lösenord. BankID-verifiering införs när tjänsten är aktiverad.</p>
+    <p class="privacy-note">Du kan skapa konto och logga in med e-postadress och lösenord.</p>
   </section>
 </div>
 <div class="modal-backdrop" id="businessModal" hidden>
@@ -1816,7 +1813,7 @@ function setAuthUI(session) {
   const businessAccountButton = document.getElementById("businessAccount");
   if (businessAccountButton) businessAccountButton.hidden = !user;
   inboxButton.hidden = !user;
-  const isAdmin = !!(user && user.app_metadata && user.app_metadata.role === "admin" && user.app_metadata.bankid_verified === true);
+  const isAdmin = !!(user && user.email?.toLowerCase() === "fredrik.kommunikation@gmail.com" && user.app_metadata?.role === "admin");
   // Personal- och ekonomifunktioner visas aldrig för vanliga kundkonton.
   const accountingButton = document.getElementById("accountingButton");
   if (accountingButton) accountingButton.hidden = !isAdmin;
@@ -1827,19 +1824,6 @@ function setAuthUI(session) {
   adminButton.textContent = "⚙ Mina adminfunktioner";
   accountStatus.textContent = user ? "Inloggad som " + user.email + (isAdmin ? " · Administratör" : "") : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
-}
-async function refreshEmployeePortalVisibility(session) {
-  const button = document.getElementById("employeeTimeOpen");
-  if (!button) return;
-  button.hidden = true;
-  if (!session?.user) return;
-  try {
-    const { data, error } = await supabaseClient.rpc("begavo_employee_portal_access");
-    if (error) return;
-    button.hidden = data?.allowed !== true;
-  } catch (_) {
-    button.hidden = true;
-  }
 }
 const begavoListingTranslationCache=new Map();
 function selectedListingLanguage(){
@@ -3073,8 +3057,6 @@ function setAuthFormMode(mode) {
   document.getElementById("toggleAuth").hidden = recovery;
   document.getElementById("resetPassword").hidden = recovery;
   document.getElementById("authSubmit").textContent = recovery ? "Spara nytt lösenord" : signup ? "Skapa konto" : "Logga in";
-  const ageButton = document.getElementById("bankidAgeButton");
-  ageButton.hidden = true;
   document.getElementById("authSubmit").disabled = false;
   if (!recovery) document.getElementById("toggleAuth").textContent = signup ? "Jag har redan ett konto" : "Skapa nytt konto";
 }
@@ -3097,178 +3079,7 @@ document.getElementById("resetPassword").addEventListener("click", async () => {
     showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "För många mejl har begärts på kort tid. Vänta innan du försöker igen. Kontrollera även skräpposten." : "Kunde inte skicka återställningslänk: " + (error.message || "Försök igen."), true);
   } finally { resetButton.disabled = false; }
 });
-async function begavoFunctionErrorMessage(error) {
-  // Supabase FunctionsHttpError gömmer annars ofta serverns tydliga fel bakom
-  // meddelandet "Edge Function returned a non-2xx status code".
-  try {
-    const response = error && error.context;
-    if (response && typeof response.clone === "function") {
-      const payload = await response.clone().json();
-      if (payload && typeof payload.error === "string" && payload.error.trim()) return payload.error;
-      if (payload && typeof payload.message === "string" && payload.message.trim()) return payload.message;
-    }
-  } catch (_) {}
-  const message = String(error?.message || "");
-  if (/non-2xx|FunctionsHttpError/i.test(message)) {
-    return "BankID-tjänsten svarade med ett serverfel. Kontrollera att BEGAVO:s IDKollen-uppgifter är aktiverade i Supabase.";
-  }
-  return message || "Ett tekniskt fel uppstod. Försök igen.";
-}
 
-document.getElementById("bankidAgeButton").addEventListener("click", async () => {
-  const button = document.getElementById("bankidAgeButton");
-  button.disabled = true;
-  showAuthMessage("Ansluter till BankID…");
-  try {
-    const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-age", { body: { action: "start" } });
-    if (error) throw error;
-    if (!data?.url || !data?.token) throw new Error(data?.error || "BankID kunde inte startas.");
-    sessionStorage.setItem("begavo_age_token", data.token);
-    window.location.assign(data.url);
-  } catch (error) {
-    showAuthMessage(await begavoFunctionErrorMessage(error), true);
-    button.disabled = false;
-  }
-});
-
-
-document.getElementById("bankidLoginButton").addEventListener("click", async () => {
-  const button = document.getElementById("bankidLoginButton");
-  button.disabled = true;
-  showAuthMessage("Startar säker BankID-inloggning…");
-  try {
-    const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-auth", { body: { action: "start" } });
-    if (error) throw error;
-    if (!data?.token || !data?.launchUrl) throw new Error(data?.error || "BankID kunde inte startas.");
-    sessionStorage.setItem("begavo_bankid_auth_token", data.token);
-    showAuthMessage("Öppnar BankID. Identifiera dig och gå sedan tillbaka hit.");
-    window.location.assign(data.launchUrl);
-    // När användaren återvänder från BankID fortsätter kontrollen i samma flik.
-    for (let attempt = 0; attempt < 150; attempt++) {
-      await new Promise(resolve => setTimeout(resolve, 1200));
-      if (document.visibilityState === "hidden") continue;
-      const token = sessionStorage.getItem("begavo_bankid_auth_token");
-      if (!token) return;
-      const { data: result, error: statusError } = await supabaseClient.functions.invoke("begavo-bankid-auth", {
-        body: { action: "status", token }
-      });
-      if (statusError) throw statusError;
-      if (result?.status === "completed" && result?.token_hash && result?.email) {
-        const { data: authData, error: authError } = await supabaseClient.auth.verifyOtp({
-          email: result.email, token_hash: result.token_hash, type: "magiclink"
-        });
-        if (authError) throw authError;
-        sessionStorage.removeItem("begavo_bankid_auth_token");
-        setAuthUI(authData.session);
-        closeAuth();
-        showAuthMessage("");
-        return;
-      }
-      if (result?.status === "failed") throw new Error(result.error || "BankID-inloggningen avbröts eller gick ut.");
-      if (result?.error) throw new Error(result.error);
-      showAuthMessage(result?.hintCode === "userSign" ? "Bekräfta i BankID-appen…" : "Väntar på att BankID ska bli klart…");
-    }
-    throw new Error("BankID väntar fortfarande. Tryck igen för att starta en ny inloggning.");
-  } catch (error) {
-    showAuthMessage(await begavoFunctionErrorMessage(error), true);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-async function resumeBegavoBankIdAgeCheck() {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get("bankid_age_return") !== "1") return;
-  window.history.replaceState({}, document.title, window.location.pathname);
-  const token = sessionStorage.getItem("begavo_age_token");
-  setAuthFormMode("signup");
-  openAuth();
-  if (!token) {
-    showAuthMessage("BankID-sessionen saknas. Starta ålderskontrollen igen.", true);
-    return;
-  }
-  showAuthMessage("Kontrollerar ditt BankID-resultat…");
-  const button = document.getElementById("bankidAgeButton");
-  button.disabled = true;
-  try {
-    for (let attempt = 0; attempt < 18; attempt++) {
-      const { data, error } = await supabaseClient.functions.invoke("begavo-bankid-age", {
-        body: { action: "status", token }
-      });
-      if (error) throw error;
-      if (data?.status === "completed" && data.verified === true) {
-        document.getElementById("authSubmit").disabled = false;
-        button.hidden = true;
-        showAuthMessage("Åldern är verifierad! Fyll i e-post och lösenord och skapa ditt konto.");
-        return;
-      }
-      if (data?.status === "failed" || (data?.status === "completed" && data.verified !== true)) {
-        sessionStorage.removeItem("begavo_age_token");
-        document.getElementById("authSubmit").disabled = true;
-        button.disabled = false;
-        showAuthMessage("BankID kunde inte bekräfta att du fyllt 18 år. Du kan inte skapa konto.", true);
-        return;
-      }
-      await new Promise(resolve => setTimeout(resolve, 1300));
-    }
-    showAuthMessage("BankID-kontrollen väntar fortfarande. Tryck på verifieringsknappen för att starta om om den inte blev klar.", true);
-    button.disabled = false;
-  } catch (error) {
-    showAuthMessage(await begavoFunctionErrorMessage(error), true);
-    button.disabled = false;
-  }
-}
-
-authForm.addEventListener("submit", async e => {
-  e.preventDefault();
-  const email = document.getElementById("authEmail").value.trim();
-  const password = document.getElementById("authPassword").value;
-  const submit = document.getElementById("authSubmit");
-  submit.disabled = true;
-  showAuthMessage(authMode === "recovery" ? "Sparar ditt nya lösenord…" : authMode === "login" ? "Loggar in…" : "Skapar konto…");
-  try {
-    if (authMode === "recovery") {
-      const confirmPassword = document.getElementById("authPasswordConfirm").value;
-      if (password.length < 8) throw new Error("Lösenordet måste innehålla minst 8 tecken.");
-      if (password !== confirmPassword) throw new Error("Lösenorden matchar inte. Kontrollera båda fälten.");
-      const { error } = await supabaseClient.auth.updateUser({ password });
-      if (error) throw error;
-      await supabaseClient.auth.signOut();
-      setAuthFormMode("login");
-      document.getElementById("authPassword").value = "";
-      document.getElementById("authPasswordConfirm").value = "";
-      showAuthMessage("Ditt lösenord är ändrat! Logga nu in med ditt nya lösenord.");
-      document.getElementById("authEmail").focus();
-      return;
-    }
-    if (authMode === "signup" && !document.getElementById("ageDeclaration").checked) {
-      throw new Error("Du måste intyga att du är minst 18 år för att skapa konto.");
-    }
-    const result = authMode === "login"
-      ? await supabaseClient.auth.signInWithPassword({ email, password })
-      : await supabaseClient.auth.signUp({
-          email, password,
-          options: {
-            emailRedirectTo: "https://begavo.se/",
-            data: { begavo_age_self_declared: true, begavo_age_declaration_date: new Date().toISOString() }
-          }
-        });
-    if (result.error) throw result.error;
-    if (authMode === "signup" && !result.data.session) {
-      showAuthMessage("Kontot är skapat. Kontrollera din e-post och bekräfta adressen innan du loggar in.");
-    } else {
-      showAuthMessage(authMode === "login" ? "Du är inloggad!" : "Kontot är skapat och du är inloggad!");
-      setAuthUI(result.data.session);
-      if (result.data.session) setTimeout(closeAuth, 900);
-    }
-  } catch (error) {
-    showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "BEGAVO har tillfälligt nått gränsen för bekräftelsemejl. Vänta innan du försöker igen. Kontot kan redan vara skapat – försök logga in senare." : "Det gick inte: " + (error.message || "Okänt fel"), true);
-  } finally {
-    submit.disabled = false;
-  }
-});
-
-resumeBegavoBankIdAgeCheck();
 
 const businessAccountButton = document.getElementById("businessAccount");
 const businessModal = document.getElementById("businessModal");
@@ -3638,7 +3449,6 @@ async function updateSiteVisitorCounter(session) {
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
-  await refreshEmployeePortalVisibility(session);
   await updateSiteVisitorCounter(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
@@ -4965,93 +4775,7 @@ loadAds();
 })();
 </script>
 
-<div class="modal-backdrop" id="employeeTimeModal" data-nosnippet hidden>
- <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="employeeTimeTitle">
-  <button class="modal-close" id="employeeTimeClose" type="button" aria-label="Stäng">×</button>
-  <h2 id="employeeTimeTitle">Min tidrapportering</h2>
-  <p class="modal-help">Logga in med BankID. Första gången kopplar du kontot med en engångskod från arbetsgivaren.</p>
-  <div class="admin-section">
-   <h3>Koppla till arbetsgivaren</h3>
-   <form id="employeeClaimForm" class="admin-form">
-    <input id="employeeInviteCode" maxlength="24" minlength="24" placeholder="24 tecken – engångskod" autocomplete="one-time-code" required>
-    <button class="primary" type="submit">Koppla mitt medarbetarkonto</button>
-   </form>
-  </div>
-  <div class="admin-section">
-   <h3>Registrera arbetstid</h3>
-   <form id="employeeTimeForm" class="admin-form">
-    <label>Arbetsdag <input id="employeeWorkDate" type="date" required></label>
-    <div class="form-grid">
-     <label>Ordinarie timmar <input id="employeeRegularHours" type="number" min="0" max="24" step="0.25" value="8" required></label>
-     <label>Övertidstimmar <input id="employeeOvertimeHours" type="number" min="0" max="24" step="0.25" value="0"></label>
-    </div>
-    <input id="employeeTimeDescription" maxlength="250" placeholder="Kommentar (valfri)">
-    <button class="primary" type="submit">Skicka tidrapport</button>
-   </form>
-   <p class="status" id="employeeTimeStatus" role="status" aria-live="polite"></p>
-   <div id="employeeTimeHistory" class="member-list"></div>
-  </div>
- </section>
-</div>
-<script>
-(function(){
- const $=id=>document.getElementById(id);
- const modal=$('employeeTimeModal');
- const say=(m,bad=false)=>{const el=$('employeeTimeStatus');if(el){el.textContent=m;el.style.color=bad?'#b42318':'';}};
- const open=async()=>{
-  const {data:{session}}=await supabaseClient.auth.getSession();
-  if(!session){say('Logga först in med BankID via knappen Logga in.',true);return;}
-  const {data:access,error:accessError}=await supabaseClient.rpc('begavo_employee_portal_access');
-  if(accessError||access?.allowed!==true){say('Du har inte fått behörighet till personalportalen. Kontakta arbetsgivaren.',true);return;}
-  modal.hidden=false;
-  await refresh();
- };
- const refresh=async()=>{
-  const {data:me,error}=await supabaseClient.rpc('begavo_employee_portal_me');
-  if(error){say('Kunde inte kontrollera medarbetarkontot: '+error.message,true);return;}
-  if(!me?.linked){say('Ditt BankID-konto är ännu inte kopplat. Be arbetsgivaren skapa en engångskod och skriv in den ovan.');$('employeeTimeHistory').innerHTML='';return;}
-  say('Inloggad som '+me.first_name+' '+me.last_name+'.');
-  $('employeeClaimForm').hidden=true;
-  const {data:rows,error:historyError}=await supabaseClient.rpc('begavo_employee_my_time',{p_limit:30});
-  if(historyError){$('employeeTimeHistory').textContent='Kunde inte läsa historiken: '+historyError.message;return;}
-  $('employeeTimeHistory').innerHTML=(rows||[]).map(x=>'<div class="acc-row"><strong>'+x.work_date+'</strong><br><small>'+x.regular_hours+' ordinarie h · '+x.overtime_hours+' övertid h · '+x.status+'</small>'+(x.description?'<br><small>'+String(x.description).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))+'</small>':'')+'</div>').join('')||'<p class="status">Inga tidrapporter ännu.</p>';
- };
- $('employeeTimeOpen').addEventListener('click',open);
- $('employeeTimeClose').addEventListener('click',()=>modal.hidden=true);
- modal.addEventListener('click',e=>{if(e.target===modal)modal.hidden=true;});
- $('employeeClaimForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const code=$('employeeInviteCode').value.trim().toUpperCase();
-  const {data,error}=await supabaseClient.rpc('begavo_employee_claim_invite',{p_token:code});
-  if(error){say('Kunde inte koppla kontot: '+error.message,true);return;}
-  $('employeeInviteCode').value='';
-  say('Medarbetarkontot är kopplat.');await refresh();
- });
- $('employeeTimeForm').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const {data:me,error:meError}=await supabaseClient.rpc('begavo_employee_portal_me');
-  if(meError||!me?.linked){say('Koppla först ditt medarbetarkonto med engångskoden.',true);return;}
-  const {error}=await supabaseClient.rpc('begavo_employee_submit_time',{
-   p_work_date:$('employeeWorkDate').value,
-   p_regular_hours:Number($('employeeRegularHours').value),
-   p_overtime_hours:Number($('employeeOvertimeHours').value||0),
-   p_description:$('employeeTimeDescription').value.trim()||null
-  });
-  if(error){say('Tidrapporten kunde inte skickas: '+error.message,true);return;}
-  $('employeeTimeDescription').value='';say('Tidrapporten är inskickad för arbetsgivarens granskning.');await refresh();
- });
- $('accEmployeeList').addEventListener('click',async e=>{
-  const id=e.target?.dataset?.employeeInvite;if(!id)return;
-  e.target.disabled=true;
-  const {data,error}=await supabaseClient.rpc('begavo_employee_create_invite',{p_employee_id:id});
-  e.target.disabled=false;
-  if(error){message('Kunde inte skapa BankID-kod: '+error.message,true);return;}
-  const msg='Engångskod för medarbetaren (giltig i 72 timmar): '+data;
-  try{await navigator.clipboard.writeText(data);message(msg+' – kopierad till urklipp.');}
-  catch{message(msg);}
- });
-})();
-</script>
+
 
 <style id="begavo-auth-hidden-fields-fix">
 /* Dolda autentiseringsfält ska förbli dolda även när modalens formulär-CSS är aktiv */
