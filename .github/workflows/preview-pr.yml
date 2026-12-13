@@ -105,10 +105,10 @@ jobs:
           page = Path("preview/index.html")
           html = page.read_text(encoding="utf-8")
           if 'name="robots"' not in html.lower():
-              html = html.replace("</head>", '<meta name="robots" content="noindex,nofollow">\\n</head>', 1)
+              html = html.replace("</head>", '<meta name="robots" content="noindex,nofollow">\n</head>', 1)
           page.write_text(html, encoding="utf-8")
           PY
-          printf '%s\\n' "BEGAVO – privat PR-förhandsvisning" "Detta är ett granskningspaket, inte den publika webbplatsen." > preview/README.txt
+          printf '%s\n' "BEGAVO – privat PR-förhandsvisning" "Detta är ett granskningspaket, inte den publika webbplatsen." > preview/README.txt
 
       - name: Upload preview package
         uses: actions/upload-artifact@v4
