@@ -104,7 +104,7 @@ footer{border-color:#8f713d}
 </style>
 </head>
 <body>
-<header><div class="wrap"><div class="brand" aria-label="BEGAVO"><img id="siteLogo" src="https://sgbtdwfiijfwfykolobn.supabase.co/storage/v1/object/public/begavo-brand/begavo-logo.png" alt="BEGAVO" width="190" height="90" decoding="async"></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
+<header><div class="wrap"><div class="brand" aria-label="BEGAVO"><img id="siteLogo" src="/begavo-logo.svg" alt="BEGAVO" width="190" height="90" decoding="async"></div><div class="tag">Fordon och prylar. Ny ägare, nytt liv.</div></div></header>
 
 <section id="begavo-region" aria-label="Land och språk" style="max-width:1050px;margin:12px auto 0;padding:0 16px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
  <label style="color:#d9dde2;font-size:13px;font-weight:700">Land <select id="begavo-country" style="margin-left:6px;max-width:190px;padding:10px;border-radius:9px"></select></label>
@@ -946,7 +946,7 @@ document.getElementById("supportForm").addEventListener("submit", async e => {
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
   setAuthUI(session);
-  await loadBegavoLogo();
+  // Den officiella BEGAVO-logotypen hämtas från /begavo-logo.svg; ingen äldre lagrad bild får skriva över den.
   await loadFavorites();
   supabaseClient.auth.onAuthStateChange((_event, nextSession) => {
     setAuthUI(nextSession);
