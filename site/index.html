@@ -1220,7 +1220,7 @@ main{padding-top:34px!important}
     <div class="member-list" id="inboxList"></div>
   </section>
 </div>
-<div class="modal-backdrop" id="adminModal" hidden>
+<div class="modal-backdrop" id="adminModal" data-nosnippet hidden>
   <section class="modal wide" role="dialog" aria-modal="true" aria-labelledby="adminTitle">
     <button class="modal-close" id="closeAdmin" type="button" aria-label="Stäng">×</button>
     <h2 id="adminTitle">BEGAVO – Adminpanel</h2>
@@ -2605,7 +2605,7 @@ async function openAdmin(){
     showAuthMessage("Logga in med administratörskontot för att öppna adminpanelen.");
     return;
   }
-  if(session.user.app_metadata?.role !== "admin"){
+  if(session.user.email?.toLowerCase() !== "fredrik.kommunikation@gmail.com" || session.user.app_metadata?.role !== "admin"){
     adminStatus.textContent="Åtkomst nekad. Kontot saknar administratörsbehörighet.";
     adminModal.hidden=false; return;
   }
@@ -2647,7 +2647,7 @@ document.getElementById("adminLogoUpload").addEventListener("click",async()=>{
   try{
     const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
     if(sessionError) throw sessionError;
-    if(!session || session.user.app_metadata?.role!=="admin") throw new Error("Endast administratörer får byta logotyp.");
+    if(!session || session.user.email?.toLowerCase() !== "fredrik.kommunikation@gmail.com" || session.user.app_metadata?.role!=="admin") throw new Error("Endast ägarkontot får byta logotyp.");
     const {error:uploadError}=await supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).upload(BEGAVO_LOGO_PATH,file,{upsert:true,contentType:file.type,cacheControl:"0"});
     if(uploadError) throw uploadError;
     const {data:publicData}=supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).getPublicUrl(BEGAVO_LOGO_PATH);
