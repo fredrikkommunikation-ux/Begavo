@@ -1451,11 +1451,25 @@ footer{background:rgba(7,10,14,.9)!important;border-top:1px solid rgba(201,170,1
 @media(prefers-reduced-motion:reduce){.category-buttons>.cat{transition:none!important}}
 </style>
 
+
+<style id="begavo-final-wordmark-and-carbon-fix">
+/* BEGAVO: final public presentation correction; functionality and listings unchanged. */
+:root{--bg:#08090b!important;--panel:#111316!important;--panel2:#191c20!important;--text:#f4f2ec!important;--muted:#a9adb2!important;--accent:#d6b46a!important;--line:rgba(214,180,106,.28)!important}
+html,body{background-color:#08090b!important;color:#f4f2ec!important}
+body{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0,rgba(255,255,255,.018) 1px,transparent 1px,transparent 4px),repeating-linear-gradient(90deg,rgba(255,255,255,.014) 0,rgba(255,255,255,.014) 1px,transparent 1px,transparent 4px),linear-gradient(135deg,#090a0c 0%,#151719 48%,#08090b 100%)!important;background-attachment:fixed!important}
+.site-header,header{background-color:#101215!important;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.7) 0 1px,transparent 0 5px),linear-gradient(110deg,#202328,#090a0c 55%,#202328)!important;border-bottom:1px solid rgba(214,180,106,.45)!important}
+.brand.begavo-wordmark{display:inline-flex!important;align-items:center!important;text-decoration:none!important;color:#d6b46a!important;font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(34px,6vw,52px)!important;font-weight:800!important;letter-spacing:.14em!important;line-height:1!important;text-shadow:0 1px 0 #fff2cc,0 3px 14px rgba(0,0,0,.8)!important}
+.brand.begavo-wordmark .brand-logo{display:none!important}
+.hero{background:linear-gradient(135deg,rgba(25,27,30,.98),rgba(8,9,11,.98))!important;border-color:rgba(214,180,106,.4)!important}
+button.primary,.nav-button.primary{background:linear-gradient(135deg,#e1c47f,#aa8744)!important;color:#111!important;border-color:#e1c47f!important}
+.privacy-note{color:#a9adb2!important}
+.seasonal-effects{display:none!important}
+</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img class="brand-logo" src="/begavo-logo.svg" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="560" height="201"></a>
+    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO">BEGAVO</a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in"><span id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</span><span>Logga in</span></button>
@@ -1598,7 +1612,7 @@ footer{background:rgba(7,10,14,.9)!important;border-top:1px solid rgba(201,170,1
     </form>
     <div class="auth-links"><button class="text-button" id="toggleAuth" type="button">Skapa nytt konto</button><button class="text-button" id="resetPassword" type="button">Glömt lösenord?</button></div>
     <p class="status" id="authMessage" role="status" aria-live="polite"></p>
-    <p class="privacy-note">Du kan tills vidare skapa konto med e-post och lösenord. BankID-verifiering införs när tjänsten är aktiverad.</p>
+    <p class="privacy-note">Du skapar konto med e-post och lösenord.</p>
   </section>
 </div>
 <div class="modal-backdrop" id="businessModal" hidden>
