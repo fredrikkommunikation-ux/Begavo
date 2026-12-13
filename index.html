@@ -728,6 +728,10 @@ main{max-width:1180px;padding:26px 20px 56px}
 @media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 
 .ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button .like-heart-icon{color:#fff}.image-like-button.is-liked .like-heart-icon{color:#ff334f}.image-like-button.is-liked{border-color:#ff334f;background:rgba(255,51,79,.10)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
+
+/* Separata annonsåtgärder: tydligt mellanrum och egna fullbreddsknappar. */
+#detailContent .detail-actions{display:grid;grid-template-columns:1fr;gap:14px;margin:22px 0 8px}
+#detailContent .detail-actions button{display:block;width:100%;min-height:50px;margin:0}
 </style>
 
 <style>
@@ -2466,6 +2470,9 @@ function showAdDetails(ad){
     const phone=safeText(["kontakt","phone","telefon"]);
     if(phone){const row=document.createElement("p");row.className="meta";row.textContent="Telefon: "+phone;detailContent.appendChild(row);}
 
+    // Kontakt och delning hålls som två separata, tydligt åtskilda åtgärder.
+    const detailActions=document.createElement("div");
+    detailActions.className="detail-actions";
     if(ad&&ad.user_id){
       const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
       contact.addEventListener("click",async()=>{
@@ -2475,9 +2482,16 @@ function showAdDetails(ad){
           contact.disabled=true;openBegavoMessageComposer(ad,session,contact);
         }catch(e){contact.disabled=false;alert("Kunde inte öppna kontakten just nu.");}
       });
-      detailContent.appendChild(contact);
+      detailActions.appendChild(contact);
     }
-    try{if(typeof shareAd==="function"){const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela annons";share.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(share);}}catch(e){console.warn("Delning kunde inte visas:",e);}
+    try{
+      if(typeof shareAd==="function"){
+        const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela annons";
+        share.addEventListener("click",()=>shareAd(ad));
+        detailActions.appendChild(share);
+      }
+    }catch(e){console.warn("Delning kunde inte visas:",e);}
+    if(detailActions.childElementCount)detailContent.appendChild(detailActions);
     const created=first(ad,["created_at"]);
     if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?String(created):d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
     try{if(typeof adViewCount==="function"){const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);}if(typeof recordAdView==="function")recordAdView(ad);}catch(e){console.warn("Visningsräknaren kunde inte uppdateras:",e);}
