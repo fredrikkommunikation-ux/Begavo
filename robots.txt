@@ -4,3 +4,5 @@ Allow: /
 Sitemap: https://begavo.se/sitemap.xml
 
 # BEGAVO production build trigger
+
+Disallow: /forhandsvisning/
