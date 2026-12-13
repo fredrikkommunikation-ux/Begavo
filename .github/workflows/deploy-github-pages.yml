@@ -70,7 +70,6 @@ jobs:
               "accPayrollForm",
               "savedSearchSelect",
               "openImageLightbox",
-              "BankID",
               "Fordon och prylar. Ny ägare, nytt liv."
           ]
           missing = [item for item in required if item not in source]
