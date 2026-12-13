@@ -1,0 +1,118 @@
+name: Validate BEGAVO PR preview
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "*.html"
+      - "*.js"
+      - "*.svg"
+      - "*.webp"
+      - "*.png"
+      - "*.jpg"
+      - "*.jpeg"
+      - ".github/workflows/preview-pr.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-pr-preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out pull request
+        uses: actions/checkout@v4
+
+      - name: Validate BEGAVO owner-only login changes
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          import json
+
+          source = Path("index.html").read_text(encoding="utf-8")
+          required = [
+              "begavo-admin-portal",
+              "authForm.addEventListener",
+              "Fordon och prylar. Ny ägare, nytt liv."
+          ]
+          missing = [item for item in required if item not in source]
+          if missing:
+              raise SystemExit("Missing required features: " + ", ".join(missing))
+
+          class Check(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.lang = self.viewport = self.main = False
+                  self.script = None
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  attrs = dict(attrs)
+                  if tag == "html" and attrs.get("lang") == "sv":
+                      self.lang = True
+                  if tag == "meta" and attrs.get("name") == "viewport":
+                      self.viewport = True
+                  if tag == "main":
+                      self.main = True
+                  if tag == "script":
+                      self.script = (attrs.get("type", "").lower(), "src" in attrs, [])
+              def handle_data(self, data):
+                  if self.script is not None:
+                      self.script[2].append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.script is not None:
+                      self.scripts.append(self.script)
+                      self.script = None
+
+          page = Check()
+          page.feed(source)
+          if not (page.lang and page.viewport and page.main):
+              raise SystemExit("HTML structure check failed.")
+          for i, (kind, external, parts) in enumerate(page.scripts):
+              body = "".join(parts)
+              if external or not body.strip():
+                  continue
+              if kind == "application/ld+json":
+                  json.loads(body)
+              elif kind in ("", "text/javascript", "application/javascript"):
+                  Path(f"/tmp/begavo-{i}.js").write_text(body, encoding="utf-8")
+          print("HTML and embedded JSON-LD validated.")
+          PY
+
+      - name: Parse-check JavaScript
+        run: |
+          for file in /tmp/begavo-*.js; do
+            [ -f "$file" ] && node --check "$file"
+          done
+
+      - name: Package isolated, noindex preview
+        run: |
+          mkdir -p preview
+          cp index.html preview/index.html
+          for file in *.html *.js *.svg *.webp *.png *.jpg *.jpeg; do
+            [ -f "$file" ] || continue
+            [ "$file" = "index.html" ] && continue
+            cp "$file" preview/
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          page = Path("preview/index.html")
+          html = page.read_text(encoding="utf-8")
+          if 'name="robots"' not in html.lower():
+              html = html.replace("</head>", '<meta name="robots" content="noindex,nofollow">\\n</head>', 1)
+          page.write_text(html, encoding="utf-8")
+          PY
+          printf '%s\\n' "BEGAVO – privat PR-förhandsvisning" "Detta är ett granskningspaket, inte den publika webbplatsen." > preview/README.txt
+
+      - name: Upload preview package
+        uses: actions/upload-artifact@v4
+        with:
+          name: begavo-pr-preview
+          path: preview/
+          retention-days: 7
