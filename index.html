@@ -1028,8 +1028,8 @@ body>.seasonal-effects{position:fixed;inset:0;z-index:0!important;overflow:hidde
 <main>
 <section class="hero" aria-labelledby="homeTitle">
   <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
-  <h1 id="homeTitle">Begagnat – fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
-  <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
+  <h1 id="homeTitle" class="hero-wordmark">BEGA<span>VO</span></h1>
+  <p class="hero-tagline">Fordon och prylar. Ny ägare, nytt liv.</p>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
@@ -3843,7 +3843,78 @@ loadAds();
   const w=window.open('','_blank','width=900,height=700');
   if(!w){message('Utskriftsfönstret blockerades. Tillåt popup-fönster för BEGAVO.',true);return;}
   w.document.open();
-  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script></body></html>');
+  w.document.write('<!doctype html><html lang="sv"><head><meta charset="utf-8"><title>'+escapeHtml(title)+'</title><style>body{font:14px Arial,sans-serif;color:#111;padding:28px}h1{font-size:22px}p,small{color:#444}table{width:100%;border-collapse:collapse;margin:18px 0}th,td{border:1px solid #bbb;padding:8px;text-align:left}th{background:#eee}.stamp{margin-top:24px;color:#666;font-size:11px}@media print{button{display:none}}</style></head><body><h1>'+escapeHtml(title)+'</h1><p>'+escapeHtml($('accLegalName').value||'BEGAVO Ekonomi')+' · Organisationsnummer: '+escapeHtml($('accOrgNumber').value||'Ej angivet')+'</p>'+body+'<p class="stamp">Utskriven från BEGAVO · '+new Date().toLocaleString('sv-SE')+'</p><script>window.onload=()=>window.print();<\/script>
+<style id="begavo-approved-homepage-layout">
+/* Full homepage composition based on today's approved winter mockup. */
+:root{--bg:#080a0d;--panel:#11151b;--panel2:#171c23;--text:#f4f5f7;--muted:#c7cbd1;--accent:#e0b84f;--line:rgba(222,190,112,.42)}
+html,body{background:#080a0d!important;color:var(--text)!important}
+body{background-image:repeating-linear-gradient(122deg,rgba(255,255,255,.025) 0 1px,transparent 1px 5px),repeating-linear-gradient(28deg,rgba(0,0,0,.32) 0 2px,transparent 2px 7px),radial-gradient(ellipse at 50% 65%,rgba(160,170,184,.09),transparent 58%)!important;background-attachment:fixed!important}
+.site-header{padding:10px clamp(14px,4vw,56px)!important;background:linear-gradient(180deg,#050608,#11151b)!important;border-bottom:3px solid #d5ad42!important;box-shadow:0 8px 26px #0009!important}
+.site-header .wrap{max-width:1540px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:22px!important}
+.site-header .brand{flex:0 1 440px!important;min-width:0!important}
+.site-header .brand-logo{width:min(100%,440px)!important;max-height:88px!important;object-fit:contain!important}
+.site-header .account-nav{display:flex!important;align-items:center!important;gap:12px!important;flex-wrap:wrap!important}
+.site-header .nav-button{min-height:54px!important;padding:12px 22px!important;border-radius:12px!important;border:1px solid rgba(220,220,225,.7)!important;background:linear-gradient(145deg,#20242b,#080a0d)!important;color:#fff!important;font-size:16px!important}
+.site-header .nav-button.nav-sell{background:linear-gradient(135deg,#ffe28a,#d5a62e)!important;color:#17130a!important;border-color:#ffe28a!important}
+.site-header .nav-button.nav-login{background:linear-gradient(145deg,#20242b,#080a0d)!important;color:#fff!important}
+.site-visitor-counter{display:block!important;font-size:10px!important;opacity:.72!important;margin-bottom:2px!important}
+main{width:min(100% - 48px,1540px)!important;max-width:1540px!important;padding:36px 0 54px!important}
+.hero{margin:0 auto 34px!important;padding:32px clamp(16px,4vw,58px) 28px!important;overflow:hidden!important;text-align:center!important;border:0!important;border-radius:0!important;background:radial-gradient(ellipse at 50% 0%,rgba(219,180,83,.13),transparent 50%),repeating-linear-gradient(125deg,rgba(255,255,255,.025) 0 1px,transparent 1px 6px),linear-gradient(145deg,#11151b,#050608 72%)!important;box-shadow:inset 0 -2px #cba33e,0 18px 42px #0008!important}
+.hero:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 13%,rgba(220,179,83,.18) 13.15%,transparent 13.6% 86%,rgba(220,179,83,.16) 86.15%,transparent 86.6%);opacity:.8}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:18%;pointer-events:none;background:linear-gradient(0deg,rgba(210,172,90,.12),transparent)}
+.hero>*{position:relative;z-index:1}
+.hero-kicker{display:none!important}
+.hero h1.hero-wordmark{margin:0 auto 0!important;font-size:clamp(64px,10vw,148px)!important;line-height:.98!important;letter-spacing:.035em!important;font-weight:500!important;color:#f5f6f7!important;text-shadow:0 5px 20px #000!important}
+.hero h1.hero-wordmark span{color:#e6bd55!important}
+.hero .hero-tagline{margin:4px auto 22px!important;color:#f2f2f3!important;font-size:clamp(17px,2.4vw,34px)!important;letter-spacing:.01em!important}
+.hero .search{max-width:1000px!important;margin:0 auto 18px!important;display:flex!important;gap:0!important;padding:4px!important;border:1px solid #d4d7dc!important;border-radius:999px!important;background:#f8f8f8!important;box-shadow:0 9px 26px #0008!important}
+.hero .search input{min-height:60px!important;padding:14px 26px!important;border:0!important;border-radius:999px 0 0 999px!important;background:transparent!important;color:#17191d!important;font-size:19px!important}
+.hero .search button{min-width:142px!important;border-radius:0 999px 999px 0!important;background:linear-gradient(135deg,#ffe28a,#d4a42c)!important;color:#17130a!important;font-size:19px!important}
+.country-market-control,.language-control{display:inline-flex!important;align-items:center!important;gap:7px!important;margin:7px 8px 0!important;max-width:none!important}
+.country-market-control label,.language-control label{color:#c9cbd0!important;font-size:12px!important}
+.country-market-control select,.language-control select{width:auto!important;min-height:34px!important;padding:6px 10px!important;border:1px solid #555!important;border-radius:8px!important;background:#15191f!important;color:#eee!important;font-size:12px!important}
+.country-market-note{display:none!important}
+.category-section>.section-title{display:none!important}
+.categories{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:clamp(22px,4vw,64px)!important;margin:0 auto 30px!important}
+.category-group{min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.category-group h2{display:flex!important;align-items:center!important;gap:18px!important;margin:0 0 12px!important;padding:0!important;border:0!important;color:#f4f4f5!important;font-size:clamp(18px,2vw,25px)!important;letter-spacing:.12em!important;text-transform:uppercase!important}
+.category-group h2:before,.category-group h2:after{content:"";height:2px;flex:1;background:linear-gradient(90deg,transparent,#d8b64e)}
+.category-group h2:after{background:linear-gradient(90deg,#d8b64e,transparent)}
+.category-buttons{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:9px!important}
+.category-buttons>.cat{display:flex!important;align-items:center!important;justify-content:center!important;min-width:0!important;min-height:58px!important;padding:10px 8px!important;border:1px solid rgba(215,220,228,.55)!important;border-radius:13px!important;background:linear-gradient(145deg,#252a32,#080a0d)!important;color:#f6f6f7!important;font-size:clamp(12px,1vw,16px)!important;box-shadow:0 5px 13px #0008,inset 0 1px #ffffff18!important}
+.category-buttons>.cat.active{background:linear-gradient(135deg,#f3d982,#bd9130)!important;color:#17130a!important;border-color:#ffe7a0!important;outline:0!important}
+.listing-toolbar,.discovery-controls,.ad,.empty,.vehicle-expert-teaser,.business-intro{background:linear-gradient(145deg,#1c2129,#101319)!important;border-color:rgba(211,181,111,.3)!important;color:#f0f1f3!important}
+.listings{gap:18px!important}
+.ad{border-radius:16px!important;box-shadow:0 12px 28px #0008!important}
+.ad-image{border-radius:12px!important}
+.price{color:#e8c66e!important}
+footer{background:#07090c!important;border-color:rgba(211,181,111,.4)!important}
+@media(max-width:760px){
+ .site-header .wrap{flex-direction:row!important;flex-wrap:wrap!important;gap:10px!important}
+ .site-header .brand{flex:1 1 100%!important;justify-content:center!important}
+ .site-header .brand-logo{width:min(100%,330px)!important;max-height:70px!important;object-position:center!important}
+ .site-header .account-nav{width:100%!important;display:grid!important;grid-template-columns:1fr 1fr!important;gap:8px!important}
+ .site-header .nav-button{width:100%!important;min-height:46px!important;padding:8px!important;font-size:14px!important}
+ main{width:100%!important;padding:20px 12px 36px!important}
+ .hero{padding:32px 12px 22px!important;margin-bottom:24px!important}
+ .hero h1.hero-wordmark{font-size:clamp(48px,14vw,82px)!important}
+ .hero .hero-tagline{font-size:16px!important;margin-bottom:18px!important}
+ .hero .search{width:100%!important}
+ .hero .search input{min-width:0!important;min-height:50px!important;padding:10px 14px!important;font-size:14px!important}
+ .hero .search button{min-width:72px!important;padding:10px 14px!important;font-size:14px!important}
+ .country-market-control,.language-control{display:flex!important;justify-content:center!important;flex-wrap:wrap!important;margin:6px 2px 0!important}
+ .categories{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}
+ .category-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+ .category-buttons>.cat{min-height:49px!important;font-size:13px!important}
+ .listings{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ .ad{padding:10px!important}
+ .ad h3{font-size:14px!important}
+ .price{font-size:16px!important}
+}
+@media(max-width:380px){.listings{grid-template-columns:1fr!important}.hero h1.hero-wordmark{font-size:46px!important}}
+</style>
+
+</body></html>');
   w.document.close();
  }
  $('accPrintOverview').addEventListener('click',()=>{
