@@ -3081,6 +3081,57 @@ document.getElementById("resetPassword").addEventListener("click", async () => {
 });
 
 
+
+authForm.addEventListener("submit", async e => {
+  e.preventDefault();
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const submit = document.getElementById("authSubmit");
+  submit.disabled = true;
+  showAuthMessage(authMode === "recovery" ? "Sparar ditt nya lösenord…" : authMode === "login" ? "Loggar in…" : "Skapar konto…");
+  try {
+    if (authMode === "recovery") {
+      const confirmPassword = document.getElementById("authPasswordConfirm").value;
+      if (password.length < 8) throw new Error("Lösenordet måste innehålla minst 8 tecken.");
+      if (password !== confirmPassword) throw new Error("Lösenorden matchar inte. Kontrollera båda fälten.");
+      const { error } = await supabaseClient.auth.updateUser({ password });
+      if (error) throw error;
+      await supabaseClient.auth.signOut();
+      setAuthFormMode("login");
+      document.getElementById("authPassword").value = "";
+      document.getElementById("authPasswordConfirm").value = "";
+      showAuthMessage("Ditt lösenord är ändrat! Logga nu in med ditt nya lösenord.");
+      document.getElementById("authEmail").focus();
+      return;
+    }
+    if (authMode === "signup" && !document.getElementById("ageDeclaration").checked) {
+      throw new Error("Du måste intyga att du är minst 18 år för att skapa konto.");
+    }
+    const result = authMode === "login"
+      ? await supabaseClient.auth.signInWithPassword({ email, password })
+      : await supabaseClient.auth.signUp({
+          email, password,
+          options: {
+            emailRedirectTo: "https://begavo.se/",
+            data: { begavo_age_self_declared: true, begavo_age_declaration_date: new Date().toISOString() }
+          }
+        });
+    if (result.error) throw result.error;
+    if (authMode === "signup" && !result.data.session) {
+      showAuthMessage("Kontot är skapat. Kontrollera din e-post och bekräfta adressen innan du loggar in.");
+    } else {
+      showAuthMessage(authMode === "login" ? "Du är inloggad!" : "Kontot är skapat och du är inloggad!");
+      setAuthUI(result.data.session);
+      if (result.data.session) setTimeout(closeAuth, 900);
+    }
+  } catch (error) {
+    showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "BEGAVO har tillfälligt nått gränsen för bekräftelsemejl. Vänta innan du försöker igen. Kontot kan redan vara skapat – försök logga in senare." : "Det gick inte: " + (error.message || "Okänt fel"), true);
+  } finally {
+    submit.disabled = false;
+  }
+});
+
+
 const businessAccountButton = document.getElementById("businessAccount");
 const businessModal = document.getElementById("businessModal");
 const businessForm = document.getElementById("businessForm");
@@ -3689,7 +3740,7 @@ loadAds();
   if(er.error||pr.error){message('Personal/lön kunde inte hämtas: '+(er.error||pr.error).message,true);return;}
   const employeeOptions='<option value="">Välj anställd</option>'+(er.data||[]).map(x=>'<option value="'+x.id+'">'+escapeHtml(x.first_name+' '+x.last_name)+'</option>').join('');
   $('accTimeEmployee').innerHTML=employeeOptions;$('accAbsenceEmployee').innerHTML=employeeOptions;
-  $('accEmployeeList').innerHTML=(er.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.first_name+' '+x.last_name)+'</strong> · '+escapeHtml(x.employment_type)+'<br><small>Anställd från '+x.start_date+' · Månadslön '+money(x.monthly_salary)+' · skatt '+x.tax_rate+'% · arbetsgivaravgift '+x.employer_fee_rate+'%</small><br><button class="secondary" type="button" data-employee-invite="'+x.id+'">Skapa BankID-kod för medarbetaren</button></div>').join('')||'<p class="status">Ingen personal registrerad.</p>';
+  $('accEmployeeList').innerHTML=(er.data||[]).map(x=>'<div class="acc-row"><strong>'+escapeHtml(x.first_name+' '+x.last_name)+'</strong> · '+escapeHtml(x.employment_type)+'<br><small>Anställd från '+x.start_date+' · Månadslön '+money(x.monthly_salary)+' · skatt '+x.tax_rate+'% · arbetsgivaravgift '+x.employer_fee_rate+'%</small><br></div>').join('')||'<p class="status">Ingen personal registrerad.</p>';
   $('accPayrollList').innerHTML=(pr.data||[]).map(x=>'<div class="acc-row"><strong>Lönekörning '+x.period_start+' – '+x.period_end+'</strong><br><small>Utbetalning '+x.pay_date+' · '+x.status+'</small><br><button class="secondary" type="button" data-payroll-print="'+x.id+'">Skriv ut löneunderlag</button></div>').join('')||'<p class="status">Inga lönekörningar ännu.</p>';
   const [tr,ab]=await Promise.all([
    supabaseClient.from('begavo_time_entries').select('id,employee_id,work_date,regular_hours,overtime_hours,status,description').in('employee_id',(er.data||[]).map(x=>x.id).length?(er.data||[]).map(x=>x.id):['00000000-0000-0000-0000-000000000000']).order('work_date',{ascending:false}).limit(30),
@@ -3915,9 +3966,6 @@ loadAds();
   "Logga in med e-post och lösenord.": "Log in with your email address and password.",
   "Jag intygar att jag är minst 18 år och godkänner användarvillkoren.": "I confirm that I am at least 18 years old and accept the terms of use.",
   "Upprepa det nya lösenordet": "Repeat the new password",
-  "Logga in / skapa konto med BankID": "Log in / create account with BankID",
-  "Verifiera 18 år med BankID": "Verify that you are 18 with BankID",
-  "Du kan tills vidare skapa konto med e-post och lösenord. BankID-verifiering införs när tjänsten är aktiverad.": "For now, you can create an account using email and password. BankID verification will be introduced when the service is activated.",
   "Företagskonto på BEGAVO": "Business account on BEGAVO",
   "Fyll i företagets uppgifter en gång. Därefter märks företagets annonser automatiskt och du kan fortsätta använda samma enkla annonsformulär.": "Enter your business details once. Your business listings will then be marked automatically, and you can continue using the same simple listing form.",
   "Företagsnamn *": "Business name *",
