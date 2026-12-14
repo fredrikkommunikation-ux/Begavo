@@ -248,7 +248,7 @@ const sellerGuideHtml = `<!doctype html>
 </head><body><header><div class="wrap"><a href="/">BEGAVO</a></div></header>
 <main class="wrap"><h1>Så säljer du begagnat på BEGAVO</h1>
 <p class="intro">En bra annons gör det lättare för rätt köpare att förstå vad du säljer. Beskriv varan tydligt, visa dess skick och svara sakligt på frågor.</p>
-<div class="panel"><strong>Kom igång</strong><p>Öppna BEGAVO, skapa ett konto eller logga in och välj <strong>Skapa annons</strong>. Fyll i uppgifterna och kontrollera annonsen innan du skickar in den.</p><a class="cta" href="/">Skapa annons på BEGAVO</a></div>
+<div class="panel"><strong>Kom igång</strong><p>Öppna BEGAVO, skapa ett konto eller logga in och välj <strong>Skapa annons</strong>. Fyll i uppgifterna och kontrollera annonsen innan du skickar in den.</p><a class="cta" href="/#newAd">Gå till BEGAVO och välj Skapa annons</a></div>
 <h2>1. Ta tydliga bilder</h2><ul><li>Fotografera varan i bra ljus och visa hela objektet.</li><li>Ta närbilder på slitage, skador och viktiga detaljer.</li><li>Använd egna bilder som visar just det du säljer.</li><li>Undvik registreringshandlingar, adresser och andra personuppgifter i bilderna.</li></ul>
 <h2>2. Skriv en ärlig och konkret beskrivning</h2><ul><li>Ange märke, modell, årsmodell och relevanta mått eller specifikationer.</li><li>Beskriv funktion, skick, servicehistorik och vad som ingår när det är relevant.</li><li>Berätta öppet om fel, skador eller sådant köparen bör känna till.</li><li>För fordon: ange exempelvis miltal, drivmedel, växellåda och kända anmärkningar.</li></ul>
 <h2>3. Sätt ett genomtänkt pris</h2><p>Jämför liknande objekt med hänsyn till ålder, skick, utrustning och efterfrågan. Skriv tydligt om priset är fast eller om du kan diskutera det.</p>
