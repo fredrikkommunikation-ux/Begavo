@@ -95,6 +95,34 @@ for (const page of uaePages) {
   fs.writeFileSync(page.path,html);
   newUrls.push(page.url);
 }
+// Country-specific market hubs for countries with matching BEGAVO language support.
+const countryMarkets = [
+  {code:"GB",path:"gb",lang:"en",hreflang:"en-GB",currency:"GBP",country:"United Kingdom",place:"the United Kingdom",title:"Used vehicles and second-hand goods in the United Kingdom | BEGAVO",heading:"BEGAVO in the United Kingdom",intro:"Explore a dedicated BEGAVO market entry for used vehicles and second-hand goods across the United Kingdom.",details:"Choose the UK market to see listings published with country code GB. Prices are displayed in GBP when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the UK market",availability:"Listings appear when sellers publish ads for the UK market. Local listings may not be available yet."},
+  {code:"DE",path:"de",lang:"de",hreflang:"de-DE",currency:"EUR",country:"Germany",place:"Deutschland",title:"Gebrauchtfahrzeuge und Secondhand-Waren in Deutschland | BEGAVO",heading:"BEGAVO in Deutschland",intro:"Ein eigener Markteinstieg für gebrauchte Fahrzeuge und Secondhand-Waren in Deutschland.",details:"Wählen Sie den deutschen Markt, um Anzeigen mit dem Ländercode DE zu sehen. Preise werden in EUR angezeigt, wenn Verkäufer ihre Preise in dieser Währung eingeben. BEGAVO rechnet Währungen nicht um.",cta:"Deutschen Markt öffnen",availability:"Anzeigen erscheinen, sobald Verkäufer Angebote für den deutschen Markt veröffentlichen. Es sind möglicherweise noch keine lokalen Anzeigen verfügbar."},
+  {code:"FI",path:"fi",lang:"fi",hreflang:"fi-FI",currency:"EUR",country:"Finland",place:"Suomi",title:"Käytetyt ajoneuvot ja tavarat Suomessa | BEGAVO",heading:"BEGAVO Suomessa",intro:"Oma markkinasivu käytetyille ajoneuvoille ja tavaroille Suomessa.",details:"Valitse Suomen markkina nähdäksesi FI-maakoodilla julkaistut ilmoitukset. Hinnat näytetään euroina, kun myyjä ilmoittaa hinnan euroissa. BEGAVO ei muunna valuuttoja.",cta:"Avaa Suomen markkina",availability:"Ilmoitukset näkyvät, kun myyjät julkaisevat ilmoituksia Suomen markkinalle. Paikallisia ilmoituksia ei ehkä vielä ole."},
+  {code:"PL",path:"pl",lang:"pl",hreflang:"pl-PL",currency:"PLN",country:"Poland",place:"Polska",title:"Używane pojazdy i przedmioty w Polsce | BEGAVO",heading:"BEGAVO w Polsce",intro:"Dedykowana strona rynku używanych pojazdów i rzeczy w Polsce.",details:"Wybierz rynek Polski, aby zobaczyć ogłoszenia opublikowane z kodem kraju PL. Ceny są wyświetlane w PLN, jeśli sprzedający podaje je w tej walucie. BEGAVO nie przelicza walut.",cta:"Otwórz rynek Polski",availability:"Ogłoszenia pojawią się, gdy sprzedający opublikują oferty na rynku polskim. Lokalnych ogłoszeń może jeszcze nie być."},
+  {code:"IS",path:"is",lang:"is",hreflang:"is-IS",currency:"ISK",country:"Iceland",place:"Ísland",title:"Notuð ökutæki og notaðar vörur á Íslandi | BEGAVO",heading:"BEGAVO á Íslandi",intro:"Sérstök markaðssíða fyrir notuð ökutæki og vörur á Íslandi.",details:"Veldu íslenska markaðinn til að sjá auglýsingar sem birtar eru með landskóðanum IS. Verð birtast í ISK þegar seljendur skrá verð í þeirri mynt. BEGAVO umbreytir ekki gjaldmiðlum.",cta:"Opna íslenska markaðinn",availability:"Auglýsingar birtast þegar seljendur birta auglýsingar fyrir íslenska markaðinn. Engar staðbundnar auglýsingar kunna að vera tiltækar enn."}
+];
+for (const market of countryMarkets) {
+  const url = "https://begavo.se/markets/" + market.path + "/";
+  const html = `<!doctype html>
+<html lang="${market.lang}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(market.title)}</title><meta name="description" content="${esc(market.intro)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="${url}"><link rel="alternate" hreflang="${market.hreflang}" href="${url}"><link rel="alternate" hreflang="x-default" href="${url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="BEGAVO"><meta property="og:title" content="${esc(market.title)}"><meta property="og:description" content="${esc(market.intro)}"><meta property="og:url" content="${url}">
+<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"WebPage","name":market.title,"description":market.intro,"url":url,"inLanguage":market.lang,"about":{"@type":"Country","name":market.country},"isPartOf":{"@type":"WebSite","name":"BEGAVO","url":"https://begavo.se/"}})}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font:17px/1.7 Arial,sans-serif}header{padding:24px 18px;background:linear-gradient(115deg,#0d1728,#203b5a);border-bottom:1px solid #d5aa55}header a{color:white;text-decoration:none;font-size:27px;font-weight:900;letter-spacing:.13em}.wrap{max-width:900px;margin:auto;padding:28px 18px}h1{font-size:clamp(30px,5vw,44px);line-height:1.2}.intro{font-size:19px;color:#e0e7ef}p{color:#c0cada}.note{border:1px solid #d5aa5566;border-radius:10px;padding:16px;margin-top:22px}.cta{display:inline-block;background:#d5aa55;color:#171717;padding:13px 18px;border-radius:9px;font-weight:bold;text-decoration:none;margin:18px 0}footer{text-align:center;border-top:1px solid #29384f;padding:22px;color:#c0cada;font-size:13px}</style>
+</head><body><header><div class="wrap"><a href="/">BEGAVO</a></div></header>
+<main class="wrap"><h1>${esc(market.heading)}</h1><p class="intro">${esc(market.intro)}</p><p>${esc(market.details)}</p><div class="note"><strong>${market.lang==="de"?"Verfügbarkeit von Anzeigen":market.lang==="fi"?"Ilmoitusten saatavuus":market.lang==="pl"?"Dostępność ogłoszeń":market.lang==="is"?"Framboð auglýsinga":"Listing availability"}</strong><p>${esc(market.availability)}</p></div><a class="cta" href="/?market=${market.code}">${esc(market.cta)}</a></main>
+<footer>BEGAVO · ${esc(market.place)} · ${market.currency}</footer></body></html>`;
+  const target = path.join(out,"markets",market.path,"index.html");
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.writeFileSync(target,html);
+  newUrls.push(url);
+}
 for (const url of newUrls) {
   if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>`);
 }
