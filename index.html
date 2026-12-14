@@ -2636,7 +2636,7 @@ logoutButton.addEventListener("click", async () => {
 // Besöksland hämtas från Cloudflare edge; ingen IP-adress sparas i BEGAVO.
 let begavoVisitorCountryCode="";
 fetch("/cdn-cgi/trace",{cache:"no-store"}).then(response=>response.ok?response.text():"").then(body=>{
-  const match=body.match(/(?:^|\\n)loc=([A-Z]{2})(?:\\n|$)/);
+  const match=body.match(/(?:^|\n)loc=([A-Z]{2})(?:\n|$)/);
   if(match)begavoVisitorCountryCode=match[1];
 }).catch(()=>{});
 // BEGAVO – integritetsbegränsad klickmätning. Ingen IP-adress eller söktext sparas.
