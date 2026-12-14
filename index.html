@@ -5470,3 +5470,65 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   }
 }
 </style>
+
+
+<style id="begavo-account-menu-recovery">
+/* Återställ kontomenyn: samtliga knappar ligger i ett riktigt grid,
+   inte display:contents med grid-placering som bara visar två knappar. */
+.site-header .wrap{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  gap:9px!important;
+}
+.site-header .brand{
+  width:100%!important;
+  min-height:58px!important;
+  justify-content:center!important;
+}
+.site-header .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  gap:7px!important;
+  width:100%!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:8px 0 0!important;
+  border-top:1px solid rgba(217,173,88,.28)!important;
+}
+.site-header .account-nav>.nav-button,
+.site-header .account-nav>.nav-button:not([hidden]),
+.site-header .account-nav>.nav-button[hidden]{
+  grid-area:auto!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:40px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:7px 5px!important;
+  border-radius:9px!important;
+  font-size:clamp(10px,2.8vw,12px)!important;
+  line-height:1.2!important;
+  white-space:normal!important;
+  text-align:center!important;
+}
+.site-header .account-nav>.nav-button[hidden]{display:none!important}
+.site-header .account-nav>.nav-button.nav-sell{
+  grid-column:auto!important;
+  width:100%!important;
+}
+@media(min-width:700px){
+  .site-header .account-nav{grid-template-columns:repeat(4,minmax(0,1fr))!important;max-width:760px!important;margin:0 auto!important}
+  .site-header .account-nav>.nav-button{font-size:12px!important;padding:8px 10px!important}
+}
+@media(max-width:360px){
+  .site-header .account-nav{gap:5px!important}
+  .site-header .account-nav>.nav-button{font-size:10px!important;padding:6px 3px!important}
+}
+</style>
