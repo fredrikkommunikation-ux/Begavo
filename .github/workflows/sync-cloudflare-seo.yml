@@ -1,50 +1,10 @@
 name: Sync multilingual SEO pages to Cloudflare source
 
 on:
-  workflow_run:
-    workflows:
-      - "Deploy BEGAVO to GitHub Pages"
-    types:
-      - completed
-    branches:
-      - main
-
-permissions:
-  actions: read
-  contents: write
+  workflow_dispatch:
 
 jobs:
-  sync:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  disabled:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out BEGAVO main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-          path: public-source
-          token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Download successful Pages artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: github-pages
-          path: /tmp/begavo-pages
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          repository: ${{ github.repository }}
-          run-id: ${{ github.event.workflow_run.id }}
-
-      - name: Update Cloudflare source pages
-        run: |
-          mkdir -p public-source/site
-          cp -a /tmp/begavo-pages/. public-source/site/
-          cd public-source
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/
-          if git diff --cached --quiet; then
-            echo "Cloudflare source already contains the latest generated pages."
-          else
-            git commit -m "Sync published multilingual SEO pages to Cloudflare source"
-            git push origin HEAD:main
-          fi
+      - run: echo "Automatic source syncing is disabled. Cloudflare now generates translated SEO pages during its own build."
