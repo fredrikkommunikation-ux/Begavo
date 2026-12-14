@@ -157,7 +157,7 @@ for (const market of countryMarkets) {
   newUrls.push(url);
 }
 // Generate a market landing page for every remaining country/territory in the selector.
-const selectorSource = fs.readFileSync(path.resolve("index.html"), "utf8");
+const selectorSource = fs.readFileSync(path.resolve("site/index.html"), "utf8");
 const selectorCodesMatch = selectorSource.match(/const countryCodes=\("([^"]+)"\)\.split\(" "\);/);
 const currencyMapMatch = selectorSource.match(/const BEGAVO_CURRENCY_BY_COUNTRY = (\{[^;]+\});/);
 if (!selectorCodesMatch || !currencyMapMatch) {
