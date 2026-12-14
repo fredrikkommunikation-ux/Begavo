@@ -194,6 +194,9 @@ jobs:
           Detta är utvecklingsversionen. Den publika startsidan ligger kvar oförändrad.
           EOF
 
+      - name: Generate translated SEO pages for all BEGAVO categories
+        run: node public-source/.github/scripts/generate-international-category-pages.mjs
+
       - name: Verify every sitemap page exists in published root
         run: |
           python3 - <<'PY'
