@@ -165,6 +165,7 @@ if (!selectorCodesMatch || !currencyMapMatch) {
 }
 const selectorCodes = selectorCodesMatch[1].split(" ");
 const currencyByCountry = JSON.parse(currencyMapMatch[1]);
+const currencyOverrides = { "CR":"CRC", "NF":"AUD", "PG":"PGK", "PL":"PLN", "PR":"USD", "PW":"USD", "SM":"EUR", "SV":"USD" };
 const existingMarketCodes = new Set([
   "SE", "AE", "GB", "DE", "FI", "PL", "IS", "AT", "CH", "UA", "SA", "QA",
   "US", "CA", "AU", "IE", "NZ"
@@ -172,8 +173,8 @@ const existingMarketCodes = new Set([
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 let generatedGlobalMarkets = 0;
 for (const code of selectorCodes) {
-  if (existingMarketCodes.has(code)) continue;
-  const currency = currencyByCountry[code];
+  if (existingMarketCodes.has(code) || code === "AQ") continue;
+  const currency = currencyByCountry[code] || currencyOverrides[code];
   if (!currency) throw new Error(`Missing currency mapping for market ${code}`);
   const country = regionNames.of(code) || code;
   const url = `https://begavo.se/markets/${code.toLowerCase()}/`;
