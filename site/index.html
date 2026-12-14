@@ -1349,6 +1349,7 @@ function getMarketCurrencyCode(countryCode=getMarketCountry()){
 }
 function updateCurrencyLabels(){
   const currency=getMarketCurrencyCode();
+  const formCurrency=getMarketCurrencyCode(editingAdId && editingAdData?.country_code ? editingAdData.country_code : getMarketCountry());
   const lang=(document.documentElement.lang||"sv").split("-")[0];
   const words={
     sv:["Pris","Från pris","Till pris"],en:["Price","Minimum price","Maximum price"],
@@ -1361,8 +1362,9 @@ function updateCurrencyLabels(){
   };
   const labels=words[lang]||words.sv;
   const suffix=" ("+(currency||"lokal valuta")+")";
+  const formSuffix=" ("+(formCurrency||"lokal valuta")+")";
   const priceLabel=document.querySelector('label[for="adPrice"]');
-  if(priceLabel)priceLabel.textContent=labels[0]+suffix+" *";
+  if(priceLabel)priceLabel.textContent=labels[0]+formSuffix+" *";
   const minLabel=document.querySelector('#minPrice')?.closest("label")?.querySelector("span");
   const maxLabel=document.querySelector('#maxPrice')?.closest("label")?.querySelector("span");
   if(minLabel)minLabel.textContent=labels[1]+suffix;
@@ -2467,7 +2469,8 @@ document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in eller skapa ett konto för att gå vidare."); return; }
-  editingAdId = null; editingOldImagePaths = []; editingAdData = null; editingAdData = null;
+  editingAdId = null; editingOldImagePaths = []; editingAdData = null;
+  updateCurrencyLabels();
   document.getElementById("adForm").reset();
   renderAdSpecFields(document.getElementById("adType").value);
   document.getElementById("adTitle").textContent = "Lägg in en fordonsannons";
@@ -2537,6 +2540,7 @@ myAdsButton.addEventListener("click", async () => {
       const edit=document.createElement("button");edit.className="secondary";edit.type="button";edit.textContent="Redigera";
       edit.addEventListener("click",()=>{
         editingAdId=ad.id; editingAdData=ad; editingOldImagePaths=adImageItems(ad).map(x=>x.path).filter(Boolean); if(!editingOldImagePaths.length && first(ad,["bild_path"])) editingOldImagePaths=[first(ad,["bild_path"])];
+        updateCurrencyLabels();
         document.getElementById("adForm").reset();
         document.getElementById("adTitle").textContent="Redigera annons";
         document.getElementById("adSubmit").textContent="Spara ändringar";
