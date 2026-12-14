@@ -1248,6 +1248,10 @@ main{padding-top:34px!important}
       <h3>Klickstatistik · senaste 30 dagarna</h3>
       <p class="modal-help">Visar klick på kategorier, annonser, sökningar och viktiga knappar. Statistiken är privat och visas bara här i adminpanelen.</p>
       <div class="admin-grid" id="adminClickStats"></div>
+      <h4>Besökare per land · faktisk besöksplats</h4>
+      <div class="member-list" id="adminVisitorCountries"><p class="status">Hämtar landsstatistik…</p></div>
+      <h4>Vald marknad · vilket lands BEGAVO-sida används?</h4>
+      <div class="member-list" id="adminMarketCountries"><p class="status">Hämtar marknadsstatistik…</p></div>
       <h4>Mest klickat</h4>
       <div class="member-list" id="adminClickTop"><p class="status">Hämtar klickstatistik…</p></div>
     </div>
@@ -2629,6 +2633,12 @@ logoutButton.addEventListener("click", async () => {
   if (error) { accountStatus.textContent = "Kunde inte logga ut: " + error.message; return; }
   accountStatus.textContent = "Du är utloggad.";
 });
+// Besöksland hämtas från Cloudflare edge; ingen IP-adress sparas i BEGAVO.
+let begavoVisitorCountryCode="";
+fetch("/cdn-cgi/trace",{cache:"no-store"}).then(response=>response.ok?response.text():"").then(body=>{
+  const match=body.match(/(?:^|\\n)loc=([A-Z]{2})(?:\\n|$)/);
+  if(match)begavoVisitorCountryCode=match[1];
+}).catch(()=>{});
 // BEGAVO – integritetsbegränsad klickmätning. Ingen IP-adress eller söktext sparas.
 function recordBegavoClick(eventType,target){
   try{
@@ -2639,7 +2649,8 @@ function recordBegavoClick(eventType,target){
       localStorage.setItem("begavo_site_visitor_id",visitorId);
     }
     const country=String(document.getElementById("countryMarket")?.value||"SE").toUpperCase();
-    const payload={event_type:eventType,target:String(target||eventType).trim().slice(0,120)||eventType,page_path:(window.location.pathname||"/").slice(0,255),country_code:/^[A-Z]{2}$/.test(country)?country:"SE",visitor_id:visitorId};
+    const market=/^[A-Z]{2}$/.test(country)?country:"SE";
+    const payload={event_type:eventType,target:String(target||eventType).trim().slice(0,120)||eventType,page_path:(window.location.pathname||"/").slice(0,255),country_code:market,market_code:market,visitor_country_code:/^[A-Z]{2}$/.test(begavoVisitorCountryCode)?begavoVisitorCountryCode:null,visitor_id:visitorId};
     fetch(SUPABASE_URL+"/rest/v1/begavo_click_events",{
       method:"POST",keepalive:true,
       headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
@@ -2967,7 +2978,7 @@ async function loadAdminClickAnalytics(){
   try{
     const since=new Date(Date.now()-30*24*60*60*1000).toISOString();
     const {data,error}=await supabaseClient.from("begavo_click_events")
-      .select("event_type,target,country_code,created_at")
+      .select("event_type,target,country_code,visitor_country_code,market_code,visitor_id,created_at")
       .gte("created_at",since).order("created_at",{ascending:false}).limit(5000);
     if(error)throw error;
     const rows=data||[];
@@ -2984,6 +2995,31 @@ async function loadAdminClickAnalytics(){
       el.append(document.createTextNode(label));
       const strong=document.createElement("strong");strong.textContent=String(value);el.appendChild(strong);stats.appendChild(el);
     });
+    const countryName=code=>{try{return new Intl.DisplayNames(["sv"],{type:"region"}).of(code)||code;}catch{return code;}};
+    const renderCountryRanking=(elementId,key,heading)=>{
+      const container=document.getElementById(elementId);if(!container)return;
+      const groups=new Map();
+      rows.forEach(row=>{
+        const code=String(row[key]||"").toUpperCase();
+        if(!/^[A-Z]{2}$/.test(code))return;
+        if(!groups.has(code))groups.set(code,{visitors:new Set(),clicks:0,ads:0,searches:0});
+        const item=groups.get(code);item.clicks++;
+        if(row.visitor_id)item.visitors.add(row.visitor_id);
+        if(row.event_type==="ad_open")item.ads++;
+        if(row.event_type==="search_submit")item.searches++;
+      });
+      const ranked=[...groups.entries()].sort((a,b)=>b[1].visitors.size-a[1].visitors.size||b[1].clicks-a[1].clicks).slice(0,15);
+      container.replaceChildren();
+      if(!ranked.length){const p=document.createElement("p");p.className="status";p.textContent="Ingen landsdata ännu. Nya besök registreras från och med att funktionen publicerats.";container.appendChild(p);return;}
+      ranked.forEach(([code,item],index)=>{
+        const line=document.createElement("div");line.className="member-item";
+        const title=document.createElement("strong");title.textContent=(index+1)+". "+countryName(code)+" ("+code+")";
+        const detail=document.createElement("span");detail.textContent=item.visitors.size+" unika besökare · "+item.clicks+" klick · "+item.ads+" annonsöppningar · "+item.searches+" sökningar";
+        line.append(title,detail);container.appendChild(line);
+      });
+    };
+    renderCountryRanking("adminVisitorCountries","visitor_country_code","Faktiskt land");
+    renderCountryRanking("adminMarketCountries","market_code","Vald marknad");
     const totals=new Map();
     rows.forEach(row=>{const key=String(row.target||row.event_type);totals.set(key,(totals.get(key)||0)+1);});
     const sorted=[...totals.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10);
