@@ -187,7 +187,7 @@ for (const code of selectorCodes) {
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(intro)}">
-<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="robots" content="noindex,follow">
 <link rel="canonical" href="${url}"><link rel="alternate" hreflang="en-${code}" href="${url}"><link rel="alternate" hreflang="x-default" href="${url}">
 <meta property="og:type" content="website"><meta property="og:site_name" content="BEGAVO"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(intro)}"><meta property="og:url" content="${url}">
 <script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"WebPage","name":title,"description":intro,"url":url,"inLanguage":"en","about":{"@type":"Country","name":country},"isPartOf":{"@type":"WebSite","name":"BEGAVO","url":"https://begavo.se/"}})}</script>
@@ -198,7 +198,7 @@ for (const code of selectorCodes) {
   const target = path.join(out, "markets", code.toLowerCase(), "index.html");
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, html);
-  newUrls.push(url);
+  // Keep generic country pages live for visitors, but out of Google's index and sitemap until they have substantial local content.
   generatedGlobalMarkets++;
 }
 console.log(`Generated ${generatedGlobalMarkets} additional country and territory market hubs.`);
