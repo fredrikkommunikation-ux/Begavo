@@ -2633,16 +2633,18 @@ logoutButton.addEventListener("click", async () => {
   if (error) { accountStatus.textContent = "Kunde inte logga ut: " + error.message; return; }
   accountStatus.textContent = "Du är utloggad.";
 });
-// Besöksland hämtas från Cloudflare edge; ingen IP-adress sparas i BEGAVO.
-let begavoVisitorCountryCode="";
-fetch("/cdn-cgi/trace",{cache:"no-store"}).then(response=>response.ok?response.text():"").then(body=>{
-  const match=body.match(/(?:^|\n)loc=([A-Z]{2})(?:\n|$)/);
-  if(match)begavoVisitorCountryCode=match[1];
-}).catch(()=>{});
-// BEGAVO – integritetsbegränsad klickmätning. Ingen IP-adress eller söktext sparas.
-function recordBegavoClick(eventType,target){
+// Besöksland hämtas från Cloudflare edge. IP-adress eller trace-data sparas inte.
+const begavoVisitorCountryPromise=fetch("/cdn-cgi/trace",{cache:"no-store"})
+  .then(response=>response.ok?response.text():"")
+  .then(body=>{
+    const match=body.match(/(?:^|\\n)loc=([A-Z]{2})(?:\\n|$)/);
+    return match?match[1]:"";
+  }).catch(()=> "");
+// Vänta in landsavläsningen så första klicket inte missar landet.
+async function recordBegavoClick(eventType,target){
   try{
     if(!SUPABASE_URL||!SUPABASE_KEY)return;
+    const visitorCountryCode=await begavoVisitorCountryPromise;
     let visitorId=localStorage.getItem("begavo_site_visitor_id");
     if(!visitorId){
       visitorId=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==="x"?r:(r&3|8)).toString(16);});
@@ -2650,7 +2652,7 @@ function recordBegavoClick(eventType,target){
     }
     const country=String(document.getElementById("countryMarket")?.value||"SE").toUpperCase();
     const market=/^[A-Z]{2}$/.test(country)?country:"SE";
-    const payload={event_type:eventType,target:String(target||eventType).trim().slice(0,120)||eventType,page_path:(window.location.pathname||"/").slice(0,255),country_code:market,market_code:market,visitor_country_code:/^[A-Z]{2}$/.test(begavoVisitorCountryCode)?begavoVisitorCountryCode:null,visitor_id:visitorId};
+    const payload={event_type:eventType,target:String(target||eventType).trim().slice(0,120)||eventType,page_path:(window.location.pathname||"/").slice(0,255),country_code:market,market_code:market,visitor_country_code:/^[A-Z]{2}$/.test(visitorCountryCode)?visitorCountryCode:null,visitor_id:visitorId};
     fetch(SUPABASE_URL+"/rest/v1/begavo_click_events",{
       method:"POST",keepalive:true,
       headers:{apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},
