@@ -5019,3 +5019,27 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
 </style>
 
 <!-- BEGAVO compact account menu deployment refresh -->
+
+
+<style id="begavo-account-buttons-compact-v3">
+/* Tydlig fysisk storleksminskning av kontoknapparna */
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
+  height:36px!important;min-height:36px!important;max-height:36px!important;
+  padding:4px 7px!important;font-size:11px!important;line-height:1!important;
+  border-radius:5px!important;box-sizing:border-box!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){
+  height:43px!important;min-height:43px!important;max-height:43px!important;
+  padding:6px 8px!important;font-size:12px!important;font-weight:900!important;
+}
+@media(max-width:700px){
+ .site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
+  height:34px!important;min-height:34px!important;max-height:34px!important;
+  padding:3px 5px!important;font-size:10px!important;
+ }
+ .site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){
+  height:40px!important;min-height:40px!important;max-height:40px!important;
+  font-size:11px!important;
+ }
+}
+</style>
