@@ -14,7 +14,7 @@ function setHreflangLinks(file, alternates) {
   const tags = alternates.map(item =>
     `<link rel="alternate" hreflang="${item.lang}" href="${item.url}">`
   ).join("\n");
-  html = html.replace("</head>", `${tags}\\n</head>`);
+  html = html.replace("</head>", `${tags}\n</head>`);
   fs.writeFileSync(file, html);
 }
 
