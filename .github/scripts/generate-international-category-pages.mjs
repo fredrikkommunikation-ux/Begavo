@@ -95,6 +95,34 @@ for (const page of uaePages) {
   fs.writeFileSync(page.path,html);
   newUrls.push(page.url);
 }
+// Additional English-language market hubs.
+const englishMarkets = [
+  {code:"US",path:"us",currency:"USD",country:"United States",place:"the United States",title:"Used vehicles and second-hand goods in the United States | BEGAVO",heading:"BEGAVO in the United States",intro:"A dedicated market entry for used vehicles and second-hand goods across the United States.",details:"Choose the US market to see listings published with country code US. Prices are displayed in USD when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the US market",availability:"Listings appear when sellers publish ads for the US market. Local listings may not be available yet."},
+  {code:"CA",path:"ca",currency:"CAD",country:"Canada",place:"Canada",title:"Used vehicles and second-hand goods in Canada | BEGAVO",heading:"BEGAVO in Canada",intro:"A dedicated market entry for used vehicles and second-hand goods across Canada.",details:"Choose the Canadian market to see listings published with country code CA. Prices are displayed in CAD when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the Canada market",availability:"Listings appear when sellers publish ads for the Canadian market. Local listings may not be available yet."},
+  {code:"AU",path:"au",currency:"AUD",country:"Australia",place:"Australia",title:"Used vehicles and second-hand goods in Australia | BEGAVO",heading:"BEGAVO in Australia",intro:"A dedicated market entry for used vehicles and second-hand goods across Australia.",details:"Choose the Australian market to see listings published with country code AU. Prices are displayed in AUD when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the Australia market",availability:"Listings appear when sellers publish ads for the Australian market. Local listings may not be available yet."},
+  {code:"IE",path:"ie",currency:"EUR",country:"Ireland",place:"Ireland",title:"Used vehicles and second-hand goods in Ireland | BEGAVO",heading:"BEGAVO in Ireland",intro:"A dedicated market entry for used vehicles and second-hand goods across Ireland.",details:"Choose the Irish market to see listings published with country code IE. Prices are displayed in EUR when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the Ireland market",availability:"Listings appear when sellers publish ads for the Irish market. Local listings may not be available yet."},
+  {code:"NZ",path:"nz",currency:"NZD",country:"New Zealand",place:"New Zealand",title:"Used vehicles and second-hand goods in New Zealand | BEGAVO",heading:"BEGAVO in New Zealand",intro:"A dedicated market entry for used vehicles and second-hand goods across New Zealand.",details:"Choose the New Zealand market to see listings published with country code NZ. Prices are displayed in NZD when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the New Zealand market",availability:"Listings appear when sellers publish ads for the New Zealand market. Local listings may not be available yet."}
+];
+for (const market of englishMarkets) {
+  const url = "https://begavo.se/markets/" + market.path + "/";
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(market.title)}</title><meta name="description" content="${esc(market.intro)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="${url}"><link rel="alternate" hreflang="en" href="${url}"><link rel="alternate" hreflang="x-default" href="${url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="BEGAVO"><meta property="og:title" content="${esc(market.title)}"><meta property="og:description" content="${esc(market.intro)}"><meta property="og:url" content="${url}">
+<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"WebPage","name":market.title,"description":market.intro,"url":url,"inLanguage":"en","about":{"@type":"Country","name":market.country},"isPartOf":{"@type":"WebSite","name":"BEGAVO","url":"https://begavo.se/"}})}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font:17px/1.7 Arial,sans-serif}header{padding:24px 18px;background:linear-gradient(115deg,#0d1728,#203b5a);border-bottom:1px solid #d5aa55}header a{color:white;text-decoration:none;font-size:27px;font-weight:900;letter-spacing:.13em}.wrap{max-width:900px;margin:auto;padding:28px 18px}h1{font-size:clamp(30px,5vw,44px);line-height:1.2}.intro{font-size:19px;color:#e0e7ef}p{color:#c0cada}.note{border:1px solid #d5aa5566;border-radius:10px;padding:16px;margin-top:22px}.cta{display:inline-block;background:#d5aa55;color:#171717;padding:13px 18px;border-radius:9px;font-weight:bold;text-decoration:none;margin:18px 0}footer{text-align:center;border-top:1px solid #29384f;padding:22px;color:#c0cada;font-size:13px}</style>
+</head><body><header><div class="wrap"><a href="/">BEGAVO</a></div></header>
+<main class="wrap"><h1>${esc(market.heading)}</h1><p class="intro">${esc(market.intro)}</p><p>${esc(market.details)}</p><div class="note"><strong>Listing availability</strong><p>${esc(market.availability)}</p></div><a class="cta" href="/?market=${market.code}">${esc(market.cta)}</a></main>
+<footer>BEGAVO · ${esc(market.place)} · ${market.currency}</footer></body></html>`;
+  const target = path.join(out,"markets",market.path,"index.html");
+  fs.mkdirSync(path.dirname(target),{recursive:true});
+  fs.writeFileSync(target,html);
+  newUrls.push(url);
+}
 // Country-specific market hubs for countries with matching BEGAVO language support.
 const countryMarkets = [
   {code:"GB",path:"gb",lang:"en",hreflang:"en-GB",currency:"GBP",country:"United Kingdom",place:"the United Kingdom",title:"Used vehicles and second-hand goods in the United Kingdom | BEGAVO",heading:"BEGAVO in the United Kingdom",intro:"Explore a dedicated BEGAVO market entry for used vehicles and second-hand goods across the United Kingdom.",details:"Choose the UK market to see listings published with country code GB. Prices are displayed in GBP when sellers enter their prices in that currency. BEGAVO does not convert currencies.",cta:"Open the UK market",availability:"Listings appear when sellers publish ads for the UK market. Local listings may not be available yet."},
