@@ -129,6 +129,38 @@ jobs:
             [ -z "$file" ] || node --check "$file"
           done < /tmp/begavo-js-files.txt
 
+      - name: Automatically verify global country selector
+        run: |
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("public-source/index.html").read_text(encoding="utf-8")
+          match = re.search(r'const countryCodes=\("([A-Z ]+)"\)\.split\(" "\);', html)
+          if not match:
+              raise SystemExit("Country selector ISO list could not be found.")
+          codes = match.group(1).split()
+          if len(codes) != len(set(codes)):
+              raise SystemExit("Country selector contains duplicate country codes.")
+          invalid = [code for code in codes if not re.fullmatch(r"[A-Z]{2}", code)]
+          if invalid:
+              raise SystemExit("Invalid country codes: " + ", ".join(invalid))
+          for required in ("SE", "DE", "GB", "US", "PG"):
+              if required not in codes:
+                  raise SystemExit("Missing required country code: " + required)
+          checks = {
+              "Intl fallback": 'typeof Intl.DisplayNames==="function"' in html,
+              "safe country-name fallback": 'return names?.of(code)||code;' in html,
+              "saved country read": 'localStorage.getItem(COUNTRY_STORAGE_KEY)' in html,
+              "saved country write": 'localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry())' in html,
+              "country change reload": 'countryMarket.addEventListener("change"' in html and "loadAds()" in html,
+          }
+          failed = [name for name, ok in checks.items() if not ok]
+          if failed:
+              raise SystemExit("Country selector checks failed: " + ", ".join(failed))
+          print(f"Country selector OK: {len(codes)} unique ISO market codes; fallback, persistence and reload hooks present.")
+          PY
+
       - name: Generate SEO pages for every approved ad
         run: |
           cd public-source
