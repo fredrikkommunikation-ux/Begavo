@@ -5068,3 +5068,14 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   .site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){font-size:11px!important;padding:6px!important}
 }
 </style>
+
+<style id="begavo-account-buttons-square-final">
+/* Slutlig låsning: kontoknapparna ska vara exakt kvadratiska */
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  aspect-ratio:1/1!important;box-sizing:border-box!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){
+  font-size:13px!important;font-weight:900!important;
+}
+</style>
