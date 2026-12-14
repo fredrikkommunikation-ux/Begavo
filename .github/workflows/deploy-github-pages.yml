@@ -208,6 +208,10 @@ jobs:
               relative = path[1] if len(path) > 1 else ""
               relative = relative.split("?", 1)[0].split("#", 1)[0]
               target = Path("site") / (relative or "index.html")
+              if target.is_dir():
+                  target = target / "index.html"
+              elif not target.suffix:
+                  target = target / "index.html"
               if not target.is_file():
                   missing.append((url, str(target)))
           if missing:
