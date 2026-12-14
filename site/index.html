@@ -1269,7 +1269,7 @@ main{padding-top:34px!important}
     <button class="modal-close" id="closeMyAds" type="button" aria-label="Stäng">×</button>
     <h2 id="myAdsTitle">Mina annonser</h2>
     <p class="modal-help">Här visas annonser kopplade till ditt inloggade konto.</p>
-    <button class="secondary" id="adminToolsButton" type="button" hidden style="margin:0 0 12px">⚙ Mina adminfunktioner</button>
+    <button class="secondary" id="adminToolsModalButton" type="button" hidden style="margin:0 0 12px">⚙ Mina adminfunktioner</button>
     <p class="status" id="myAdsStatus" role="status" aria-live="polite">Hämtar dina annonser…</p>
     <div class="member-list" id="myAdsList"></div>
   </section>
@@ -1771,11 +1771,24 @@ async function loadPrivateAccountingPortal(session) {
 function setAuthUI(session) {
   const user = session && session.user;
   loginButton.hidden = !!user;
-  logoutButton.hidden = !user;
-  myAdsButton.hidden = !user;
-  const businessAccountButton = document.getElementById("businessAccount");
-  if (businessAccountButton) businessAccountButton.hidden = !user;
-  inboxButton.hidden = !user;
+  // Sätt både hidden-attributet och knappens visning uttryckligen.
+  // Det skyddar kontomenyn mot äldre CSS-regler som annars kan dölja knapparna.
+  const accountButtons = [
+    logoutButton,
+    myAdsButton,
+    document.getElementById("businessAccount"),
+    inboxButton
+  ];
+  accountButtons.forEach(button => {
+    if (!button) return;
+    button.hidden = !user;
+    button.style.setProperty("display", user ? "flex" : "none", "important");
+  });
+  const createAdButton = document.getElementById("newAd");
+  if (createAdButton) {
+    createAdButton.hidden = false;
+    createAdButton.style.setProperty("display", "flex", "important");
+  }
   const hasAdminRole = !!(user && user.app_metadata?.role === "admin");
   // Både ekonomi och admin visas först efter serverns ägarkontroll.
   const accountingButton = document.getElementById("accountingButton");
