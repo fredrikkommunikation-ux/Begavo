@@ -14,6 +14,7 @@ on:
       - "*.txt"
       - "*.js"
       - "CNAME"
+      - "wrangler.jsonc"
       - "1000000872.webp"
       - ".github/workflows/deploy-github-pages.yml"
       - ".github/scripts/**"
