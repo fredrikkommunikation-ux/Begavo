@@ -5,7 +5,7 @@
   "compatibility_date": "2026-12-04",
   "previews": {},
   "build": {
-    "command": "node .github/scripts/generate-international-category-pages.mjs && cd site && node ../.github/scripts/generate-ad-seo-pages.mjs"
+    "command": "cp index.html site/index.html && node .github/scripts/generate-international-category-pages.mjs && cd site && node ../.github/scripts/generate-ad-seo-pages.mjs"
   },
   "assets": {
     "directory": "./site",
