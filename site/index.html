@@ -1721,7 +1721,15 @@ function setAuthUI(session) {
   if (accountingButton) accountingButton.hidden = true;
   adminButton.hidden = true;
   document.getElementById("clickAnalyticsButton").hidden = true;
-  if (hasAdminRole) loadPrivateAccountingPortal(session);
+  if (hasAdminRole) {
+    if (window.__begavoAdminPortalLoaded) {
+      if (accountingButton) accountingButton.hidden = false;
+      adminButton.hidden = false;
+      document.getElementById("clickAnalyticsButton").hidden = false;
+    } else {
+      loadPrivateAccountingPortal(session);
+    }
+  }
   if (!user && window.__begavoAdminPortalLoaded) { window.location.reload(); return; }
   accountStatus.textContent = user ? "Inloggad som " + user.email : "Du är inte inloggad.";
   if (!user) { favoriteIds = new Set(); }
