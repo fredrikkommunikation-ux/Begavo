@@ -4641,6 +4641,59 @@ loadAds();
 })();
 </script>
 <!-- BEGAVO static asset release -->
+
+<!-- BEGAVO account menu compact 3-column override -->
+<style id="begavo-account-menu-true-final">
+/* En kompakt meny: tre lika små kort per rad på mobil */
+.site-header .wrap > .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:6px!important;
+  width:100%!important;
+  max-width:330px!important;
+  min-width:0!important;
+  margin:8px auto!important;
+  padding:0!important;
+  align-items:stretch!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+}
+.site-header .wrap > .account-nav > .nav-button:not([hidden]){
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+  aspect-ratio:1/1!important;
+  box-sizing:border-box!important;
+  padding:4px 2px!important;
+  margin:0!important;
+  border-radius:6px!important;
+  font-size:10px!important;
+  line-height:1.1!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  text-align:center!important;
+  align-items:center!important;
+  justify-content:center!important;
+}
+.site-header .wrap > .account-nav > .nav-button:not([hidden]):nth-child(odd){
+  background:linear-gradient(145deg,#fff1c8,#d6ad58 55%,#a8792e)!important;
+  color:#282116!important;
+  border:1px solid #d6b66f!important;
+}
+.site-header .wrap > .account-nav > .nav-button:not([hidden]):nth-child(even){
+  background:linear-gradient(145deg,#fff,#dce2e8 55%,#aeb7c0)!important;
+  color:#252b31!important;
+  border:1px solid #c3cbd3!important;
+}
+@media(min-width:700px){
+ .site-header .wrap > .account-nav{max-width:390px!important}
+}
+</style>
+
 </body>
 </html>
 <style>
