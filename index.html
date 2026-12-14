@@ -5097,3 +5097,36 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
 </style>
 
 <!-- BEGAVO square account buttons: final 1:1 publish -->
+
+<style id="begavo-account-buttons-thumbnail-size-final">
+/* Kontomenyn ska ha samma kompakta kortformat som annonsminiatyrerna */
+.site-header:has(#logout:not([hidden])) .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  width:min(100%,460px)!important;
+  max-width:460px!important;
+  gap:7px!important;
+  padding:0!important;
+  margin-left:auto!important;margin-right:auto!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
+  display:flex!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  min-width:0!important;aspect-ratio:4/3!important;box-sizing:border-box!important;
+  align-items:center!important;justify-content:center!important;
+  padding:5px 3px!important;border-radius:6px!important;
+  font-size:10px!important;font-weight:800!important;line-height:1.12!important;
+  text-align:center!important;white-space:normal!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]):nth-child(odd){
+  background:linear-gradient(145deg,#fff1c8 0%,#dfba6a 48%,#a8792e 100%)!important;
+  color:#282116!important;border:1px solid #d6b66f!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]):nth-child(even){
+  background:linear-gradient(145deg,#fff 0%,#dce2e8 48%,#aeb7c0 100%)!important;
+  color:#252b31!important;border:1px solid #c3cbd3!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){
+  font-size:10.5px!important;font-weight:900!important;
+}
+</style>
