@@ -5035,3 +5035,36 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   font-size:13px!important;font-weight:900!important;
 }
 </style>
+
+
+<style id="begavo-account-buttons-square-metal-v5">
+/* Fyrkantiga kontoknappar – samma 1:1-format som annonsbilderna */
+.site-header:has(#logout:not([hidden])) .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
+  display:flex!important;
+  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
+  min-width:0!important;aspect-ratio:1/1!important;box-sizing:border-box!important;
+  align-items:center!important;justify-content:center!important;
+  padding:8px!important;white-space:normal!important;text-align:center!important;
+  line-height:1.15!important;font-size:12px!important;font-weight:850!important;
+  color:#282116!important;border:1px solid rgba(255,255,255,.72)!important;
+  border-radius:9px!important;
+  background:linear-gradient(145deg,#fff1c8 0%,#dfba6a 46%,#f6dda0 68%,#a8792e 100%)!important;
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.8),inset 0 -2px 3px rgba(77,51,13,.2),0 4px 10px rgba(0,0,0,.22)!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]):nth-child(even){
+  color:#252b31!important;border-color:rgba(255,255,255,.85)!important;
+  background:linear-gradient(145deg,#fff 0%,#dce2e8 44%,#f8fafb 68%,#aeb7c0 100%)!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){
+  font-size:13px!important;font-weight:900!important;
+}
+@media(max-width:360px){
+  .site-header:has(#logout:not([hidden])) .account-nav{gap:7px!important}
+  .site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){font-size:11px!important;padding:6px!important}
+}
+</style>
