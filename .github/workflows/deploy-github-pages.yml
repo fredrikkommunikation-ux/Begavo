@@ -255,7 +255,6 @@ jobs:
 
       - name: Verify every sitemap URL on production
         if: steps.deployment.outcome == 'success'
-        continue-on-error: true
         run: |
           set -uo pipefail
           python3 - <<'PY' > /tmp/begavo-sitemap-urls.txt
