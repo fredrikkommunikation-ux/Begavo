@@ -139,7 +139,7 @@ const countryMarkets = [
 for (const market of countryMarkets) {
   const url = "https://begavo.se/markets/" + market.path + "/";
   const html = `<!doctype html>
-<html lang="${market.lang}">
+<html lang="${market.lang}"${market.lang==="ar" ? ' dir="rtl"' : ""}>
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(market.title)}</title><meta name="description" content="${esc(market.intro)}">
