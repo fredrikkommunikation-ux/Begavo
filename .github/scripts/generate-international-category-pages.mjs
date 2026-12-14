@@ -203,7 +203,7 @@ for (const code of selectorCodes) {
 }
 // Remove generic, non-localized country hubs from the sitemap as well as keeping them noindex.
 const genericMarketCodes = new Set(selectorCodes.filter(code => !existingMarketCodes.has(code) && code !== "AQ").map(code => code.toLowerCase()));
-sitemap = sitemap.replace(/(<url>\\s*<loc>https:\\/\\/begavo\\.se\\/markets\\/([a-z]{2})\\/\\<\\/loc>[\\s\\S]*?\\<\\/url>)/g, (block, _match, code) => genericMarketCodes.has(code) ? "" : block);
+sitemap = sitemap.replace(/(<url>\s*<loc>https:\/\/begavo\.se\/markets\/([a-z]{2})\/<\/loc>[\s\S]*?<\/url>)/g, (block, _match, code) => genericMarketCodes.has(code) ? "" : block);
 console.log(`Generated ${generatedGlobalMarkets} additional country and territory market hubs.`);
 
 // Create a crawlable directory linking every selectable country market.
