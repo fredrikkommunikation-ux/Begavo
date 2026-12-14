@@ -5005,3 +5005,15 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   .site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){min-height:78px!important;font-size:11px!important}
 }
 </style>
+
+<style id="begavo-account-buttons-compact-v2">
+/* Kompaktare kontoknappar; Logga ut får något större träffyta */
+.site-header:has(#logout:not([hidden])) .account-nav{gap:7px!important;padding:8px!important;width:min(100%,760px)!important;max-width:760px!important}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){min-height:56px!important;aspect-ratio:2.65/1!important;padding:7px 6px!important;font-size:clamp(10px,1vw,12px)!important;line-height:1.15!important;border-radius:4px!important}
+.site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){min-height:66px!important;aspect-ratio:2.25/1!important;padding:9px 7px!important;font-size:clamp(12px,1.15vw,13px)!important;font-weight:900!important}
+@media(max-width:700px){
+ .site-header:has(#logout:not([hidden])) .account-nav{gap:6px!important;padding:7px!important}
+ .site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){min-height:50px!important;aspect-ratio:2.35/1!important;padding:6px 5px!important;font-size:11px!important}
+ .site-header:has(#logout:not([hidden])) .account-nav .nav-button.nav-logout:not([hidden]){min-height:59px!important;aspect-ratio:2.05/1!important;font-size:12.5px!important}
+}
+</style>
