@@ -156,6 +156,52 @@ for (const market of countryMarkets) {
   fs.writeFileSync(target,html);
   newUrls.push(url);
 }
+// Generate a market landing page for every remaining country/territory in the selector.
+const selectorSource = fs.readFileSync(path.resolve("index.html"), "utf8");
+const selectorCodesMatch = selectorSource.match(/const countryCodes=\("([^"]+)"\)\.split\(" "\);/);
+const currencyMapMatch = selectorSource.match(/const BEGAVO_CURRENCY_BY_COUNTRY = (\{[^;]+\});/);
+if (!selectorCodesMatch || !currencyMapMatch) {
+  throw new Error("Could not read the authoritative country and currency maps from index.html");
+}
+const selectorCodes = selectorCodesMatch[1].split(" ");
+const currencyByCountry = JSON.parse(currencyMapMatch[1]);
+const existingMarketCodes = new Set([
+  "SE", "AE", "GB", "DE", "FI", "PL", "IS", "AT", "CH", "UA", "SA", "QA",
+  "US", "CA", "AU", "IE", "NZ"
+]);
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+let generatedGlobalMarkets = 0;
+for (const code of selectorCodes) {
+  if (existingMarketCodes.has(code)) continue;
+  const currency = currencyByCountry[code];
+  if (!currency) throw new Error(`Missing currency mapping for market ${code}`);
+  const country = regionNames.of(code) || code;
+  const url = `https://begavo.se/markets/${code.toLowerCase()}/`;
+  const title = `Used vehicles and second-hand goods in ${country} | BEGAVO`;
+  const intro = `Explore the BEGAVO market for used vehicles and second-hand goods in ${country}.`;
+  const details = `Choose this market to see listings published with country code ${code}. Prices are displayed in ${currency} when sellers enter their prices in that currency. BEGAVO does not convert currencies.`;
+  const availability = `Listings appear when sellers publish ads for ${country}. Local listings may not be available yet.`;
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(intro)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="${url}"><link rel="alternate" hreflang="en-${code}" href="${url}"><link rel="alternate" hreflang="x-default" href="${url}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="BEGAVO"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(intro)}"><meta property="og:url" content="${url}">
+<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"WebPage","name":title,"description":intro,"url":url,"inLanguage":"en","about":{"@type":"Country","name":country},"isPartOf":{"@type":"WebSite","name":"BEGAVO","url":"https://begavo.se/"}})}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font:17px/1.7 Arial,sans-serif}header{padding:24px 18px;background:linear-gradient(115deg,#0d1728,#203b5a);border-bottom:1px solid #d5aa55}header a{color:white;text-decoration:none;font-size:27px;font-weight:900;letter-spacing:.13em}.wrap{max-width:900px;margin:auto;padding:28px 18px}h1{font-size:clamp(30px,5vw,44px);line-height:1.2}.intro{font-size:19px;color:#e0e7ef}p{color:#c0cada}.note{border:1px solid #d5aa5566;border-radius:10px;padding:16px;margin-top:22px}.cta{display:inline-block;background:#d5aa55;color:#171717;padding:13px 18px;border-radius:9px;font-weight:bold;text-decoration:none;margin:18px 0}footer{text-align:center;border-top:1px solid #29384f;padding:22px;color:#c0cada;font-size:13px}</style>
+</head><body><header><div class="wrap"><a href="/">BEGAVO</a></div></header>
+<main class="wrap"><h1>BEGAVO in ${esc(country)}</h1><p class="intro">${esc(intro)}</p><p>${esc(details)}</p><div class="note"><strong>Listing availability</strong><p>${esc(availability)}</p></div><a class="cta" href="/?market=${code}">Open the ${esc(country)} market</a></main>
+<footer>BEGAVO · ${esc(country)} · ${currency}</footer></body></html>`;
+  const target = path.join(out, "markets", code.toLowerCase(), "index.html");
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, html);
+  newUrls.push(url);
+  generatedGlobalMarkets++;
+}
+console.log(`Generated ${generatedGlobalMarkets} additional country and territory market hubs.`);
+
 for (const url of newUrls) {
   if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>`);
 }
