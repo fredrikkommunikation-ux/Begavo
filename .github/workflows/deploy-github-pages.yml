@@ -292,6 +292,8 @@ jobs:
         if: steps.deployment.outcome == 'success'
         run: |
           set -uo pipefail
+          # Allow GitHub Pages and the edge cache to finish propagating the new deployment.
+          sleep 20
           python3 - <<'PY' > /tmp/begavo-sitemap-urls.txt
           import xml.etree.ElementTree as ET
           root = ET.parse("site/sitemap.xml").getroot()
@@ -305,7 +307,7 @@ jobs:
           failures=0
           while IFS= read -r url; do
             [ -z "$url" ] && continue
-            code="$(curl -L --retry 2 --retry-delay 2 --retry-all-errors --max-time 25 -sS -o /dev/null -w '%{http_code}' "$url" || true)"
+            code="$(curl -L --retry 5 --retry-delay 3 --retry-all-errors --max-time 25 -sS -o /dev/null -w '%{http_code}' "$url" || true)"
             echo "PRODUCTION $code $url"
             if [ "$code" != "200" ]; then
               echo "::error::Production URL failed: $url (HTTP $code)"
