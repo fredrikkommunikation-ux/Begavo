@@ -13,7 +13,7 @@ function setHreflangLinks(file, alternates) {
   html = html.replace(/\s*<link rel="alternate" hreflang="[^"]+" href="[^"]+">/g, "");
   const tags = alternates.map(item =>
     `<link rel="alternate" hreflang="${item.lang}" href="${item.url}">`
-  ).join("\\n");
+  ).join("\n");
   html = html.replace("</head>", `${tags}\\n</head>`);
   fs.writeFileSync(file, html);
 }
@@ -56,7 +56,7 @@ for (const code of codes) {
     setHreflangLinks(path.join(out, cat.svUrl), categoryAlternates);
     const alternates = categoryAlternates.map(item =>
       `<link rel="alternate" hreflang="${item.lang}" href="${item.url}">`
-    ).join("\\n");
+    ).join("\n");
     const html = `<!doctype html>
 <html lang="${code}" dir="${lang.dir}">
 <head>
@@ -250,7 +250,7 @@ const directoryMarkets = selectorCodes
 const directoryUrl = "https://begavo.se/markets/";
 const directoryRows = directoryMarkets.map(market =>
   `<li><a href="${market.url}">${esc(market.name)}</a><span>${market.code} · ${market.currency}</span></li>`
-).join("\\n");
+).join("\n");
 const directoryHtml = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BEGAVO markets worldwide | Browse countries</title>
