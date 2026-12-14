@@ -210,7 +210,7 @@ const directoryMarkets = selectorCodes
     code,
     name: regionNames.of(code) || code,
     currency: currencyByCountry[code] || currencyOverrides[code] || "—",
-    url: `/markets/${code.toLowerCase()}/`
+    url: code === "SE" ? "/" : `/markets/${code.toLowerCase()}/`
   }))
   .sort((a,b) => a.name.localeCompare(b.name, "en"));
 const directoryUrl = "https://begavo.se/markets/";
