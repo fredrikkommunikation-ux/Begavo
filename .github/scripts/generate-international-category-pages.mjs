@@ -46,6 +46,55 @@ ${alternates}
     newUrls.push(url);
   }
 }
+// UAE market hubs: focused, localized entry points for Dubai and the wider UAE.
+const uaePages = [
+  {
+    path: path.join(out,"ae","index.html"),
+    url: "https://begavo.se/ae/",
+    lang: "en",
+    dir: "ltr",
+    title: "Used vehicles and second-hand goods in Dubai and the UAE | BEGAVO",
+    description: "BEGAVO's UAE market hub for used cars, motorcycles and second-hand goods in Dubai and across the United Arab Emirates.",
+    heading: "BEGAVO in Dubai and the UAE",
+    intro: "A local marketplace starting point for used vehicles and second-hand goods in Dubai and across the United Arab Emirates.",
+    details: "Choose the UAE market to see listings published with the country code AE. Prices for UAE listings are displayed in AED when sellers enter their prices in that currency. BEGAVO does not convert prices between currencies.",
+    cta: "Open the UAE market"
+  },
+  {
+    path: path.join(out,"ar","ae","index.html"),
+    url: "https://begavo.se/ar/ae/",
+    lang: "ar",
+    dir: "rtl",
+    title: "مركبات وسلع مستعملة في دبي والإمارات | BEGAVO",
+    description: "بوابة BEGAVO للسوق الإماراتي للسيارات والدراجات النارية والسلع المستعملة في دبي وجميع أنحاء الإمارات العربية المتحدة.",
+    heading: "BEGAVO في دبي والإمارات",
+    intro: "نقطة انطلاق محلية للمركبات المستعملة والسلع المستعملة في دبي وجميع أنحاء دولة الإمارات العربية المتحدة.",
+    details: "اختر سوق الإمارات لعرض الإعلانات المنشورة برمز الدولة AE. تُعرض أسعار إعلانات الإمارات بالدرهم الإماراتي AED عندما يُدخل البائع السعر بهذه العملة. لا تقوم BEGAVO بتحويل العملات.",
+    cta: "افتح سوق الإمارات"
+  }
+];
+for (const page of uaePages) {
+  const alternate = page.lang === "en" ? "https://begavo.se/ar/ae/" : "https://begavo.se/ae/";
+  const html = `<!doctype html>
+<html lang="${page.lang}" dir="${page.dir}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(page.title)}</title><meta name="description" content="${esc(page.description)}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="${page.url}">
+<link rel="alternate" hreflang="en-AE" href="https://begavo.se/ae/">
+<link rel="alternate" hreflang="ar-AE" href="https://begavo.se/ar/ae/">
+<link rel="alternate" hreflang="x-default" href="https://begavo.se/ae/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="BEGAVO"><meta property="og:title" content="${esc(page.title)}"><meta property="og:description" content="${esc(page.description)}"><meta property="og:url" content="${page.url}">
+<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"WebPage","name":page.title,"description":page.description,"url":page.url,"inLanguage":page.lang,"about":{"@type":"Country","name":"United Arab Emirates"},"spatialCoverage":{"@type":"City","name":"Dubai"},"isPartOf":{"@type":"WebSite","name":"BEGAVO","url":"https://begavo.se/"}})}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font:17px/1.7 Arial,sans-serif}header{padding:24px 18px;background:linear-gradient(115deg,#0d1728,#203b5a);border-bottom:1px solid #d5aa55}header a{color:white;text-decoration:none;font-size:27px;font-weight:900;letter-spacing:.13em}.wrap{max-width:900px;margin:auto;padding:28px 18px}h1{font-size:clamp(30px,5vw,44px);line-height:1.2}.intro{font-size:19px;color:#e0e7ef}p{color:#c0cada}.cta{display:inline-block;background:#d5aa55;color:#171717;padding:13px 18px;border-radius:9px;font-weight:bold;text-decoration:none;margin:18px 0}.note{border:1px solid #d5aa5566;border-radius:10px;padding:16px;margin-top:22px}footer{text-align:center;border-top:1px solid #29384f;padding:22px;color:#c0cada;font-size:13px}</style>
+</head><body><header><div class="wrap"><a href="/">BEGAVO</a></div></header>
+<main class="wrap"><h1>${esc(page.heading)}</h1><p class="intro">${esc(page.intro)}</p><p>${esc(page.details)}</p><div class="note"><strong>${page.lang === "ar" ? "ملاحظة حول توفر الإعلانات" : "Listing availability"}</strong><p>${page.lang === "ar" ? "تظهر الإعلانات فقط عندما ينشر البائعون إعلانات مخصصة لسوق الإمارات. قد لا تتوفر إعلانات محلية بعد." : "Listings appear only when sellers publish ads for the UAE market. Local listings may not be available yet."}</p></div><a class="cta" href="/?market=AE">${esc(page.cta)}</a><p><a href="${alternate}" style="color:#f5d28c">${page.lang === "ar" ? "English" : "العربية"}</a></p></main>
+<footer>BEGAVO · Dubai · United Arab Emirates · AED</footer></body></html>`;
+  fs.mkdirSync(path.dirname(page.path),{recursive:true});
+  fs.writeFileSync(page.path,html);
+  newUrls.push(page.url);
+}
 for (const url of newUrls) {
   if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>`);
 }
