@@ -145,11 +145,12 @@ jobs:
           invalid = [code for code in codes if not re.fullmatch(r"[A-Z]{2}", code)]
           if invalid:
               raise SystemExit("Invalid country codes: " + ", ".join(invalid))
-          for required in ("SE", "DE", "GB", "US", "PG"):
+          for required in ("SE", "DE", "GB", "US", "PG", "AE"):
               if required not in codes:
                   raise SystemExit("Missing required country code: " + required)
           checks = {
               "Intl fallback": 'typeof Intl.DisplayNames==="function"' in html,
+              "UAE currency mapping": '"AE":"AED"' in html,
               "safe country-name fallback": 'return names?.of(code)||code;' in html,
               "saved country read": 'localStorage.getItem(COUNTRY_STORAGE_KEY)' in html,
               "saved country write": 'localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry())' in html,
@@ -343,6 +344,26 @@ jobs:
                   timeout=15000
               )
               print("PASS: Germany remains selected after a full page reload.")
+              selector.select_option("AE")
+              page.wait_for_function(
+                  "() => localStorage.getItem('begavo_market_country_v1') === 'AE'",
+                  timeout=10000
+              )
+              price_label = page.locator('label[for="adPrice"]')
+              page.wait_for_function(
+                  "() => document.querySelector('label[for=\\\"adPrice\\\"]')?.textContent.includes('AED')",
+                  timeout=10000
+              )
+              page.reload(wait_until="networkidle", timeout=60000)
+              page.wait_for_function(
+                  "() => document.querySelector('#countryMarket')?.value === 'AE'",
+                  timeout=15000
+              )
+              page.wait_for_function(
+                  "() => document.querySelector('label[for=\\\"adPrice\\\"]')?.textContent.includes('AED')",
+                  timeout=10000
+              )
+              print("PASS: UAE/Dubai market remains selected after reload and price label uses AED.")
               selector.select_option("SE")
               page.wait_for_function(
                   "() => localStorage.getItem('begavo_market_country_v1') === 'SE'",
