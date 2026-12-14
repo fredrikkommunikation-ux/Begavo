@@ -234,6 +234,30 @@ const directoryHtml = `<!doctype html>
 fs.mkdirSync(path.join(out, "markets"), { recursive: true });
 fs.writeFileSync(path.join(out, "markets", "index.html"), directoryHtml);
 newUrls.push(directoryUrl);
+
+// Practical Swedish seller guide: useful customer content, not a thin country doorway page.
+const sellerGuideUrl = "https://begavo.se/salja-begagnat.html";
+const sellerGuideHtml = `<!doctype html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sälj begagnade fordon och prylar – guide | BEGAVO</title>
+<meta name="description" content="Så skapar du en tydlig annons på BEGAVO. Tips om bilder, beskrivning, pris, kontakt och tryggare köp och försäljning av begagnat.">
+<meta name="robots" content="index,follow,max-image-preview:large"><link rel="canonical" href="${sellerGuideUrl}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="BEGAVO"><meta property="og:title" content="Så säljer du begagnat på BEGAVO"><meta property="og:description" content="Praktiska tips för en tydlig och trygg annons."><meta property="og:url" content="${sellerGuideUrl}">
+<script type="application/ld+json">${JSON.stringify({"@context":"https://schema.org","@type":"Article","headline":"Så säljer du begagnat på BEGAVO","description":"Praktiska råd om annonsbilder, beskrivning, pris och säker kontakt vid försäljning av begagnade fordon och prylar.","inLanguage":"sv-SE","mainEntityOfPage":sellerGuideUrl,"publisher":{"@type":"Organization","name":"BEGAVO","url":"https://begavo.se/"}}).replace(/</g,"\\u003c")}</script>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#f4f7fb;font:17px/1.7 Arial,sans-serif}header{padding:22px 18px;background:linear-gradient(115deg,#0d1728,#203b5a);border-bottom:1px solid #d5aa55}header a{color:#fff;text-decoration:none;font-size:27px;font-weight:900;letter-spacing:.13em}.wrap{max-width:860px;margin:auto;padding:26px 18px}h1{font-size:clamp(30px,5vw,44px);line-height:1.2}h2{margin-top:30px;color:#f1ce86}p,li{color:#c8d2df}.intro{font-size:19px;color:#e3eaf2}.panel{margin:18px 0;padding:17px;border:1px solid #34445b;border-radius:12px;background:#121d30}.cta{display:inline-block;background:#d5aa55;color:#171717;padding:13px 18px;border-radius:9px;font-weight:bold;text-decoration:none;margin:12px 0}a{color:#f1ce86}footer{text-align:center;border-top:1px solid #29384f;padding:22px;color:#a9b6c8;font-size:13px}</style>
+</head><body><header><div class="wrap"><a href="/">BEGAVO</a></div></header>
+<main class="wrap"><h1>Så säljer du begagnat på BEGAVO</h1>
+<p class="intro">En bra annons gör det lättare för rätt köpare att förstå vad du säljer. Beskriv varan tydligt, visa dess skick och svara sakligt på frågor.</p>
+<div class="panel"><strong>Kom igång</strong><p>Öppna BEGAVO, skapa ett konto eller logga in och välj <strong>Skapa annons</strong>. Fyll i uppgifterna och kontrollera annonsen innan du skickar in den.</p><a class="cta" href="/">Skapa annons på BEGAVO</a></div>
+<h2>1. Ta tydliga bilder</h2><ul><li>Fotografera varan i bra ljus och visa hela objektet.</li><li>Ta närbilder på slitage, skador och viktiga detaljer.</li><li>Använd egna bilder som visar just det du säljer.</li><li>Undvik registreringshandlingar, adresser och andra personuppgifter i bilderna.</li></ul>
+<h2>2. Skriv en ärlig och konkret beskrivning</h2><ul><li>Ange märke, modell, årsmodell och relevanta mått eller specifikationer.</li><li>Beskriv funktion, skick, servicehistorik och vad som ingår när det är relevant.</li><li>Berätta öppet om fel, skador eller sådant köparen bör känna till.</li><li>För fordon: ange exempelvis miltal, drivmedel, växellåda och kända anmärkningar.</li></ul>
+<h2>3. Sätt ett genomtänkt pris</h2><p>Jämför liknande objekt med hänsyn till ålder, skick, utrustning och efterfrågan. Skriv tydligt om priset är fast eller om du kan diskutera det.</p>
+<h2>4. Håll kontakten saklig och säker</h2><ul><li>Dela inte lösenord, engångskoder eller känsliga personuppgifter.</li><li>Var försiktig med länkar, falska betalningsbekräftelser och stressande meddelanden.</li><li>Kontrollera betalningen på ditt eget konto innan du lämnar över varan.</li><li>Vid fordonsaffär: kontrollera identitet, ägande, fordonsuppgifter och eventuella skulder innan affären slutförs.</li></ul>
+<h2>5. Gör klart affären tydligt</h2><p>Kom överens skriftligt om pris, betalningssätt, hämtning eller leverans och vad som ingår. Spara relevanta meddelanden och dokumentation.</p>
+<div class="panel"><strong>Kom ihåg</strong><p>BEGAVO är en marknadsplats där köpare och säljare hittar varandra. Läs alltid annonsen och användarvillkoren, undersök objektet och gör egna kontroller innan du genomför ett köp.</p><a href="/villkor.html">Läs BEGAVO:s användarvillkor</a></div>
+<p><a class="cta" href="/">Till BEGAVO – fordon och prylar</a></p></main><footer>BEGAVO · Fordon och prylar. Ny ägare, nytt liv.</footer></body></html>`;
+fs.writeFileSync(path.join(out,"salja-begagnat.html"),sellerGuideHtml,"utf8");
+newUrls.push(sellerGuideUrl);
 for (const url of newUrls) {
   if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>`);
 }
