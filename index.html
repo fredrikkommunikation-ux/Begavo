@@ -5274,3 +5274,42 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   .site-header .wrap:has(#logout:not([hidden])) > .account-nav > .nav-button:not([hidden]){font-size:9px!important;padding:4px 2px!important}
 }
 </style>
+
+
+<style id="begavo-account-menu-readable-complete">
+/* Tydlig text och komplett 3-kolumners kontomeny */
+.site-header .wrap:has(#logout:not([hidden])) > .account-nav{
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;
+ grid-auto-rows:auto!important;
+ width:min(100%,390px)!important;
+ max-width:390px!important;
+ gap:7px!important;
+ margin:8px auto!important;
+ padding:0!important;
+}
+.site-header .wrap:has(#logout:not([hidden])) > .account-nav > .nav-button:not([hidden]){
+ min-height:0!important;
+ height:auto!important;
+ aspect-ratio:1/1!important;
+ padding:6px 4px!important;
+ font-family:Arial,Helvetica,sans-serif!important;
+ font-size:12px!important;
+ font-weight:700!important;
+ line-height:1.2!important;
+ letter-spacing:0!important;
+ text-shadow:none!important;
+ -webkit-font-smoothing:antialiased!important;
+ text-rendering:geometricPrecision!important;
+ overflow-wrap:normal!important;
+ word-break:normal!important;
+}
+.site-header .wrap:has(#logout:not([hidden])) > .account-nav > .nav-button.nav-logout:not([hidden]){
+ font-size:12px!important;font-weight:800!important;
+}
+@media(max-width:360px){
+ .site-header .wrap:has(#logout:not([hidden])) > .account-nav{gap:6px!important}
+ .site-header .wrap:has(#logout:not([hidden])) > .account-nav > .nav-button:not([hidden]){font-size:11px!important}
+}
+</style>
