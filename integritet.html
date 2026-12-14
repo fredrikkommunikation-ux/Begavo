@@ -35,7 +35,7 @@ a{color:#f5d28c}footer{border-top:1px solid var(--line);padding:20px;text-align:
 <li>meddelanden som skickas mellan användare via tjänsten,</li>
 <li>favoriter och företagsprofilens uppgifter,</li>
 <li>administrativa uppgifter som behövs för säkerhet, granskning och hantering av tjänsten,</li>
-<li>begränsad användningsstatistik, till exempel vilka kategorier, annonser och knappar som klickas på. För detta används ett slumpmässigt webbläsar-ID, vald marknad, sidans sökväg och tidpunkt. BEGAVO sparar inte IP-adress eller söktext i klickstatistiken.</li>
+<li>begränsad användningsstatistik, till exempel vilka kategorier, annonser och knappar som klickas på. För detta används ett slumpmässigt webbläsar-ID, Cloudflares uppskattade besöksland (landskod), vald marknad, sidans sökväg och tidpunkt. BEGAVO sparar inte IP-adress eller söktext i klickstatistiken. Besökslandet används för aggregerad landsstatistik och kan saknas om land inte kan fastställas.</li>
 
 </ul>
 <p>Sparade sökningar lagras lokalt i webbläsaren på den enhet där du sparar dem.</p>
