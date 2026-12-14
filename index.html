@@ -5401,21 +5401,21 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
 
 <style id="begavo-account-menu-single-source">
 /* BEGAVO – en enda sammanhållen kontomenyregel. */
-.site-header .wrap:has(#logout:not([hidden])){
+.site-header .wrap{
   display:flex!important;
   flex-direction:column!important;
   align-items:stretch!important;
   justify-content:flex-start!important;
   gap:10px!important;
 }
-.site-header .wrap:has(#logout:not([hidden])) > .brand{
+.site-header .wrap > .brand{
   display:flex!important;
   width:100%!important;
   min-height:58px!important;
   margin:2px auto 4px!important;
   justify-content:center!important;
 }
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav{
+.site-header .account-nav{
   display:grid!important;
   grid-template-columns:repeat(3,minmax(0,1fr))!important;
   grid-auto-flow:row!important;
@@ -5430,7 +5430,7 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   border-top:1px solid rgba(217,173,88,.28)!important;
   box-sizing:border-box!important;
 }
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > button.nav-button:not([hidden]){
+.site-header .account-nav > button.nav-button:not([hidden]){
   display:flex!important;
   grid-area:auto!important;
   width:100%!important;
@@ -5457,24 +5457,24 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
   overflow-wrap:anywhere!important;
   text-shadow:none!important;
 }
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > button.nav-button[hidden]{
+.site-header .account-nav > button.nav-button[hidden]{
   display:none!important;
 }
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > #newAd,
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > #businessAccount,
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > #adminToolsButton,
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > #logout{
+.site-header .account-nav > #newAd,
+.site-header .account-nav > #businessAccount,
+.site-header .account-nav > #adminToolsButton,
+.site-header .account-nav > #logout{
   background:linear-gradient(145deg,#fff0c8 0%,#e4c47f 52%,#b58a43 100%)!important;
   color:#282116!important;
   border-color:#d6b66f!important;
 }
-.site-header .wrap:has(#logout:not([hidden])) > .account-nav > button.nav-button:focus-visible{
+.site-header .account-nav > button.nav-button:focus-visible{
   outline:3px solid #f1cf82!important;
   outline-offset:3px!important;
 }
 @media(max-width:360px){
-  .site-header .wrap:has(#logout:not([hidden])) > .account-nav{gap:6px!important}
-  .site-header .wrap:has(#logout:not([hidden])) > .account-nav > button.nav-button:not([hidden]){
+  .site-header .account-nav{gap:6px!important}
+  .site-header .account-nav > button.nav-button:not([hidden]){
     min-height:54px!important;
     padding:6px 3px!important;
     font-size:11px!important;
