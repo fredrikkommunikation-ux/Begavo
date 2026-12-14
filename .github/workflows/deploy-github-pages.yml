@@ -198,20 +198,6 @@ jobs:
       - name: Generate translated SEO pages for all BEGAVO categories
         run: node public-source/.github/scripts/generate-international-category-pages.mjs
 
-      - name: Sync generated SEO pages to Cloudflare source
-        run: |
-          cp -a site/. public-source/site/
-          cd public-source
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add site/
-          if ! git diff --cached --quiet; then
-            git commit -m "Publish generated multilingual SEO pages for Cloudflare"
-            git push origin HEAD:main
-          else
-            echo "No generated site changes to publish."
-          fi
-
       - name: Verify every sitemap page exists in published root
         run: |
           python3 - <<'PY'
@@ -266,6 +252,20 @@ jobs:
       - name: Publish website
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Sync generated SEO pages to Cloudflare source
+        run: |
+          cp -a site/. public-source/site/
+          cd public-source
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add site/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish generated multilingual SEO pages for Cloudflare"
+            git push origin HEAD:main
+          else
+            echo "No generated site changes to publish."
+          fi
 
       - name: Verify every sitemap URL on production
         if: steps.deployment.outcome == 'success'
