@@ -1752,6 +1752,9 @@ async function loadPrivateAccountingPortal(session) {
     script.textContent = payload.script;
     document.body.appendChild(script);
     window.__begavoAdminPortalLoaded = true;
+    // Återställ hela den vanliga kontomenyn efter att den privata adminportalen
+    // har lagts till i dokumentet. Adminmodulen får inte lämna kundknappar dolda.
+    setAuthUI(session);
     const accountingButton = document.getElementById("accountingButton");
     if (accountingButton) accountingButton.hidden = false;
     adminButton.hidden = false;
