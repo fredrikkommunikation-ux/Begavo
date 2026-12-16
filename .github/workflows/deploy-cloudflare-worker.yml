@@ -51,8 +51,7 @@ jobs:
           fi
 
       - name: Deploy BEGAVO Worker and assets
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: "1e2d202ec882a869603d8ccda93d9cf6"
-          command: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
+        run: npx wrangler deploy
