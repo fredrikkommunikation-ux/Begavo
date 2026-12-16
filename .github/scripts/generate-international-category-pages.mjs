@@ -16,7 +16,7 @@ const categoryFilters = {
   "tools": "Verktyg",
   "electronics": "Elektronik",
   "clothing-shoes": "Kläder",
-  "home-interior": "Hem & inredning",
+  "home-interior": "Hem",
   "leisure-sports": "Fritid",
   "children-family": "Barn",
   "other-goods": "Övrigt"
