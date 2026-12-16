@@ -15,6 +15,7 @@ on:
       - "*.jpeg"
       - ".github/workflows/preview-pr.yml"
       - ".github/workflows/*.yml"
+      - ".github/scripts/**"
       - "*.txt"
       - "*.xml"
       - "wrangler.jsonc"
