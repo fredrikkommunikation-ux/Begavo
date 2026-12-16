@@ -34,7 +34,7 @@ jobs:
           if len(key) < 8 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-" for c in key):
               raise SystemExit("IndexNow key file is missing or invalid.")
 
-          key_url = f"https://{host}/{key}.txt"
+          key_url = f"https://{host}/begavo-indexnow-key.txt"
           with urllib.request.urlopen(key_url, timeout=20) as response:
               published_key = response.read().decode("utf-8").strip()
               if response.status != 200 or published_key != key:
