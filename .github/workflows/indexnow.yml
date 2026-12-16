@@ -1,0 +1,77 @@
+name: Notify search engines with IndexNow
+
+on:
+  workflow_run:
+    workflows:
+      - "Deploy BEGAVO to GitHub Pages"
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  submit-public-sitemap:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out published BEGAVO source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Verify public key and submit live sitemap URLs
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          import xml.etree.ElementTree as ET
+
+          host = "begavo.se"
+          key = open("begavo-indexnow-key.txt", encoding="utf-8").read().strip()
+          if len(key) < 8 or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-" for c in key):
+              raise SystemExit("IndexNow key file is missing or invalid.")
+
+          key_url = f"https://{host}/{key}.txt"
+          with urllib.request.urlopen(key_url, timeout=20) as response:
+              published_key = response.read().decode("utf-8").strip()
+              if response.status != 200 or published_key != key:
+                  raise SystemExit("Published IndexNow key verification failed.")
+
+          sitemap_url = f"https://{host}/sitemap.xml"
+          with urllib.request.urlopen(sitemap_url, timeout=30) as response:
+              if response.status != 200:
+                  raise SystemExit("Public sitemap could not be retrieved.")
+              sitemap_data = response.read()
+
+          root = ET.fromstring(sitemap_data)
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = sorted({
+              (node.text or "").strip()
+              for node in root.findall("sm:url/sm:loc", ns)
+              if (node.text or "").strip().startswith(f"https://{host}/")
+          })
+          if not urls:
+              raise SystemExit("No public BEGAVO URLs found in the live sitemap.")
+
+          payload = json.dumps({
+              "host": host,
+              "key": key,
+              "keyLocation": key_url,
+              "urlList": urls
+          }).encode("utf-8")
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=payload,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST"
+          )
+          with urllib.request.urlopen(request, timeout=30) as response:
+              print(f"IndexNow response: HTTP {response.status}")
+              if response.status not in (200, 202):
+                  raise SystemExit("IndexNow did not accept the URL submission.")
+
+          print(f"Submitted {len(urls)} URLs from the live public sitemap.")
+          PY
