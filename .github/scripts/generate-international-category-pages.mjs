@@ -15,10 +15,10 @@ const categoryFilters = {
   "trailers": "Släp",
   "tools": "Verktyg",
   "electronics": "Elektronik",
-  "clothing-shoes": "Kläder & skor",
-  "home-interior": "Hem & inredning",
-  "leisure-sports": "Fritid & sport",
-  "children-family": "Barn & familj",
+  "clothing-shoes": "Kläder",
+  "home-interior": "Hem",
+  "leisure-sports": "Fritid",
+  "children-family": "Barn",
   "other-goods": "Övrigt"
 };
 
