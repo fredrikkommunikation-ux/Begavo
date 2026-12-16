@@ -307,7 +307,10 @@ const sellerGuideHtml = `<!doctype html>
 <h2>5. Gör klart affären tydligt</h2><p>Kom överens skriftligt om pris, betalningssätt, hämtning eller leverans och vad som ingår. Spara relevanta meddelanden och dokumentation.</p>
 <div class="panel"><strong>Kom ihåg</strong><p>BEGAVO är en marknadsplats där köpare och säljare hittar varandra. Läs alltid annonsen och användarvillkoren, undersök objektet och gör egna kontroller innan du genomför ett köp.</p><a href="/villkor.html">Läs BEGAVO:s användarvillkor</a></div>
 <p><a class="cta" href="/">Till BEGAVO – fordon och prylar</a></p></main><footer>BEGAVO · Fordon och prylar. Ny ägare, nytt liv.</footer></body></html>`;
-fs.writeFileSync(path.join(out,"salja-begagnat.html"),sellerGuideHtml,"utf8");
+const sellerGuidePath = path.join(out,"salja-begagnat.html");
+if (!fs.existsSync(sellerGuidePath)) {
+  fs.writeFileSync(sellerGuidePath,sellerGuideHtml,"utf8");
+}
 newUrls.push(sellerGuideUrl);
 for (const url of newUrls) {
   if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>`);
