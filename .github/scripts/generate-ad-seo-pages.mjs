@@ -80,6 +80,11 @@ const urls = new Map();
 for (const match of sitemap.matchAll(/<url>\s*<loc>(.*?)<\/loc>\s*<lastmod>(.*?)<\/lastmod>\s*<\/url>/gs)) {
   if (match[1].startsWith(BASE) && !/\/annons-[0-9a-f-]+\.html$/i.test(match[1])) urls.set(match[1], match[2]);
 }
+// Preserve the generated country-market directory in the final sitemap.
+if (fs.existsSync("markets/index.html")) {
+  urls.set(BASE + "markets/", new Date().toISOString().slice(0, 10));
+}
+
 for (const ad of ads) {
   const date = new Date(ad.created_at);
   urls.set(BASE + "annons-" + ad.id + ".html", Number.isNaN(date.getTime()) ? new Date().toISOString().slice(0, 10) : date.toISOString().slice(0, 10));
