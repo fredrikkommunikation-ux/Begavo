@@ -106,8 +106,8 @@ jobs:
           if len(key) < 8 or not re.fullmatch(r"[A-Za-z0-9-]+", key):
               raise SystemExit("IndexNow verification key format is invalid.")
           required = [
-              'https://begavo.se/sitemap.xml',
-              'https://begavo.se/begavo-indexnow-key.txt',
+              '/sitemap.xml',
+              '/begavo-indexnow-key.txt',
               'api.indexnow.org/indexnow',
               'github.event.workflow_run.conclusion == \'success\''
           ]
