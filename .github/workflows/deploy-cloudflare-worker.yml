@@ -85,3 +85,36 @@ jobs:
             exit 1
           }
           echo "OK: production sitemap contains both international discovery URLs"
+
+          SITEMAP_FILE="$body" python3 - <<'PY' > /tmp/begavo-sitemap-urls.txt
+          import os
+          import xml.etree.ElementTree as ET
+          from urllib.parse import urlparse
+
+          root = ET.parse(os.environ["SITEMAP_FILE"]).getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = sorted({
+              (node.text or "").strip()
+              for node in root.findall("sm:url/sm:loc", ns)
+              if (node.text or "").strip()
+          })
+          if not urls:
+              raise SystemExit("Production sitemap contains no page URLs.")
+          for url in urls:
+              parsed = urlparse(url)
+              if parsed.scheme != "https" or parsed.netloc != "begavo.se":
+                  raise SystemExit(f"Unexpected URL in production sitemap: {url}")
+              print(url)
+          print(f"Validated {len(urls)} sitemap URLs for host and HTTPS.", file=__import__("sys").stderr)
+          PY
+
+          while IFS= read -r url; do
+            [ -n "$url" ] || continue
+            status="$(curl --silent --show-error --location --retry 2 --retry-all-errors --retry-delay 2 --output /dev/null --write-out "%{http_code}" "$url")"
+            if [ "$status" != "200" ]; then
+              echo "::error::$url returned HTTP $status but is listed in the production sitemap"
+              exit 1
+            fi
+            echo "OK: $url (HTTP $status)"
+          done < /tmp/begavo-sitemap-urls.txt
+          echo "OK: every URL in the live production sitemap returns HTTP 200"
