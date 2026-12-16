@@ -86,11 +86,12 @@ jobs:
           }
           echo "OK: production sitemap contains both international discovery URLs"
 
-          python3 - <<'PY' > /tmp/begavo-sitemap-urls.txt
+          SITEMAP_FILE="$body" python3 - <<'PY' > /tmp/begavo-sitemap-urls.txt
+          import os
           import xml.etree.ElementTree as ET
           from urllib.parse import urlparse
 
-          root = ET.parse("$body").getroot()
+          root = ET.parse(os.environ["SITEMAP_FILE"]).getroot()
           ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
           urls = sorted({
               (node.text or "").strip()
