@@ -1,0 +1,72 @@
+name: Notify search engines with IndexNow
+
+on:
+  workflow_run:
+    workflows:
+      - "Deploy BEGAVO to GitHub Pages"
+    types:
+      - completed
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  submit-public-sitemap:
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out published BEGAVO source
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Submit public sitemap URLs to IndexNow
+        run: |
+          python3 - <<'PY'
+          import json
+          import urllib.request
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          host = "begavo.se"
+          key = Path("begavo-indexnow-key.txt").read_text(encoding="utf-8").strip()
+          if not key or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-" for c in key):
+              raise SystemExit("IndexNow key file is missing or invalid.")
+
+          root = ET.parse("sitemap.xml").getroot()
+          ns = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = []
+          for node in root.findall("sm:url/sm:loc", ns):
+              url = (node.text or "").strip()
+              if url.startswith("https://begavo.se/") or url == "https://begavo.se/":
+                  urls.append(url)
+
+          urls = sorted(set(urls))
+          if not urls:
+              raise SystemExit("No public BEGAVO URLs found in sitemap.xml.")
+
+          payload = json.dumps({
+              "host": host,
+              "key": key,
+              "keyLocation": f"https://{host}/begavo-indexnow-key.txt",
+              "urlList": urls
+          }).encode("utf-8")
+
+          request = urllib.request.Request(
+              "https://api.indexnow.org/indexnow",
+              data=payload,
+              headers={"Content-Type": "application/json; charset=utf-8"},
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  print(f"IndexNow response: HTTP {response.status}")
+                  if response.status not in (200, 202):
+                      raise SystemExit("IndexNow did not accept the URL submission.")
+          except Exception as exc:
+              raise SystemExit(f"IndexNow submission failed: {exc}")
+
+          print(f"Submitted {len(urls)} public URLs from sitemap.xml.")
+          PY
