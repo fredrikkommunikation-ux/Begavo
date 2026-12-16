@@ -55,3 +55,33 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
           CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
         run: npx wrangler deploy
+
+      - name: Verify live production pages
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+
+          for path in / /global-marketplace.html /markets/ /sitemap.xml; do
+            echo "Checking https://begavo.se$path"
+            status="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --output "$body" --write-out "%{http_code}" "https://begavo.se$path")"
+            if [ "$status" != "200" ]; then
+              echo "::error::https://begavo.se$path returned HTTP $status"
+              exit 1
+            fi
+            if ! grep -qi "BEGAVO" "$body"; then
+              echo "::error::https://begavo.se$path returned HTTP 200 but did not contain expected BEGAVO content"
+              exit 1
+            fi
+            echo "OK: $path (HTTP $status)"
+          done
+
+          grep -Fq "https://begavo.se/global-marketplace.html" "$body" || {
+            echo "::error::The production sitemap does not include global-marketplace.html"
+            exit 1
+          }
+          grep -Fq "https://begavo.se/markets/" "$body" || {
+            echo "::error::The production sitemap does not include /markets/"
+            exit 1
+          }
+          echo "OK: production sitemap contains both international discovery URLs"
