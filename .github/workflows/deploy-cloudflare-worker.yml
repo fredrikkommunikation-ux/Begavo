@@ -1,0 +1,59 @@
+name: Deploy BEGAVO to Cloudflare Workers
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "index.html"
+      - "site/**"
+      - "*.html"
+      - "*.xml"
+      - "*.txt"
+      - "*.js"
+      - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/scripts/**"
+      - ".github/workflows/deploy-cloudflare-worker.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build and deploy production Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out BEGAVO
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify Cloudflare token is configured
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing GitHub Actions secret CLOUDFLARE_API_TOKEN. Add a Cloudflare API token with permission to deploy Workers, then rerun this workflow."
+            exit 1
+          fi
+
+      - name: Deploy BEGAVO Worker and assets
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: "1e2d202ec882a869603d8ccda93d9cf6"
+          command: deploy
