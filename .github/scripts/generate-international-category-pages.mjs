@@ -312,8 +312,9 @@ if (!fs.existsSync(sellerGuidePath)) {
   fs.writeFileSync(sellerGuidePath,sellerGuideHtml,"utf8");
 }
 newUrls.push(sellerGuideUrl);
+const buildDate = new Date().toISOString().slice(0,10);
 for (const url of newUrls) {
-  if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>2026-12-14</lastmod></url>\n</urlset>`);
+  if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>${buildDate}</lastmod></url>\n</urlset>`);
 }
 fs.writeFileSync(sitemapPath,sitemap);
 console.log(`Generated ${newUrls.length} translated category pages and updated sitemap.`);
