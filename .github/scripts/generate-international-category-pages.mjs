@@ -48,7 +48,7 @@ const svAlternates = Object.fromEntries(categories.map(c => [c.key, c.svUrl]));
 const esc = s => String(s).replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;");
 const sitemapPath = path.join(out,"sitemap.xml");
 let sitemap = fs.readFileSync(sitemapPath,"utf8");
-const newUrls=[];
+const newUrls=["https://begavo.se/global-marketplace.html"];
 for (const code of codes) {
   const lang = langs[code];
   const homePath = path.join(out,code,"index.html");
