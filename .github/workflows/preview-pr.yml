@@ -14,6 +14,9 @@ on:
       - "*.jpg"
       - "*.jpeg"
       - ".github/workflows/preview-pr.yml"
+      - ".github/workflows/*.yml"
+      - "*.txt"
+      - "*.xml"
 
 permissions:
   contents: read
@@ -90,6 +93,31 @@ jobs:
           for file in /tmp/begavo-*.js; do
             [ -f "$file" ] && node --check "$file"
           done
+
+
+      - name: Validate IndexNow configuration without sending notifications
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          workflow = Path(".github/workflows/indexnow.yml").read_text(encoding="utf-8")
+          key = Path("begavo-indexnow-key.txt").read_text(encoding="utf-8").strip()
+          if len(key) < 8 or not re.fullmatch(r"[A-Za-z0-9-]+", key):
+              raise SystemExit("IndexNow verification key format is invalid.")
+          required = [
+              '/sitemap.xml',
+              '/begavo-indexnow-key.txt',
+              'api.indexnow.org/indexnow',
+              'github.event.workflow_run.conclusion == \'success\''
+          ]
+          missing = [item for item in required if item not in workflow]
+          if missing:
+              raise SystemExit("IndexNow safety checks missing: " + ", ".join(missing))
+          if "sitemap.xml" not in workflow or "keyLocation" not in workflow:
+              raise SystemExit("IndexNow live sitemap/key verification is incomplete.")
+          print("IndexNow workflow and public key configuration validated; no request sent.")
+          PY
 
       - name: Package isolated, noindex preview
         run: |
