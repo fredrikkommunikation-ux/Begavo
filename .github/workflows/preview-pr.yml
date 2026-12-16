@@ -17,6 +17,7 @@ on:
       - ".github/workflows/*.yml"
       - "*.txt"
       - "*.xml"
+      - "wrangler.jsonc"
 
 permissions:
   contents: read
@@ -117,6 +118,21 @@ jobs:
           if "sitemap.xml" not in workflow or "keyLocation" not in workflow:
               raise SystemExit("IndexNow live sitemap/key verification is incomplete.")
           print("IndexNow workflow and public key configuration validated; no request sent.")
+          PY
+
+
+      - name: Validate Cloudflare publishes the IndexNow key
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          config = json.loads(Path("wrangler.jsonc").read_text(encoding="utf-8"))
+          command = config.get("build", {}).get("command", "")
+          if "cp begavo-indexnow-key.txt site/begavo-indexnow-key.txt" not in command:
+              raise SystemExit("Cloudflare build does not publish the IndexNow verification key.")
+          if not Path("begavo-indexnow-key.txt").is_file():
+              raise SystemExit("IndexNow verification key is missing from repository root.")
+          print("Cloudflare build includes the public IndexNow key asset.")
           PY
 
       - name: Package isolated, noindex preview
