@@ -4,6 +4,11 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "43 6 * * *"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/live-market-browser-check.yml"
   push:
     branches: [main]
     paths:
