@@ -82,6 +82,15 @@ const urls = new Map();
 for (const match of sitemap.matchAll(/<url>\s*<loc>(.*?)<\/loc>\s*<lastmod>(.*?)<\/lastmod>\s*<\/url>/gs)) {
   if (match[1].startsWith(BASE) && !/\/annons-[0-9a-f-]+\.html$/i.test(match[1])) urls.set(match[1], match[2]);
 }
+// Remove any legacy ad URL that no longer belongs to an approved listing.
+// This final pass is intentionally independent of the source sitemap's formatting.
+for (const url of urls.keys()) {
+  let pathname = "";
+  try { pathname = new URL(url).pathname; } catch { urls.delete(url); continue; }
+  const match = pathname.match(/^\\/((?:annons-[0-9a-f-]+)\\.html)$/i);
+  if (match && !wanted.has(match[1])) urls.delete(url);
+}
+
 // Preserve the generated country-market directory in the final sitemap.
 if (fs.existsSync("markets/index.html")) {
   urls.set(BASE + "markets/", new Date().toISOString().slice(0, 10));
