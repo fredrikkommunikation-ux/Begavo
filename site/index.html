@@ -1265,7 +1265,7 @@ main{padding-top:34px!important}
         <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
-        <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
+        <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
@@ -1415,6 +1415,7 @@ const AD_IMAGE_BUCKET = "begavo-ad-images";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_AD_IMAGES = 6;
 let editingOldImagePaths = [];
+let editingImageItems = [];
 let editingAdData = null;
 let allAds = [], activeCategory = new URLSearchParams(window.location.search).get("kategori") || "";
 let activeSort = "newest";
@@ -1608,6 +1609,36 @@ function adImageItems(ad) {
     if (legacy) normalized.push({ url: legacy, path: first(ad, ["bild_path"]) || "" });
   }
   return normalized;
+}
+function renderAdImageManager(){
+  const host=document.getElementById("adExistingImages");
+  if(!host) return;
+  host.replaceChildren();
+  if(!editingAdId) return;
+  const heading=document.createElement("p");
+  heading.className="required-note";
+  heading.textContent="Befintliga bilder – tryck Ta bort på de bilder du vill radera. Nya bilder läggs till utan att ersätta dessa.";
+  host.appendChild(heading);
+  if(!editingImageItems.length){
+    const empty=document.createElement("p");empty.className="required-note";empty.textContent="Inga bilder kvar i annonsen.";
+    host.appendChild(empty);
+  }
+  const grid=document.createElement("div");
+  grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:8px 0 12px;";
+  editingImageItems.forEach((item,index)=>{
+    const card=document.createElement("div");card.style.cssText="border:1px solid #596273;border-radius:10px;padding:7px;min-width:0;";
+    const img=document.createElement("img");img.src=item.url;img.alt="Annonsbild "+(index+1);img.loading="lazy";img.style.cssText="width:100%;height:88px;object-fit:cover;border-radius:7px;display:block;";
+    const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Ta bort";remove.style.cssText="width:100%;margin-top:7px;padding:7px 4px;";
+    remove.addEventListener("click",()=>{editingImageItems.splice(index,1);renderAdImageManager();updateAdImageCount();});
+    card.append(img,remove);grid.appendChild(card);
+  });
+  host.appendChild(grid);
+}
+function updateAdImageCount(){
+  const input=document.getElementById("adImage");
+  const count=editingImageItems.length+(input?.files?.length||0);
+  const label=document.getElementById("imageCount");
+  if(label) label.textContent=count+" av 6 bilder används/valda. Du kan lägga till eller ta bort bilder.";
 }
 function imageLikeVisitorId(){
   try{
@@ -2608,13 +2639,14 @@ document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in eller skapa ett konto för att gå vidare."); return; }
-  editingAdId = null; editingOldImagePaths = []; editingAdData = null; editingAdData = null;
+  editingAdId = null; editingOldImagePaths = []; editingImageItems = []; editingAdData = null;
   document.getElementById("adForm").reset();
   renderAdSpecFields(document.getElementById("adType").value);
   document.getElementById("adTitle").textContent = "Lägg in en fordonsannons";
   document.getElementById("adSubmit").textContent = "Skicka annons";
   document.getElementById("adModal").hidden = false;
   document.getElementById("adMessage").textContent = "";
+  renderAdImageManager();updateAdImageCount();
   document.getElementById("adTitleInput").focus();
 });
 loginButton.addEventListener("click", openAuth);
@@ -2677,7 +2709,7 @@ myAdsButton.addEventListener("click", async () => {
       const actions=document.createElement("div");actions.className="member-actions";
       const edit=document.createElement("button");edit.className="secondary";edit.type="button";edit.textContent="Redigera";
       edit.addEventListener("click",()=>{
-        editingAdId=ad.id; editingAdData=ad; editingOldImagePaths=adImageItems(ad).map(x=>x.path).filter(Boolean); if(!editingOldImagePaths.length && first(ad,["bild_path"])) editingOldImagePaths=[first(ad,["bild_path"])];
+        editingAdId=ad.id; editingAdData=ad; editingImageItems=adImageItems(ad).map(item=>({...item})); editingOldImagePaths=editingImageItems.map(x=>x.path).filter(Boolean); if(!editingOldImagePaths.length && first(ad,["bild_path"])) editingOldImagePaths=[first(ad,["bild_path"])];
         document.getElementById("adForm").reset();
         document.getElementById("adTitle").textContent="Redigera annons";
         document.getElementById("adSubmit").textContent="Spara ändringar";
@@ -2689,7 +2721,8 @@ myAdsButton.addEventListener("click", async () => {
         document.getElementById("adCounty").value=first(ad,["lan","län","region","county"]);
         document.getElementById("adPhone").value=first(ad,["kontakt","phone","telefon"]);
         document.getElementById("adDescription").value=first(ad,["beskrivning","description","text"]);
-        document.getElementById("adMessage").textContent="Välj nya bilder för att ersätta bildgalleriet, eller lämna tomt för att behålla befintliga bilder.";
+        document.getElementById("adMessage").textContent="Ta bort enskilda befintliga bilder eller välj fler bilder. De nya läggs till i galleriet.";
+        renderAdImageManager();updateAdImageCount();
         closeMyAds();adModal.hidden=false;
       });
       const del=document.createElement("button");del.className="danger";del.type="button";del.textContent="Ta bort";
@@ -3354,9 +3387,8 @@ document.getElementById("closeAd").addEventListener("click", closeAdModal);
 adModal.addEventListener("click", e => { if(e.target === adModal) closeAdModal(); });
 document.getElementById("adImage").addEventListener("change", e => {
   const files=Array.from(e.target.files||[]);
-  document.getElementById("imageCount").textContent=files.length
-    ? files.length+" av 6 bilder valda. De optimeras automatiskt före uppladdning."
-    : "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.";
+  if(editingImageItems.length+files.length>MAX_AD_IMAGES){e.target.value="";document.getElementById("adMessage").textContent="Du kan ha högst 6 bilder totalt. Ta bort en befintlig bild eller välj färre nya.";}
+  updateAdImageCount();
 });
 document.getElementById("adForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -3372,21 +3404,14 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     if(sessionError) throw sessionError;
     if(!session){ closeAdModal(); openAuth(); showAuthMessage("Logga in för att lägga in en annons."); return; }
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
-    if (imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ladda upp högst 6 bilder per annons.");
+    if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     for (const file of imageFiles) {
       if (!allowedTypes.includes(file.type)) throw new Error("Alla bilder måste vara JPG, PNG eller WebP.");
       
     }
-    let imageItems = editingAdId ? adImageItems({bilder: []}) : [];
-    if (editingAdId && !imageFiles.length) {
-      // Vid redigering utan nya filer behålls befintliga bildlänkar och sökvägar.
-      const oldAd = editingAdData || allAds.find(a => a.id === editingAdId);
-      imageItems = oldAd ? adImageItems(oldAd) : [];
-      if (!imageItems.length && editingOldImagePaths.length) imageItems = editingOldImagePaths.map(path => ({path, url: ""})).filter(x=>x.url);
-    }
+    let imageItems = editingAdId ? editingImageItems.map(item=>({...item})) : []; 
     if (imageFiles.length) {
-      imageItems = [];
       for (let index = 0; index < imageFiles.length; index++) {
         const originalFile = imageFiles[index];
         message.textContent = "Optimerar bild " + (index + 1) + " av " + imageFiles.length + "…";
@@ -3425,13 +3450,15 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     if(!moderationResult || !moderationResult.success) {
       throw new Error(moderationResult?.error || "AI-granskningen kunde inte slutföras.");
     }
-    if(editingAdId && uploadedImagePaths.length && editingOldImagePaths.length){
-      const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(editingOldImagePaths);
-      if(oldImageError) console.warn("Gamla bildfiler kunde inte tas bort:",oldImageError.message);
+    const retainedPaths=new Set(imageItems.map(item=>item.path).filter(Boolean));
+    const removedImagePaths=editingOldImagePaths.filter(path=>!retainedPaths.has(path));
+    if(editingAdId && removedImagePaths.length){
+      const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(removedImagePaths);
+      if(oldImageError) console.warn("Borttagna annonsbilder kunde inte raderas från lagringen:",oldImageError.message);
     }
     message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll." + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join("; ") : "");
     document.getElementById("adForm").reset();
-    editingAdId=null;editingOldImagePaths=[];editingAdData=null;
+    editingAdId=null;editingOldImagePaths=[];editingImageItems=[];editingAdData=null;
     await loadAds();
     setTimeout(closeAdModal, 1000);
   } catch(error) {
