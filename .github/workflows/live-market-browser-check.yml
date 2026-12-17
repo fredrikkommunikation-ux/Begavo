@@ -1,0 +1,90 @@
+name: BEGAVO live market browser check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "43 6 * * *"
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/live-market-browser-check.yml"
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - ".github/workflows/live-market-browser-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-live-market-browser-check
+  cancel-in-progress: true
+
+jobs:
+  browser-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify live market selection in a real browser
+        run: |
+          node --input-type=module <<'JS'
+          import { chromium } from 'playwright';
+          const browser = await chromium.launch({headless:true});
+          const page = await browser.newPage();
+          const failures = [];
+          const check = (name, ok, detail='') => {
+            console.log((ok?'PASS':'FAIL')+': '+name+(detail?' — '+detail:''));
+            if (!ok) failures.push(name);
+          };
+          // Mock database reads so the test never reads or changes customer data.
+          await page.route('**/rest/v1/**', route => route.fulfill({
+            status:200, contentType:'application/json', body:'[]'
+          }));
+          await page.route('**/functions/v1/**', route => route.fulfill({
+            status:200, contentType:'application/json', body:'{}'
+          }));
+          try {
+            await page.goto('https://begavo.se/', {waitUntil:'domcontentloaded',timeout:45000});
+            const market = page.locator('#countryMarket');
+            await market.waitFor({state:'visible',timeout:20000});
+            const initial = await market.inputValue();
+            check('Fresh visitor defaults to Sweden',initial==='SE','selected='+initial);
+            check('UAE is available in country selector',await market.locator('option[value="AE"]').count()===1);
+            const requestPromise = page.waitForRequest(r =>
+              r.url().includes('/rest/v1/annonser?') &&
+              r.url().includes('country_code') && r.url().includes('AE'),
+              {timeout:15000});
+            const navigationPromise = page.waitForNavigation({waitUntil:'domcontentloaded',timeout:15000}).catch(()=>null);
+            await market.selectOption('AE');
+            const request = await requestPromise;
+            await navigationPromise;
+            check('UAE selection requests UAE listings',request.url().includes('AE'));
+            const saved = await page.evaluate(()=>localStorage.getItem('begavo_market_country_v1'));
+            check('Selected country is saved',saved==='AE','stored='+saved);
+            const priceLabel = (await page.locator('label[for="adPrice"]').textContent().catch(()=>'')) || '';
+            check('Price label changes to AED',/AED/.test(priceLabel),priceLabel.trim());
+            await page.reload({waitUntil:'domcontentloaded',timeout:45000});
+            await market.waitFor({state:'visible',timeout:20000});
+            const restored = await market.inputValue();
+            check('Saved market survives reload',restored==='AE','selected='+restored);
+          } catch (e) {
+            console.error(e);
+            failures.push('Browser test execution');
+          } finally {
+            await browser.close();
+          }
+          if (failures.length) {
+            console.error('Failed checks: '+failures.join(', '));
+            process.exit(1);
+          }
+          JS
