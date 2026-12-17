@@ -1265,7 +1265,7 @@ main{padding-top:34px!important}
         <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
-        <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
+        <div class="field full"><label for="adImage">Annonsbilder (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><button class="secondary" id="addAdImages" type="button" style="min-height:48px;margin-top:8px;width:100%;">＋ Lägg till bilder</button><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
@@ -1628,7 +1628,7 @@ function renderAdImageManager(){
   editingImageItems.forEach((item,index)=>{
     const card=document.createElement("div");card.style.cssText="border:1px solid #596273;border-radius:10px;padding:7px;min-width:0;";
     const img=document.createElement("img");img.src=item.url;img.alt="Annonsbild "+(index+1);img.loading="lazy";img.style.cssText="width:100%;height:88px;object-fit:cover;border-radius:7px;display:block;";
-    const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Ta bort";remove.style.cssText="width:100%;margin-top:7px;padding:7px 4px;";
+    const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Ta bort";remove.style.cssText="width:100%;min-height:48px;margin-top:7px;padding:12px 8px;touch-action:manipulation;"; remove.setAttribute("aria-label","Ta bort annonsbild "+(index+1));
     remove.addEventListener("click",()=>{editingImageItems.splice(index,1);renderAdImageManager();updateAdImageCount();});
     card.append(img,remove);grid.appendChild(card);
   });
@@ -1638,7 +1638,7 @@ function updateAdImageCount(){
   const input=document.getElementById("adImage");
   const count=editingImageItems.length+(input?.files?.length||0);
   const label=document.getElementById("imageCount");
-  if(label) label.textContent=count+" av 6 bilder används/valda. Du kan lägga till eller ta bort bilder.";
+  if(label) label.textContent=count+" av 6 bilder används/valda. Du kan lägga till eller ta bort bilder."; const addButton=document.getElementById("addAdImages"); if(addButton) addButton.disabled=count>=MAX_AD_IMAGES;
 }
 function imageLikeVisitorId(){
   try{
@@ -3385,6 +3385,7 @@ const adModal = document.getElementById("adModal");
 function closeAdModal(){ adModal.hidden = true; }
 document.getElementById("closeAd").addEventListener("click", closeAdModal);
 adModal.addEventListener("click", e => { if(e.target === adModal) closeAdModal(); });
+document.getElementById("addAdImages").addEventListener("click", () => document.getElementById("adImage").click());
 document.getElementById("adImage").addEventListener("change", e => {
   const files=Array.from(e.target.files||[]);
   if(editingImageItems.length+files.length>MAX_AD_IMAGES){e.target.value="";document.getElementById("adMessage").textContent="Du kan ha högst 6 bilder totalt. Ta bort en befintlig bild eller välj färre nya.";}
