@@ -87,7 +87,7 @@ for (const match of sitemap.matchAll(/<url>\s*<loc>(.*?)<\/loc>\s*<lastmod>(.*?)
 for (const url of urls.keys()) {
   let pathname = "";
   try { pathname = new URL(url).pathname; } catch { urls.delete(url); continue; }
-  const match = pathname.match(/^\\/((?:annons-[0-9a-f-]+)\\.html)$/i);
+  const match = pathname.match(/^\/(annons-[0-9a-f-]+\.html)$/i);
   if (match && !wanted.has(match[1])) urls.delete(url);
 }
 
