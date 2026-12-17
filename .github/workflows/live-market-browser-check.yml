@@ -67,6 +67,8 @@ jobs:
             await market.selectOption('AE');
             const request = await requestPromise;
             check('UAE selection requests UAE listings',request.url().includes('AE'));
+            // Changing market may trigger a page navigation; wait for its document context before reading storage.
+            await page.waitForLoadState('domcontentloaded',{timeout:10000}).catch(()=>{});
             const saved = await page.evaluate(()=>localStorage.getItem('begavo_market_country_v1'));
             check('Selected country is saved',saved==='AE','stored='+saved);
             const priceLabel = (await page.locator('label[for="adPrice"]').textContent().catch(()=>'')) || '';
