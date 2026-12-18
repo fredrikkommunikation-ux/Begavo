@@ -4821,6 +4821,52 @@ loadAds();
 })();
 </script>
 <!-- BEGAVO static asset release -->
+
+<style id="begavo-account-menu-visible-final">
+/* Stabil kontomeny: full bredd, läsbara knappar och ingen klippning på mobil. */
+.site-header:has(#logout:not([hidden])){overflow:visible!important;max-height:none!important}
+.site-header:has(#logout:not([hidden])) .wrap{overflow:visible!important;max-height:none!important}
+.site-header:has(#logout:not([hidden])) .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  grid-auto-rows:minmax(54px,auto)!important;
+  width:100%!important;
+  max-width:680px!important;
+  min-width:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  gap:8px!important;
+  margin:8px auto!important;
+  padding:0!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav>.nav-button:not([hidden]){
+  display:flex!important;
+  position:static!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:54px!important;
+  height:auto!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
+  margin:0!important;
+  padding:9px 7px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+  justify-content:center!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-align:center!important;
+  font-size:12px!important;
+  line-height:1.2!important;
+}
+.site-header:has(#logout:not([hidden])) .account-nav>.nav-button[hidden]{display:none!important}
+</style>
 </body>
 </html>
 <style>
