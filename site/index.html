@@ -3788,21 +3788,12 @@ async function updateSiteVisitorCounter(session) {
   });
   let authUiSyncVersion = 0;
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
-    // Läs det senast sparade sessionstillståndet efter att Supabase har
-    // släppt sin auth-callback. Det förhindrar att ett föråldrat null-läge
-    // döljer knapparna efter att en giltig session redan har återställts.
-    const syncVersion = ++authUiSyncVersion;
-    setTimeout(async () => {
-      try {
-        const { data, error: sessionError } = await supabaseClient.auth.getSession();
-        if (syncVersion !== authUiSyncVersion || sessionError) return;
-        setAuthUI(data.session || null);
-        if (data.session) loadFavorites();
-        else { favoriteIds = new Set(); render(); }
-      } catch (error) {
-        console.warn("BEGAVO kunde inte synka kontomenyn:", error);
-      }
-    }, 0);
+    // Använd sessionen direkt från Supabase-händelsen. En extra getSession()
+    // här kunde hinna returnera ett äldre null-läge och dölja kontoknapparna.
+    authUiSyncVersion++;
+    setAuthUI(nextSession || null);
+    if (nextSession) loadFavorites();
+    else { favoriteIds = new Set(); render(); }
     if (event === "PASSWORD_RECOVERY") {
       setAuthFormMode("recovery");
       document.getElementById("authPassword").value = "";
@@ -3812,9 +3803,11 @@ async function updateSiteVisitorCounter(session) {
       showAuthMessage("Verifieringen lyckades. Välj nu ett nytt lösenord.");
     }
   });
+  const initialAuthSyncVersion = authUiSyncVersion;
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
-  setAuthUI(session);
+  // Skriv inte över en nyare inloggningshändelse med ett gammalt initialt svar.
+  if (initialAuthSyncVersion === authUiSyncVersion) setAuthUI(session);
   await updateSiteVisitorCounter(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
