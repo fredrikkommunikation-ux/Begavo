@@ -2445,39 +2445,59 @@ function openBegavoMessageComposer(ad, session, contactButton) {
   document.addEventListener("keydown",onKey); textarea.focus();
 }
 function showAdDetails(ad){
-  detailContent.replaceChildren();
-  const title=document.createElement("h2");title.id="detailTitle";title.textContent=first(ad,["rubrik","titel","title","namn"]) || "Fordon till salu";
-  detailContent.appendChild(title);
-  const images=adImageItems(ad);
-  if(images.length){const gallery=document.createElement("div");gallery.className="detail-gallery";images.forEach((item,index)=>{const tile=document.createElement("div");tile.className="detail-image-tile";const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="lazy";img.referrerPolicy="no-referrer";img.addEventListener("click",()=>openImageLightbox(images,index));tile.appendChild(img);tile.appendChild(createImageLikeControl(ad,item));gallery.appendChild(tile);});detailContent.appendChild(gallery);}
-  const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?formatAdPrice(p,ad.country_code):"Pris enligt annons";detailContent.appendChild(price);
-  const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
-  const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
-  if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
-  const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
-  if(activeLanguage()!=="sv"){
-    const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
-    translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
-    detailContent.appendChild(translateButton);
-    applyListingTranslation(ad,title,desc,translateButton);
-  }
-  const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
-  if (ad.user_id) {
-    const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
-    contact.addEventListener("click",async()=>{
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session) { openAuth(); showAuthMessage("Logga in för att kontakta säljaren."); return; }
-      contact.disabled = true;
-      openBegavoMessageComposer(ad, session, contact);
-    });
-    detailContent.appendChild(contact);
-  }
-  const shareButton=document.createElement("button");shareButton.className="secondary";shareButton.type="button";shareButton.textContent="Dela annons";
-  shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
-  const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
-  const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
+  // Öppna detaljrutan direkt – ett fel i en enskild bild eller extrafunktion
+  // ska aldrig göra att trycket på ”Visa annons” verkar inte fungera.
   detailModal.hidden=false;
-  recordAdView(ad);
+  detailContent.replaceChildren();
+  try {
+    const title=document.createElement("h2");title.id="detailTitle";title.textContent=first(ad,["rubrik","titel","title","namn"]) || "Fordon till salu";
+    detailContent.appendChild(title);
+    const images=adImageItems(ad);
+    if(images.length){
+      const gallery=document.createElement("div");gallery.className="detail-gallery";
+      images.forEach((item,index)=>{
+        const tile=document.createElement("div");tile.className="detail-image-tile";
+        const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";
+        img.addEventListener("click",()=>openImageLightbox(images,index));
+        img.addEventListener("error",()=>{img.alt="Bilden kunde inte laddas";img.classList.add("image-load-failed");});
+        tile.appendChild(img);
+        try { tile.appendChild(createImageLikeControl(ad,item)); } catch(error) { console.warn("Bildens gilla-knapp kunde inte visas:",error); }
+        gallery.appendChild(tile);
+      });
+      detailContent.appendChild(gallery);
+    } else {
+      const noImages=document.createElement("p");noImages.className="meta";noImages.textContent="Annonsen har inga registrerade bilder.";detailContent.appendChild(noImages);
+    }
+    const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?formatAdPrice(p,ad.country_code):"Pris enligt annons";detailContent.appendChild(price);
+    const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
+    const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
+    if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
+    const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
+    if(activeLanguage()!=="sv"){
+      const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
+      translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
+      detailContent.appendChild(translateButton);
+      applyListingTranslation(ad,title,desc,translateButton);
+    }
+    const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
+    if(ad.user_id){
+      const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
+      contact.addEventListener("click",async()=>{
+        const {data:{session}}=await supabaseClient.auth.getSession();
+        if(!session){openAuth();showAuthMessage("Logga in för att kontakta säljaren.");return;}
+        contact.disabled=true;openBegavoMessageComposer(ad,session,contact);
+      });
+      detailContent.appendChild(contact);
+    }
+    const shareButton=document.createElement("button");shareButton.className="secondary";shareButton.type="button";shareButton.textContent="Dela annons";
+    shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
+    const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
+    const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
+    recordAdView(ad);
+  } catch(error) {
+    console.error("BEGAVO kunde inte visa hela annonsen:",error);
+    const message=document.createElement("p");message.className="status";message.textContent="Annonsen visas delvis. Ett innehållsfel uppstod: "+(error?.message||"Försök igen.");detailContent.appendChild(message);
+  }
 }
 const COUNTRY_STORAGE_KEY="begavo_market_country_v1";
 const countryMarket=document.getElementById("countryMarket");
