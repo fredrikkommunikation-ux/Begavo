@@ -1598,11 +1598,39 @@ async function compressAdImage(file) {
   } finally { bitmap.close?.(); }
 }
 function adImageItems(ad) {
-  let items = ad && Array.isArray(ad.bilder) ? ad.bilder : [];
-  if (typeof items === "string") { try { items = JSON.parse(items); } catch { items = []; } }
+  // Supabase kan returnera bilder som JSON-array eller som JSON-text.
+  // Hantera båda formerna – annars försvinner galleriet i annonsvyn och redigeringen.
+  let items = ad?.bilder ?? [];
+  if (typeof items === "string") {
+    const raw = items.trim();
+    if (!raw) items = [];
+    else {
+      try {
+        const parsed = JSON.parse(raw);
+        items = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === "object" ? [parsed] : []);
+      } catch {
+        // Äldre poster kan innehålla en ensam bildadress i fältet bilder.
+        items = /^https?:\/\//i.test(raw) ? [raw] : [];
+      }
+    }
+  } else if (!Array.isArray(items)) {
+    items = items && typeof items === "object" ? [items] : [];
+  }
   const normalized = items.map(item => typeof item === "string" ? { url: item } : item)
-    .filter(item => item && typeof item.url === "string")
-    .map(item => { const url=safeImageUrl(item.url); let path=typeof item.path === "string" ? item.path : ""; if(!path && url){ const marker="/object/public/"+AD_IMAGE_BUCKET+"/"; const at=url.indexOf(marker); if(at>=0) path=decodeURIComponent(url.slice(at+marker.length)); } return {url,path}; })
+    .filter(item => item && typeof (item.url || item.publicUrl || item.public_url) === "string")
+    .map(item => {
+      const url = safeImageUrl(item.url || item.publicUrl || item.public_url);
+      let path = typeof item.path === "string" ? item.path : "";
+      if (!path && url) {
+        const marker = "/object/public/" + AD_IMAGE_BUCKET + "/";
+        const at = url.indexOf(marker);
+        if (at >= 0) {
+          try { path = decodeURIComponent(url.slice(at + marker.length)); }
+          catch { path = url.slice(at + marker.length); }
+        }
+      }
+      return { url, path };
+    })
     .filter(item => item.url);
   if (!normalized.length) {
     const legacy = safeImageUrl(first(ad, ["bild_url", "image_url", "foto_url", "photo_url", "bild", "image"]));
