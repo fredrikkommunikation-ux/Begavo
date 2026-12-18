@@ -1109,6 +1109,47 @@ body:has(#login[hidden]) .site-header .wrap>.account-nav>.nav-button[hidden]{dis
   body:has(#login[hidden]) .site-header .wrap>.account-nav>.nav-button:not([hidden]){font-size:11px!important;min-height:68px!important}
 }
 </style>
+
+<style id="begavo-account-menu-stable-final-20261218">
+/* En enda slutregel: åtta knappar i ett eget responsivt rutnät. */
+html body .site-header .wrap:has(#login[hidden]){
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:12px!important;width:100%!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;
+}
+html body .site-header .wrap:has(#login[hidden])>.brand{
+  display:flex!important;position:static!important;width:100%!important;
+  justify-content:center!important;margin:4px auto!important;
+}
+html body .site-header .wrap:has(#login[hidden])>.account-nav{
+  display:grid!important;position:static!important;grid-area:auto!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;grid-template-areas:none!important;
+  width:min(100%,520px)!important;max-width:520px!important;min-width:0!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;
+  margin:4px auto 12px!important;padding:0 8px!important;gap:8px!important;
+  box-sizing:border-box!important;align-items:stretch!important;
+}
+html body .site-header .wrap:has(#login[hidden])>.account-nav>.nav-button:not([hidden]){
+  display:flex!important;position:relative!important;grid-area:auto!important;
+  grid-column:auto!important;grid-row:auto!important;float:none!important;
+  width:100%!important;min-width:0!important;min-height:54px!important;height:auto!important;
+  max-height:none!important;aspect-ratio:auto!important;margin:0!important;padding:10px 8px!important;
+  box-sizing:border-box!important;align-items:center!important;justify-content:center!important;
+  white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
+  text-align:center!important;line-height:1.2!important;font-size:12px!important;
+  border-radius:8px!important;z-index:2!important;
+}
+html body .site-header .wrap:has(#login[hidden])>.account-nav>.nav-button[hidden]{display:none!important}
+html body .site-header .wrap:has(#login[hidden])>.account-nav>#newAd{
+  grid-column:1/-1!important;min-height:58px!important;font-size:14px!important;
+}
+@media(max-width:380px){
+ html body .site-header .wrap:has(#login[hidden])>.account-nav{gap:6px!important;padding:0 5px!important}
+ html body .site-header .wrap:has(#login[hidden])>.account-nav>.nav-button:not([hidden]){font-size:11px!important;min-height:50px!important;padding:8px 5px!important}
+}
+</style>
+
 </head>
 <body>
 <header class="site-header">
@@ -1882,53 +1923,41 @@ async function loadPrivateAccountingPortal(session) {
 
 function setAuthUI(session) {
   const user = session && session.user;
-  loginButton.hidden = !!user;
+  const loggedIn = !!user;
+  const login = document.getElementById("login");
+  if (login) login.hidden = loggedIn;
 
-  // Vanliga kontoknappar ska alltid följa samma inloggningsstatus.
-  // Adminverktyg hålls separat och visas endast efter verifierad adminroll.
-  const standardAccountButtons = [
-    document.getElementById("newAd"),
-    document.getElementById("myAds"),
-    document.getElementById("businessAccount"),
-    document.getElementById("inboxButton"),
-    document.getElementById("logout")
+  // Samla alla åtta kontoknappar på ett ställe. Synlighet styrs endast
+  // av sessionen; skyddade adminåtgärder fortsätter kontrollera behörighet
+  // på serversidan och i respektive åtgärdsfunktion.
+  const accountButtons = [
+    "newAd", "myAds", "businessAccount", "accountingButton",
+    "adminToolsButton", "clickAnalyticsButton", "logout", "inboxButton"
   ];
-  standardAccountButtons.forEach(button => {
+  accountButtons.forEach(id => {
+    const button = document.getElementById(id);
     if (!button) return;
-    button.hidden = !user && button.id !== "newAd";
+    button.hidden = !loggedIn && id !== "newAd";
     button.removeAttribute("aria-hidden");
     button.style.removeProperty("display");
     button.style.removeProperty("visibility");
     button.style.removeProperty("opacity");
   });
 
-  const hasAdminRole = !!(user && user.app_metadata?.role === "admin");
-  const adminOnlyButtons = [
-    document.getElementById("accountingButton"),
-    document.getElementById("adminToolsButton"),
-    document.getElementById("clickAnalyticsButton")
-  ];
-  adminOnlyButtons.forEach(button => {
-    if (button) button.hidden = true;
-  });
-
-  if (hasAdminRole) {
-    if (window.__begavoAdminPortalLoaded) {
-      adminOnlyButtons.forEach(button => { if (button) button.hidden = false; });
-    } else {
+  if (loggedIn) {
+    // Adminportalen hämtas separat; knapparnas synlighet får inte bero
+    // på om den asynkrona hämtningen lyckas.
+    const hasAdminRole = user.app_metadata?.role === "admin";
+    if (hasAdminRole && !window.__begavoAdminPortalLoaded) {
       loadPrivateAccountingPortal(session);
     }
-  }
-
-  // Byt kontoläge utan sidomladdning. En omladdning här kunde avbryta
-  // utloggningsflödet och ge en kort blinkning av fel kontoknappar.
-  if (!user) {
+  } else {
     window.__begavoAdminPortalLoaded = false;
     document.getElementById("begavo-private-accounting-root")?.remove();
     document.getElementById("begavo-private-accounting-script")?.remove();
   }
-  accountStatus.textContent = user ? "Inloggad som " + user.email : "Du är inte inloggad.";
-  if (!user) favoriteIds = new Set();
+  accountStatus.textContent = loggedIn ? "Inloggad som " + user.email : "Du är inte inloggad.";
+  if (!loggedIn) favoriteIds = new Set();
 }
 const begavoListingTranslationCache=new Map();
 function selectedListingLanguage(){
