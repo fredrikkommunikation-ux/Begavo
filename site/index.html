@@ -5788,3 +5788,82 @@ body:has(#login[hidden]) .site-header .wrap>.account-nav>.nav-button[hidden]{dis
   .site-header>.wrap>.account-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
 }
 </style>
+
+
+<style id="begavo-account-menu-layout-reset-20261218">
+/* En enda slutlig layoutregel: sluta ärva gamla grid-områden och display:contents. */
+html body .site-header .wrap:has(#logout:not([hidden])){
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:12px!important;
+  width:100%!important;
+}
+html body .site-header .wrap:has(#logout:not([hidden]))>.account-nav{
+  display:grid!important;
+  position:static!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  grid-auto-rows:minmax(48px,auto)!important;
+  grid-template-areas:none!important;
+  align-items:stretch!important;
+  justify-items:stretch!important;
+  gap:8px!important;
+  width:min(100%,520px)!important;
+  max-width:520px!important;
+  min-width:0!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0 auto!important;
+  padding:0!important;
+  overflow:visible!important;
+}
+html body .site-header .wrap:has(#logout:not([hidden]))>.account-nav>.nav-button:not([hidden]){
+  display:flex!important;
+  position:static!important;
+  float:none!important;
+  grid-area:auto!important;
+  grid-column:auto!important;
+  grid-row:auto!important;
+  order:0!important;
+  align-self:stretch!important;
+  justify-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  height:auto!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:10px 8px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+  justify-content:center!important;
+  white-space:normal!important;
+  overflow:visible!important;
+  text-align:center!important;
+  font-size:13px!important;
+  line-height:1.2!important;
+  border-radius:9px!important;
+}
+html body .site-header .wrap:has(#logout:not([hidden]))>.account-nav>#newAd:not([hidden]){
+  grid-column:1/-1!important;
+  min-height:52px!important;
+  font-size:14px!important;
+}
+html body .site-header .wrap:has(#logout:not([hidden]))>.account-nav>.nav-button[hidden]{
+  display:none!important;
+}
+@media(max-width:560px){
+  html body .site-header .wrap:has(#logout:not([hidden]))>.account-nav{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;
+    width:100%!important;
+  }
+  html body .site-header .wrap:has(#logout:not([hidden]))>.account-nav>.nav-button:not([hidden]){
+    min-height:48px!important;
+    font-size:12px!important;
+    padding:9px 6px!important;
+  }
+}
+</style>
