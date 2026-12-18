@@ -1923,41 +1923,44 @@ async function loadPrivateAccountingPortal(session) {
 
 function setAuthUI(session) {
   const user = session && session.user;
-  const loggedIn = !!user;
-  const login = document.getElementById("login");
-  if (login) login.hidden = loggedIn;
-
-  // Samla alla åtta kontoknappar på ett ställe. Synlighet styrs endast
-  // av sessionen; skyddade adminåtgärder fortsätter kontrollera behörighet
-  // på serversidan och i respektive åtgärdsfunktion.
-  const accountButtons = [
-    "newAd", "myAds", "businessAccount", "accountingButton",
-    "adminToolsButton", "clickAnalyticsButton", "logout", "inboxButton"
+  loginButton.hidden = !!user;
+  const standardAccountButtons = [
+    document.getElementById("newAd"),
+    document.getElementById("myAds"),
+    document.getElementById("businessAccount"),
+    document.getElementById("inboxButton"),
+    document.getElementById("logout")
   ];
-  accountButtons.forEach(id => {
-    const button = document.getElementById(id);
+  standardAccountButtons.forEach(button => {
     if (!button) return;
-    button.hidden = !loggedIn && id !== "newAd";
+    button.hidden = !user && button.id !== "newAd";
     button.removeAttribute("aria-hidden");
     button.style.removeProperty("display");
     button.style.removeProperty("visibility");
     button.style.removeProperty("opacity");
   });
-
-  if (loggedIn) {
-    // Adminportalen hämtas separat; knapparnas synlighet får inte bero
-    // på om den asynkrona hämtningen lyckas.
-    const hasAdminRole = user.app_metadata?.role === "admin";
-    if (hasAdminRole && !window.__begavoAdminPortalLoaded) {
+  const hasAdminRole = !!(user && user.app_metadata?.role === "admin");
+  const adminOnlyButtons = [
+    document.getElementById("accountingButton"),
+    document.getElementById("adminToolsButton"),
+    document.getElementById("clickAnalyticsButton")
+  ];
+  adminOnlyButtons.forEach(button => { if (button) button.hidden = true; });
+  if (hasAdminRole) {
+    if (window.__begavoAdminPortalLoaded) {
+      adminOnlyButtons.forEach(button => { if (button) button.hidden = false; });
+    } else {
       loadPrivateAccountingPortal(session);
     }
-  } else {
+  }
+  if (!user) {
     window.__begavoAdminPortalLoaded = false;
+    window.__begavoAdminPortalLoading = false;
     document.getElementById("begavo-private-accounting-root")?.remove();
     document.getElementById("begavo-private-accounting-script")?.remove();
   }
-  accountStatus.textContent = loggedIn ? "Inloggad som " + user.email : "Du är inte inloggad.";
-  if (!loggedIn) favoriteIds = new Set();
+  accountStatus.textContent = user ? "Inloggad som " + user.email : "Du är inte inloggad.";
+  if (!user) favoriteIds = new Set();
 }
 const begavoListingTranslationCache=new Map();
 function selectedListingLanguage(){
