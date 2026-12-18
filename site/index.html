@@ -1920,9 +1920,12 @@ function setAuthUI(session) {
     }
   }
 
-  if (!user && window.__begavoAdminPortalLoaded) {
-    window.location.reload();
-    return;
+  // Byt kontoläge utan sidomladdning. En omladdning här kunde avbryta
+  // utloggningsflödet och ge en kort blinkning av fel kontoknappar.
+  if (!user) {
+    window.__begavoAdminPortalLoaded = false;
+    document.getElementById("begavo-private-accounting-root")?.remove();
+    document.getElementById("begavo-private-accounting-script")?.remove();
   }
   accountStatus.textContent = user ? "Inloggad som " + user.email : "Du är inte inloggad.";
   if (!user) favoriteIds = new Set();
@@ -2863,9 +2866,22 @@ myAdsButton.addEventListener("click", async () => {
   }
 });
 logoutButton.addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signOut();
-  if (error) { accountStatus.textContent = "Kunde inte logga ut: " + error.message; return; }
-  accountStatus.textContent = "Du är utloggad.";
+  if (!supabaseClient || logoutButton.disabled) return;
+  logoutButton.disabled = true;
+  accountStatus.textContent = "Loggar ut…";
+  try {
+    const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    const { data, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (data.session) throw new Error("Sessionen är fortfarande aktiv. Försök igen.");
+    setAuthUI(null);
+    accountStatus.textContent = "Du är utloggad.";
+  } catch (error) {
+    accountStatus.textContent = "Kunde inte logga ut: " + (error.message || "Okänt fel");
+  } finally {
+    logoutButton.disabled = false;
+  }
 });
 // Besöksland hämtas från Cloudflare edge. IP-adress eller trace-data sparas inte.
 const begavoVisitorCountryPromise=fetch("/cdn-cgi/trace",{cache:"no-store"})
@@ -3770,8 +3786,23 @@ async function updateSiteVisitorCounter(session) {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+  let authUiSyncVersion = 0;
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
-    setAuthUI(nextSession);
+    // Läs det senast sparade sessionstillståndet efter att Supabase har
+    // släppt sin auth-callback. Det förhindrar att ett föråldrat null-läge
+    // döljer knapparna efter att en giltig session redan har återställts.
+    const syncVersion = ++authUiSyncVersion;
+    setTimeout(async () => {
+      try {
+        const { data, error: sessionError } = await supabaseClient.auth.getSession();
+        if (syncVersion !== authUiSyncVersion || sessionError) return;
+        setAuthUI(data.session || null);
+        if (data.session) loadFavorites();
+        else { favoriteIds = new Set(); render(); }
+      } catch (error) {
+        console.warn("BEGAVO kunde inte synka kontomenyn:", error);
+      }
+    }, 0);
     if (event === "PASSWORD_RECOVERY") {
       setAuthFormMode("recovery");
       document.getElementById("authPassword").value = "";
@@ -3780,7 +3811,6 @@ async function updateSiteVisitorCounter(session) {
       document.getElementById("authPassword").focus();
       showAuthMessage("Verifieringen lyckades. Välj nu ett nytt lösenord.");
     }
-    if (nextSession) loadFavorites(); else { favoriteIds = new Set(); render(); }
   });
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
