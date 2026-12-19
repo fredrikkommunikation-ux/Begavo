@@ -1720,6 +1720,12 @@ async function loadPrivateAccountingPortal(session, expectedVersion) {
     // Ignorera fel från en gammal session; de får inte dölja knappar i en ny.
     if (expectedVersion === begavoAuthUiVersion) {
       console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
+      // Visa orsaken direkt i kontot i stället för att tyst gömma adminfunktionerna.
+      if (error && /\\(403\\)/.test(String(error.message || ""))) {
+        accountStatus.textContent = "Inloggad som " + (begavoCurrentAuthSession?.user?.email || "användare") + " – detta konto saknar administratörsbehörighet. Logga in med BEGAVO:s ägarkonto för Ekonomi och adminfunktionerna.";
+      } else {
+        accountStatus.textContent = "Inloggad som " + (begavoCurrentAuthSession?.user?.email || "användare") + " – adminfunktionerna kunde inte laddas. Ladda om sidan och försök igen.";
+      }
       const accountingButton = document.getElementById("accountingButton");
       const adminButton = document.getElementById("adminToolsButton");
       const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
