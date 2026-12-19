@@ -25,12 +25,31 @@ for (const [density, size] of densities) {
     .png()
     .toBuffer();
 
+  // Android adaptive icons use a 108dp canvas with a 66dp central safe zone.
+  // Keep the complete 3:2 BEGAVO artwork inside that safe zone so launchers
+  // can apply their circular/squircle masks without cutting off the wordmark.
   const foregroundSize = Math.round(size * 2.25);
-  const foreground = await sharp(master)
-    .resize(foregroundSize, foregroundSize, {
+  const safeArtworkSize = Math.round(size * 1.375);
+  const foregroundArtwork = await sharp(master)
+    .resize(safeArtworkSize, safeArtworkSize, {
       fit: "contain",
       background: { r: 255, g: 255, b: 255, alpha: 1 }
     })
+    .png()
+    .toBuffer();
+  const foreground = await sharp({
+    create: {
+      width: foregroundSize,
+      height: foregroundSize,
+      channels: 4,
+      background: { r: 255, g: 255, b: 255, alpha: 0 }
+    }
+  })
+    .composite([{
+      input: foregroundArtwork,
+      left: Math.round((foregroundSize - safeArtworkSize) / 2),
+      top: Math.round((foregroundSize - safeArtworkSize) / 2)
+    }])
     .png()
     .toBuffer();
 
