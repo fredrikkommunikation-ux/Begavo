@@ -1198,54 +1198,52 @@ html body .site-header .wrap:has(#login[hidden])>.account-nav>#newAd{
 
 
 <style id="begavo-account-menu-final-overlap-fix-20261219">
-/* Slutlig korrigering: kontomenyn får egen rad och kan aldrig hamna bakom logotypen. */
+/* BEGAVO: meny och logotyp ligger alltid i separata rader – utan :has()-beroende. */
 html body .site-header,
-html body .site-header .wrap,
-html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) {
+html body .site-header .wrap {
   height:auto!important; min-height:0!important; max-height:none!important;
   overflow:visible!important; position:relative!important;
 }
-html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) {
+html body .site-header .wrap {
   display:flex!important; flex-direction:column!important;
   align-items:stretch!important; justify-content:flex-start!important;
-  gap:12px!important; width:100%!important;
+  gap:10px!important; width:100%!important;
 }
-html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .brand {
+html body .site-header .wrap > .begavo-wordmark,
+html body .site-header .wrap > .brand {
   position:relative!important; inset:auto!important; float:none!important;
   order:0!important; display:flex!important; flex:0 0 auto!important;
   width:100%!important; min-width:0!important; margin:0 auto!important;
-  z-index:1!important; transform:none!important;
+  transform:none!important; z-index:1!important;
 }
-html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav {
+html body .site-header .wrap > .account-nav {
   order:1!important; display:grid!important; position:relative!important;
   inset:auto!important; float:none!important; transform:none!important;
   grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-auto-flow:row!important; grid-auto-rows:minmax(54px,auto)!important;
-  grid-template-areas:none!important; align-self:center!important;
-  width:min(100%,520px)!important; max-width:520px!important; min-width:0!important;
-  height:auto!important; max-height:none!important; overflow:visible!important;
-  margin:0 auto 12px!important; padding:0 8px!important; gap:8px!important;
-  box-sizing:border-box!important; z-index:5!important;
+  grid-auto-flow:row!important; grid-auto-rows:minmax(48px,auto)!important;
+  align-self:center!important; width:min(100%,560px)!important;
+  max-width:560px!important; min-width:0!important; height:auto!important;
+  max-height:none!important; overflow:visible!important; margin:0 auto!important;
+  padding:8px 6px 2px!important; gap:8px!important; box-sizing:border-box!important;
+  z-index:5!important;
 }
-html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > .nav-button:not([hidden]) {
+html body .site-header .wrap > .account-nav > .nav-button:not([hidden]) {
   display:flex!important; position:relative!important; inset:auto!important;
   float:none!important; grid-column:auto!important; grid-row:auto!important;
-  width:100%!important; min-width:0!important; min-height:54px!important;
-  height:auto!important; margin:0!important; padding:10px 7px!important;
+  width:100%!important; min-width:0!important; min-height:48px!important;
+  height:auto!important; margin:0!important; padding:9px 7px!important;
   align-items:center!important; justify-content:center!important;
   white-space:normal!important; overflow-wrap:anywhere!important;
   text-align:center!important; line-height:1.2!important;
   box-sizing:border-box!important; z-index:6!important;
 }
-html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > .nav-button[hidden] {
+html body .site-header .wrap > .account-nav > .nav-button[hidden] {
   display:none!important;
 }
 @media(max-width:380px) {
-  html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav {
-    gap:6px!important; padding:0 5px!important;
-  }
-  html body .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > .nav-button:not([hidden]) {
-    min-height:50px!important; font-size:11px!important; padding:8px 4px!important;
+  html body .site-header .wrap > .account-nav {gap:6px!important;padding:6px 2px!important}
+  html body .site-header .wrap > .account-nav > .nav-button:not([hidden]) {
+    min-height:46px!important;font-size:11px!important;padding:7px 4px!important;
   }
 }
 </style>
