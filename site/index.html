@@ -2223,6 +2223,12 @@ function renderLightboxImage(){
   lightboxCounter.textContent=(lightboxIndex+1)+" / "+lightboxItems.length;
   const multiple=lightboxItems.length>1;
   lightboxPrev.hidden=!multiple;lightboxNext.hidden=!multiple;
+  // Förladda nästa bild så svepningen känns snabbare på mobilen.
+  if(multiple){
+    const nextImage=new Image();
+    nextImage.decoding="async";
+    nextImage.src=lightboxItems[(lightboxIndex+1)%lightboxItems.length].url;
+  }
 }
 function openImageLightbox(items,index){
   lightboxItems=items;lightboxIndex=index;renderLightboxImage();
