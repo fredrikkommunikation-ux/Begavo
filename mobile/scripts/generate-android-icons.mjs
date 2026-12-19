@@ -7,6 +7,19 @@ const root = path.resolve("android/app/src/main/res");
 const masterPath = path.resolve("../1000000872.webp");
 const master = await fs.readFile(masterPath);
 
+// Google Play Console requires a square 512×512 PNG listing icon.
+// Preserve the full original illustration on a white background without cropping.
+const playStoreIcon = await sharp(master)
+  .resize(512, 512, {
+    fit: "contain",
+    background: { r: 255, g: 255, b: 255, alpha: 1 }
+  })
+  .png()
+  .toBuffer();
+const listingDir = path.resolve("store-listing");
+await fs.mkdir(listingDir, { recursive: true });
+await fs.writeFile(path.join(listingDir, "begavo-play-icon.png"), playStoreIcon);
+
 const densities = [
   ["mdpi", 48], ["hdpi", 72], ["xhdpi", 96], ["xxhdpi", 144], ["xxxhdpi", 192]
 ];
