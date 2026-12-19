@@ -57,7 +57,7 @@ const shortDescription = swedishListing.match(/\*\*Short description[^\n]*\*\*:\
 assert.ok(shortDescription, "Google Play short description must exist");
 assert.ok(shortDescription.length <= 80, "Google Play short description must be 80 characters or fewer");
 assert.match(swedishListing, /begagnade fordon/i, "Swedish store listing must describe used vehicles");
-assert.match(swedishListing, /begagnade prylar/i, "Swedish store listing must describe second-hand goods");
+assert.match(swedishListing, /begagnade fordon och prylar/i, "Swedish store listing must describe second-hand vehicles and goods");
 assert.match(englishListing, /used vehicles/i, "English store listing must describe used vehicles");
 assert.match(englishListing, /everyday items/i, "English store listing must describe goods");
 assert.match(playIcon, /<svg[^>]+width="1024"[^>]+height="1024"/, "Square BEGAVO app icon master must exist");
