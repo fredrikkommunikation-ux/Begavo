@@ -1,4 +1,4 @@
-import { cp, mkdir, access, copyFile } from "node:fs/promises";
+import { cp, mkdir, readdir, stat, access, copyFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -9,29 +9,23 @@ const webRoot = path.join(mobileRoot, "www");
 
 await mkdir(webRoot, { recursive: true });
 
-const requiredFiles = ["index.html"];
-const optionalFiles = [
-  "integritet.html",
-  "om-oss.html",
-  "kunskap.html",
-  "villkor.html",
-  "1000000872.webp"
-];
+const entries = await readdir(repoRoot, { withFileTypes: true });
+const allowedExtensions = new Set([
+  ".html", ".css", ".js", ".mjs", ".json", ".webp", ".png", ".jpg",
+  ".jpeg", ".svg", ".ico", ".woff", ".woff2", ".ttf"
+]);
 
-for (const file of requiredFiles) {
-  const source = path.join(repoRoot, file);
-  await access(source);
-  await copyFile(source, path.join(webRoot, file));
+let copied = 0;
+for (const entry of entries) {
+  if (!entry.isFile()) continue;
+  const extension = path.extname(entry.name).toLowerCase();
+  if (!allowedExtensions.has(extension)) continue;
+  await copyFile(path.join(repoRoot, entry.name), path.join(webRoot, entry.name));
+  copied++;
 }
 
-for (const file of optionalFiles) {
-  const source = path.join(repoRoot, file);
-  try {
-    await access(source);
-    await copyFile(source, path.join(webRoot, file));
-  } catch {
-    // Optional public pages/assets may not exist in every repository revision.
-  }
+if (!entries.some((entry) => entry.isFile() && entry.name === "index.html")) {
+  throw new Error("The main BEGAVO index.html is missing.");
 }
 
-console.log("BEGAVO web assets prepared in mobile/www.");
+console.log(`Prepared ${copied} BEGAVO web files in mobile/www.`);
