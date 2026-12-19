@@ -39,7 +39,7 @@ const localReferences = [...html.matchAll(/(?:href|src)=["']([^"'#]+)["']/gi)]
 
 const missing = [];
 for (const value of localReferences) {
-  const clean = value.replace(/^\\/+/, "");
+  const clean = value.startsWith("/") ? value.slice(1) : value;
   try {
     await access(new URL(clean, webRoot));
   } catch {
