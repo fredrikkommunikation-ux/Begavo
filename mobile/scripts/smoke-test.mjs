@@ -61,6 +61,7 @@ assert.match(swedishListing, /begagnade fordon och prylar/i, "Swedish store list
 assert.match(englishListing, /used vehicles/i, "English store listing must describe used vehicles");
 assert.match(englishListing, /everyday items/i, "English store listing must describe goods");
 assert.match(playIcon, /<svg[^>]+width="1024"[^>]+height="1024"/, "Square BEGAVO app icon master must exist");
-assert.match(playIcon, /BEGA[\s\S]*VO/, "App icon must carry the BEGAVO wordmark");
+assert.match(playIcon, /<title>BEGAVO/, "Play Store icon must identify the authentic BEGAVO artwork");
+assert.match(playIcon, /data:image\/webp;base64,/, "Play Store icon must embed the original BEGAVO logo artwork");
 
 console.log("BEGAVO mobile, admin and store-listing smoke checks passed.");
