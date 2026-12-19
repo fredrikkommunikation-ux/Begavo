@@ -1504,6 +1504,8 @@ let allAds = [], activeCategory = new URLSearchParams(window.location.search).ge
 let activeSort = "newest";
 let authMode = "login";
 let supabaseClient = null;
+let begavoAuthUiVersion = 0;
+let begavoCurrentAuthSession = null;
 let editingAdId = null;
 let favoriteIds = new Set();
 let showFavoritesOnly = false;
@@ -1879,7 +1881,7 @@ function openAuth() {
 }
 function closeAuth() { authModal.hidden = true; }
 
-async function loadPrivateAccountingPortal(session) {
+async function loadPrivateAccountingPortal(session, expectedVersion) {
   if (window.__begavoAdminPortalLoaded || window.__begavoAdminPortalLoading || !session?.access_token) return;
   window.__begavoAdminPortalLoading = true;
   try {
@@ -1896,6 +1898,8 @@ async function loadPrivateAccountingPortal(session) {
     if (!payload || typeof payload.html !== "string" || typeof payload.script !== "string") {
       throw new Error("Portalen returnerade ett ogiltigt svar.");
     }
+    // Ett sent portalsvar får aldrig skriva över en nyare inloggning eller utloggning.
+    if (expectedVersion !== begavoAuthUiVersion || !begavoCurrentAuthSession?.access_token) return;
     const host = document.createElement("div");
     host.id = "begavo-private-accounting-root";
     host.innerHTML = payload.html;
@@ -1911,17 +1915,26 @@ async function loadPrivateAccountingPortal(session) {
     document.getElementById("clickAnalyticsButton").hidden = false;
     adminButton.textContent = "⚙ Mina adminfunktioner";
   } catch (error) {
-    console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
-    const button = document.getElementById("accountingButton");
-    if (button) button.hidden = true;
-    adminButton.hidden = true;
-    document.getElementById("clickAnalyticsButton").hidden = true;
+    // Ignorera fel från en gammal session; de får inte dölja knappar i en ny.
+    if (expectedVersion === begavoAuthUiVersion) {
+      console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
+      const button = document.getElementById("accountingButton");
+      if (button) button.hidden = true;
+      adminButton.hidden = true;
+      document.getElementById("clickAnalyticsButton").hidden = true;
+    }
   } finally {
     window.__begavoAdminPortalLoading = false;
+    // Om sessionen ändrades medan hämtningen pågick, hämta portalen för aktuell session.
+    if (expectedVersion !== begavoAuthUiVersion && begavoCurrentAuthSession?.access_token && !window.__begavoAdminPortalLoaded) {
+      loadPrivateAccountingPortal(begavoCurrentAuthSession, begavoAuthUiVersion);
+    }
   }
 }
 
 function setAuthUI(session) {
+  begavoAuthUiVersion++;
+  begavoCurrentAuthSession = session || null;
   const user = session && session.user;
   loginButton.hidden = !!user;
 
@@ -1950,7 +1963,7 @@ function setAuthUI(session) {
   ];
   adminOnlyButtons.forEach(button => { if (button) button.hidden = true; });
   if (user) {
-    loadPrivateAccountingPortal(session);
+    loadPrivateAccountingPortal(session, begavoAuthUiVersion);
   } else {
     window.__begavoAdminPortalLoaded = false;
     window.__begavoAdminPortalLoading = false;
