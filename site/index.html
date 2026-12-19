@@ -1924,6 +1924,20 @@ function render() {
     const place = first(a,["ort","plats","stad","location"]);
     const desc = first(a,["beskrivning","description","text"]);
     const card = document.createElement("article"); card.className="ad";
+    // Hela annonskortet öppnar annonsen och visar samtliga bilder.
+    card.tabIndex=0;
+    card.setAttribute("role","button");
+    card.setAttribute("aria-label","Visa annons och alla bilder: "+title);
+    const openCardDetails=()=>{try{showAdDetails(a);}catch(error){console.error("BEGAVO kunde inte öppna annonsen:",error);}};
+    card.addEventListener("click",event=>{
+      if(event.target.closest("button,a,input,select,textarea,[role='button']"))return;
+      openCardDetails();
+    });
+    card.addEventListener("keydown",event=>{
+      if((event.key==="Enter"||event.key===" ")&&event.target===card){
+        event.preventDefault();openCardDetails();
+      }
+    });
     addAdImage(card, a);
     if(a.seller_type === "business" && a.company_name){
       const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Företag · "+a.company_name;card.appendChild(badge);
