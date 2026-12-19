@@ -13,6 +13,8 @@ assert.match(html, /<meta name="viewport"/i, "Mobile viewport metadata must exis
 assert.ok(html.includes("@supabase/supabase-js"), "The existing Supabase client must remain available");
 assert.match(html, /adForm|Skapa annons/i, "The existing ad creation experience must be included");
 assert.match(html, /Mina annonser|member/i, "The existing account/listings experience must be included");
+assert.ok(html.includes('id="requestAccountDeletion"'), "Signed-in users must be able to request account deletion");
+assert.ok(html.includes('from("begavo_privacy_requests").insert'), "Account deletion requests must be recorded in the privacy request queue");
 
 // The mobile build must carry BEGAVO's existing owner/admin entry points.
 assert.ok(html.includes('id="adminToolsButton"'), "Admin tools entry point must be included");
@@ -29,7 +31,7 @@ const bundleFiles = new Set(await readdir(webRoot));
 for (const language of ["ar", "de", "en", "fi", "is", "pl", "uk"]) {
   assert.ok(bundleFiles.has(language), `The production ${language} language section must be included`);
 }
-for (const page of ["begagnade-bilar.html", "begagnade-motorcyklar.html", "begagnade-mopeder.html", "begagnade-prylar.html", "begagnade-verktyg.html", "begagnad-elektronik.html", "integritet.html", "villkor.html"]) {
+for (const page of ["begagnade-bilar.html", "begagnade-motorcyklar.html", "begagnade-mopeder.html", "begagnade-prylar.html", "begagnade-verktyg.html", "begagnad-elektronik.html", "integritet.html", "radera-konto.html", "villkor.html"]) {
   assert.ok(bundleFiles.has(page), `The production page ${page} must be included`);
 }
 const localReferences = [...html.matchAll(/(?:href|src)=["']([^"'#]+)["']/gi)]
