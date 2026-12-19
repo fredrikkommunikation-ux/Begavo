@@ -947,6 +947,59 @@ html body header.site-header>.wrap>.site-visitor-counter{
 }
 </style>
 
+<style id="begavo-ad-form-responsive-2026">
+/* Annonsformuläret: tydligt och användbart på både dator och mobil. */
+#adModal .modal.wide{
+  width:min(920px,calc(100vw - 48px));
+  max-width:920px;
+  max-height:min(90dvh,900px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:clamp(20px,3vw,32px);
+}
+#adModal #adForm .form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px 20px;
+  align-items:start;
+}
+#adModal #adForm .field{min-width:0}
+#adModal #adForm .field.full{grid-column:1/-1}
+#adModal #adForm .field label{
+  display:block;
+  font-weight:700;
+  margin:4px 0 7px;
+}
+#adModal #adForm .field input,
+#adModal #adForm .field select,
+#adModal #adForm .field textarea{
+  box-sizing:border-box;
+  width:100%;
+  min-height:48px;
+  padding:12px 14px;
+  border-radius:10px;
+  font-size:16px;
+}
+#adModal #adForm .field textarea{min-height:140px}
+#adModal #adSubmit{min-height:52px;width:100%;margin-top:8px}
+#adModal #adForm :is(input,select,textarea,button):focus-visible{
+  outline:3px solid #e8bd57;
+  outline-offset:2px;
+}
+@media(max-width:640px){
+  #adModal .modal.wide{
+    width:calc(100vw - 20px);
+    max-width:none;
+    max-height:94dvh;
+    padding:18px 14px;
+    margin:10px auto;
+  }
+  #adModal #adForm .form-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  #adModal #adForm .field,
+  #adModal #adForm .field.full{grid-column:1/-1}
+  #adModal #adForm .field label{margin-top:6px}
+}
+</style>
 </head>
 <body>
 <header class="site-header">
