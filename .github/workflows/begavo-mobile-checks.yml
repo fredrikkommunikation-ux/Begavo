@@ -104,8 +104,8 @@ jobs:
           BEGAVO_ANDROID_SIGNING_JSON: ${{ secrets.BEGAVO_ANDROID_SIGNING_JSON }}
         run: |
           if [ -z "$BEGAVO_ANDROID_SIGNING_JSON" ]; then
-            echo "Signing secret is not configured; this build will remain unsigned."
-            exit 0
+            echo "::error::BEGAVO_ANDROID_SIGNING_JSON is missing. Refusing to produce an unsigned Google Play bundle."
+            exit 1
           fi
           python3 - <<'PY'
           import base64, json, os
@@ -142,6 +142,9 @@ jobs:
       - name: Build Google Play bundle
         working-directory: mobile/android
         run: ./gradlew --no-daemon bundleRelease
+      - name: Verify Google Play bundle signature
+        working-directory: mobile/android
+        run: jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab
       - name: Save Google Play bundle
         uses: actions/upload-artifact@v4
         with:
