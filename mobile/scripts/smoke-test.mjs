@@ -26,6 +26,12 @@ assert.ok(html.includes("functions/v1/begavo-admin-portal"), "Private admin port
 
 // Every local root-level page linked from the home screen must be present in the app bundle.
 const bundleFiles = new Set(await readdir(webRoot));
+for (const language of ["ar", "de", "en", "fi", "is", "pl", "uk"]) {
+  assert.ok(bundleFiles.has(language), `The production ${language} language section must be included`);
+}
+for (const page of ["begagnade-bilar.html", "begagnade-motorcyklar.html", "begagnade-mopeder.html", "begagnade-prylar.html", "begagnade-verktyg.html", "begagnad-elektronik.html", "integritet.html", "villkor.html"]) {
+  assert.ok(bundleFiles.has(page), `The production page ${page} must be included`);
+}
 const localReferences = [...html.matchAll(/(?:href|src)=["']([^"'#]+)["']/gi)]
   .map((match) => match[1])
   .filter((value) => !/^(?:[a-z]+:|\/\/|#)/i.test(value))
