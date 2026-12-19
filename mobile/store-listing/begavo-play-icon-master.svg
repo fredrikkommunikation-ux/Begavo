@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".48" stop-color="#d8dce2"/>
+      <stop offset="1" stop-color="#8f969f"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff0bd"/>
+      <stop offset=".5" stop-color="#e0bd69"/>
+      <stop offset="1" stop-color="#a87927"/>
+    </linearGradient>
+    <pattern id="carbon" width="24" height="24" patternUnits="userSpaceOnUse">
+      <path d="M0 0h12v12H0zM12 12h12v12H12z" fill="#171a20"/>
+      <path d="M12 0h12v12H12zM0 12h12v12H0z" fill="#0c0e12"/>
+      <path d="M0 0l12 12M12 12l12 12" stroke="#242832" stroke-width="1" opacity=".35"/>
+    </pattern>
+    <radialGradient id="shade"><stop offset="0" stop-color="#242933"/><stop offset="1" stop-color="#050608"/></radialGradient>
+  </defs>
+  <rect width="1024" height="1024" rx="190" fill="url(#shade)"/>
+  <rect x="28" y="28" width="968" height="968" rx="170" fill="url(#carbon)" opacity=".72"/>
+  <path d="M-70 360C130 65 375 -45 710 -55" fill="none" stroke="#aeb5bf" stroke-width="24" opacity=".8"/>
+  <path d="M-65 405C150 105 410 -10 755 -30" fill="none" stroke="url(#gold)" stroke-width="12"/>
+  <path d="M1090 655C900 940 640 1060 310 1080" fill="none" stroke="#aeb5bf" stroke-width="24" opacity=".8"/>
+  <path d="M1080 610C875 900 610 1025 270 1050" fill="none" stroke="url(#gold)" stroke-width="12"/>
+  <text x="512" y="565" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="218" font-weight="700" letter-spacing="-13">
+    <tspan fill="url(#silver)">BEGA</tspan><tspan fill="url(#gold)">VO</tspan>
+  </text>
+  <path d="M210 620H814" stroke="url(#gold)" stroke-width="5" opacity=".85"/>
+</svg>
