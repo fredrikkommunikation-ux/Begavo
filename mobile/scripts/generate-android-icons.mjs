@@ -20,7 +20,7 @@ for (const [density, size] of densities) {
   const dir = path.join(root, `mipmap-${density}`);
   await fs.mkdir(dir, { recursive: true });
   const square = await sharp(master).resize(size, size, { fit: "cover" }).png().toBuffer();
-  const foreground = await sharp(foregroundSvg).resize(size * 2, size * 2, { fit: "contain" }).png().toBuffer();
+  const foreground = await sharp(master).resize(size * 2, size * 2, { fit: "cover" }).png().toBuffer();
   await fs.writeFile(path.join(dir, "ic_launcher.png"), square);
   await fs.writeFile(path.join(dir, "ic_launcher_round.png"), square);
   await fs.writeFile(path.join(dir, "ic_launcher_foreground.png"), foreground);
