@@ -2009,7 +2009,17 @@ function setAuthUI(session) {
   ];
   adminOnlyButtons.forEach(button => { if (button) button.hidden = true; });
   if (user) {
-    loadPrivateAccountingPortal(session, begavoAuthUiVersion);
+    // En redan inläst adminportal ska även återställa knapparna efter auth-UI-synk.
+    // Annars döljer setAuthUI knapparna och laddaren returnerar tidigt på "loaded".
+    if (window.__begavoAdminPortalLoaded) {
+      const accountingButton = document.getElementById("accountingButton");
+      const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
+      if (accountingButton) accountingButton.hidden = false;
+      if (adminButton) adminButton.hidden = false;
+      if (clickAnalyticsButton) clickAnalyticsButton.hidden = false;
+    } else {
+      loadPrivateAccountingPortal(session, begavoAuthUiVersion);
+    }
   } else {
     window.__begavoAdminPortalLoaded = false;
     window.__begavoAdminPortalLoading = false;
