@@ -1658,7 +1658,7 @@ function addAdImage(card, ad) {
   img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.onerror = () => gallery.remove();
   gallery.appendChild(img);
   gallery.appendChild(createImageLikeControl(ad,items[0]));
-  if (items.length > 1) { const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + " bilder"; gallery.appendChild(count); }
+  const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + (items.length === 1 ? " bild" : " bilder") + " · öppna annonsen för alla"; gallery.appendChild(count);
   card.appendChild(gallery);
 }
 const authModal = document.getElementById("authModal");
