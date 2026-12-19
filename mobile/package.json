@@ -5,6 +5,7 @@
   "description": "BEGAVO mobile app for iOS and Android",
   "scripts": {
     "prepare:web": "node scripts/prepare-web.mjs",
+    "test:smoke": "npm run prepare:web && node scripts/smoke-test.mjs",
     "sync": "npm run prepare:web && cap sync",
     "android": "cap open android",
     "ios": "cap open ios"
