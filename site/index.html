@@ -1926,7 +1926,6 @@ function render() {
     const card = document.createElement("article"); card.className="ad";
     // Hela annonskortet öppnar annonsen och visar samtliga bilder.
     card.tabIndex=0;
-    card.setAttribute("role","button");
     card.setAttribute("aria-label","Visa annons och alla bilder: "+title);
     const openCardDetails=()=>{try{showAdDetails(a);}catch(error){console.error("BEGAVO kunde inte öppna annonsen:",error);}};
     card.addEventListener("click",event=>{
