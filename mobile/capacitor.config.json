@@ -1,0 +1,12 @@
+{
+  "appId": "se.begavo.app",
+  "appName": "BEGAVO",
+  "webDir": "www",
+  "backgroundColor": "#090b0e",
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
