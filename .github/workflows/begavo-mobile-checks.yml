@@ -1,0 +1,34 @@
+name: BEGAVO mobile app checks
+
+on:
+  pull_request:
+    paths:
+      - "mobile/**"
+      - "index.html"
+  push:
+    branches:
+      - begavo-mobile-app
+    paths:
+      - "mobile/**"
+      - "index.html"
+  workflow_dispatch:
+
+jobs:
+  mobile-web-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - name: Install mobile dependencies
+        working-directory: mobile
+        run: npm install
+      - name: Prepare app web bundle
+        working-directory: mobile
+        run: npm run prepare:web
+      - name: Verify app identity and marketplace essentials
+        working-directory: mobile
+        run: node scripts/smoke-test.mjs
