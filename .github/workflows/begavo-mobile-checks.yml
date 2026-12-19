@@ -98,29 +98,32 @@ jobs:
       - name: Sync BEGAVO into Android project
         working-directory: mobile
         run: npx cap sync android
-      - name: Configure release signing when GitHub secrets are present
+      - name: Configure release signing when GitHub secret is present
         working-directory: mobile
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.BEGAVO_UPLOAD_KEYSTORE_BASE64 }}
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.BEGAVO_UPLOAD_KEYSTORE_PASSWORD }}
-          ANDROID_KEY_ALIAS: ${{ secrets.BEGAVO_UPLOAD_KEY_ALIAS }}
-          ANDROID_KEY_PASSWORD: ${{ secrets.BEGAVO_UPLOAD_KEY_PASSWORD }}
+          BEGAVO_ANDROID_SIGNING_JSON: ${{ secrets.BEGAVO_ANDROID_SIGNING_JSON }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "Signing secrets are not configured; this build will remain unsigned."
+          if [ -z "$BEGAVO_ANDROID_SIGNING_JSON" ]; then
+            echo "Signing secret is not configured; this build will remain unsigned."
             exit 0
           fi
-          test -n "$ANDROID_KEYSTORE_PASSWORD"
-          test -n "$ANDROID_KEY_ALIAS"
-          test -n "$ANDROID_KEY_PASSWORD"
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/begavo-upload-key.jks
+          python3 - <<'PY'
+          import base64, json, os
+          from pathlib import Path
+          data = json.loads(os.environ["BEGAVO_ANDROID_SIGNING_JSON"])
+          Path("android/app/begavo-upload-key.jks").write_bytes(base64.b64decode(data["keystore_base64"]))
+          with open(os.environ["GITHUB_ENV"], "a") as env:
+              env.write(f"ANDROID_KEYSTORE_PASSWORD={data['keystore_password']}\\n")
+              env.write(f"ANDROID_KEY_ALIAS={data['key_alias']}\\n")
+              env.write(f"ANDROID_KEY_PASSWORD={data['key_password']}\\n")
+          PY
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = re.sub(r"(android\s*\{)", r"""\1
+              s = re.sub(r"(android\\s*\\{)", r"""\\1
               signingConfigs {
                   release {
                       storeFile file("begavo-upload-key.jks")
@@ -130,7 +133,7 @@ jobs:
                   }
               }
               """, s, count=1)
-          s, n = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not locate Android release build type for signing.")
           p.write_text(s)
