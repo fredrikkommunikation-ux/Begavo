@@ -1,5 +1,6 @@
 import { access, readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
+import sharp from "sharp";
 
 const webRoot = new URL("../www/", import.meta.url);
 const html = await readFile(new URL("index.html", webRoot), "utf8");
@@ -63,5 +64,10 @@ assert.match(englishListing, /everyday items/i, "English store listing must desc
 assert.match(playIcon, /<svg[^>]+width="1024"[^>]+height="1024"/, "Square BEGAVO app icon master must exist");
 assert.match(playIcon, /<title>BEGAVO/, "Play Store icon must identify the authentic BEGAVO artwork");
 assert.match(playIcon, /data:image\/webp;base64,/, "Play Store icon must embed the original BEGAVO logo artwork");
+const playPng = await readFile(new URL("begavo-play-icon.png", listingRoot));
+const playPngMetadata = await sharp(playPng).metadata();
+assert.equal(playPngMetadata.format, "png", "Google Play listing icon must be PNG");
+assert.equal(playPngMetadata.width, 512, "Google Play listing icon must be 512px wide");
+assert.equal(playPngMetadata.height, 512, "Google Play listing icon must be 512px tall");
 
 console.log("BEGAVO mobile, admin and store-listing smoke checks passed.");
