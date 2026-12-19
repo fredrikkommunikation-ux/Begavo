@@ -31,9 +31,22 @@ jobs:
       - name: Prepare app web bundle
         working-directory: mobile
         run: npm run prepare:web
-      - name: Verify app identity and marketplace essentials
+      - name: Generate authentic BEGAVO store and launcher icons
+        working-directory: mobile
+        run: npm run icons:android
+      - name: Verify app identity, marketplace essentials and Play icon
         working-directory: mobile
         run: node scripts/smoke-test.mjs
+      - name: Save Google Play listing assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: begavo-google-play-listing
+          path: |
+            mobile/store-listing/begavo-play-icon.png
+            mobile/store-listing/sv-SE.md
+            mobile/store-listing/en-US.md
+          if-no-files-found: error
+          retention-days: 7
 
   android-debug-apk:
     runs-on: ubuntu-latest
