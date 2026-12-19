@@ -1956,18 +1956,24 @@ async function loadPrivateAccountingPortal(session, expectedVersion) {
     document.body.appendChild(script);
     window.__begavoAdminPortalLoaded = true;
     const accountingButton = document.getElementById("accountingButton");
+    const adminButton = document.getElementById("adminToolsButton");
+    const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
     if (accountingButton) accountingButton.hidden = false;
-    adminButton.hidden = false;
-    document.getElementById("clickAnalyticsButton").hidden = false;
-    adminButton.textContent = "⚙ Mina adminfunktioner";
+    if (adminButton) {
+      adminButton.hidden = false;
+      adminButton.textContent = "⚙ Mina adminfunktioner";
+    }
+    if (clickAnalyticsButton) clickAnalyticsButton.hidden = false;
   } catch (error) {
     // Ignorera fel från en gammal session; de får inte dölja knappar i en ny.
     if (expectedVersion === begavoAuthUiVersion) {
       console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
-      const button = document.getElementById("accountingButton");
-      if (button) button.hidden = true;
-      adminButton.hidden = true;
-      document.getElementById("clickAnalyticsButton").hidden = true;
+      const accountingButton = document.getElementById("accountingButton");
+      const adminButton = document.getElementById("adminToolsButton");
+      const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
+      if (accountingButton) accountingButton.hidden = true;
+      if (adminButton) adminButton.hidden = true;
+      if (clickAnalyticsButton) clickAnalyticsButton.hidden = true;
     }
   } finally {
     window.__begavoAdminPortalLoading = false;
