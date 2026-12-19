@@ -1000,11 +1000,27 @@ html body header.site-header>.wrap>.site-visitor-counter{
   #adModal #adForm .field label{margin-top:6px}
 }
 </style>
+
+<style id="begavo-app-official-logo-restore">
+/* Visa den officiella BEGAVO-bildloggan även efter äldre textlogotyp-regler. */
+html body header.site-header>.wrap>a.brand.begavo-wordmark>img.brand-logo{
+ display:block!important;visibility:visible!important;opacity:1!important;
+ width:min(420px,86vw)!important;max-width:100%!important;
+ height:auto!important;max-height:150px!important;object-fit:contain!important;
+ object-position:center!important;filter:none!important;flex:0 1 auto!important;
+}
+html body header.site-header>.wrap>a.brand.begavo-wordmark{
+ display:flex!important;visibility:visible!important;opacity:1!important;
+ width:100%!important;min-height:0!important;justify-content:center!important;
+ align-items:center!important;margin:0 auto!important;padding:4px 0!important;
+}
+@media(max-width:560px){html body header.site-header>.wrap>a.brand.begavo-wordmark>img.brand-logo{width:min(350px,88vw)!important;max-height:126px!important}}
+</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><span class="begavo-wordmark-text" aria-hidden="true"><span class="begavo-wordmark-main">BEGA<span>VO</span></span><span class="begavo-wordmark-tagline">FORDON OCH PRYLAR · NY ÄGARE, NYTT LIV</span></span></a>
+    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img class="brand-logo" src="./begavo-logo.svg?v=20261219" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="1536" height="552"></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
