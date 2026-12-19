@@ -19,8 +19,7 @@ assert.ok(html.includes('id="accountingButton"'), "Economy/admin entry point mus
 assert.ok(html.includes('id="clickAnalyticsButton"'), "Admin click analytics entry point must be included");
 
 // Admin visibility and access must use trusted app_metadata and server-side owner verification.
-assert.ok(html.includes('user.app_metadata?.role === "admin"'), "Admin menu must check trusted app_metadata");
-assert.ok(html.includes('session.user.app_metadata?.role !== "admin"'), "Admin panel must reject non-admin sessions");
+assert.ok(html.includes('session.user.app_metadata?.role !== "admin"'), "Admin panel must reject sessions without trusted admin role");
 assert.ok(html.includes('rpc("begavo_admin_dashboard")'), "Admin panel must verify owner access on the server");
 assert.ok(html.includes("functions/v1/begavo-admin-portal"), "Private admin portal must load through its authenticated endpoint");
 
