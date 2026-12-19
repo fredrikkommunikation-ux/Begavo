@@ -55,6 +55,9 @@ jobs:
       - name: Generate Android native project
         working-directory: mobile
         run: npx cap add android
+      - name: Install BEGAVO launcher logo
+        working-directory: mobile
+        run: npm run icons:android
       - name: Sync BEGAVO into Android project
         working-directory: mobile
         run: npx cap sync android
