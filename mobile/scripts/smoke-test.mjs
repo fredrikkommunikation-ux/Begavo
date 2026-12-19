@@ -48,4 +48,19 @@ for (const value of localReferences) {
 }
 assert.deepEqual([...new Set(missing)], [], "All linked local pages/assets must be included in the mobile bundle");
 
-console.log("BEGAVO mobile and admin smoke checks passed.");
+
+const listingRoot = new URL("../store-listing/", import.meta.url);
+const swedishListing = await readFile(new URL("sv-SE.md", listingRoot), "utf8");
+const englishListing = await readFile(new URL("en-US.md", listingRoot), "utf8");
+const playIcon = await readFile(new URL("begavo-play-icon-master.svg", listingRoot), "utf8");
+const shortDescription = swedishListing.match(/\*\*Short description[^\n]*\*\*:\n([^\n]+)/)?.[1]?.trim();
+assert.ok(shortDescription, "Google Play short description must exist");
+assert.ok(shortDescription.length <= 80, "Google Play short description must be 80 characters or fewer");
+assert.match(swedishListing, /begagnade fordon/i, "Swedish store listing must describe used vehicles");
+assert.match(swedishListing, /begagnade prylar/i, "Swedish store listing must describe second-hand goods");
+assert.match(englishListing, /used vehicles/i, "English store listing must describe used vehicles");
+assert.match(englishListing, /everyday items/i, "English store listing must describe goods");
+assert.match(playIcon, /<svg[^>]+width="1024"[^>]+height="1024"/, "Square BEGAVO app icon master must exist");
+assert.match(playIcon, /BEGA[\s\S]*VO/, "App icon must carry the BEGAVO wordmark");
+
+console.log("BEGAVO mobile, admin and store-listing smoke checks passed.");
