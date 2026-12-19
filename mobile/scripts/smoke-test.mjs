@@ -1,4 +1,4 @@
-import { readFile, readdir } from "node:fs/promises";
+import { access, readFile, readdir } from "node:fs/promises";
 import assert from "node:assert/strict";
 
 const webRoot = new URL("../www/", import.meta.url);
@@ -37,10 +37,15 @@ const localReferences = [...html.matchAll(/(?:href|src)=["']([^"'#]+)["']/gi)]
   .map((value) => decodeURIComponent(value.split(/[?#]/, 1)[0]))
   .filter((value) => value && value !== "./" && !value.startsWith("../"));
 
-const missing = localReferences.filter((value) => {
-  const clean = value.startsWith("/") ? value.slice(1) : value;
-  return clean.includes("/") || !bundleFiles.has(clean);
-});
+const missing = [];
+for (const value of localReferences) {
+  const clean = value.replace(/^\\/+/, "");
+  try {
+    await access(new URL(clean, webRoot));
+  } catch {
+    missing.push(value);
+  }
+}
 assert.deepEqual([...new Set(missing)], [], "All linked local pages/assets must be included in the mobile bundle");
 
 console.log("BEGAVO mobile and admin smoke checks passed.");
