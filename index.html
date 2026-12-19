@@ -4664,6 +4664,103 @@ loadAds();
 <!-- BEGAVO static asset release -->
 
 <!-- BEGAVO account menu compact 3-column override -->
+
+<!-- BEGAVO_ACCOUNT_MENU_LAYOUT_STABLE_2026_12_19 -->
+<style id="begavo-account-menu-stable">
+/* En enda stabil layout för logotyp och kontoknappar – ersätter äldre grid-areas. */
+.site-header .wrap{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:12px!important;
+  width:100%!important;
+}
+.site-header .brand{
+  display:flex!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:64px!important;
+  margin:0!important;
+  justify-content:flex-start!important;
+  align-self:stretch!important;
+}
+.site-header .account-nav{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
+  align-items:stretch!important;
+  justify-content:stretch!important;
+  gap:8px!important;
+  width:min(100%,1040px)!important;
+  max-width:100%!important;
+  margin:0 auto!important;
+  padding:12px 0 2px!important;
+  border-top:1px solid rgba(255,255,255,.16)!important;
+  box-sizing:border-box!important;
+}
+.site-header .account-nav>button.nav-button:not([hidden]){
+  display:flex!important;
+  position:relative!important;
+  inset:auto!important;
+  float:none!important;
+  width:100%!important;
+  min-width:0!important;
+  min-height:48px!important;
+  height:auto!important;
+  margin:0!important;
+  padding:10px 8px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+  justify-content:center!important;
+  text-align:center!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  line-height:1.2!important;
+  border-radius:10px!important;
+  font-size:clamp(11px,1.15vw,13px)!important;
+}
+.site-header .account-nav>button.nav-button[hidden]{display:none!important}
+.site-header .account-nav>#login:not([hidden]){
+  background:linear-gradient(135deg,#f4d38d,#d9aa50)!important;
+  color:#182334!important;
+  border-color:#d9aa50!important;
+}
+.site-header .account-nav>#newAd:not([hidden]),
+.site-header .account-nav>#logout:not([hidden]){
+  background:linear-gradient(135deg,#fff0c8,#d9b66d)!important;
+  color:#282116!important;
+  border-color:#d6b66f!important;
+}
+.site-header .account-nav>button:focus-visible{
+  outline:3px solid #f1cf82!important;
+  outline-offset:3px!important;
+}
+@media(max-width:760px){
+  .site-header{padding:10px 12px!important}
+  .site-header .wrap{gap:10px!important}
+  .site-header .brand{min-height:58px!important}
+  .site-header .account-nav{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    gap:7px!important;
+    padding-top:10px!important;
+  }
+  .site-header .account-nav>button.nav-button:not([hidden]){
+    min-height:48px!important;
+    padding:10px 7px!important;
+    font-size:12px!important;
+  }
+}
+@media(max-width:360px){
+  .site-header .account-nav{gap:6px!important}
+  .site-header .account-nav>button.nav-button:not([hidden]){
+    min-height:46px!important;
+    padding:8px 4px!important;
+    font-size:11px!important;
+  }
+}
+</style>
+
 </body>
 </html>
 <style>
