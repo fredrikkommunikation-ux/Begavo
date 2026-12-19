@@ -1150,6 +1150,52 @@ html body .site-header .wrap:has(#login[hidden])>.account-nav>#newAd{
 }
 </style>
 
+
+<style id="begavo-account-menu-single-source">
+/* En enda layout för samtliga åtta knappar i inloggat läge. */
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])){
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-start!important;gap:12px!important;width:100%!important;
+}
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .brand{
+  display:flex!important;grid-area:auto!important;justify-self:auto!important;
+  width:100%!important;min-height:0!important;margin:0 auto!important;
+  justify-content:center!important;align-items:center!important;
+}
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav{
+  display:grid!important;position:static!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;grid-auto-rows:minmax(48px,auto)!important;
+  gap:8px!important;width:min(100%,680px)!important;max-width:680px!important;
+  min-width:0!important;height:auto!important;max-height:none!important;
+  margin:0 auto!important;padding:0!important;overflow:visible!important;
+  align-items:stretch!important;justify-items:stretch!important;
+}
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > .nav-button:not([hidden]){
+  display:flex!important;position:static!important;grid-area:auto!important;
+  grid-column:auto!important;grid-row:auto!important;float:none!important;
+  box-sizing:border-box!important;width:100%!important;min-width:0!important;
+  min-height:48px!important;height:auto!important;max-height:none!important;
+  margin:0!important;padding:10px 8px!important;
+  align-items:center!important;justify-content:center!important;
+  white-space:normal!important;overflow-wrap:anywhere!important;
+  text-align:center!important;line-height:1.2!important;font-size:13px!important;
+}
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > #newAd{
+  grid-column:1/-1!important;min-height:52px!important;font-size:15px!important;
+}
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > #logout{
+  grid-column:1/-1!important;min-height:46px!important;
+}
+.site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > .nav-button[hidden]{
+  display:none!important;
+}
+@media(max-width:380px){
+ .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav{gap:6px!important}
+ .site-header .wrap:has(> .account-nav > #logout:not([hidden])) > .account-nav > .nav-button:not([hidden]){font-size:12px!important;min-height:46px!important;padding:8px 5px!important}
+}
+</style>
+
 </head>
 <body>
 <header class="site-header">
