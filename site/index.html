@@ -1197,130 +1197,54 @@ html body .site-header .wrap:has(#login[hidden])>.account-nav>#newAd{
 </style>
 
 
-<style id="begavo-account-menu-final-overlap-fix-20261219">
-/* BEGAVO: meny och logotyp ligger alltid i separata rader – utan :has()-beroende. */
-html body .site-header,
-html body .site-header .wrap {
-  height:auto!important; min-height:0!important; max-height:none!important;
-  overflow:visible!important; position:relative!important;
-}
-html body .site-header .wrap {
-  display:flex!important; flex-direction:column!important;
-  align-items:stretch!important; justify-content:flex-start!important;
-  gap:10px!important; width:100%!important;
-}
-html body .site-header .wrap > .begavo-wordmark,
-html body .site-header .wrap > .brand {
-  position:relative!important; inset:auto!important; float:none!important;
-  order:0!important; display:flex!important; flex:0 0 auto!important;
-  width:100%!important; min-width:0!important; margin:0 auto!important;
-  transform:none!important; z-index:1!important;
-}
-html body .site-header .wrap > .account-nav {
-  order:1!important; display:grid!important; position:relative!important;
-  inset:auto!important; float:none!important; transform:none!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-auto-flow:row!important; grid-auto-rows:minmax(48px,auto)!important;
-  align-self:center!important; width:min(100%,560px)!important;
-  max-width:560px!important; min-width:0!important; height:auto!important;
-  max-height:none!important; overflow:visible!important; margin:0 auto!important;
-  padding:8px 6px 2px!important; gap:8px!important; box-sizing:border-box!important;
-  z-index:5!important;
-}
-html body .site-header .wrap > .account-nav > .nav-button:not([hidden]) {
-  display:flex!important; position:relative!important; inset:auto!important;
-  float:none!important; grid-column:auto!important; grid-row:auto!important;
-  width:100%!important; min-width:0!important; min-height:48px!important;
-  height:auto!important; margin:0!important; padding:9px 7px!important;
-  align-items:center!important; justify-content:center!important;
-  white-space:normal!important; overflow-wrap:anywhere!important;
-  text-align:center!important; line-height:1.2!important;
-  box-sizing:border-box!important; z-index:6!important;
-}
-html body .site-header .wrap > .account-nav > .nav-button[hidden] {
-  display:none!important;
-}
-@media(max-width:380px) {
-  html body .site-header .wrap > .account-nav {gap:6px!important;padding:6px 2px!important}
-  html body .site-header .wrap > .account-nav > .nav-button:not([hidden]) {
-    min-height:46px!important;font-size:11px!important;padding:7px 4px!important;
-  }
-}
-</style>
-
-
-<style id="begavo-account-menu-last-cascade-20261219">
-/* Måste ligga sist i HEAD: äldre menyregler och snölagret skrev annars över layouten. */
-html body header.site-header{overflow:visible!important;isolation:isolate!important;height:auto!important;max-height:none!important}
-html body header.site-header>.seasonal-effects{z-index:0!important;pointer-events:none!important}
+<style id="begavo-account-menu-clean-layout-20261219">
+/* En enda sammanhållen mobil- och desktoplayout för BEGAVO-kontomenyn. */
+html body header.site-header{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;isolation:isolate!important}
 html body header.site-header>.wrap{
-  position:relative!important;z-index:2!important;
-  display:flex!important;flex-direction:column!important;
-  align-items:stretch!important;justify-content:flex-start!important;
-  width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;
-  overflow:visible!important;gap:12px!important;
+ display:flex!important;flex-direction:column!important;align-items:stretch!important;
+ justify-content:flex-start!important;gap:12px!important;height:auto!important;
+ max-height:none!important;min-height:0!important;overflow:visible!important;
+ width:100%!important;box-sizing:border-box!important;padding-top:18px!important;padding-bottom:16px!important
 }
-html body header.site-header>.wrap>a.brand{
-  order:0!important;position:relative!important;inset:auto!important;float:none!important;
-  display:flex!important;width:100%!important;min-width:0!important;
-  margin:0 auto!important;transform:none!important;z-index:3!important;
+html body header.site-header>.wrap>.brand{
+ order:0!important;position:relative!important;inset:auto!important;float:none!important;
+ display:flex!important;width:100%!important;max-width:100%!important;min-width:0!important;
+ margin:0 auto!important;transform:none!important;justify-content:center!important
 }
-html body header.site-header>.wrap>nav.account-nav{
-  order:1!important;position:relative!important;inset:auto!important;float:none!important;
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-auto-flow:row!important;grid-auto-rows:minmax(48px,auto)!important;
-  width:min(100%,560px)!important;max-width:560px!important;min-width:0!important;
-  height:auto!important;max-height:none!important;overflow:visible!important;
-  margin:0 auto 8px!important;padding:8px!important;gap:8px!important;
-  box-sizing:border-box!important;transform:none!important;z-index:4!important;
+html body header.site-header>.wrap>.account-nav{
+ order:1!important;position:relative!important;inset:auto!important;float:none!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;grid-auto-rows:minmax(54px,auto)!important;
+ gap:9px!important;width:min(100%,620px)!important;max-width:620px!important;
+ min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+ margin:0 auto!important;padding:0!important;box-sizing:border-box!important;transform:none!important
 }
-html body header.site-header>.wrap>nav.account-nav>button.nav-button:not([hidden]){
-  display:flex!important;position:relative!important;inset:auto!important;
-  grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;
-  float:none!important;width:100%!important;min-width:0!important;
-  min-height:48px!important;height:auto!important;max-height:none!important;
-  margin:0!important;padding:9px 6px!important;box-sizing:border-box!important;
-  align-items:center!important;justify-content:center!important;
-  white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
-  text-align:center!important;line-height:1.2!important;transform:none!important;
+html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){
+ display:flex!important;position:relative!important;inset:auto!important;float:none!important;
+ grid-column:auto!important;grid-row:auto!important;align-self:stretch!important;justify-self:stretch!important;
+ width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;
+ min-height:54px!important;max-height:none!important;margin:0!important;padding:10px 8px!important;
+ box-sizing:border-box!important;align-items:center!important;justify-content:center!important;
+ text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;
+ line-height:1.2!important;transform:none!important
 }
-html body header.site-header>.wrap>nav.account-nav>button.nav-button[hidden]{display:none!important}
-html body header.site-header>.wrap>nav.account-nav>#newAd:not([hidden]){grid-column:1/-1!important}
-@media(max-width:380px){
- html body header.site-header>.wrap>nav.account-nav{gap:6px!important;padding:5px!important}
- html body header.site-header>.wrap>nav.account-nav>button.nav-button:not([hidden]){min-height:46px!important;font-size:11px!important;padding:7px 4px!important}
+html body header.site-header>.wrap>.account-nav>#newAd:not([hidden]){grid-column:1/-1!important}
+html body header.site-header>.wrap>.account-nav>button[hidden]{display:none!important}
+html body header.site-header>.wrap>.site-visitor-counter{
+ order:2!important;display:block!important;position:relative!important;inset:auto!important;
+ width:auto!important;height:auto!important;max-width:100%!important;margin:0 auto!important;
+ padding:0!important;transform:none!important;grid-area:auto!important;float:none!important;
+ text-align:center!important;white-space:normal!important;font-size:12px!important;
+ line-height:1.35!important;font-weight:700!important;color:#f5d28c!important;
+ text-shadow:0 1px 5px #000!important;pointer-events:none!important
 }
-</style>
-<style id="begavo-account-menu-structural-fix-20261219">
-/* Räknaren är en egen grid-rad, aldrig innehåll i en knapp. */
-html body header.site-header>.wrap>nav.account-nav>.site-visitor-counter{
-  position:static!important;display:block!important;grid-column:1/-1!important;
-  justify-self:center!important;align-self:center!important;
-  width:auto!important;height:auto!important;margin:0!important;padding:0 4px!important;
-  transform:none!important;white-space:normal!important;text-align:center!important;
-  font-size:11px!important;line-height:1.3!important;font-weight:750!important;
-  color:#f5d28c!important;text-shadow:0 1px 5px #000!important;
-  pointer-events:none!important;
-}
-html body header.site-header>.wrap>nav.account-nav>.nav-login:not([hidden]){
-  grid-column:auto!important;min-width:0!important;
-}
-html body header.site-header>.wrap>nav.account-nav>#newAd:not([hidden]){
-  grid-column:1/-1!important;
-}
-html body header.site-header>.wrap>nav.account-nav>#logout:not([hidden]){
-  grid-column:auto!important;width:100%!important;justify-self:stretch!important;
-}
-html body header.site-header>.wrap>nav.account-nav>button.nav-button:not([hidden]){
-  position:relative!important;inset:auto!important;transform:none!important;
-  float:none!important;clear:none!important;align-self:stretch!important;
-  justify-self:stretch!important;min-width:0!important;max-width:none!important;
-  height:auto!important;max-height:none!important;margin:0!important;
-  box-sizing:border-box!important;white-space:normal!important;
-  overflow-wrap:anywhere!important;text-align:center!important;
-}
-html body header.site-header>.wrap>nav.account-nav>button.nav-button[hidden]{
-  display:none!important;
+html body header.site-header>.seasonal-effects{z-index:0!important;pointer-events:none!important}
+@media(max-width:420px){
+ html body header.site-header>.wrap{gap:10px!important;padding-top:14px!important;padding-bottom:13px!important}
+ html body header.site-header>.wrap>.account-nav{gap:7px!important}
+ html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){
+  min-height:52px!important;padding:8px 5px!important;font-size:13px!important
+ }
 }
 </style>
 </head>
@@ -1330,7 +1254,6 @@ html body header.site-header>.wrap>nav.account-nav>button.nav-button[hidden]{
     <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><span class="begavo-wordmark-text" aria-hidden="true"><span class="begavo-wordmark-main">BEGA<span>VO</span></span><span class="begavo-wordmark-tagline">FORDON OCH PRYLAR · NY ÄGARE, NYTT LIV</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
-      <span id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</span>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
@@ -1341,6 +1264,7 @@ html body header.site-header>.wrap>nav.account-nav>button.nav-button[hidden]{
       <button class="nav-button nav-logout" id="logout" type="button" hidden>Logga ut</button>
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
     </nav>
+    <div id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</div>
   </div>
 </header>
 <main>
