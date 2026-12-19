@@ -1231,6 +1231,13 @@ html body header.site-header>.wrap>a.brand.begavo-wordmark{
     <p class="modal-help">Här visas annonser kopplade till ditt inloggade konto.</p>
     <button class="secondary" id="adminToolsModalButton" type="button" hidden style="margin:0 0 12px">⚙ Mina adminfunktioner</button>
     <p class="status" id="myAdsStatus" role="status" aria-live="polite">Hämtar dina annonser…</p>
+    <section class="member-ad" aria-labelledby="privacyRequestTitle" style="margin:14px 0">
+      <h3 id="privacyRequestTitle">Ditt konto och dina uppgifter</h3>
+      <p class="modal-help">Du kan begära att BEGAVO raderar ditt konto och tillhörande personuppgifter. Begäran skickas säkert till BEGAVO för handläggning. Uppgifter som måste sparas enligt lag kan undantas.</p>
+      <button class="danger" id="requestAccountDeletion" type="button">Begär att konto raderas</button>
+      <p class="status" id="privacyRequestStatus" role="status" aria-live="polite"></p>
+      <p class="modal-help"><a href="/radera-konto.html" target="_blank" rel="noopener">Information om kontoradering</a></p>
+    </section>
     <div class="member-list" id="myAdsList"></div>
   </section>
 </div>
@@ -2717,6 +2724,33 @@ loginButton.addEventListener("click", openAuth);
 const myAdsModal = document.getElementById("myAdsModal");
 const myAdsList = document.getElementById("myAdsList");
 const myAdsStatus = document.getElementById("myAdsStatus");
+const deletionRequestButton = document.getElementById("requestAccountDeletion");
+const deletionRequestStatus = document.getElementById("privacyRequestStatus");
+deletionRequestButton.addEventListener("click", async () => {
+  if (deletionRequestButton.disabled) return;
+  const confirmed = confirm("Vill du skicka en begäran om att BEGAVO ska radera ditt konto och tillhörande personuppgifter? Detta loggar inte ut dig eller raderar kontot direkt.");
+  if (!confirmed) return;
+  deletionRequestButton.disabled = true;
+  deletionRequestStatus.textContent = "Skickar din begäran…";
+  try {
+    const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (!session?.user?.id) throw new Error("Logga in igen för att skicka begäran.");
+    const { error } = await supabaseClient.from("begavo_privacy_requests").insert({
+      user_id: session.user.id,
+      request_type: "deletion",
+      description: "Användaren har begärt radering av sitt BEGAVO-konto och tillhörande personuppgifter via kontosidan."
+    });
+    if (error) throw error;
+    deletionRequestStatus.textContent = "Begäran är mottagen. BEGAVO handlägger den och kontaktar dig vid behov.";
+    deletionRequestStatus.style.color = "#a9d8a9";
+    deletionRequestButton.textContent = "Begäran mottagen";
+  } catch (error) {
+    deletionRequestStatus.textContent = "Begäran kunde inte skickas: " + (error.message || "Okänt fel") + ". Du kan även använda formuläret på sidan Kontoradering.";
+    deletionRequestStatus.style.color = "#ff9b9b";
+    deletionRequestButton.disabled = false;
+  }
+});
 function closeMyAds(){ myAdsModal.hidden = true; }
 document.getElementById("closeMyAds").addEventListener("click", closeMyAds);
 myAdsModal.addEventListener("click", e => { if(e.target === myAdsModal) closeMyAds(); });
