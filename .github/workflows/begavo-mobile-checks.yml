@@ -120,7 +120,7 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = re.sub(r"(android\\s*\\{)", r"""\\1
+              s = re.sub(r"(android\s*\{)", r"""\1
               signingConfigs {
                   release {
                       storeFile file("begavo-upload-key.jks")
@@ -130,7 +130,7 @@ jobs:
                   }
               }
               """, s, count=1)
-          s, n = re.subn(r"(release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not locate Android release build type for signing.")
           p.write_text(s)
