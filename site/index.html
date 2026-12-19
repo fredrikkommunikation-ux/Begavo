@@ -2013,6 +2013,7 @@ function setAuthUI(session) {
     // Annars döljer setAuthUI knapparna och laddaren returnerar tidigt på "loaded".
     if (window.__begavoAdminPortalLoaded) {
       const accountingButton = document.getElementById("accountingButton");
+      const adminButton = document.getElementById("adminToolsButton");
       const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
       if (accountingButton) accountingButton.hidden = false;
       if (adminButton) adminButton.hidden = false;
