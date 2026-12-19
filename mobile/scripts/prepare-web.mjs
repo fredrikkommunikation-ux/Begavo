@@ -1,31 +1,23 @@
-import { cp, mkdir, readdir, stat, access, copyFile } from "node:fs/promises";
+import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const mobileRoot = path.resolve(here, "..");
 const repoRoot = path.resolve(mobileRoot, "..");
+const webSource = path.join(repoRoot, "site");
 const webRoot = path.join(mobileRoot, "www");
 
-await mkdir(webRoot, { recursive: true });
+await readdir(webSource);
+await rm(webRoot, { recursive: true, force: true });
+await mkdir(path.dirname(webRoot), { recursive: true });
 
-const entries = await readdir(repoRoot, { withFileTypes: true });
-const allowedExtensions = new Set([
-  ".html", ".css", ".js", ".mjs", ".json", ".webp", ".png", ".jpg",
-  ".jpeg", ".svg", ".ico", ".woff", ".woff2", ".ttf"
-]);
+// Mirror the exact static-site directory configured for the production Cloudflare Worker.
+await cp(webSource, webRoot, { recursive: true });
 
-let copied = 0;
-for (const entry of entries) {
-  if (!entry.isFile()) continue;
-  const extension = path.extname(entry.name).toLowerCase();
-  if (!allowedExtensions.has(extension)) continue;
-  await copyFile(path.join(repoRoot, entry.name), path.join(webRoot, entry.name));
-  copied++;
+const files = await readdir(webRoot);
+if (!files.includes("index.html")) {
+  throw new Error("The production site bundle is missing site/index.html.");
 }
 
-if (!entries.some((entry) => entry.isFile() && entry.name === "index.html")) {
-  throw new Error("The main BEGAVO index.html is missing.");
-}
-
-console.log(`Prepared ${copied} BEGAVO web files in mobile/www.`);
+console.log("Prepared the complete site/ production web bundle for BEGAVO mobile.");
