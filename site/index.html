@@ -1040,7 +1040,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <label class="search-scope-label" for="searchScope">Sök i</label>
     <select id="searchScope" aria-label="Välj var du vill söka">
       <option value="begavo">Bara BEGAVO</option>
-      <option value="partners">BEGAVO + partnerannonser</option>
+      <option value="partners" selected>BEGAVO + partnerannonser</option>
     </select>
     <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
   </form>
@@ -1942,7 +1942,7 @@ function render() {
   const minPrice = minPriceText === "" ? null : Number(minPriceText);
   const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
   const marketCountry=getMarketCountry();
-  const searchScope=document.getElementById("searchScope")?.value || "begavo";
+  const searchScope=document.getElementById("searchScope")?.value || "partners";
   const filtered = allAds.filter(a => {
     const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
     const desc = String(first(a,["beskrivning","description","text"]) || "");
