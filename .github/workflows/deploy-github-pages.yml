@@ -353,7 +353,7 @@ jobs:
               selector.select_option("DE")
               page.wait_for_function(
                   "(key) => localStorage.getItem(key) === 'DE'",
-                  storage_key,
+                  arg=storage_key,
                   timeout=10000
               )
               page.reload(wait_until="networkidle", timeout=60000)
@@ -365,7 +365,7 @@ jobs:
               selector.select_option("AE")
               page.wait_for_function(
                   "(key) => localStorage.getItem(key) === 'AE'",
-                  storage_key,
+                  arg=storage_key,
                   timeout=10000
               )
               price_label = page.locator('label[for="adPrice"]')
@@ -386,7 +386,7 @@ jobs:
               selector.select_option("SE")
               page.wait_for_function(
                   "(key) => localStorage.getItem(key) === 'SE'",
-                  storage_key,
+                  arg=storage_key,
                   timeout=10000
               )
               page.reload(wait_until="networkidle", timeout=60000)
@@ -406,7 +406,7 @@ jobs:
               heart.click()
               page.wait_for_function(
                   "(previous) => document.querySelector('.image-like-button')?.getAttribute('aria-pressed') !== previous",
-                  before_heart,
+                  arg=before_heart,
                   timeout=15000
               )
               toggled_heart = heart.get_attribute("aria-pressed")
@@ -415,7 +415,7 @@ jobs:
               heart.click()
               page.wait_for_function(
                   "(expected) => document.querySelector('.image-like-button')?.getAttribute('aria-pressed') === expected",
-                  before_heart,
+                  arg=before_heart,
                   timeout=15000
               )
               print("PASS: Image heart saves a like and removes it again.")
