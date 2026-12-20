@@ -1963,7 +1963,7 @@ function render() {
     const selectedExternalCompany=searchScope.startsWith("company:")?searchScope.slice(8):"";
     const adExternalCompany=String(a.company_name||a.source_name||"").trim().toLocaleLowerCase("sv-SE");
     const externalCompanyMatches=!selectedExternalCompany || (a.is_external && adExternalCompany===selectedExternalCompany);
-    return (!a.is_external || searchScope==="partners" || externalCompanyMatches) && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
+    return (!a.is_external || searchScope==="partners" || (Boolean(selectedExternalCompany) && externalCompanyMatches)) && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
