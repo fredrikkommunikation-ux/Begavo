@@ -2796,6 +2796,7 @@ updateExternalMarketLinks();
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
+document.getElementById("searchScope")?.addEventListener("change", render);
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
 document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
 document.getElementById("newAd").addEventListener("click", async () => {
