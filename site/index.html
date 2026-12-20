@@ -2647,6 +2647,7 @@ async function loadAds() {
           kategori: item.category,
           ort: item.location,
           bild_url: item.image_url,
+          bilder: item.image_url ? [item.image_url] : [],
           pris: item.price
         }));
       } else {
