@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Anslut ditt företag till BEGAVO och skicka in ert annonsflöde för kostnadsfri granskning och möjlig automatisk synkning.">
+<title>Anslut företag och annonsflöde – BEGAVO</title>
+<style>
+:root{color-scheme:dark;--gold:#e5bd68;--silver:#c8cbd0;--muted:#a9adb5;--panel:#17191d;--line:#343840}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#34302a 0,#15171b 48%,#0b0c0f 100%);color:#f5f5f5;font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
+header,main,footer{width:min(920px,calc(100% - 32px));margin:auto}header{padding:24px 0 12px;display:flex;align-items:center;justify-content:space-between;gap:18px}header img{width:min(230px,55vw);height:auto;object-fit:contain}a{color:var(--gold)}.back{color:var(--silver);text-decoration:none;font-size:14px}
+main{padding:28px 0 56px}.eyebrow{color:var(--gold);letter-spacing:.13em;text-transform:uppercase;font-size:12px;font-weight:700}h1{font-size:clamp(30px,6vw,48px);line-height:1.08;margin:10px 0 14px;letter-spacing:-.03em}h2{font-size:21px;margin:0 0 12px}.lead{max-width:720px;color:#d4d6da;font-size:18px}.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:26px 0}.point{background:#17191d;border:1px solid var(--line);border-radius:14px;padding:16px}.point strong{color:var(--gold);display:block;margin-bottom:4px}.panel{background:linear-gradient(145deg,#1c1e22,#121418);border:1px solid #44413a;border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 18px 50px #0005}.panel p{color:#c7c9ce}.field{margin:15px 0}.field label{display:block;font-weight:650;margin-bottom:6px;color:#e4e5e8}.field input,.field select,.field textarea{width:100%;border:1px solid #4b5059;border-radius:9px;background:#0d0f12;color:white;padding:12px 13px;font:inherit}.field textarea{min-height:92px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.check{display:flex;gap:10px;align-items:flex-start;color:#d4d6da;margin:18px 0}.check input{margin-top:5px;accent-color:var(--gold)}button{border:0;border-radius:9px;padding:13px 20px;background:linear-gradient(135deg,#f1d18b,#c89a42);color:#17130a;font-weight:750;font-size:15px;cursor:pointer}button:disabled{opacity:.55;cursor:wait}.status{margin-top:14px;color:#e7d19e;min-height:24px}.small{font-size:13px;color:var(--muted)!important}.hidden{display:none!important}.success{border:1px solid #4e765a;background:#132018;padding:14px;border-radius:10px;color:#c9ebd0}footer{border-top:1px solid var(--line);padding:20px 0 32px;color:#9da1a9;font-size:13px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}header{align-items:flex-start}.back{padding-top:10px}}
+</style>
+</head>
+<body>
+<header><a href="/" aria-label="BEGAVO startsida"><img src="/1000000872.webp" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."></a><a class="back" href="/">← Till BEGAVO</a></header>
+<main>
+<div class="eyebrow">BEGAVO · Företagsanslutning</div>
+<h1>Anslut företagets annonser</h1>
+<p class="lead">Har ni redan ett annonsflöde från ert affärssystem, er webbplats eller er produktkatalog? Skicka in adressen en gång. Vi granskar format och publiceringsrätt innan en eventuell automatisk synkning aktiveras.</p>
+<div class="points">
+<div class="point"><strong>Kostnadsfritt i starten</strong>Ingen anslutningsavgift från BEGAVO. Vi frågar innan eventuella framtida kostnader.</div>
+<div class="point"><strong>Era annonser, ert ansvar</strong>Ni behåller kontroll över innehåll, pris, lagerstatus och borttagning.</div>
+<div class="point"><strong>Flera kategorier och länder</strong>Vi tar emot fordons- och produktflöden från företag på olika marknader.</div>
+</div>
+<section class="panel" aria-labelledby="formTitle">
+<h2 id="formTitle">Skicka in ert annonsflöde</h2>
+<p class="small">Logga in med ert BEGAVO-konto. Saknar ni konto kan ni skapa ett kostnadsfritt på startsidan.</p>
+<div id="loginPanel">
+<div class="grid">
+<div class="field"><label for="email">E-post</label><input id="email" type="email" autocomplete="username" maxlength="254" required></div>
+<div class="field"><label for="password">Lösenord</label><input id="password" type="password" autocomplete="current-password" maxlength="128" required></div>
+</div>
+<button id="loginButton" type="button">Logga in</button>
+<p id="loginStatus" class="status" role="status" aria-live="polite"></p>
+</div>
+<form id="feedForm" class="hidden">
+<div class="grid">
+<div class="field"><label for="company">Företagsnamn *</label><input id="company" required maxlength="160" autocomplete="organization"></div>
+<div class="field"><label for="country">Land *</label><select id="country" required><option value="SE">Sverige</option><option value="AE">Förenade Arabemiraten</option><option value="GB">Storbritannien</option><option value="DE">Tyskland</option><option value="FI">Finland</option><option value="NO">Norge</option><option value="DK">Danmark</option><option value="NL">Nederländerna</option><option value="PL">Polen</option><option value="US">USA</option><option value="OTHER">Annat land – ange i meddelandet</option></select></div>
+</div>
+<div class="field"><label for="feedUrl">Offentlig HTTPS-adress till ert annonsflöde *</label><input id="feedUrl" type="url" required maxlength="1000" placeholder="https://foretag.se/annonser.xml"></div>
+<div class="field"><label for="format">Flödesformat *</label><select id="format" required><option value="auto">Identifiera automatiskt</option><option value="xml">XML</option><option value="csv">CSV</option><option value="json">JSON</option></select></div>
+<div class="field"><label for="permission">Varför har ni rätt att dela flödet med BEGAVO? *</label><textarea id="permission" required minlength="4" maxlength="1000" placeholder="Exempel: Vi äger annonsflödet och godkänner att BEGAVO visar annonserna med länk till vår webbplats."></textarea></div>
+<div class="field"><label for="notes">Övrig information (valfritt)</label><textarea id="notes" maxlength="1000" placeholder="Exempelvis vilka kategorier, valutor eller länder flödet omfattar."></textarea></div>
+<label class="check"><input id="consent" type="checkbox" required><span>Jag bekräftar att företaget har rätt att dela annonsdata och bilder med BEGAVO för visning av annonser med tydlig källhänvisning och länk till originalannonsen.</span></label>
+<button id="submitButton" type="submit">Skicka för kostnadsfri granskning</button>
+<p id="formStatus" class="status" role="status" aria-live="polite"></p>
+<div id="successBox" class="success hidden" role="status">Tack! Er förfrågan har registrerats. Vi granskar källan innan något hämtas eller publiceras. Era annonser har alltså inte importerats ännu.</div>
+</form>
+</section>
+<p class="small">Säkerhet: BEGAVO hämtar inte flödet när formuläret skickas. Vi kontrollerar först att företaget har rätt att dela innehållet, att källan är lämplig och att flödet kan hanteras säkert. Vi visar aldrig annonser som saknar godkänd publiceringsrätt.</p>
+</main>
+<footer>BEGAVO · Fordon och prylar. Ny ägare, nytt liv. · <a href="/integritet.html">Integritet</a> · <a href="/villkor.html">Villkor</a></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
+const SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const loginPanel=document.getElementById("loginPanel"),feedForm=document.getElementById("feedForm");
+async function refreshSession(){const {data:{session}}=await client.auth.getSession();loginPanel.classList.toggle("hidden",!!session);feedForm.classList.toggle("hidden",!session);}
+client.auth.onAuthStateChange(()=>refreshSession());refreshSession();
+document.getElementById("loginButton").addEventListener("click",async()=>{
+ const button=document.getElementById("loginButton"),status=document.getElementById("loginStatus");button.disabled=true;status.textContent="Loggar in…";
+ const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
+ status.textContent=error?error.message:"Inloggad.";button.disabled=false;await refreshSession();
+});
+feedForm.addEventListener("submit",async e=>{
+ e.preventDefault();const button=document.getElementById("submitButton"),status=document.getElementById("formStatus"),success=document.getElementById("successBox");
+ if(!document.getElementById("consent").checked)return;
+ button.disabled=true;status.textContent="Skickar förfrågan…";success.classList.add("hidden");
+ const country=document.getElementById("country").value;
+ const {data:{session}}=await client.auth.getSession();
+ if(!session){status.textContent="Logga in igen för att skicka.";button.disabled=false;await refreshSession();return;}
+ const {data,error}=await client.functions.invoke("begavo-feed-connection-request",{body:{
+ company_name:document.getElementById("company").value.trim(),country_code:country==="OTHER"?"ZZ":country,
+ feed_url:document.getElementById("feedUrl").value.trim(),feed_format:document.getElementById("format").value,
+ permission_reference:document.getElementById("permission").value.trim(),notes:document.getElementById("notes").value.trim()
+ }});
+ button.disabled=false;
+ if(error){status.textContent="Kunde inte skicka: "+(error.message||"försök igen.");return;}
+ if(!data?.success){status.textContent=data?.error||"Förfrågan kunde inte registreras.";return;}
+ status.textContent="Förfrågan mottagen.";success.classList.remove("hidden");feedForm.reset();
+});
+</script>
+</body></html>
