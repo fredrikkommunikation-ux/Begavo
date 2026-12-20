@@ -2066,10 +2066,10 @@ function render() {
       const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela";
       share.addEventListener("click",()=>shareAd(a));actions.appendChild(share);
     }
-    if (!a.is_external && a.id !== undefined && a.id !== null) {
+    if (a.id !== undefined && a.id !== null) {
       const fav=document.createElement("button");fav.className="secondary";fav.type="button";
       fav.textContent=favoriteIds.has(String(a.id))?"♥ Sparad":"♡ Spara";
-      if(favoriteIds.has(String(a.id))) fav.classList.add("favorite-active");
+      fav.setAttribute("aria-label", favoriteIds.has(String(a.id)) ? "Ta bort från Mina favoriter" : "Spara i Mina favoriter");
       fav.addEventListener("click",()=>toggleFavorite(a,fav));actions.appendChild(fav);
     }
     card.appendChild(actions);
@@ -2080,9 +2080,9 @@ async function loadFavorites() {
   if (!supabaseClient) return;
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { favoriteIds = new Set(); render(); return; }
-  const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id").eq("user_id", session.user.id);
+  const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id,external_ad_id").eq("user_id", session.user.id);
   if (error) { console.warn("Kunde inte läsa favoriter:", error.message); return; }
-  favoriteIds = new Set((data || []).map(x => String(x.annons_id)));
+  favoriteIds = new Set((data || []).map(x => x.external_ad_id ? "external:" + x.external_ad_id : String(x.annons_id)));
   render();
 }
 async function toggleFavorite(ad, button) {
@@ -2090,14 +2090,19 @@ async function toggleFavorite(ad, button) {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in för att spara favoriter."); return; }
   const id = String(ad.id);
+  const isExternal = Boolean(ad.is_external);
+  const externalId = isExternal ? id.replace(/^external:/, "") : null;
   button.disabled = true;
   try {
     if (favoriteIds.has(id)) {
-      const { error } = await supabaseClient.from("begavo_favorites_v2").delete().eq("user_id", session.user.id).eq("annons_id", id);
+      let query = supabaseClient.from("begavo_favorites_v2").delete().eq("user_id", session.user.id);
+      query = isExternal ? query.eq("external_ad_id", externalId) : query.eq("annons_id", id);
+      const { error } = await query;
       if (error) throw error;
       favoriteIds.delete(id);
     } else {
-      const { error } = await supabaseClient.from("begavo_favorites_v2").insert({ user_id: session.user.id, annons_id: id });
+      const favorite = { user_id: session.user.id, annons_id: isExternal ? null : id, external_ad_id: externalId };
+      const { error } = await supabaseClient.from("begavo_favorites_v2").insert(favorite);
       if (error) throw error;
       favoriteIds.add(id);
     }
