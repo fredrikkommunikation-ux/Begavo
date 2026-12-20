@@ -38,7 +38,7 @@ main{padding:28px 0 56px}.eyebrow{color:var(--gold);letter-spacing:.13em;text-tr
 <form id="feedForm" class="hidden">
 <div class="grid">
 <div class="field"><label for="company">Företagsnamn *</label><input id="company" required maxlength="160" autocomplete="organization"></div>
-<div class="field"><label for="country">Land *</label><select id="country" required><option value="SE">Sverige</option><option value="AE">Förenade Arabemiraten</option><option value="GB">Storbritannien</option><option value="DE">Tyskland</option><option value="FI">Finland</option><option value="NO">Norge</option><option value="DK">Danmark</option><option value="NL">Nederländerna</option><option value="PL">Polen</option><option value="US">USA</option><option value="OTHER">Annat land – ange i meddelandet</option></select></div>
+<div class="field"><label for="country">Landkod (ISO-2) *</label><input id="country" required value="SE" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="SE, AE, DE, US"><p class="small">Exempel: SE = Sverige, AE = Dubai/Förenade Arabemiraten, DE = Tyskland.</p></div>
 </div>
 <div class="field"><label for="feedUrl">Offentlig HTTPS-adress till ert annonsflöde *</label><input id="feedUrl" type="url" required maxlength="1000" placeholder="https://foretag.se/annonser.xml"></div>
 <div class="field"><label for="format">Flödesformat *</label><select id="format" required><option value="auto">Identifiera automatiskt</option><option value="xml">XML</option><option value="csv">CSV</option><option value="json">JSON</option></select></div>
@@ -74,7 +74,7 @@ feedForm.addEventListener("submit",async e=>{
  const {data:{session}}=await client.auth.getSession();
  if(!session){status.textContent="Logga in igen för att skicka.";button.disabled=false;await refreshSession();return;}
  const {data,error}=await client.functions.invoke("begavo-feed-connection-request",{body:{
- company_name:document.getElementById("company").value.trim(),country_code:country==="OTHER"?"ZZ":country,
+ company_name:document.getElementById("company").value.trim(),country_code:country.toUpperCase(),
  feed_url:document.getElementById("feedUrl").value.trim(),feed_format:document.getElementById("format").value,
  permission_reference:document.getElementById("permission").value.trim(),permission_confirmed:document.getElementById("consent").checked,notes:document.getElementById("notes").value.trim()
  }});
