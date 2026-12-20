@@ -3587,6 +3587,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
     if(sessionError) throw sessionError;
     if(!session){ closeAdModal(); openAuth(); showAuthMessage("Logga in för att lägga in en annons."); return; }
+    if(!editingAdId && getMarketCountry()==="ALL") throw new Error("Välj land för annonsen i landlistan innan du publicerar den.");
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
     if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
