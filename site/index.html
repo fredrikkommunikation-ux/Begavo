@@ -2716,7 +2716,9 @@ const externalMarketLinks = {
   local: (q, country) => "https://www.google.com/search?gl=" + encodeURIComponent(country) + "&q=" + encodeURIComponent((q ? q + " " : "") + "begagnat köp sälj marknadsplats")
 };
 function updateExternalMarketLinks(){
-  const term = (externalMarketInput?.value || "").trim();
+  const searchText = (externalMarketInput?.value || "").trim();
+  const selectedCategory = document.querySelector(".cat.active")?.textContent?.trim() || "";
+  const term = [selectedCategory, searchText].filter(Boolean).join(" ").trim();
   const country = getMarketCountry();
   const countryLabel = countryMarket?.selectedOptions?.[0]?.textContent?.trim() || country;
   document.querySelectorAll("[data-market]").forEach(link => {
