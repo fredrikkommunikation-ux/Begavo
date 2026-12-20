@@ -76,7 +76,7 @@ feedForm.addEventListener("submit",async e=>{
  const {data,error}=await client.functions.invoke("begavo-feed-connection-request",{body:{
  company_name:document.getElementById("company").value.trim(),country_code:country==="OTHER"?"ZZ":country,
  feed_url:document.getElementById("feedUrl").value.trim(),feed_format:document.getElementById("format").value,
- permission_reference:document.getElementById("permission").value.trim(),notes:document.getElementById("notes").value.trim()
+ permission_reference:document.getElementById("permission").value.trim(),permission_confirmed:document.getElementById("consent").checked,notes:document.getElementById("notes").value.trim()
  }});
  button.disabled=false;
  if(error){status.textContent="Kunde inte skicka: "+(error.message||"försök igen.");return;}
