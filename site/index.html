@@ -1036,6 +1036,29 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
   <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
   <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
+
+  <section class="external-market-search" aria-labelledby="externalMarketHeading">
+    <h2 id="externalMarketHeading">Sök även på andra marknadsplatser</h2>
+    <p>Samma sökord – fler ställen att leta. Externa sökningar öppnas hos respektive marknadsplats.</p>
+    <div class="external-market-links">
+      <a data-market="facebook" href="https://www.facebook.com/marketplace/" target="_blank" rel="noopener noreferrer">Facebook Marketplace <span>Öppna sökning ↗</span></a>
+      <a data-market="blocket" href="https://www.blocket.se/" target="_blank" rel="noopener noreferrer">Blocket <span>Öppna sökning ↗</span></a>
+      <a data-market="tradera" href="https://www.tradera.com/" target="_blank" rel="noopener noreferrer">Tradera <span>Öppna sökning ↗</span></a>
+      <a data-market="ebay" href="https://www.ebay.com/" target="_blank" rel="noopener noreferrer">eBay <span>Öppna sökning ↗</span></a>
+    </div>
+    <p class="external-market-note">BEGAVO visar sina egna annonser här. Externa annonser visas på respektive webbplats – vi kopierar inte andras annonser.</p>
+  </section>
+  <style>
+    .external-market-search{margin:8px 0 22px;padding:17px;border:1px solid rgba(255,178,28,.32);border-radius:14px;background:linear-gradient(130deg,#142238,#101a29)}
+    .external-market-search h2{margin:0 0 5px;font-size:18px;color:#f5d28c}
+    .external-market-search>p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
+    .external-market-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .external-market-links a{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-weight:800}
+    .external-market-links a span{color:#f5d28c;font-size:12px;font-weight:700}
+    .external-market-search .external-market-note{margin:12px 0 0;font-size:11px;color:var(--muted)}
+    @media(max-width:420px){.external-market-links{grid-template-columns:1fr}}
+  </style>
+  
 </section>
 <style id="begavo-seller-start">
 .seller-start{max-width:1050px;margin:18px auto 22px;padding:20px 18px;border:1px solid rgba(213,170,85,.42);border-radius:16px;background:linear-gradient(120deg,#17263a,#101a29);display:flex;align-items:center;justify-content:space-between;gap:18px}
@@ -2682,6 +2705,24 @@ startAdsAutoRefresh();
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("q");
+const externalMarketInput = document.getElementById("q");
+const externalMarketLinks = {
+  facebook: q => "https://www.facebook.com/marketplace/search/?query=" + encodeURIComponent(q),
+  blocket: q => "https://www.blocket.se/recommerce/forsale/search?q=" + encodeURIComponent(q),
+  tradera: q => "https://www.tradera.com/search?q=" + encodeURIComponent(q),
+  ebay: q => "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q)
+};
+function updateExternalMarketLinks(){
+  const term = (externalMarketInput?.value || "").trim();
+  document.querySelectorAll("[data-market]").forEach(link => {
+    const build = externalMarketLinks[link.dataset.market];
+    if (build) link.href = term ? build(term) : ({facebook:"https://www.facebook.com/marketplace/",blocket:"https://www.blocket.se/",tradera:"https://www.tradera.com/",ebay:"https://www.ebay.com/"}[link.dataset.market]);
+  });
+}
+externalMarketInput?.addEventListener("input", updateExternalMarketLinks);
+externalMarketInput?.addEventListener("change", updateExternalMarketLinks);
+updateExternalMarketLinks();
+
 // Förifyll sökningen när besökaren kommer från en SEO-landningssida.
 const initialSearchQuery = new URLSearchParams(window.location.search).get("q");
 if (initialSearchQuery) searchInput.value = initialSearchQuery.slice(0, 120);
