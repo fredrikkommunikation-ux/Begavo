@@ -3,17 +3,14 @@ import path from "node:path";
 import sharp from "sharp";
 
 const root = path.resolve("android/app/src/main/res");
-// Use BEGAVO's original illustrated logo already stored in the repository.
-const masterPath = path.resolve("../1000000872.webp");
-const master = await fs.readFile(masterPath);
+// Use the square, self-contained BEGAVO Play icon master committed with the mobile app.
+const masterPath = path.resolve("store-listing/begavo-play-icon-master.svg");
+const master = await sharp(masterPath, { density: 300 }).png().toBuffer();
 
 // Google Play Console requires a square 512×512 PNG listing icon.
-// Preserve the full original illustration on a white background without cropping.
+// The master artwork already has a clean white background and a centered BEGAVO mark.
 const playStoreIcon = await sharp(master)
-  .resize(512, 512, {
-    fit: "contain",
-    background: { r: 255, g: 255, b: 255, alpha: 1 }
-  })
+  .resize(512, 512, { fit: "cover" })
   .png()
   .toBuffer();
 const listingDir = path.resolve("store-listing");
@@ -28,26 +25,17 @@ for (const [density, size] of densities) {
   const dir = path.join(root, `mipmap-${density}`);
   await fs.mkdir(dir, { recursive: true });
 
-  // Preserve the complete original illustration; never crop off vehicles,
-  // products, the circular arrows, or the BEGAVO wordmark.
   const square = await sharp(master)
-    .resize(size, size, {
-      fit: "contain",
-      background: { r: 255, g: 255, b: 255, alpha: 1 }
-    })
+    .resize(size, size, { fit: "cover" })
     .png()
     .toBuffer();
 
   // Android adaptive icons use a 108dp canvas with a 66dp central safe zone.
-  // Keep the complete 3:2 BEGAVO artwork inside that safe zone so launchers
-  // can apply their circular/squircle masks without cutting off the wordmark.
+  // Keep the full BEGAVO mark centered inside the launcher mask.
   const foregroundSize = Math.round(size * 2.25);
   const safeArtworkSize = Math.round(size * 1.375);
   const foregroundArtwork = await sharp(master)
-    .resize(safeArtworkSize, safeArtworkSize, {
-      fit: "contain",
-      background: { r: 255, g: 255, b: 255, alpha: 1 }
-    })
+    .resize(safeArtworkSize, safeArtworkSize, { fit: "contain" })
     .png()
     .toBuffer();
   const foreground = await sharp({
@@ -81,4 +69,4 @@ const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 `;
 await fs.writeFile(path.join(adaptiveDir, "ic_launcher.xml"), adaptive);
 await fs.writeFile(path.join(adaptiveDir, "ic_launcher_round.xml"), adaptive);
-console.log("Original BEGAVO illustrated logo installed for all Android launcher densities.");
+console.log("BEGAVO app icons generated from the bundled square brand artwork.");
