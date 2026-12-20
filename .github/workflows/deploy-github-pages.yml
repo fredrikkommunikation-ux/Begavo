@@ -344,9 +344,16 @@ jobs:
               page.goto("https://begavo.se/", wait_until="networkidle", timeout=60000)
               selector = page.locator("#countryMarket")
               selector.wait_for(state="visible", timeout=30000)
+              storage_key = page.evaluate("""() => {
+                  const scripts = [...document.scripts].map(script => script.textContent || "").join("\\n")
+                  return scripts.match(/const COUNTRY_STORAGE_KEY\\s*=\\s*["']([^"']+)["']/)?.[1] || null
+              }""")
+              if not storage_key:
+                  raise SystemExit("Country storage key could not be detected from the live homepage.")
               selector.select_option("DE")
               page.wait_for_function(
-                  "() => localStorage.getItem('begavo_market_country_v2') === 'DE'",
+                  "(key) => localStorage.getItem(key) === 'DE'",
+                  storage_key,
                   timeout=10000
               )
               page.reload(wait_until="networkidle", timeout=60000)
@@ -357,7 +364,8 @@ jobs:
               print("PASS: Germany remains selected after a full page reload.")
               selector.select_option("AE")
               page.wait_for_function(
-                  "() => localStorage.getItem('begavo_market_country_v2') === 'AE'",
+                  "(key) => localStorage.getItem(key) === 'AE'",
+                  storage_key,
                   timeout=10000
               )
               price_label = page.locator('label[for="adPrice"]')
@@ -377,7 +385,8 @@ jobs:
               print("PASS: UAE/Dubai market remains selected after reload and price label uses AED.")
               selector.select_option("SE")
               page.wait_for_function(
-                  "() => localStorage.getItem('begavo_market_country_v2') === 'SE'",
+                  "(key) => localStorage.getItem(key) === 'SE'",
+                  storage_key,
                   timeout=10000
               )
               page.reload(wait_until="networkidle", timeout=60000)
