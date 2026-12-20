@@ -1040,7 +1040,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <label class="search-scope-label" for="searchScope">Sök i</label>
     <select id="searchScope" aria-label="Välj var du vill söka">
       <option value="begavo">Bara BEGAVO</option>
-      <option value="partners" selected>BEGAVO + partnerannonser</option>
+      <option value="partners" selected>BEGAVO + externa annonser</option>
     </select>
     <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
   </form>
@@ -2563,7 +2563,9 @@ if((requestedMarket==="ALL"||/^[A-Z]{2}$/.test(requestedMarket))&&countryMarket.
   countryMarket.value=requestedMarket;
   try{localStorage.setItem(COUNTRY_STORAGE_KEY,requestedMarket);}catch(_){}
 }else{
-  try{const savedCountry=localStorage.getItem(COUNTRY_STORAGE_KEY);if(savedCountry&&countryMarket.querySelector('option[value="'+savedCountry+'"]'))countryMarket.value=savedCountry;}catch(_){}
+  // Startsidan visar hela världen som standard så nya annonser inte göms av ett gammalt landsval.
+  countryMarket.value="ALL";
+  try{localStorage.setItem(COUNTRY_STORAGE_KEY,"ALL");}catch(_){}
 }
 updateCurrencyLabels();
 countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
