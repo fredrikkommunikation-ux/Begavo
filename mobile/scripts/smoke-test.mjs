@@ -65,7 +65,7 @@ assert.match(englishListing, /used vehicles/i, "English store listing must descr
 assert.match(englishListing, /everyday items/i, "English store listing must describe goods");
 assert.match(playIcon, /<svg[^>]+width="1024"[^>]+height="1024"/, "Square BEGAVO app icon master must exist");
 assert.match(playIcon, /<title>BEGAVO/, "Play Store icon must identify the authentic BEGAVO artwork");
-assert.match(playIcon, /data:image\/webp;base64,/, "Play Store icon must embed the original BEGAVO logo artwork");
+assert.match(playIcon, /<tspan fill="url\(#gold\)">BEGA<\/tspan><tspan fill="url\(#silver\)">VO<\/tspan>/, "App icon must visibly contain the gold and silver BEGAVO wordmark");
 const playPng = await readFile(new URL("begavo-play-icon.png", listingRoot));
 const playPngMetadata = await sharp(playPng).metadata();
 assert.equal(playPngMetadata.format, "png", "Google Play listing icon must be PNG");
