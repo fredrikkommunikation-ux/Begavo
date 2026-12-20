@@ -2713,7 +2713,7 @@ const externalMarketLinks = {
   tradera: q => "https://www.tradera.com/search?q=" + encodeURIComponent(q),
   ebay: q => "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q),
   local: (q, country) => {
-    const language = (document.documentElement.lang || "en").toLowerCase().split("-")[0];
+    const language = (document.getElementById("begavoLanguage")?.value || document.documentElement.lang || "en").toLowerCase().split("-")[0];
     const searchPhrases = {
       sv: "begagnat köp och sälj marknadsplats",
       en: "used items buy and sell marketplace",
