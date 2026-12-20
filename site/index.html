@@ -1040,7 +1040,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <label class="search-scope-label" for="searchScope">Sök i</label>
     <select id="searchScope" aria-label="Välj var du vill söka">
       <option value="begavo">Bara BEGAVO</option>
-      <option value="partners" selected>BEGAVO + externa annonser</option>
+      <option value="partners" selected>BEGAVO + alla externa annonser</option>
     </select>
     <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
   </form>
@@ -1952,7 +1952,7 @@ function render() {
     const specs = a.specifikationer && typeof a.specifikationer === "object" ? a.specifikationer : {};
     const specSearchText = Object.entries(specs).map(([key,value]) => key + " " + String(value ?? "")).join(" ");
     const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
-    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+specSearchText).toLocaleLowerCase("sv-SE");
+    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+String(a.company_name||"")+" "+String(a.source_name||"")+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
     const normalizedType = type.trim().toLocaleLowerCase("sv-SE");
     const normalizedCategory = activeCategory.trim().toLocaleLowerCase("sv-SE");
@@ -1960,7 +1960,10 @@ function render() {
       ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
       : normalizedType === normalizedCategory);
     const adCountry=String(a.country_code||"SE").toUpperCase();
-    return (!a.is_external || searchScope==="partners") && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
+    const selectedExternalCompany=searchScope.startsWith("company:")?searchScope.slice(8):"";
+    const adExternalCompany=String(a.company_name||a.source_name||"").trim().toLocaleLowerCase("sv-SE");
+    const externalCompanyMatches=!selectedExternalCompany || (a.is_external && adExternalCompany===selectedExternalCompany);
+    return (!a.is_external || searchScope==="partners" || externalCompanyMatches) && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
@@ -2615,6 +2618,7 @@ async function loadAds() {
       console.warn("BEGAVO:s externa annonsflöde är tillfälligt otillgängligt:", externalError);
     }
     allAds = [...begavoOwnedAds, ...permittedExternalAds];
+    updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
     statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
     render();
@@ -2767,6 +2771,33 @@ const externalMarketLinks = {
     return "https://www.google.com/search?gl=" + encodeURIComponent(country) + "&hl=" + encodeURIComponent(language) + "&q=" + encodeURIComponent((q ? q + " " : "") + phrase);
   }
 };
+function updateExternalCompanyOptions(){
+  const select=document.getElementById("searchScope");
+  if(!select)return;
+  const previousValue=select.value;
+  select.querySelectorAll("option[data-company-option='true']").forEach(option=>option.remove());
+  const companies=new Map();
+  allAds.filter(ad=>ad.is_external).forEach(ad=>{
+    const name=String(ad.company_name||ad.source_name||"").trim();
+    if(!name)return;
+    const key=name.toLocaleLowerCase("sv-SE");
+    if(!companies.has(key))companies.set(key,name);
+  });
+  [...companies.entries()]
+    .sort((a,b)=>a[1].localeCompare(b[1],"sv-SE"))
+    .forEach(([key,name])=>{
+      const option=document.createElement("option");
+      option.value="company:"+key;
+      option.textContent="Företag: "+name;
+      option.dataset.companyOption="true";
+      select.appendChild(option);
+    });
+  if(previousValue==="begavo"||previousValue==="partners"||[...companies.keys()].some(key=>"company:"+key===previousValue)){
+    select.value=previousValue;
+  }else{
+    select.value="partners";
+  }
+}
 function updateExternalMarketLinks(){
   const searchText = (externalMarketInput?.value || "").trim();
   const selectedCategory = document.querySelector(".cat.active")?.textContent?.trim() || "";
