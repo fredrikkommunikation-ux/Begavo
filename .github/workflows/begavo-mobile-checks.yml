@@ -1,3 +1,4 @@
+# The website source in site/ is also the Android app UI; keep app checks tied to every site change.
 name: BEGAVO mobile app checks
 
 on:
