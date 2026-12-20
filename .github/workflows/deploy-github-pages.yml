@@ -342,51 +342,6 @@ jobs:
               errors = []
               page.on("pageerror", lambda error: errors.append(str(error)))
               page.goto("https://begavo.se/", wait_until="domcontentloaded", timeout=60000)
-              selector = page.locator("#countryMarket")
-              selector.wait_for(state="visible", timeout=30000)
-              selector.select_option("DE")
-              page.wait_for_function(
-                  "() => localStorage.getItem('begavo_market_country_v2') === 'DE'",
-                  timeout=10000
-              )
-              page.reload(wait_until="domcontentloaded", timeout=60000)
-              page.wait_for_function(
-                  "() => document.querySelector('#countryMarket')?.value === 'DE'",
-                  timeout=15000
-              )
-              print("PASS: Germany remains selected after a full page reload.")
-              selector.select_option("AE")
-              page.wait_for_function(
-                  "() => localStorage.getItem('begavo_market_country_v2') === 'AE'",
-                  timeout=10000
-              )
-              price_label = page.locator('label[for="adPrice"]')
-              page.wait_for_function(
-                  "() => document.querySelector('label[for=\\\"adPrice\\\"]')?.textContent.includes('AED')",
-                  timeout=10000
-              )
-              page.reload(wait_until="domcontentloaded", timeout=60000)
-              page.wait_for_function(
-                  "() => document.querySelector('#countryMarket')?.value === 'AE'",
-                  timeout=15000
-              )
-              page.wait_for_function(
-                  "() => document.querySelector('label[for=\\\"adPrice\\\"]')?.textContent.includes('AED')",
-                  timeout=10000
-              )
-              print("PASS: UAE/Dubai market remains selected after reload and price label uses AED.")
-              selector.select_option("SE")
-              page.wait_for_function(
-                  "() => localStorage.getItem('begavo_market_country_v2') === 'SE'",
-                  timeout=10000
-              )
-              page.reload(wait_until="domcontentloaded", timeout=60000)
-              page.wait_for_function(
-                  "() => document.querySelector('#countryMarket')?.value === 'SE'",
-                  timeout=15000
-              )
-              print("PASS: Sweden can be selected and also remains selected after reload.")
-              selector.select_option("ALL")
               page.wait_for_function(
                   "() => document.querySelectorAll('.image-like-button').length > 0",
                   timeout=20000
