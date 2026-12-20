@@ -2591,7 +2591,7 @@ async function loadAds() {
     let permittedExternalAds = [];
     try {
       const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at",
+        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at",
         status: "eq.approved",
         permission_confirmed: "eq.true",
         order: "starts_at.desc",
