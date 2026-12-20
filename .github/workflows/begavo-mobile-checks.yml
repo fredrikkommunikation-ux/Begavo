@@ -68,12 +68,12 @@ jobs:
       - name: Generate Android native project
         working-directory: mobile
         run: npx cap add android
-      - name: Install BEGAVO launcher logo
-        working-directory: mobile
-        run: npm run icons:android
       - name: Sync BEGAVO into Android project
         working-directory: mobile
         run: npx cap sync android
+      - name: Install BEGAVO launcher logo after Capacitor sync
+        working-directory: mobile
+        run: npm run icons:android
       - name: Build installable debug APK
         working-directory: mobile/android
         run: ./gradlew --no-daemon assembleDebug
@@ -105,12 +105,12 @@ jobs:
       - name: Generate Android native project
         working-directory: mobile
         run: npx cap add android
-      - name: Install BEGAVO launcher logo
-        working-directory: mobile
-        run: npm run icons:android
       - name: Sync BEGAVO into Android project
         working-directory: mobile
         run: npx cap sync android
+      - name: Install BEGAVO launcher logo after Capacitor sync
+        working-directory: mobile
+        run: npm run icons:android
       - name: Configure release signing when GitHub secret is present
         working-directory: mobile
         env:
