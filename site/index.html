@@ -2633,6 +2633,8 @@ async function loadAds() {
         order: "starts_at.desc",
         limit: "1000"
       });
+      // Hide external listings after their source expiry date (e.g. ended auctions).
+      externalQuery.set("expires_at", "gt." + new Date().toISOString());
       const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
         headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
       });
