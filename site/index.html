@@ -1000,11 +1000,18 @@ html body header.site-header>.wrap>.site-visitor-counter{
   #adModal #adForm .field label{margin-top:6px}
 }
 </style>
+
+<style id="begavo-logo-visibility-fix">
+html body header.site-header>.wrap>.begavo-wordmark{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 1 auto!important;min-width:0!important;min-height:64px!important;max-width:100%!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important}
+html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important;flex:none!important}
+.begavo-wordmark-fallback{color:#d5d9de!important;font-size:clamp(34px,8vw,48px)!important;font-weight:900!important;letter-spacing:.08em!important;line-height:1!important;text-shadow:0 2px 8px #000!important}
+.begavo-wordmark-fallback span{color:#d2ad68!important}
+</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img src="./begavo-logo.svg?v=20261219" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"></a>
+    <a class="brand begavo-wordmark" href="/" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img src="/begavo-logo.svg?v=20261220" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"><span class="begavo-wordmark-fallback" hidden>BEGA<span>VO</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
