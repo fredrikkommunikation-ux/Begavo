@@ -386,6 +386,30 @@ jobs:
                   timeout=15000
               )
               print("PASS: Sweden can be selected and also remains selected after reload.")
+              selector.select_option("ALL")
+              page.wait_for_function(
+                  "() => document.querySelectorAll('.image-like-button').length > 0",
+                  timeout=20000
+              )
+              heart = page.locator(".image-like-button").first
+              heart.scroll_into_view_if_needed()
+              before_heart = heart.get_attribute("aria-pressed")
+              heart.click()
+              page.wait_for_function(
+                  "(previous) => document.querySelector('.image-like-button')?.getAttribute('aria-pressed') !== previous",
+                  before_heart,
+                  timeout=15000
+              )
+              toggled_heart = heart.get_attribute("aria-pressed")
+              if toggled_heart == before_heart:
+                  raise SystemExit("Heart button did not change state after click.")
+              heart.click()
+              page.wait_for_function(
+                  "(expected) => document.querySelector('.image-like-button')?.getAttribute('aria-pressed') === expected",
+                  before_heart,
+                  timeout=15000
+              )
+              print("PASS: Image heart saves a like and removes it again.")
               if errors:
                   raise SystemExit("Browser JavaScript errors: " + " | ".join(errors))
               browser.close()
