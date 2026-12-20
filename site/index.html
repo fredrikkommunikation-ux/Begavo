@@ -1035,29 +1035,21 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
   <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
-  <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
-
-  <section class="external-market-search" aria-labelledby="externalMarketHeading">
-    <h2 id="externalMarketHeading">Sök även på andra marknadsplatser</h2>
-    <p>Samma sökord – fler ställen att leta. Externa sökningar öppnas hos respektive marknadsplats.</p>
-    <div class="external-market-links">
-      <a data-market="facebook" href="https://www.facebook.com/marketplace/" target="_blank" rel="noopener noreferrer">Facebook Marketplace <span>Öppna sökning ↗</span></a>
-      <a data-market="blocket" href="https://www.blocket.se/" target="_blank" rel="noopener noreferrer">Blocket <span>Öppna sökning ↗</span></a>
-      <a data-market="tradera" href="https://www.tradera.com/" target="_blank" rel="noopener noreferrer">Tradera <span>Öppna sökning ↗</span></a>
-      <a data-market="ebay" href="https://www.ebay.com/" target="_blank" rel="noopener noreferrer">eBay <span>Öppna sökning ↗</span></a>
-      <a data-market="local" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">Hitta marknadsplatser i landet <span>Öppna sökning ↗</span></a>
-    </div>
-    <p class="external-market-note">BEGAVO visar sina egna annonser här. Externa annonser visas på respektive webbplats – vi kopierar inte andras annonser.</p>
-  </section>
+  <form class="search begavo-search" id="searchForm">
+    <input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser">
+    <label class="search-scope-label" for="searchScope">Sök i</label>
+    <select id="searchScope" aria-label="Välj var du vill söka">
+      <option value="begavo">Bara BEGAVO</option>
+      <option value="partners">BEGAVO + partnerannonser</option>
+    </select>
+    <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
+  </form>
   <style>
-    .external-market-search{margin:8px 0 22px;padding:17px;border:1px solid rgba(255,178,28,.32);border-radius:14px;background:linear-gradient(130deg,#142238,#101a29)}
-    .external-market-search h2{margin:0 0 5px;font-size:18px;color:#f5d28c}
-    .external-market-search>p{margin:0 0 12px;color:var(--muted);font-size:13px;line-height:1.5}
-    .external-market-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    .external-market-links a{display:flex;flex-direction:column;gap:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);text-decoration:none;font-weight:800}
-    .external-market-links a span{color:#f5d28c;font-size:12px;font-weight:700}
-    .external-market-search .external-market-note{margin:12px 0 0;font-size:11px;color:var(--muted)}
-    @media(max-width:420px){.external-market-links{grid-template-columns:1fr}}
+    .begavo-search{align-items:center;flex-wrap:wrap}
+    .begavo-search input{flex:1 1 220px}
+    .search-scope-label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+    .begavo-search select{flex:0 1 205px;min-width:0;max-width:100%;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:700}
+    @media(max-width:520px){.begavo-search{display:grid;grid-template-columns:1fr 1fr;gap:8px}.begavo-search input{grid-column:1/-1;width:100%}.begavo-search .search-scope-label{grid-column:1}.begavo-search select{grid-column:2;width:100%;padding:12px 8px;font-size:12px}.begavo-search button{grid-column:1/-1;width:100%}}
   </style>
   
 </section>
@@ -1950,6 +1942,7 @@ function render() {
   const minPrice = minPriceText === "" ? null : Number(minPriceText);
   const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
   const marketCountry=getMarketCountry();
+  const searchScope=document.getElementById("searchScope")?.value || "begavo";
   const filtered = allAds.filter(a => {
     const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
     const desc = String(first(a,["beskrivning","description","text"]) || "");
@@ -1967,7 +1960,7 @@ function render() {
       ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
       : normalizedType === normalizedCategory);
     const adCountry=String(a.country_code||"SE").toUpperCase();
-    return (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
+    return (!a.is_external || searchScope==="partners") && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
