@@ -1001,6 +1001,12 @@ html body header.site-header>.wrap>.site-visitor-counter{
 }
 </style>
 
+<style id="begavo-logo-visibility-fix">
+html body header.site-header>.wrap>.begavo-wordmark{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 1 auto!important;min-width:0!important;min-height:64px!important;max-width:100%!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important}
+html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important;flex:none!important}
+.begavo-wordmark-fallback{color:#d5d9de!important;font-size:clamp(34px,8vw,48px)!important;font-weight:900!important;letter-spacing:.08em!important;line-height:1!important;text-shadow:0 2px 8px #000!important}
+.begavo-wordmark-fallback span{color:#d2ad68!important}
+</style>
 <style id="begavo-app-official-logo-restore">
 /* Visa den officiella BEGAVO-bildloggan även efter äldre textlogotyp-regler. */
 html body header.site-header>.wrap>a.brand.begavo-wordmark>img.brand-logo{
@@ -1020,7 +1026,7 @@ html body header.site-header>.wrap>a.brand.begavo-wordmark{
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img class="brand-logo" src="./begavo-logo.svg?v=20261219" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="1536" height="552"></a>
+    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img class="brand-logo" src="./begavo-logo.svg?v=20261220" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="1536" height="552"></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
@@ -1041,10 +1047,26 @@ html body header.site-header>.wrap>a.brand.begavo-wordmark{
   <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
   <h1 id="homeTitle">Begagnat – fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
   <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
-  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
+  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
   <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
-  <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
+  <form class="search begavo-search" id="searchForm">
+    <input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser">
+    <label class="search-scope-label" for="searchScope">Sök i</label>
+    <select id="searchScope" aria-label="Välj var du vill söka">
+      <option value="begavo">Bara BEGAVO</option>
+      <option value="partners" selected>BEGAVO + alla externa annonser</option>
+    </select>
+    <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
+  </form>
+  <style>
+    .begavo-search{align-items:center;flex-wrap:wrap}
+    .begavo-search input{flex:1 1 220px}
+    .search-scope-label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+    .begavo-search select{flex:0 1 205px;min-width:0;max-width:100%;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:700}
+    @media(max-width:520px){.begavo-search{display:grid;grid-template-columns:1fr 1fr;gap:8px}.begavo-search input{grid-column:1/-1;width:100%}.begavo-search .search-scope-label{grid-column:1}.begavo-search select{grid-column:2;width:100%;padding:12px 8px;font-size:12px}.begavo-search button{grid-column:1/-1;width:100%}}
+  </style>
+  
 </section>
 <style id="begavo-seller-start">
 .seller-start{max-width:1050px;margin:18px auto 22px;padding:20px 18px;border:1px solid rgba(213,170,85,.42);border-radius:16px;background:linear-gradient(120deg,#17263a,#101a29);display:flex;align-items:center;justify-content:space-between;gap:18px}
@@ -1232,7 +1254,7 @@ html body header.site-header>.wrap>a.brand.begavo-wordmark{
     <p class="modal-help">Här visas annonser kopplade till ditt inloggade konto.</p>
     <button class="secondary" id="adminToolsModalButton" type="button" hidden style="margin:0 0 12px">⚙ Mina adminfunktioner</button>
     <p class="status" id="myAdsStatus" role="status" aria-live="polite">Hämtar dina annonser…</p>
-    <section class="member-ad" aria-labelledby="privacyRequestTitle" style="margin:14px 0">
+<section class="member-ad" aria-labelledby="privacyRequestTitle" style="margin:14px 0">
       <h3 id="privacyRequestTitle">Ditt konto och dina uppgifter</h3>
       <p class="modal-help">Du kan begära att BEGAVO raderar ditt konto och tillhörande personuppgifter. Begäran skickas säkert till BEGAVO för handläggning. Uppgifter som måste sparas enligt lag kan undantas.</p>
       <button class="danger" id="requestAccountDeletion" type="button">Begär att konto raderas</button>
@@ -1943,6 +1965,7 @@ function render() {
   const minPrice = minPriceText === "" ? null : Number(minPriceText);
   const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
   const marketCountry=getMarketCountry();
+  const searchScope=document.getElementById("searchScope")?.value || "partners";
   const filtered = allAds.filter(a => {
     const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
     const desc = String(first(a,["beskrivning","description","text"]) || "");
@@ -1952,7 +1975,7 @@ function render() {
     const specs = a.specifikationer && typeof a.specifikationer === "object" ? a.specifikationer : {};
     const specSearchText = Object.entries(specs).map(([key,value]) => key + " " + String(value ?? "")).join(" ");
     const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
-    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+specSearchText).toLocaleLowerCase("sv-SE");
+    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+String(a.company_name||"")+" "+String(a.source_name||"")+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
     const normalizedType = type.trim().toLocaleLowerCase("sv-SE");
     const normalizedCategory = activeCategory.trim().toLocaleLowerCase("sv-SE");
@@ -1960,7 +1983,10 @@ function render() {
       ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
       : normalizedType === normalizedCategory);
     const adCountry=String(a.country_code||"SE").toUpperCase();
-    return adCountry===marketCountry && categoryMatches &&
+    const selectedExternalCompany=searchScope.startsWith("company:")?searchScope.slice(8):"";
+    const adExternalCompany=String(a.company_name||a.source_name||"").trim().toLocaleLowerCase("sv-SE");
+    const externalCompanyMatches=!selectedExternalCompany || (a.is_external && adExternalCompany===selectedExternalCompany);
+    return (!a.is_external || searchScope==="partners" || (Boolean(selectedExternalCompany) && externalCompanyMatches)) && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
@@ -2015,7 +2041,9 @@ function render() {
       }
     });
     addAdImage(card, a);
-    if(a.seller_type === "business" && a.company_name){
+    if(a.is_external){
+      const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Extern annons · "+(a.source_name||"Partner");card.appendChild(badge);
+    } else if(a.seller_type === "business" && a.company_name){
       const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Företag · "+a.company_name;card.appendChild(badge);
     }
     const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
@@ -2057,14 +2085,14 @@ function render() {
         detailModal.hidden=false;
       }
     });actions.appendChild(more);
-    if (a.id !== undefined && a.id !== null) {
+    if (!a.is_external && a.id !== undefined && a.id !== null) {
       const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela";
       share.addEventListener("click",()=>shareAd(a));actions.appendChild(share);
     }
     if (a.id !== undefined && a.id !== null) {
       const fav=document.createElement("button");fav.className="secondary";fav.type="button";
       fav.textContent=favoriteIds.has(String(a.id))?"♥ Sparad":"♡ Spara";
-      if(favoriteIds.has(String(a.id))) fav.classList.add("favorite-active");
+      fav.setAttribute("aria-label", favoriteIds.has(String(a.id)) ? "Ta bort från Mina favoriter" : "Spara i Mina favoriter");
       fav.addEventListener("click",()=>toggleFavorite(a,fav));actions.appendChild(fav);
     }
     card.appendChild(actions);
@@ -2075,9 +2103,9 @@ async function loadFavorites() {
   if (!supabaseClient) return;
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { favoriteIds = new Set(); render(); return; }
-  const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id").eq("user_id", session.user.id);
+  const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id,external_ad_id").eq("user_id", session.user.id);
   if (error) { console.warn("Kunde inte läsa favoriter:", error.message); return; }
-  favoriteIds = new Set((data || []).map(x => String(x.annons_id)));
+  favoriteIds = new Set((data || []).map(x => x.external_ad_id ? "external:" + x.external_ad_id : String(x.annons_id)));
   render();
 }
 async function toggleFavorite(ad, button) {
@@ -2085,14 +2113,19 @@ async function toggleFavorite(ad, button) {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in för att spara favoriter."); return; }
   const id = String(ad.id);
+  const isExternal = Boolean(ad.is_external);
+  const externalId = isExternal ? id.replace(/^external:/, "") : null;
   button.disabled = true;
   try {
     if (favoriteIds.has(id)) {
-      const { error } = await supabaseClient.from("begavo_favorites_v2").delete().eq("user_id", session.user.id).eq("annons_id", id);
+      let query = supabaseClient.from("begavo_favorites_v2").delete().eq("user_id", session.user.id);
+      query = isExternal ? query.eq("external_ad_id", externalId) : query.eq("annons_id", id);
+      const { error } = await query;
       if (error) throw error;
       favoriteIds.delete(id);
     } else {
-      const { error } = await supabaseClient.from("begavo_favorites_v2").insert({ user_id: session.user.id, annons_id: id });
+      const favorite = { user_id: session.user.id, annons_id: isExternal ? null : id, external_ad_id: externalId };
+      const { error } = await supabaseClient.from("begavo_favorites_v2").insert(favorite);
       if (error) throw error;
       favoriteIds.add(id);
     }
@@ -2486,6 +2519,11 @@ function showAdDetails(ad){
     const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
     if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
     const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
+    if(ad.is_external){
+      const source=document.createElement("p");source.className="meta";source.textContent="Extern annons · "+(ad.source_name||"Partnerkälla")+" · Visas med tillstånd från källan.";detailContent.appendChild(source);
+      const company=document.createElement("p");company.className="meta";company.textContent="Annonsör/säljare: "+(ad.company_name||"");detailContent.appendChild(company);
+      const original=document.createElement("a");original.href=ad.source_url;original.target="_blank";original.rel="noopener noreferrer";original.className="primary";original.textContent="Öppna originalannonsen";original.style.display="inline-flex";original.style.alignItems="center";original.style.justifyContent="center";original.style.textDecoration="none";detailContent.appendChild(original);
+    }
     if(activeLanguage()!=="sv"){
       const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
       translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
@@ -2506,13 +2544,13 @@ function showAdDetails(ad){
     shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
     const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
     const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
-    recordAdView(ad);
+    if(!ad.is_external) recordAdView(ad);
   } catch(error) {
     console.error("BEGAVO kunde inte visa hela annonsen:",error);
     const message=document.createElement("p");message.className="status";message.textContent="Annonsen visas delvis. Ett innehållsfel uppstod: "+(error?.message||"Försök igen.");detailContent.appendChild(message);
   }
 }
-const COUNTRY_STORAGE_KEY="begavo_market_country_v1";
+const COUNTRY_STORAGE_KEY="begavo_market_country_v2";
 const countryMarket=document.getElementById("countryMarket");
 function populateCountryMarket(){
   // Robustt landval även i webbläsare med begränsat Intl-stöd.
@@ -2534,6 +2572,10 @@ function populateCountryMarket(){
     catch(_){return countryName(a).localeCompare(countryName(b),"en");}
   });
   countryMarket.replaceChildren();
+  const allOption=document.createElement("option");
+  allOption.value="ALL";
+  allOption.textContent="🌍 Alla länder";
+  countryMarket.appendChild(allOption);
   const ordered=["SE",...countryCodes.filter(code=>code!=="SE")];
   ordered.forEach(code=>{
     const option=document.createElement("option");
@@ -2542,33 +2584,69 @@ function populateCountryMarket(){
     option.textContent=flag+" "+countryName(code);
     countryMarket.appendChild(option);
   });
-  countryMarket.value="SE";
+  countryMarket.value="ALL";
 }
 populateCountryMarket();
-function getMarketCountry(){return /^[A-Z]{2}$/.test(countryMarket?.value||"")?countryMarket.value:"SE";}
+function getMarketCountry(){const value=countryMarket?.value||"ALL";return value==="ALL"||/^[A-Z]{2}$/.test(value)?value:"ALL";}
 let requestedMarket="";
 try{requestedMarket=new URLSearchParams(window.location.search).get("market")||"";}catch(_){}
-if(/^[A-Z]{2}$/.test(requestedMarket)&&countryMarket.querySelector('option[value="'+requestedMarket+'"]')){
+if((requestedMarket==="ALL"||/^[A-Z]{2}$/.test(requestedMarket))&&countryMarket.querySelector('option[value="'+requestedMarket+'"]')){
   countryMarket.value=requestedMarket;
   try{localStorage.setItem(COUNTRY_STORAGE_KEY,requestedMarket);}catch(_){}
 }else{
-  try{const savedCountry=localStorage.getItem(COUNTRY_STORAGE_KEY);if(savedCountry&&countryMarket.querySelector('option[value="'+savedCountry+'"]'))countryMarket.value=savedCountry;}catch(_){}
+  // Startsidan visar hela världen som standard så nya annonser inte göms av ett gammalt landsval.
+  countryMarket.value="ALL";
+  try{localStorage.setItem(COUNTRY_STORAGE_KEY,"ALL");}catch(_){}
 }
 updateCurrencyLabels();
-countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
+countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
 async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
     // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
     const marketCountry = getMarketCountry();
     const adsQuery = new URLSearchParams({select:"*",order:"created_at.desc",limit:"1000"});
-    // Hämta endast vald marknad. Äldre annonser utan landskod räknas som svenska.
-    adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
+    // Hämta annonser från alla länder så startsidan kan sortera dem gemensamt efter publiceringstid.
+    if (marketCountry !== "ALL") adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
     const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?" + adsQuery.toString(), {
       headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    allAds = await r.json();
+    const begavoOwnedAds = await r.json();
+    // Externa företagsannonser visas endast när källan har godkänts och tillstånd är bekräftat.
+    let permittedExternalAds = [];
+    try {
+      const externalQuery = new URLSearchParams({
+        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at",
+        status: "eq.approved",
+        permission_confirmed: "eq.true",
+        order: "starts_at.desc",
+        limit: "1000"
+      });
+      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
+        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
+      });
+      if (externalResponse.ok) {
+        permittedExternalAds = (await externalResponse.json()).map(item => ({
+          ...item,
+          created_at: item.starts_at || item.created_at,
+          id: "external:" + item.id,
+          is_external: true,
+          seller_type: "business",
+          rubrik: item.title,
+          kategori: item.category,
+          ort: item.location,
+          bild_url: item.image_url,
+          pris: item.price
+        }));
+      } else {
+        console.warn("BEGAVO kunde inte hämta godkända externa annonser:", externalResponse.status);
+      }
+    } catch (externalError) {
+      console.warn("BEGAVO:s externa annonsflöde är tillfälligt otillgängligt:", externalError);
+    }
+    allAds = [...begavoOwnedAds, ...permittedExternalAds];
+    updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
     statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
     render();
@@ -2699,13 +2777,88 @@ startAdsAutoRefresh();
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("q");
-// Förifyll sökningen när besökaren kommer från en SEO-landningssida.
-const initialSearchQuery = new URLSearchParams(window.location.search).get("q");
-if (initialSearchQuery) searchInput.value = initialSearchQuery.slice(0, 120);
+const externalMarketInput = document.getElementById("q");
+const externalMarketLinks = {
+  facebook: q => "https://www.facebook.com/marketplace/search/?query=" + encodeURIComponent(q),
+  blocket: q => "https://www.blocket.se/recommerce/forsale/search?q=" + encodeURIComponent(q),
+  tradera: q => "https://www.tradera.com/search?q=" + encodeURIComponent(q),
+  ebay: q => "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q),
+  local: (q, country) => {
+    const language = (document.getElementById("begavoLanguage")?.value || document.documentElement.lang || "en").toLowerCase().split("-")[0];
+    const searchPhrases = {
+      sv: "begagnat köp och sälj marknadsplats",
+      en: "used items buy and sell marketplace",
+      de: "gebraucht kaufen und verkaufen marktplatz",
+      ar: "سوق بيع وشراء المستعمل",
+      fi: "käytettyjen tavaroiden osto ja myynti",
+      pl: "rynek rzeczy używanych kupno sprzedaż",
+      is: "notaðir hlutir kaup og sala markaður",
+      uk: "ринок вживаних речей купити продати"
+    };
+    const phrase = searchPhrases[language] || searchPhrases.en;
+    return "https://www.google.com/search?gl=" + encodeURIComponent(country) + "&hl=" + encodeURIComponent(language) + "&q=" + encodeURIComponent((q ? q + " " : "") + phrase);
+  }
+};
+function updateExternalCompanyOptions(){
+  const select=document.getElementById("searchScope");
+  if(!select)return;
+  const previousValue=select.value;
+  select.querySelectorAll("option[data-company-option='true']").forEach(option=>option.remove());
+  const companies=new Map();
+  allAds.filter(ad=>ad.is_external).forEach(ad=>{
+    const name=String(ad.company_name||ad.source_name||"").trim();
+    if(!name)return;
+    const key=name.toLocaleLowerCase("sv-SE");
+    if(!companies.has(key))companies.set(key,name);
+  });
+  [...companies.entries()]
+    .sort((a,b)=>a[1].localeCompare(b[1],"sv-SE"))
+    .forEach(([key,name])=>{
+      const option=document.createElement("option");
+      option.value="company:"+key;
+      option.textContent="Företag: "+name;
+      option.dataset.companyOption="true";
+      select.appendChild(option);
+    });
+  if(previousValue==="begavo"||previousValue==="partners"||[...companies.keys()].some(key=>"company:"+key===previousValue)){
+    select.value=previousValue;
+  }else{
+    select.value="partners";
+  }
+}
+function updateExternalMarketLinks(){
+  const searchText = (externalMarketInput?.value || "").trim();
+  const selectedCategory = document.querySelector(".cat.active")?.textContent?.trim() || "";
+  const term = [selectedCategory, searchText].filter(Boolean).join(" ").trim();
+  const country = getMarketCountry();
+  const countryLabel = countryMarket?.selectedOptions?.[0]?.textContent?.trim() || country;
+  document.querySelectorAll("[data-market]").forEach(link => {
+    const market = link.dataset.market;
+    const build = externalMarketLinks[market];
+    if (market === "blocket" || market === "tradera") {
+      link.hidden = country !== "SE";
+      link.style.display = country !== "SE" ? "none" : "";
+      link.href = term ? build(term) : (market === "blocket" ? "https://www.blocket.se/" : "https://www.tradera.com/");
+    } else if (market === "local") {
+      link.hidden = false;
+      link.href = build(term, country);
+      link.querySelector("span").textContent = "Sök i " + countryLabel + " ↗";
+    } else if (build) {
+      link.hidden = false;
+      link.href = term ? build(term) : (market === "facebook" ? "https://www.facebook.com/marketplace/" : "https://www.ebay.com/");
+    }
+  });
+  const heading = document.getElementById("externalMarketHeading");
+  if (heading) heading.textContent = "Sök även på andra marknadsplatser i " + countryLabel;
+}
+externalMarketInput?.addEventListener("input", updateExternalMarketLinks);
+externalMarketInput?.addEventListener("change", updateExternalMarketLinks);
+updateExternalMarketLinks();
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
-document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
+document.getElementById("searchScope")?.addEventListener("change", render);
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
 document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
@@ -3516,6 +3669,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
     if(sessionError) throw sessionError;
     if(!session){ closeAdModal(); openAuth(); showAuthMessage("Logga in för att lägga in en annons."); return; }
+    if(!editingAdId && getMarketCountry()==="ALL") throw new Error("Välj land för annonsen i landlistan innan du publicerar den.");
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
     if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
