@@ -2724,6 +2724,7 @@ function updateExternalMarketLinks(){
     const build = externalMarketLinks[market];
     if (market === "blocket" || market === "tradera") {
       link.hidden = country !== "SE";
+      link.style.display = country !== "SE" ? "none" : "";
       link.href = term ? build(term) : (market === "blocket" ? "https://www.blocket.se/" : "https://www.tradera.com/");
     } else if (market === "local") {
       link.hidden = false;
