@@ -1045,6 +1045,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
       <a data-market="blocket" href="https://www.blocket.se/" target="_blank" rel="noopener noreferrer">Blocket <span>Öppna sökning ↗</span></a>
       <a data-market="tradera" href="https://www.tradera.com/" target="_blank" rel="noopener noreferrer">Tradera <span>Öppna sökning ↗</span></a>
       <a data-market="ebay" href="https://www.ebay.com/" target="_blank" rel="noopener noreferrer">eBay <span>Öppna sökning ↗</span></a>
+      <a data-market="local" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">Hitta marknadsplatser i landet <span>Öppna sökning ↗</span></a>
     </div>
     <p class="external-market-note">BEGAVO visar sina egna annonser här. Externa annonser visas på respektive webbplats – vi kopierar inte andras annonser.</p>
   </section>
@@ -2561,7 +2562,7 @@ if(/^[A-Z]{2}$/.test(requestedMarket)&&countryMarket.querySelector('option[value
   try{const savedCountry=localStorage.getItem(COUNTRY_STORAGE_KEY);if(savedCountry&&countryMarket.querySelector('option[value="'+savedCountry+'"]'))countryMarket.value=savedCountry;}catch(_){}
 }
 updateCurrencyLabels();
-countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
+countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
 async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
@@ -2706,27 +2707,39 @@ startAdsAutoRefresh();
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("q");
 const externalMarketInput = document.getElementById("q");
+const externalMarketInput = document.getElementById("q");
 const externalMarketLinks = {
   facebook: q => "https://www.facebook.com/marketplace/search/?query=" + encodeURIComponent(q),
   blocket: q => "https://www.blocket.se/recommerce/forsale/search?q=" + encodeURIComponent(q),
   tradera: q => "https://www.tradera.com/search?q=" + encodeURIComponent(q),
-  ebay: q => "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q)
+  ebay: q => "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q),
+  local: (q, country) => "https://www.google.com/search?gl=" + encodeURIComponent(country) + "&q=" + encodeURIComponent((q ? q + " " : "") + "begagnat köp sälj marknadsplats")
 };
 function updateExternalMarketLinks(){
   const term = (externalMarketInput?.value || "").trim();
+  const country = getMarketCountry();
+  const countryLabel = countryMarket?.selectedOptions?.[0]?.textContent?.trim() || country;
   document.querySelectorAll("[data-market]").forEach(link => {
-    const build = externalMarketLinks[link.dataset.market];
-    if (build) link.href = term ? build(term) : ({facebook:"https://www.facebook.com/marketplace/",blocket:"https://www.blocket.se/",tradera:"https://www.tradera.com/",ebay:"https://www.ebay.com/"}[link.dataset.market]);
+    const market = link.dataset.market;
+    const build = externalMarketLinks[market];
+    if (market === "blocket" || market === "tradera") {
+      link.hidden = country !== "SE";
+      link.href = term ? build(term) : (market === "blocket" ? "https://www.blocket.se/" : "https://www.tradera.com/");
+    } else if (market === "local") {
+      link.hidden = false;
+      link.href = build(term, country);
+      link.querySelector("span").textContent = "Sök i " + countryLabel + " ↗";
+    } else if (build) {
+      link.hidden = false;
+      link.href = term ? build(term) : (market === "facebook" ? "https://www.facebook.com/marketplace/" : "https://www.ebay.com/");
+    }
   });
+  const heading = document.getElementById("externalMarketHeading");
+  if (heading) heading.textContent = "Sök även på andra marknadsplatser i " + countryLabel;
 }
 externalMarketInput?.addEventListener("input", updateExternalMarketLinks);
 externalMarketInput?.addEventListener("change", updateExternalMarketLinks);
 updateExternalMarketLinks();
-
-// Förifyll sökningen när besökaren kommer från en SEO-landningssida.
-const initialSearchQuery = new URLSearchParams(window.location.search).get("q");
-if (initialSearchQuery) searchInput.value = initialSearchQuery.slice(0, 120);
-updateExternalMarketLinks(); // Synka även externa söklänkar med förifyllda sökord.
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
