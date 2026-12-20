@@ -736,7 +736,8 @@ main{max-width:1180px;padding:26px 20px 56px}
 .site-header .begavo-wordmark img{display:block!important;width:min(190px,42vw)!important;height:86px!important;max-width:100%!important;object-fit:contain!important;object-position:center!important;flex:0 1 auto!important}
 @media(max-width:560px){.site-header .begavo-wordmark{min-height:64px!important}.site-header .begavo-wordmark img{width:min(150px,43vw)!important;height:66px!important}}
 
-.ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button .like-heart-icon{color:#fff}.image-like-button.is-liked .like-heart-icon{color:#ff334f}.image-like-button.is-liked{border-color:#ff334f;background:rgba(255,51,79,.10)}.image-like-button:disabled{opacity:.65}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
+.ad-view-count{display:inline-block;margin-top:4px;color:#c7cdd3;font-size:12px}.image-like-control{display:flex;justify-content:flex-start;margin-top:5px}.image-like-button{padding:7px 11px;border:1px solid rgba(255,178,28,.32);border-radius:999px;background:#171c22;color:#e8e9eb;font-size:13px;line-height:1.2;min-width:58px}.image-like-button .like-heart-icon{color:#fff}.image-like-button.is-liked .like-heart-icon{color:#ff334f}.image-like-button.is-liked{border-color:#ff334f;background:rgba(255,51,79,.10)}.image-like-button:disabled{opacity:.65}
+.image-like-status{display:block;color:#ffb4b4;font-size:11px;line-height:1.35;margin:5px 0;overflow-wrap:anywhere}.detail-image-tile{min-width:0}.detail-image-tile .image-like-control{margin-top:6px}
 </style>
 
 <style>
@@ -1639,11 +1640,10 @@ function imageLikeVisitorId(){
 const imageLikeVisitor=imageLikeVisitorId();
 let imageLikes=[];
 async function loadImageLikes(){
-  try{
-    const r=await fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar?select=annons_id,bild_url,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
-    if(!r.ok) throw new Error("Gilla-markeringar kunde inte hämtas");
-    imageLikes=await r.json();
-  }catch(_){imageLikes=[];}
+  const internalPromise=fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar?select=annons_id,bild_url,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}}).then(async r=>{if(!r.ok)throw new Error("Lokala gillningar kunde inte hämtas");return r.json();}).catch(error=>{console.warn("BEGAVO: lokala gillningar kunde inte hämtas:",error.message);return [];});
+  const externalPromise=fetch(SUPABASE_URL+"/rest/v1/begavo_external_ad_image_likes?select=external_ad_id,image_url,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}}).then(async r=>{if(!r.ok)throw new Error("Partnergillningar kunde inte hämtas");return r.json();}).catch(error=>{console.warn("BEGAVO: partnergillningar kunde inte hämtas:",error.message);return [];});
+  const [internalLikes,externalLikes]=await Promise.all([internalPromise,externalPromise]);
+  imageLikes=[...internalLikes,...externalLikes.map(x=>({annons_id:"external:"+String(x.external_ad_id),bild_url:x.image_url,visitor_id:x.visitor_id,is_external:true}))];
 }
 const adViewVisitor=imageLikeVisitor;
 let adViews=[];
@@ -1681,49 +1681,81 @@ async function recordAdView(ad){
 }
 function createImageLikeControl(ad,item){
   const adId=String(ad.id||"");
+  const isExternal=Boolean(ad.is_external);
+  const externalAdId=adId.replace(/^external:/,"");
   const imageUrl=String(item.url||"");
   const wrap=document.createElement("div");
   wrap.className="image-like-control";
   const button=document.createElement("button");
   button.type="button";
   button.className="image-like-button";
+  const status=document.createElement("span");
+  status.className="image-like-status";
+  status.setAttribute("role","status");
+  status.setAttribute("aria-live","polite");
+  status.hidden=true;
   const paint=()=>{
     const matches=imageLikes.filter(x=>String(x.annons_id)===adId&&x.bild_url===imageUrl);
     const liked=matches.some(x=>x.visitor_id===imageLikeVisitor);
     button.classList.toggle("is-liked",liked);
     button.setAttribute("aria-pressed",String(liked));
     button.setAttribute("aria-label",liked?"Ta bort gilla-markering":"Gilla bilden");
-    const heart=document.createElement("span");heart.className="like-heart-icon";heart.textContent=liked?"♥":"♡";heart.style.color=liked?"#ff334f":"#ffffff";heart.style.webkitTextFillColor=liked?"#ff334f":"#ffffff";button.style.borderColor=liked?"#ff334f":"rgba(255,178,28,.32)";button.style.background=liked?"rgba(255,51,79,.10)":"#171c22";button.replaceChildren(heart,document.createTextNode(" "+matches.length));
+    const heart=document.createElement("span");
+    heart.className="like-heart-icon";
+    heart.textContent=liked?"♥":"♡";
+    heart.style.color=liked?"#ff334f":"#ffffff";
+    heart.style.webkitTextFillColor=liked?"#ff334f":"#ffffff";
+    button.style.borderColor=liked?"#ff334f":"rgba(255,178,28,.32)";
+    button.style.background=liked?"rgba(255,51,79,.10)":"#171c22";
+    button.replaceChildren(heart,document.createTextNode(" "+matches.length));
   };
   paint();
-  button.addEventListener("click",async()=>{
+  button.addEventListener("click",async event=>{
+    event.preventDefault();
+    event.stopPropagation();
     if(button.disabled||!adId||!imageUrl)return;
     const liked=imageLikes.some(x=>String(x.annons_id)===adId&&x.bild_url===imageUrl&&x.visitor_id===imageLikeVisitor);
     button.disabled=true;
+    status.hidden=true;
+    status.textContent="";
     try{
       const {data:{session}}=supabaseClient?await supabaseClient.auth.getSession():{data:{session:null}};
-      if(!liked && session){
-        const {error}=await supabaseClient.from("annonsbild_gillningar_konton").insert({annons_id:adId,bild_url:imageUrl,user_id:session.user.id});
-        if(error && error.code!=="23505") throw error;
+      if(isExternal){
+        const base=SUPABASE_URL+"/rest/v1/begavo_external_ad_image_likes";
+        const query="?external_ad_id=eq."+encodeURIComponent(externalAdId)+"&image_url=eq."+encodeURIComponent(imageUrl)+"&visitor_id=eq."+encodeURIComponent(imageLikeVisitor);
+        const response=await fetch(base+(liked?query:""),{
+          method:liked?"DELETE":"POST",
+          headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
+          ...(liked?{}:{body:JSON.stringify({external_ad_id:externalAdId,image_url:imageUrl,visitor_id:imageLikeVisitor})})
+        });
+        if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error(detail||"Partnerannonsens gilla-markering kunde inte sparas.");}
+      }else{
+        if(!liked&&session){
+          const {error}=await supabaseClient.from("annonsbild_gillningar_konton").insert({annons_id:adId,bild_url:imageUrl,user_id:session.user.id});
+          if(error&&error.code!=="23505")throw error;
+        }
+        const query="?annons_id=eq."+encodeURIComponent(adId)+"&bild_url=eq."+encodeURIComponent(imageUrl)+"&visitor_id=eq."+encodeURIComponent(imageLikeVisitor);
+        const response=await fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar"+(liked?query:""),{
+          method:liked?"DELETE":"POST",
+          headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
+          ...(liked?{}:{body:JSON.stringify({annons_id:adId,bild_url:imageUrl,visitor_id:imageLikeVisitor})})
+        });
+        if(!response.ok){const detail=await response.text().catch(()=>"");throw new Error(detail||"Gilla-markeringen kunde inte sparas.");}
+        if(liked&&session){
+          const {error}=await supabaseClient.from("annonsbild_gillningar_konton").delete().eq("annons_id",adId).eq("bild_url",imageUrl).eq("user_id",session.user.id);
+          if(error)console.warn("Kontokopplingen kunde inte tas bort:",error.message);
+        }
       }
-      const query="annons_id=eq."+encodeURIComponent(adId)+"&bild_url=eq."+encodeURIComponent(imageUrl)+"&visitor_id=eq."+encodeURIComponent(imageLikeVisitor);
-      const response=await fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar"+(liked?"?"+query:""),{
-        method:liked?"DELETE":"POST",
-        headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json","Prefer":"return=minimal"},
-        ...(liked?{}:{body:JSON.stringify({annons_id:adId,bild_url:imageUrl,visitor_id:imageLikeVisitor})})
-      });
-      if(!response.ok)throw new Error("Gilla-markeringen kunde inte sparas");
-      if(liked && session){
-        const {error}=await supabaseClient.from("annonsbild_gillningar_konton").delete().eq("annons_id",adId).eq("bild_url",imageUrl).eq("user_id",session.user.id);
-        if(error) console.warn("Kontokopplingen kunde inte tas bort:",error.message);
-      }
-      if(liked) imageLikes=imageLikes.filter(x=>!(String(x.annons_id)===adId&&x.bild_url===imageUrl&&x.visitor_id===imageLikeVisitor));
-      else imageLikes.push({annons_id:adId,bild_url:imageUrl,visitor_id:imageLikeVisitor});
+      if(liked)imageLikes=imageLikes.filter(x=>!(String(x.annons_id)===adId&&x.bild_url===imageUrl&&x.visitor_id===imageLikeVisitor));
+      else imageLikes.push({annons_id:adId,bild_url:imageUrl,visitor_id:imageLikeVisitor,is_external:isExternal});
       paint();
-    }catch(error){button.title="Kunde inte spara. "+(error.message||"Försök igen.");}
-    finally{button.disabled=false;}
+    }catch(error){
+      status.textContent="Kunde inte spara gillningen. "+(error.message||"Försök igen.");
+      status.hidden=false;
+      button.title=status.textContent;
+    }finally{button.disabled=false;}
   });
-  wrap.appendChild(button);
+  wrap.append(button,status);
   return wrap;
 }
 function addAdImage(card, ad) {
