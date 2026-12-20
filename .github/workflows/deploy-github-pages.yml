@@ -343,25 +343,32 @@ jobs:
               page.on("pageerror", lambda error: errors.append(str(error)))
               page.goto("https://begavo.se/", wait_until="domcontentloaded", timeout=60000)
               page.wait_for_function(
-                  "() => document.querySelectorAll('.image-like-button').length > 0",
-                  timeout=20000
+                  "() => [...document.querySelectorAll('.ad-gallery')].some(g => { const img = g.querySelector('img.ad-image'); return img && img.complete && img.naturalWidth > 0 && g.querySelector('.image-like-button'); })",
+                  timeout=45000
               )
-              heart = page.locator(".image-like-button").first
-              heart.scroll_into_view_if_needed()
+              gallery_index = page.evaluate("""() => [...document.querySelectorAll('.ad-gallery')].findIndex(g => {
+                  const img = g.querySelector('img.ad-image')
+                  return img && img.complete && img.naturalWidth > 0 && g.querySelector('.image-like-button')
+              })""")
+              if gallery_index < 0:
+                  raise SystemExit("No visible ad image with a heart button was found.")
+              heart = page.locator(".ad-gallery").nth(gallery_index).locator(".image-like-button")
               before_heart = heart.get_attribute("aria-pressed")
-              heart.click()
+              if before_heart not in ("true", "false"):
+                  raise SystemExit("Heart button has no valid aria-pressed state.")
+              heart.click(timeout=15000)
               page.wait_for_function(
-                  "(previous) => document.querySelector('.image-like-button')?.getAttribute('aria-pressed') !== previous",
-                  arg=before_heart,
+                  "(args) => { const [index, previous] = args; const gallery = document.querySelectorAll('.ad-gallery')[index]; const button = gallery?.querySelector('.image-like-button'); return button && button.getAttribute('aria-pressed') !== previous; }",
+                  arg=[gallery_index, before_heart],
                   timeout=15000
               )
               toggled_heart = heart.get_attribute("aria-pressed")
               if toggled_heart == before_heart:
                   raise SystemExit("Heart button did not change state after click.")
-              heart.click()
+              heart.click(timeout=15000)
               page.wait_for_function(
-                  "(expected) => document.querySelector('.image-like-button')?.getAttribute('aria-pressed') === expected",
-                  arg=before_heart,
+                  "(args) => { const [index, expected] = args; const gallery = document.querySelectorAll('.ad-gallery')[index]; const button = gallery?.querySelector('.image-like-button'); return button && button.getAttribute('aria-pressed') === expected; }",
+                  arg=[gallery_index, before_heart],
                   timeout=15000
               )
               print("PASS: Image heart saves a like and removes it again.")
