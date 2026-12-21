@@ -9,7 +9,8 @@
 
 ## Vad finns på BEGAVO?
 
-- **Fordon:** bilar, motorcyklar, mopeder, elsparkcyklar, A-traktorer, husbilar, husvagnar och släp.
+- **Fordon:** bilar, motorcyklar, mopeder, elsparkcyklar, A-traktorer, husbilar, husvagnar, släp, båtar, fartyg, flygplan och helikoptrar.
+- **Marint och flyg:** båtdelar, marin utrustning, flygplansdelar och avionik.
 - **Prylar:** verktyg, elektronik, kläder och skor, hem och inredning, fritid och sport, barn och familj samt övrigt.
 - **Marknadsval:** välj Sverige eller en annan tillgänglig land-/territoriemarknad.
 - **Flera språk:** BEGAVO har språkstöd för bland annat svenska, engelska, tyska, arabiska, finska, polska, isländska och ukrainska.
