@@ -1166,6 +1166,7 @@ main{padding-top:34px!important}
 <div class="section-title" id="listingHeading">Senaste annonserna · Alla kategorier</div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
+<button id="loadMoreAds" class="secondary" type="button" hidden style="display:block;margin:16px auto;min-width:190px">Hämta fler annonser</button>
 
 <section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
   <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">Fråga om fordon</h2><p>Kostnadsfri vägledning med stöd av offentliga regler och myndighetskällor. Kontrollera alltid källor och gällande föreskrifter inför beslut.</p></div>
@@ -1409,6 +1410,7 @@ const MAX_AD_IMAGES = 6;
 let editingOldImagePaths = [];
 let editingAdData = null;
 let allAds = [], activeCategory = new URLSearchParams(window.location.search).get("kategori") || "";
+let adPageCursor=null, adPageHasMore=false, adPageLoading=false, adLoadGeneration=0;
 let activeSort = "newest";
 let authMode = "login";
 let supabaseClient = null;
@@ -1418,6 +1420,7 @@ let showFavoritesOnly = false;
 const inboxButton = document.getElementById("inboxButton");
 const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
+const loadMoreAdsButton=document.getElementById("loadMoreAds");
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
 // ISO 3166-1 alpha-2 country to ISO 4217 currency (full country coverage).
@@ -1635,6 +1638,7 @@ function paintAdViewCount(adId){
   });
 }
 async function recordAdView(ad){
+  if(ad?.is_external) return;
   const adId=String(ad?.id||"");
   if(!adId||adViews.some(x=>String(x.annons_id)===adId&&x.visitor_id===adViewVisitor))return;
   try{
@@ -1891,6 +1895,7 @@ async function applyListingTranslation(ad,titleNode,descriptionNode,button){
 }
 
 function render() {
+  syncLoadMoreAdsButton();
   updateListingHeading();
   const q = document.getElementById("q").value.toLowerCase().trim();
   const minPriceText = document.getElementById("minPrice")?.value.trim() || "";
@@ -1941,7 +1946,8 @@ function render() {
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
     ? 'Sökning på “' + q + '” – ' + filtered.length + (filtered.length === 1 ? ' träff.' : ' träffar.')
-    : 'Visar ' + allAds.length + ' annonser från BEGAVO-databasen.';
+    : 'Visar ' + allAds.length + ' laddade annonser från BEGAVO.';
+  if(adPageHasMore) statusEl.textContent += ' · Fler annonser kan hämtas nedan.';
   if (!filtered.length) {
     const empty = document.createElement('div');
     empty.className = 'empty';
@@ -2395,6 +2401,7 @@ function showAdDetails(ad){
   const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
   if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
   const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
+  if(ad.is_external&&ad.source_url){const sourceLink=document.createElement("a");sourceLink.href=ad.source_url;sourceLink.target="_blank";sourceLink.rel="noopener noreferrer";sourceLink.textContent="Visa originalannons hos "+(ad.source_name||"annonsören");sourceLink.className="secondary";sourceLink.style.display="inline-block";sourceLink.style.padding="11px 14px";sourceLink.style.borderRadius="9px";detailContent.appendChild(sourceLink);}
   if(activeLanguage()!=="sv"){
     const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
     translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
@@ -2463,21 +2470,69 @@ if(/^[A-Z]{2}$/.test(requestedMarket)&&countryMarket.querySelector('option[value
 }
 updateCurrencyLabels();
 countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
-async function loadAds() {
-  try {
-    // Public annonser hämtas med publishable key som apikey.
-    // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
-    const marketCountry = getMarketCountry();
-    const adsQuery = new URLSearchParams({select:"*",order:"created_at.desc",limit:"1000"});
-    // Hämta endast vald marknad. Äldre annonser utan landskod räknas som svenska.
-    adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
-    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?" + adsQuery.toString(), {
-      headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
+async function fetchAdPage(append=false, generation=adLoadGeneration) {
+  if(adPageLoading) return;
+  adPageLoading=true;
+  if(loadMoreAdsButton){loadMoreAdsButton.disabled=true;loadMoreAdsButton.textContent="Hämtar annonser…";}
+  try{
+    const cursor=append?adPageCursor:null;
+    const body={
+      p_country:getMarketCountry(),
+      p_limit:60,
+      p_after_created_at:cursor?.created_at||null,
+      p_after_id:cursor?.id||null,
+      p_after_is_external:typeof cursor?.is_external==="boolean"?cursor.is_external:null
+    };
+    const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/begavo_public_ads_page_v2",{
+      method:"POST",
+      headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify(body)
     });
-    if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    allAds = await r.json();
+    if(!response.ok) throw new Error("Annons-API svarade "+response.status);
+    const page=await response.json();
+    if(generation!==adLoadGeneration) return;
+    const items=Array.isArray(page?.items)?page.items:[];
+    if(append){
+      const known=new Set(allAds.map(ad=>String(ad.id)));
+      allAds=allAds.concat(items.filter(ad=>!known.has(String(ad.id))));
+    }else{
+      allAds=items;
+    }
+    adPageCursor=page?.next_cursor||null;
+    adPageHasMore=Boolean(page?.has_more&&adPageCursor);
+  }finally{
+    if(generation===adLoadGeneration){
+      adPageLoading=false;
+      syncLoadMoreAdsButton();
+    }
+  }
+}
+function syncLoadMoreAdsButton(){
+  if(!loadMoreAdsButton)return;
+  loadMoreAdsButton.hidden=!adPageHasMore;
+  loadMoreAdsButton.disabled=adPageLoading;
+  loadMoreAdsButton.textContent=adPageLoading?"Hämtar annonser…":"Hämta fler annonser";
+}
+loadMoreAdsButton?.addEventListener("click",async()=>{
+  try{
+    await fetchAdPage(true);
+    render();
+  }catch(error){
+    statusEl.textContent="Fler annonser kunde inte hämtas just nu. Försök igen.";
+    console.warn("BEGAVO sidindelad hämtning:",error.message||error);
+  }
+});
+async function loadAds() {
+  const generation=++adLoadGeneration;
+  adPageCursor=null;adPageHasMore=false;adPageLoading=false;allAds=[];
+  syncLoadMoreAdsButton();
+  statusEl.textContent="Hämtar annonser…";
+  try {
+    await fetchAdPage(false,generation);
+    if(generation!==adLoadGeneration)return;
     await Promise.all([loadImageLikes(),loadAdViews()]);
-    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
+    if(generation!==adLoadGeneration)return;
+    statusEl.textContent="Visar "+allAds.length+" laddade annonser från BEGAVO.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
@@ -2485,8 +2540,11 @@ async function loadAds() {
       if(sharedAd){showAdDetails(sharedAd);window.history.replaceState({}, "", window.location.pathname+window.location.hash);}
     }
   } catch(e) {
-    statusEl.textContent = "Startsidan fungerar. Annonskopplingen behöver kontrolleras i Supabase.";
-    list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
+    if(generation!==adLoadGeneration)return;
+    adPageLoading=false;adPageHasMore=false;syncLoadMoreAdsButton();
+    statusEl.textContent="Startsidan fungerar. Annonskopplingen behöver kontrolleras i Supabase.";
+    list.innerHTML='<div class="empty">Annonserna kunde inte hämtas ännu. Försök igen om en stund.</div>';
+    console.warn("BEGAVO kunde inte hämta annonser:",e.message||e);
   }
 }
 const validCategoryButtons=[...document.querySelectorAll(".cat")];
@@ -4793,6 +4851,7 @@ loadAds();
 }
 </style>
 
+<style id="begavo-progressive-pagination">#loadMoreAds:not([hidden]){display:block!important;background:#20262d;color:#eef1f4;border:1px solid #c3cbd3;border-radius:8px;font-weight:800;padding:13px 22px}#loadMoreAds:disabled{opacity:.65;cursor:wait}</style>
 </body>
 </html>
 <style>
