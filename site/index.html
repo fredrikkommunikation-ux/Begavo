@@ -1315,14 +1315,6 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
       <div class="member-list" id="adminImageAuditList"></div>
     </div>
     <div class="admin-section">
-      <h3>BEGAVO-logotyp</h3>
-      <div style="background:#fff;border-radius:12px;padding:12px;margin:10px 0"><img id="adminLogoPreview" src="" alt="Nuvarande BEGAVO-logotyp" style="display:block;max-width:100%;max-height:130px;object-fit:contain;margin:auto"></div>
-      <label for="adminLogoFile">Välj ny logotyp (PNG, JPG eller WebP, max 5 MB)</label>
-      <input id="adminLogoFile" type="file" accept="image/png,image/jpeg,image/webp">
-      <button class="primary" id="adminLogoUpload" type="button" style="margin-top:10px">Byt logotyp</button>
-      <p class="status" id="adminLogoStatus" role="status" aria-live="polite">Den inbyggda logotypen visas tills en ny laddas upp.</p>
-    </div>
-    <div class="admin-section">
       <h3>Webbplatsinställningar</h3>
       <form class="admin-form" id="adminSettingsForm">
         <label for="adminSiteName">Webbplatsnamn</label><input id="adminSiteName" maxlength="80" placeholder="BEGAVO">
@@ -3127,52 +3119,6 @@ async function openAdmin(){
   adminModal.hidden=false;
   await loadAdminPanel();
 }
-const BEGAVO_LOGO_BUCKET = "begavo-brand";
-const BEGAVO_LOGO_PATH = "begavo-logo.png";
-function applyBegavoLogo(url){
-  const img=document.getElementById("siteLogo");
-  const preview=document.getElementById("adminLogoPreview");
-  if(img && url) img.src=url;
-  if(preview && url) preview.src=url;
-}
-async function loadBegavoLogo(){
-  try{
-    const {data,error}=await supabaseClient.from("begavo_admin_settings").select("setting_value").eq("setting_key","site_logo").maybeSingle();
-    if(error) throw error;
-    const value=data?.setting_value||{};
-    if(value.path && value.bucket){
-      const {data:publicData}=supabaseClient.storage.from(value.bucket).getPublicUrl(value.path);
-      // Använd den sparade logotypen både i sidhuvudet och i adminförhandsvisningen.
-      // Tidsstämpeln förhindrar att webbläsaren visar en gammal cachad version.
-      if(publicData?.publicUrl){
-        applyBegavoLogo(publicData.publicUrl+"?v="+Date.now());
-      }
-    }
-  }catch(error){ console.warn("Kunde inte läsa sparad BEGAVO-logotyp:",error.message); }
-}
-document.getElementById("adminLogoUpload").addEventListener("click",async()=>{
-  const input=document.getElementById("adminLogoFile");
-  const status=document.getElementById("adminLogoStatus");
-  const button=document.getElementById("adminLogoUpload");
-  const file=input.files?.[0];
-  if(!file){status.textContent="Välj en bild först.";return;}
-  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){status.textContent="Välj PNG, JPG eller WebP.";return;}
-  if(file.size>5*1024*1024){status.textContent="Bilden får vara högst 5 MB.";return;}
-  button.disabled=true;status.textContent="Laddar upp logotypen…";
-  try{
-    const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
-    if(sessionError) throw sessionError;
-    if(!session || session.user.app_metadata?.role!=="admin") throw new Error("Endast administratören får byta logotyp.");
-    const {error:uploadError}=await supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).upload(BEGAVO_LOGO_PATH,file,{upsert:true,contentType:file.type,cacheControl:"0"});
-    if(uploadError) throw uploadError;
-    const {data:publicData}=supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).getPublicUrl(BEGAVO_LOGO_PATH);
-    const {error:saveError}=await supabaseClient.from("begavo_admin_settings").upsert({setting_key:"site_logo",setting_value:{bucket:BEGAVO_LOGO_BUCKET,path:BEGAVO_LOGO_PATH}},{onConflict:"setting_key"});
-    if(saveError) throw saveError;
-    applyBegavoLogo(publicData.publicUrl+"?v="+Date.now());
-    status.textContent="Ny BEGAVO-logotyp är sparad!";input.value="";
-  }catch(error){status.textContent="Kunde inte byta logotyp: "+(error.message||"Okänt fel");}
-  finally{button.disabled=false;}
-});
 const adminReviewList = document.getElementById("adminReviewList");
 const adminManagedAdsList = document.getElementById("adminManagedAdsList");
 async function loadAdminManagedAds(){
@@ -3957,7 +3903,6 @@ async function updateSiteVisitorCounter(session) {
   await updateSiteVisitorCounter(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
-  await loadBegavoLogo();
   await loadFavorites();
 })();
 loadAds();
