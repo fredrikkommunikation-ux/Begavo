@@ -27,7 +27,7 @@
 <meta property="og:title" content="Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO">
 <meta property="og:description" content="Hitta begagnat på BEGAVO – köp och sälj fordon, bilar, MC, mopeder, verktyg, elektronik, kläder och prylar.">
 <meta property="og:url" content="https://begavo.se/">
-<meta property="og:image" content="https://begavo.se/1000000872.webp">
+<meta property="og:image" content="https://begavo.se/begavo-logo.svg?v=20261221-2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Begagnat – fordon och prylar | BEGAVO">
 <meta name="twitter:description" content="Hitta begagnat i hela Sverige – köp och sälj fordon, bilar och prylar på BEGAVO.">
@@ -1012,7 +1012,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="/" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img src="/begavo-logo.svg?v=20261220" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"><span class="begavo-wordmark-fallback" hidden>BEGA<span>VO</span></span></a>
+    <a class="brand begavo-wordmark" href="/" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img src="/begavo-logo.svg?v=20261221-2" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"><span class="begavo-wordmark-fallback" hidden>BEGA<span>VO</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
@@ -5052,6 +5052,20 @@ footer{border-top:1px solid #555d65!important;background:rgba(5,7,9,.82)!importa
 .nav-button.nav-login{background:linear-gradient(180deg,#ff982e,#e96a00)!important;color:#111!important;border-color:#ff7900!important}
 .nav-button.nav-logout{border-color:rgba(255,121,0,.55)!important;color:#ffc18c!important}
 .sell-hero{box-shadow:0 8px 24px rgba(0,0,0,.28)!important}
+
+/* FIX: tvinga den officiella SVG-loggan synlig på mobil och desktop */
+.site-header .begavo-wordmark img{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:min(280px,72vw)!important;
+  height:auto!important;
+  max-height:92px!important;
+  object-fit:contain!important;
+  mix-blend-mode:normal!important;
+  filter:none!important;
+}
+.site-header .begavo-wordmark-fallback{display:none!important}
 
 /* BEGAVO FINAL BRAND OVERRIDE: text-only logo, gold BEGA + silver VO */
 :root{--accent:#c6a15b!important;--begavo-gold:#c6a15b;--begavo-silver:#cbd0d5}
