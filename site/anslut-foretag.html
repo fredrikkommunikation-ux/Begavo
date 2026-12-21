@@ -38,6 +38,28 @@ main{padding:28px 0 56px}.eyebrow{color:var(--gold);letter-spacing:.13em;text-tr
 <div class="field"><label for="leadCountry">Land *</label><input id="leadCountry" required value="SE" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="SE, DE, AE, US"></div>
 <div class="field"><label for="leadType">Vad säljer ni?</label><select id="leadType"><option value="mixed">Fordon och prylar</option><option value="vehicles">Fordon</option><option value="goods">Prylar / produkter</option></select></div>
 </div>
+<div class="field"><label for="leadSource">Var finns lagret idag?</label>
+<select id="leadSource">
+<option value="unknown">Vet inte – hjälp oss hitta vägen</option>
+<option value="shopify">Shopify-butik</option>
+<option value="woocommerce">WooCommerce / WordPress</option>
+<option value="marketplace">En annan marknadsplats</option>
+<option value="dealer_system">Bilhandlar- eller lagersystem</option>
+<option value="erp">Affärssystem / ERP</option>
+<option value="csv_excel">Excel eller CSV-fil</option>
+<option value="custom_feed">Vi har redan ett annonsflöde</option>
+<option value="other">Annat system</option>
+</select></div>
+<div class="field"><label for="leadCount">Ungefär hur många annonser eller produkter har ni?</label>
+<select id="leadCount">
+<option value="">Vet inte</option><option value="10">1–50</option><option value="100">51–500</option><option value="1000">501–5 000</option><option value="10000">5 001–50 000</option><option value="100000">50 001–500 000</option><option value="1000000">Över 500 000</option>
+</select></div>
+<div class="field"><label for="leadGoal">Vad vill ni göra?</label>
+<select id="leadGoal"><option value="ongoing">Hålla annonserna uppdaterade automatiskt</option><option value="one_time">Importera en gång</option><option value="advice">Få hjälp att hitta enklaste vägen</option></select></div>
+<div id="lagerCompass" class="point" aria-live="polite" style="border-color:#806b43">
+<strong style="font-size:16px">BEGAVO Lagerkompass</strong>
+<p id="lagerCompassText" class="small" style="margin-bottom:0">Välj var ert lager finns. Vi visar vilken anslutningsväg som sannolikt blir enklast.</p>
+</div>
 <div class="field"><label for="leadWebsite">Företagets webbplats *</label><input id="leadWebsite" type="url" required maxlength="1000" placeholder="https://foretag.se"></div>
 <div class="field"><label for="leadFeed">Annonsflöde (valfritt)</label><input id="leadFeed" type="url" maxlength="1000" placeholder="https://foretag.se/annonser.xml"></div>
 <div class="field"><label for="leadFormat">Flödesformat (om ni har ett)</label><select id="leadFormat"><option value="unknown">Vet inte / inget flöde ännu</option><option value="xml">XML</option><option value="csv">CSV</option><option value="json">JSON</option><option value="rss">RSS</option><option value="other">Annat</option></select></div>
@@ -85,6 +107,27 @@ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const loginPanel=document.getElementById("loginPanel"),feedForm=document.getElementById("feedForm");
 async function refreshSession(){const {data:{session}}=await client.auth.getSession();loginPanel.classList.toggle("hidden",!!session);feedForm.classList.toggle("hidden",!session);}
 client.auth.onAuthStateChange(()=>refreshSession());refreshSession();
+const compassAdvice={
+ unknown:"Ingen fara. BEGAVO hjälper er hitta ett flöde eller en enkel filväg. Ni behöver inte kunna teknik.",
+ shopify:"För Shopify börjar vi med ett produktflöde eller en kostnadsfri exportapp. Ni väljer vilka produkter som får delas.",
+ woocommerce:"För WooCommerce letar vi efter produkt- eller fordonsflöde. En CSV/XML-export kan räcka – ingen specialbyggd integration behövs från start.",
+ marketplace:"Vi undersöker om marknadsplatsen erbjuder officiell export eller partneranslutning. Ni godkänner delningen innan något hämtas.",
+ dealer_system:"Vi börjar med ert befintliga lagersystems exportfunktion. Målet är en enda anslutning för hela bil- eller fordonslagret.",
+ erp:"Vi söker efter en standardexport från ert affärssystem så att ni slipper mata in annonser på nytt.",
+ csv_excel:"En fil kan räcka. Vi kan börja med en provfil, mappa kolumnerna och därefter planera automatisk uppdatering.",
+ custom_feed:"Perfekt. Lägg in flödesadressen så granskar vi formatet och föreslår nästa steg.",
+ other:"Beskriv systemet i övrigt. Vi försöker hitta en standardväg före specialutveckling."
+};
+function updateLagerCompass(){
+ const source=document.getElementById("leadSource").value;
+ const count=document.getElementById("leadCount").value;
+ const goal=document.getElementById("leadGoal").value;
+ const scale=count==="1000000"?"Stor volym: vi prioriterar ett automatiserat flöde och batchimport.":count==="100000"?"Hög volym: vi prioriterar automatisk synkning.":count==="10000"?"Vi planerar för löpande synkning så ni slipper dubbelarbete.":"Vi kan börja enkelt och skala upp när anslutningen fungerar.";
+ const cadence=goal==="one_time"?"Ni önskar en engångsimport.":goal==="advice"?"Vi börjar med en kostnadsfri vägledning.":"Målet är att hålla pris, lagerstatus och borttagningar uppdaterade.";
+ document.getElementById("lagerCompassText").textContent=compassAdvice[source]+" "+scale+" "+cadence;
+}
+["leadSource","leadCount","leadGoal"].forEach(id=>document.getElementById(id).addEventListener("change",updateLagerCompass));
+updateLagerCompass();
 const partnerLeadForm=document.getElementById("partnerLeadForm");
 partnerLeadForm.addEventListener("submit",async e=>{
  e.preventDefault();
@@ -95,6 +138,9 @@ partnerLeadForm.addEventListener("submit",async e=>{
   contact_email:document.getElementById("leadEmail").value.trim(),
   country_code:document.getElementById("leadCountry").value.trim().toUpperCase(),
   inventory_type:document.getElementById("leadType").value,
+  source_system:document.getElementById("leadSource").value,
+  estimated_listing_count:document.getElementById("leadCount").value,
+  connection_goal:document.getElementById("leadGoal").value,
   website_url:document.getElementById("leadWebsite").value.trim(),
   feed_url:document.getElementById("leadFeed").value.trim(),
   feed_format:document.getElementById("leadFormat").value,
