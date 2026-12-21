@@ -1,5 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="552" viewBox="0 0 1536 552">
-<defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5e1a5"/><stop offset=".55" stop-color="#d7b86d"/><stop offset="1" stop-color="#b58c3f"/></linearGradient><linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f5f7"/><stop offset=".52" stop-color="#cfd3d8"/><stop offset="1" stop-color="#9da3ab"/></linearGradient></defs>
-<g font-family="Arial, Helvetica, sans-serif" font-size="286" font-weight="400" letter-spacing="10"><text x="155" y="350" fill="url(#gold)">BEGA</text><text x="924" y="350" fill="url(#silver)">VO</text></g>
-<text x="768" y="478" text-anchor="middle" fill="#d5d8dd" font-family="Arial, Helvetica, sans-serif" font-size="48" letter-spacing="1.2">Fordon och prylar. Ny ägare, nytt liv.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1536" height="540" viewBox="0 0 1536 540" role="img" aria-labelledby="title desc">
+<title id="title">BEGAVO</title><desc id="desc">BEGA in gold, VO in silver. A World of Opportunities. Discover. Connect. Trade. Grow.</desc>
+<defs>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0b8"/><stop offset=".18" stop-color="#f8d77e"/><stop offset=".48" stop-color="#c99432"/><stop offset=".72" stop-color="#f4d477"/><stop offset="1" stop-color="#9d6d20"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#dfe3e8"/><stop offset=".5" stop-color="#8f969f"/><stop offset=".76" stop-color="#f5f6f7"/><stop offset="1" stop-color="#9ca3ac"/></linearGradient>
+ <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".48"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="7" result="blur"/><feOffset dy="7" result="off"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" font-family="Arial, Helvetica, sans-serif" font-size="292" font-weight="900" letter-spacing="-8">
+ <text x="88" y="292" fill="#684512" stroke="#f8df9c" stroke-width="2">BEGA</text>
+ <text x="88" y="286" fill="url(#gold)" stroke="#fff0bd" stroke-width="1.5">BEGA</text>
+ <text x="930" y="286" fill="url(#silver)" stroke="#fff" stroke-width="1.5">VO</text>
+</g>
+<path d="M92 310 H1442" stroke="#c89a42" stroke-opacity=".65" stroke-width="2"/>
+<text x="768" y="402" text-anchor="middle" fill="#f3f4f6" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="800" letter-spacing="-1">A World of Opportunities.</text>
+<path d="M90 475 H320 M1216 475 H1446" stroke="#c99d4b" stroke-width="3"/>
+<text x="768" y="500" text-anchor="middle" fill="#e2bf70" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="500" letter-spacing="2">Discover. Connect. Trade. Grow.</text>
 </svg>
