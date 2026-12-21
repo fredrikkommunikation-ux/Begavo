@@ -2639,14 +2639,14 @@ async function loadAds() {
     let permittedExternalAds = [];
     try {
       const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at",
+        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
         status: "eq.approved",
         permission_confirmed: "eq.true",
         order: "starts_at.desc",
         limit: "1000"
       });
-      // Hide external listings after their source expiry date (e.g. ended auctions).
-      externalQuery.set("expires_at", "gt." + new Date().toISOString());
+      // Keep listings without an expiry date; hide only listings with a past expiry.
+      externalQuery.set("or", "(expires_at.is.null,expires_at.gt." + new Date().toISOString() + ")");
       const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
         headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
       });
