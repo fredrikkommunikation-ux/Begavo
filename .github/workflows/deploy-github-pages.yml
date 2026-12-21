@@ -2,23 +2,6 @@
 name: Deploy BEGAVO to GitHub Pages
 
 on:
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "index.html"
-      - "site/**"
-      - "*.html"
-      - "preview-header.html"
-      - "*.xml"
-      - "*.txt"
-      - "*.js"
-      - "CNAME"
-      - "wrangler.jsonc"
-      - "1000000872.webp"
-      - ".github/workflows/deploy-github-pages.yml"
-      - ".github/workflows/indexnow.yml"
-      - ".github/scripts/**"
   push:
     branches:
       - main
