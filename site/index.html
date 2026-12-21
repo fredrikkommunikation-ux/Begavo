@@ -3399,8 +3399,6 @@ async function loadAdminPanel(){
     adminStats.replaceChildren();
     cards.forEach(([label,value])=>{const el=document.createElement("div");el.className="admin-stat";el.append(document.createTextNode(label));const strong=document.createElement("strong");strong.textContent=String(value ?? 0);el.appendChild(strong);adminStats.appendChild(el);});
     const settings=Object.fromEntries((settingsResult.data||[]).map(x=>[x.setting_key,x.setting_value]));
-    const logoSetting=settings.site_logo||{};
-    if(logoSetting.path && logoSetting.bucket){const {data:logoData}=supabaseClient.storage.from(logoSetting.bucket).getPublicUrl(logoSetting.path);if(logoData?.publicUrl)applyBegavoLogo(logoData.publicUrl+"?v="+Date.now());}
     document.getElementById("adminSiteName").value=settings.site_name?.value || "BEGAVO";
     document.getElementById("adminNotice").value=settings.internal_notice?.value || "";
     adminNotesList.replaceChildren();
