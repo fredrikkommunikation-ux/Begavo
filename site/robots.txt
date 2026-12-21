@@ -4,3 +4,7 @@ Allow: /
 Sitemap: https://begavo.se/sitemap.xml
 
 Disallow: /forhandsvisning/
+
+# API endpoints are not public pages and should not be crawled.
+Disallow: /functions/
+Disallow: /rest/
