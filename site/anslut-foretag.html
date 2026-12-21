@@ -26,7 +26,31 @@ main{padding:28px 0 56px}.eyebrow{color:var(--gold);letter-spacing:.13em;text-tr
 </div>
 <section class="panel" aria-labelledby="formTitle">
 <h2 id="formTitle">Skicka in ert annonsflöde</h2>
-<p class="small">Logga in med ert BEGAVO-konto. Saknar ni konto kan ni skapa ett kostnadsfritt på startsidan.</p>
+<div class="point" style="margin:18px 0 22px">
+<h3 style="margin:0 0 6px;color:var(--gold)">Har ni inget färdigt annonsflöde? Börja här – inget konto behövs.</h3>
+<p class="small">Skicka bara företagets webbplats och kontaktuppgifter. Vi hjälper er hitta enklaste kostnadsfria sättet att ansluta lagret. Har ni redan ett flöde kan ni klistra in adressen också.</p>
+<form id="partnerLeadForm">
+<div class="grid">
+<div class="field"><label for="leadCompany">Företagsnamn *</label><input id="leadCompany" required maxlength="160" autocomplete="organization"></div>
+<div class="field"><label for="leadEmail">Kontaktmejl *</label><input id="leadEmail" type="email" required maxlength="254" autocomplete="email"></div>
+</div>
+<div class="grid">
+<div class="field"><label for="leadCountry">Land *</label><input id="leadCountry" required value="SE" minlength="2" maxlength="2" pattern="[A-Za-z]{2}" placeholder="SE, DE, AE, US"></div>
+<div class="field"><label for="leadType">Vad säljer ni?</label><select id="leadType"><option value="mixed">Fordon och prylar</option><option value="vehicles">Fordon</option><option value="goods">Prylar / produkter</option></select></div>
+</div>
+<div class="field"><label for="leadWebsite">Företagets webbplats *</label><input id="leadWebsite" type="url" required maxlength="1000" placeholder="https://foretag.se"></div>
+<div class="field"><label for="leadFeed">Annonsflöde (valfritt)</label><input id="leadFeed" type="url" maxlength="1000" placeholder="https://foretag.se/annonser.xml"></div>
+<div class="field"><label for="leadFormat">Flödesformat (om ni har ett)</label><select id="leadFormat"><option value="unknown">Vet inte / inget flöde ännu</option><option value="xml">XML</option><option value="csv">CSV</option><option value="json">JSON</option><option value="rss">RSS</option><option value="other">Annat</option></select></div>
+<div class="field"><label for="leadPermission">Bekräfta er rätt att dela annonserna *</label><textarea id="leadPermission" required minlength="4" maxlength="1000" placeholder="Exempel: Vi äger företagets annonser och godkänner att BEGAVO visar utvalda annonser med länk till originalet."></textarea></div>
+<div class="field"><label for="leadNotes">Övrigt (valfritt)</label><textarea id="leadNotes" maxlength="1000" placeholder="Ungefär hur många annonser har ni? Vilka länder gäller det?"></textarea></div>
+<div style="position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden" aria-hidden="true"><label for="leadTrap">Lämna tomt</label><input id="leadTrap" type="text" tabindex="-1" autocomplete="off"></div>
+<label class="check"><input id="leadConsent" type="checkbox" required><span>Jag har rätt att företräda företaget och bekräftar att företaget får dela dessa annonsuppgifter med BEGAVO för granskning och eventuell publicering med källänk.</span></label>
+<button id="leadSubmit" type="submit">Skicka kostnadsfri anslutningsförfrågan</button>
+<p id="leadStatus" class="status" role="status" aria-live="polite"></p>
+<div id="leadSuccess" class="success hidden" role="status">Tack! Förfrågan är mottagen. Inget importeras eller publiceras förrän källan och publiceringsrätten har kontrollerats.</div>
+</form>
+</div>
+<p class="small">Har ni redan ett färdigt flöde och vill ansluta det direkt? Logga in med ert BEGAVO-konto nedan. Saknar ni konto kan ni skapa ett kostnadsfritt på startsidan.</p>
 <div id="loginPanel">
 <div class="grid">
 <div class="field"><label for="email">E-post</label><input id="email" type="email" autocomplete="username" maxlength="254" required></div>
@@ -61,6 +85,29 @@ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const loginPanel=document.getElementById("loginPanel"),feedForm=document.getElementById("feedForm");
 async function refreshSession(){const {data:{session}}=await client.auth.getSession();loginPanel.classList.toggle("hidden",!!session);feedForm.classList.toggle("hidden",!session);}
 client.auth.onAuthStateChange(()=>refreshSession());refreshSession();
+const partnerLeadForm=document.getElementById("partnerLeadForm");
+partnerLeadForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=document.getElementById("leadSubmit"),status=document.getElementById("leadStatus"),success=document.getElementById("leadSuccess");
+ button.disabled=true;status.textContent="Skickar…";success.classList.add("hidden");
+ const {data,error}=await client.functions.invoke("begavo-partner-lead",{body:{
+  company_name:document.getElementById("leadCompany").value.trim(),
+  contact_email:document.getElementById("leadEmail").value.trim(),
+  country_code:document.getElementById("leadCountry").value.trim().toUpperCase(),
+  inventory_type:document.getElementById("leadType").value,
+  website_url:document.getElementById("leadWebsite").value.trim(),
+  feed_url:document.getElementById("leadFeed").value.trim(),
+  feed_format:document.getElementById("leadFormat").value,
+  permission_reference:document.getElementById("leadPermission").value.trim(),
+  permission_confirmed:document.getElementById("leadConsent").checked,
+  notes:document.getElementById("leadNotes").value.trim(),
+  website:document.getElementById("leadTrap").value
+ }});
+ button.disabled=false;
+ if(error){status.textContent="Kunde inte skicka: "+(error.message||"försök igen.");return;}
+ if(!data?.success){status.textContent=data?.error||"Förfrågan kunde inte registreras.";return;}
+ status.textContent=data.message||"Förfrågan mottagen.";success.classList.remove("hidden");partnerLeadForm.reset();document.getElementById("leadCountry").value="SE";
+});
 document.getElementById("loginButton").addEventListener("click",async()=>{
  const button=document.getElementById("loginButton"),status=document.getElementById("loginStatus");button.disabled=true;status.textContent="Loggar in…";
  const {error}=await client.auth.signInWithPassword({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value});
