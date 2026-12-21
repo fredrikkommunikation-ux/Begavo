@@ -1,0 +1,3 @@
+external_id,title,source_url,image_url,description,price,currency,category,availability,country_code,company_name,location,condition
+BEGAVO-EXAMPLE-001,Exempelannons 1,https://example.com/annons/001,https://example.com/images/001.jpg,Byt ut denna exempeltext mot er annonsbeskrivning,12500,SEK,Bilar,available,SE,Exempelföretag,Göteborg,Begagnad
+BEGAVO-EXAMPLE-002,Exempelannons 2,https://example.com/annons/002,https://example.com/images/002.jpg,Byt ut denna exempeltext mot er annonsbeskrivning,2500,SEK,Verktyg,available,SE,Exempelföretag,Stockholm,Begagnad
