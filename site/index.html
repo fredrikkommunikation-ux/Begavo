@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090b0e">
 <title>Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO</title>
-<meta name="description" content="Upptäck begagnat på BEGAVO. Köp och sälj begagnade bilar, MC, mopeder, A-traktorer, husbilar, verktyg, elektronik, kläder, hem, sport och prylar i Sverige.">
+<meta name="description" content="Hitta och publicera annonser på BEGAVO: fordon, prylar och jobb. Sök personal eller hitta nästa jobb inom många yrken och branscher.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="googlebot" content="index,follow">
 <link rel="canonical" href="https://begavo.se/">
@@ -25,7 +25,7 @@
 <meta property="og:locale" content="sv_SE">
 <meta property="og:site_name" content="BEGAVO">
 <meta property="og:title" content="Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO">
-<meta property="og:description" content="Hitta begagnat på BEGAVO – köp och sälj fordon, bilar, MC, mopeder, verktyg, elektronik, kläder och prylar.">
+<meta property="og:description" content="Hitta fordon, prylar och jobb på BEGAVO. Arbetsgivare kan söka personal och jobbsökare hitta nästa möjlighet.">
 <meta property="og:url" content="https://begavo.se/">
 <meta property="og:image" content="https://begavo.se/1000000872.webp">
 <meta name="twitter:card" content="summary_large_image">
@@ -1102,6 +1102,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
         <button class="cat" data-cat="Övrigt"><span class="cat-label">Övrigt</span></button>
       </div>
     </div>
+    <div class="category-group">
+      <h2>Jobb &amp; personal</h2>
+      <div class="category-buttons">
+        <button class="cat" data-cat="Jobb"><span class="cat-label">Alla jobb</span></button>
+      </div>
+      <p class="category-help">Lediga tjänster och annonser där arbetsgivare söker personal inom alla yrken.</p>
+      <a class="category-help-link" href="/jobb.html">Utforska Jobb &amp; personal</a>
+    </div>
   </div>
 </section>
 
@@ -1224,7 +1232,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <form id="adForm">
       <div class="form-grid">
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
-        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
+        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup><optgroup label="Jobb &amp; personal"><option>Jobb</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="any" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
@@ -1998,7 +2006,8 @@ function render() {
     const specSearchText = Object.entries(specs).map(([key,value]) => key + " " + String(value ?? "")).join(" ");
     const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
     const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+String(a.company_name||"")+" "+String(a.source_name||"")+" "+specSearchText).toLocaleLowerCase("sv-SE");
-    const price = Number(first(a,["pris","price","belopp"]));
+    const rawPrice = first(a,["pris","price","belopp"]);
+    const price = rawPrice === "" || rawPrice == null ? NaN : Number(rawPrice);
     const normalizedType = type.trim().toLocaleLowerCase("sv-SE");
     const normalizedCategory = activeCategory.trim().toLocaleLowerCase("sv-SE");
     const categoryMatches = !activeCategory || (normalizedCategory === "elsparkcykel"
@@ -2884,7 +2893,19 @@ searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
 document.getElementById("searchScope")?.addEventListener("change", render);
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
-document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
+document.getElementById("adType").addEventListener("change",()=>{const type=document.getElementById("adType").value;renderAdSpecFields(type);syncJobAdFields();});
+function syncJobAdFields(){
+  const isJob=document.getElementById("adType")?.value==="Jobb";
+  const price=document.getElementById("adPrice");
+  const priceLabel=document.querySelector('label[for="adPrice"]');
+  if(price){price.required=!isJob;price.placeholder=isJob?"Lämna tomt om lön anges i beskrivningen":"Exempel: 85000";}
+  if(priceLabel)priceLabel.textContent=isJob?"Lön / ersättning (frivilligt)":"Pris i lokal valuta *";
+  const imageNote=document.getElementById("imageCount");
+  if(imageNote)imageNote.textContent=isJob?"Bild är frivillig för jobbannonser. Du kan lägga till företagets logotyp eller en arbetsplatsbild. Välj upp till 6 bilder.":"Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.";
+  const title=document.getElementById("adTitle");
+  if(title && !editingAdId)title.textContent=isJob?"Lägg in en jobbannons":"Lägg in en fordonsannons";
+}
+
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
@@ -2892,7 +2913,7 @@ document.getElementById("newAd").addEventListener("click", async () => {
   editingAdId = null; editingOldImagePaths = []; editingImageItems = []; editingAdData = null;
   document.getElementById("adForm").reset();
   renderAdSpecFields(document.getElementById("adType").value);
-  document.getElementById("adTitle").textContent = "Lägg in en fordonsannons";
+  syncJobAdFields();
   document.getElementById("adSubmit").textContent = "Skicka annons";
   document.getElementById("adModal").hidden = false;
   document.getElementById("adMessage").textContent = "";
@@ -3670,7 +3691,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     if(!editingAdId && getMarketCountry()==="ALL") throw new Error("Välj land för annonsen i landlistan innan du publicerar den.");
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
     if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
-    if (editingImageItems.length + imageFiles.length < 1) throw new Error("Minst en annonsbild krävs. Lägg till en bild innan du publicerar.");
+    if (document.getElementById("adType").value !== "Jobb" && editingImageItems.length + imageFiles.length < 1) throw new Error("Minst en annonsbild krävs. Lägg till en bild innan du publicerar.");
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     for (const file of imageFiles) {
       if (!allowedTypes.includes(file.type)) throw new Error("Alla bilder måste vara JPG, PNG eller WebP.");
@@ -3696,7 +3717,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const payload = {
       rubrik: document.getElementById("adTitleInput").value.trim(),
       fordonstyp: document.getElementById("adType").value,
-      pris: Number(document.getElementById("adPrice").value),
+      pris: document.getElementById("adPrice").value.trim() === "" ? null : Number(document.getElementById("adPrice").value),
       ort: document.getElementById("adLocation").value.trim(),
       lan: document.getElementById("adCounty").value,
       specifikationer: readAdSpecifications(),
