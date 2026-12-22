@@ -79,3 +79,30 @@ Visa inte en verifieringssymbol enbart för att ett företag har skapat ett kont
 
 ## Viktig avgränsning
 Det här dokumentet är en produkt- och säkerhetsspecifikation. Det innebär inte att kontrollerna redan är implementerade eller att externa webbplatser har säkerhetsgranskats.
+
+## Första tekniska nulägeskontrollen (22 december 2026)
+Read-only-granskning av det anslutna Supabase-projektet och befintliga Edge Functions visar att BEGAVO redan har flera delar som TRUST ska återanvända:
+
+- `public.begavo_external_ads` innehåller 582 externa annonser och har redan `source_key`, `external_id`, `source_url`, `permission_confirmed` och `permission_reference`. Utöka och säkra detta flöde; skapa inte en ny extern annonsdatabas.
+- `public.begavo_business_profiles` har redan `org_number`, `website` och `verification_status`. Granska befintliga statusvärden och behörigheter innan de ändras.
+- `public.begavo_reports`, `public.ad_reports`, `public.user_reports` och `public.begavo_security_logs` finns redan med RLS aktiverat. Återanvänd lämplig rapportering och loggning efter policygranskning.
+- Edge Function `begavo-moderate-ad` finns och använder inloggningskontroll, innehållsmoderering och manuell granskning vid osäkerhet.
+- `begavo-universal-feed-pull` innehåller redan HTTPS-/DNS-kontroller för feedvärdar, begränsningar mot privata adresser och manuell redirect-hantering. Detta är en befintlig skyddsnivå, inte bevis för att alla importvägar är säkra.
+
+### Säkerhetsfynd att prioritera
+Supabase Security Advisor rapporterade vid kontrollen:
+- Två publikt körbara `SECURITY DEFINER`-funktioner.
+- 22 `SECURITY DEFINER`-funktioner som kan köras av inloggade användare.
+- Läckta/lösenord som förekommit i kända dataläckor kontrolleras inte i Auth eftersom skyddet är avstängt.
+- Tillägget `pg_trgm` ligger i schemat `public`.
+
+Dessa varningar är inte automatiskt bevis på exploaterbar sårbarhet; varje funktion behöver granskas mot avsedd behörighet innan något ändras. Stäng inte av funktioner eller ändra RLS brett utan att kontrollera beroenden och testa befintliga flöden.
+
+### Nästa tekniska steg
+1. Läs RLS-policyer och SQL-definitioner för företagsprofiler, externa annonser, rapporter och säkerhetsloggar.
+2. Granska alla externa feed-ingångar var för sig; skydd i en importerare innebär inte att övriga importerare har samma skydd.
+3. Bygg en gemensam, serverbaserad URL-kontroll som används av varje relevant importväg och av länkar som läggs till manuellt.
+4. Lägg till granskningsflöde för företag och destinationer med minsta möjliga schemaändring.
+5. Åtgärda befintliga Security Advisor-varningar separat och först efter verifierad funktionsgranskning.
+
+*Kontrollen ovan läste endast metadata, funktionskod och säkerhetsråd. Inga produktionsdata, policies, tabeller eller funktioner ändrades.*
