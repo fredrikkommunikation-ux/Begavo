@@ -1,6 +1,9 @@
 # The website source in site/ is also the Android app UI; keep app checks tied to every site change.
 name: BEGAVO mobile app checks
 
+permissions:
+  contents: write
+
 on:
   pull_request:
     paths:
@@ -87,6 +90,7 @@ jobs:
           retention-days: 7
 
   android-release-aab:
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -112,32 +116,68 @@ jobs:
       - name: Install BEGAVO launcher logo after Capacitor sync
         working-directory: mobile
         run: npm run icons:android
-      - name: Configure release signing when GitHub secret is present
+      - name: Install encryption helper
+        run: python3 -m pip install --user cryptography
+      - name: Create or unlock persistent BEGAVO upload key
         working-directory: mobile
         env:
-          BEGAVO_ANDROID_SIGNING_JSON: ${{ secrets.BEGAVO_ANDROID_SIGNING_JSON }}
+          BEGAVO_KEYSTORE_PASSWORD: ${{ secrets.BEGAVO_KEYSTORE_PASSWORD }}
         run: |
-          if [ -z "$BEGAVO_ANDROID_SIGNING_JSON" ]; then
-            echo "::error::BEGAVO_ANDROID_SIGNING_JSON is missing. Refusing to produce an unsigned Google Play bundle."
+          set -euo pipefail
+          if [ -z "$BEGAVO_KEYSTORE_PASSWORD" ]; then
+            echo "::error::Add the BEGAVO_KEYSTORE_PASSWORD repository secret first."
             exit 1
+          fi
+          mkdir -p signing
+          if [ ! -f signing/begavo-upload-key.jks.enc ]; then
+            keytool -genkeypair -v -keystore /tmp/begavo-upload-key.jks -alias begavo-upload -keyalg RSA -keysize 2048 -validity 10000 -storepass "$BEGAVO_KEYSTORE_PASSWORD" -keypass "$BEGAVO_KEYSTORE_PASSWORD" -dname "CN=BEGAVO, O=BEGAVO, C=SE"
+            python3 - <<'PY'
+          import base64, json, os, secrets
+          from pathlib import Path
+          from cryptography.hazmat.primitives import hashes
+          from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          password = os.environ["BEGAVO_KEYSTORE_PASSWORD"].encode()
+          salt, nonce = secrets.token_bytes(16), secrets.token_bytes(12)
+          key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600000).derive(password)
+          encrypted = AESGCM(key).encrypt(nonce, Path("/tmp/begavo-upload-key.jks").read_bytes(), b"BEGAVO Android upload key v1")
+          payload = {"version": 1, "salt": base64.b64encode(salt).decode(), "nonce": base64.b64encode(nonce).decode(), "ciphertext": base64.b64encode(encrypted).decode()}
+          Path("signing/begavo-upload-key.jks.enc").write_text(json.dumps(payload) + "\\n")
+          PY
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add signing/begavo-upload-key.jks.enc
+            git commit -m "Store encrypted BEGAVO Android upload key"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
           python3 - <<'PY'
           import base64, json, os
           from pathlib import Path
-          data = json.loads(os.environ["BEGAVO_ANDROID_SIGNING_JSON"])
-          Path("android/app/begavo-upload-key.jks").write_bytes(base64.b64decode(data["keystore_base64"]))
+          from cryptography.hazmat.primitives import hashes
+          from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
+          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+          payload = json.loads(Path("signing/begavo-upload-key.jks.enc").read_text())
+          password = os.environ["BEGAVO_KEYSTORE_PASSWORD"].encode()
+          salt, nonce = base64.b64decode(payload["salt"]), base64.b64decode(payload["nonce"])
+          key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600000).derive(password)
+          raw = AESGCM(key).decrypt(nonce, base64.b64decode(payload["ciphertext"]), b"BEGAVO Android upload key v1")
+          Path("android/app/begavo-upload-key.jks").write_bytes(raw)
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write(f"ANDROID_KEYSTORE_PASSWORD={data['keystore_password']}\n")
-              env.write(f"ANDROID_KEY_ALIAS={data['key_alias']}\n")
-              env.write(f"ANDROID_KEY_PASSWORD={data['key_password']}\n")
+              env.write("ANDROID_KEYSTORE_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\\n")
+              env.write("ANDROID_KEY_ALIAS=begavo-upload\\n")
+              env.write("ANDROID_KEY_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\\n")
           PY
+          rm -f /tmp/begavo-upload-key.jks
+      - name: Configure Android release signing
+        working-directory: mobile
+        run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("android/app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = re.sub(r"(android\s*\{)", r"""\1
+              s = re.sub(r"(android\\s*\\{)", r"""\\1
               signingConfigs {
                   release {
                       storeFile file("begavo-upload-key.jks")
@@ -147,7 +187,7 @@ jobs:
                   }
               }
               """, s, count=1)
-          s, n = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not locate Android release build type for signing.")
           p.write_text(s)
