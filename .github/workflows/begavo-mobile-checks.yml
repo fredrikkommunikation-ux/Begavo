@@ -120,7 +120,7 @@ jobs:
         run: |
           python3 -m venv /tmp/begavo-crypto
           /tmp/begavo-crypto/bin/pip install cryptography
-      - name: Create or unlock persistent BEGAVO upload key
+      - name: Create encrypted BEGAVO upload key if not yet saved
         working-directory: mobile
         env:
           BEGAVO_KEYSTORE_PASSWORD: ${{ secrets.BEGAVO_KEYSTORE_PASSWORD }}
@@ -144,14 +144,23 @@ jobs:
           key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600000).derive(password)
           encrypted = AESGCM(key).encrypt(nonce, Path("/tmp/begavo-upload-key.jks").read_bytes(), b"BEGAVO Android upload key v1")
           payload = {"version": 1, "salt": base64.b64encode(salt).decode(), "nonce": base64.b64encode(nonce).decode(), "ciphertext": base64.b64encode(encrypted).decode()}
-          Path("signing/begavo-upload-key.jks.enc").write_text(json.dumps(payload) + "\n")
+          Path("signing/begavo-upload-key.jks.enc").write_text(json.dumps(payload) + "\\n")
           PY
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add signing/begavo-upload-key.jks.enc
-            git commit -m "Store encrypted BEGAVO Android upload key"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+            rm -f /tmp/begavo-upload-key.jks
           fi
+      - name: Save encrypted signing-key backup
+        uses: actions/upload-artifact@v4
+        with:
+          name: begavo-encrypted-signing-key
+          path: mobile/signing/begavo-upload-key.jks.enc
+          if-no-files-found: error
+          retention-days: 90
+      - name: Unlock BEGAVO upload key for this build
+        working-directory: mobile
+        env:
+          BEGAVO_KEYSTORE_PASSWORD: ${{ secrets.BEGAVO_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
           /tmp/begavo-crypto/bin/python - <<'PY'
           import base64, json, os
           from pathlib import Path
@@ -165,11 +174,10 @@ jobs:
           raw = AESGCM(key).decrypt(nonce, base64.b64decode(payload["ciphertext"]), b"BEGAVO Android upload key v1")
           Path("android/app/begavo-upload-key.jks").write_bytes(raw)
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write("ANDROID_KEYSTORE_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\n")
-              env.write("ANDROID_KEY_ALIAS=begavo-upload\n")
-              env.write("ANDROID_KEY_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\n")
+              env.write("ANDROID_KEYSTORE_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\\n")
+              env.write("ANDROID_KEY_ALIAS=begavo-upload\\n")
+              env.write("ANDROID_KEY_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\\n")
           PY
-          rm -f /tmp/begavo-upload-key.jks
       - name: Configure Android release signing
         working-directory: mobile
         run: |
