@@ -1299,6 +1299,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <h2 id="adminTitle">BEGAVO – Adminpanel</h2>
     <p class="modal-help">Administrationsverktyg. Endast konton med adminbehörighet kan läsa och ändra innehållet.</p>
     <p class="status" id="adminStatus" role="status" aria-live="polite">Laddar administrationsdata…</p>
+    <div class="admin-section" id="adminOpsAlertsSection">
+      <div class="admin-section-heading" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h3 style="margin:0">Driftlarm</h3>
+        <button class="secondary" id="adminOpsAlertsRefresh" type="button">Uppdatera larm</button>
+      </div>
+      <p class="modal-help">Automatisk kontroll av annonsimport, schemalagda jobb och besökstrafik. Endast aktiva larm visas här.</p>
+      <div class="member-list" id="adminOpsAlertsList" aria-live="polite"><p class="status">Hämtar driftlarm…</p></div>
+    </div>
     <div class="admin-grid" id="adminStats">
       <div class="admin-stat">Annonser<strong>—</strong></div><div class="admin-stat">Meddelanden<strong>—</strong></div>
       <div class="admin-stat">Favoriter<strong>—</strong></div><div class="admin-stat">Olästa notiser<strong>—</strong></div>
@@ -3415,6 +3423,51 @@ async function loadAdminClickAnalytics(){
     stats.replaceChildren();
   }
 }
+async function loadAdminOpsAlerts(){
+  const container=document.getElementById("adminOpsAlertsList");
+  const refresh=document.getElementById("adminOpsAlertsRefresh");
+  if(!container)return;
+  if(refresh)refresh.disabled=true;
+  container.replaceChildren();
+  try{
+    const {data,error}=await supabaseClient.rpc("begavo_admin_ops_alerts");
+    if(error)throw error;
+    const alerts=Array.isArray(data)?data:[];
+    if(!alerts.length){
+      const empty=document.createElement("p");
+      empty.className="status";
+      empty.textContent="Inga aktiva driftlarm. Övervakningen fungerar och har inget att rapportera just nu.";
+      container.appendChild(empty);
+      return;
+    }
+    alerts.forEach(alert=>{
+      const card=document.createElement("div");
+      card.className="member-ad";
+      card.style.borderLeft=alert.severity==="critical"?"4px solid #e35d68":"4px solid #e5b34f";
+      const heading=document.createElement("strong");
+      heading.textContent=(alert.severity==="critical"?"KRITISKT · ":"VARNING · ")+(alert.title||alert.alert_type||"Driftlarm");
+      const time=document.createElement("div");
+      time.className="meta";
+      time.textContent="Upptäckt: "+new Date(alert.created_at).toLocaleString("sv-SE");
+      card.append(heading,time);
+      if(alert.details&&typeof alert.details==="object"){
+        const details=document.createElement("pre");
+        details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace;color:var(--muted);margin:10px 0 0";
+        details.textContent=JSON.stringify(alert.details,null,2);
+        card.appendChild(details);
+      }
+      container.appendChild(card);
+    });
+  }catch(error){
+    const message=document.createElement("p");
+    message.className="status";
+    message.textContent="Driftlarmen kunde inte hämtas: "+(error.message||"Okänt fel");
+    container.appendChild(message);
+  }finally{
+    if(refresh)refresh.disabled=false;
+  }
+}
+document.getElementById("adminOpsAlertsRefresh")?.addEventListener("click",loadAdminOpsAlerts);
 async function loadAdminPanel(){
   adminStatus.textContent="Hämtar statistik och inställningar…";
   try{
@@ -3431,6 +3484,7 @@ async function loadAdminPanel(){
     await loadAdminImageAudit();
     await loadAdminImageLikes();
     await loadAdminClickAnalytics();
+    await loadAdminOpsAlerts();
     const d=statsResult.data||{};
     const cards=[ ["Annonser",d.annonser], ["Meddelanden",d.meddelanden], ["Favoriter",d.favoriter], ["Olästa notiser",d.olasta_notiser] ];
     adminStats.replaceChildren();
