@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1536" height="863" viewBox="0 0 1536 863" role="img" aria-labelledby="title desc">
 <title id="title">BEGAVO — A World of Opportunities</title>
-<desc id="desc">BEGAVO in metallic gold and silver on a black carbon-fibre background, with the slogans A World of Opportunities and Discover. Connect. Trade. Grow.</desc>
+<desc id="desc">BEGAVO in metallic gold and silver with the slogans A World of Opportunities and Discover. Connect. Trade. Grow.</desc>
 <defs>
  <pattern id="carbon" width="34" height="34" patternUnits="userSpaceOnUse">
   <rect width="34" height="34" fill="#080808"/>
@@ -9,25 +9,15 @@
   <path d="M0 0L17 0 34 17 34 34 17 34 0 17z" fill="none" stroke="#242424" stroke-width="1" opacity=".55"/>
   <path d="M1 1h14L32 18v13H19L1 14z" fill="none" stroke="#303030" stroke-width="1" opacity=".25"/>
  </pattern>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="#fff1bd"/><stop offset=".18" stop-color="#f8d77e"/><stop offset=".48" stop-color="#d69d32"/><stop offset=".72" stop-color="#a96e16"/><stop offset="1" stop-color="#f2cf79"/>
- </linearGradient>
- <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="#fff"/><stop offset=".22" stop-color="#d9dde1"/><stop offset=".5" stop-color="#8d969e"/><stop offset=".72" stop-color="#c5cbd0"/><stop offset="1" stop-color="#f6f7f8"/>
- </linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff1bd"/><stop offset=".18" stop-color="#f8d77e"/><stop offset=".48" stop-color="#d69d32"/><stop offset=".72" stop-color="#a96e16"/><stop offset="1" stop-color="#f2cf79"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".22" stop-color="#d9dde1"/><stop offset=".5" stop-color="#8d969e"/><stop offset=".72" stop-color="#c5cbd0"/><stop offset="1" stop-color="#f6f7f8"/></linearGradient>
  <linearGradient id="white" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#c8cbd0"/></linearGradient>
- <filter id="shadow" x="-20%" y="-30%" width="140%" height="170%"><feGaussianBlur in="SourceAlpha" stdDeviation="9"/><feOffset dy="12"/><feComponentTransfer><feFuncA type="linear" slope=".75"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="glow" x="-50%" y="-100%" width="200%" height="300%"><feGaussianBlur stdDeviation="8"/></filter>
+ <filter id="shadow" x="-10%" y="-20%" width="120%" height="150%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="7"/><feComponentTransfer><feFuncA type="linear" slope=".55"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <rect width="1536" height="863" fill="url(#carbon)"/>
-<rect width="1536" height="863" fill="#000" opacity=".12"/>
-<path d="M70 275H1460" stroke="#d7a63f" stroke-width="12" opacity=".35" filter="url(#glow)"/>
-<path d="M72 276H1460" stroke="url(#gold)" stroke-width="2" opacity=".8"/>
 <g font-family="Arial,Helvetica,sans-serif" font-size="206" font-weight="900" letter-spacing="-8" filter="url(#shadow)">
- <text x="96" y="414" fill="url(#gold)" stroke="#f8d98b" stroke-width="1.5" paint-order="stroke">BEGA</text>
- <text x="1008" y="414" fill="url(#silver)" stroke="#fff" stroke-width="1.5" paint-order="stroke">VO</text>
+ <text x="96" y="414" textLength="1344" lengthAdjust="spacingAndGlyphs"><tspan fill="url(#gold)" stroke="#f8d98b" stroke-width="1.5" paint-order="stroke">BEGA</tspan><tspan fill="url(#silver)" stroke="#fff" stroke-width="1.5" paint-order="stroke">VO</tspan></text>
 </g>
-<path d="M92 443H1444" stroke="#050505" stroke-width="8" opacity=".9"/>
 <text x="768" y="561" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="73" font-weight="700" letter-spacing="-1.5" fill="url(#white)">A World of Opportunities.</text>
 <path d="M82 628H300M1236 628H1454" stroke="#d9aa48" stroke-width="3"/>
 <text x="768" y="651" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="51" font-weight="400" letter-spacing="1.5" fill="#e9c36c">Discover. Connect. Trade. Grow.</text>
