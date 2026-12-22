@@ -2826,7 +2826,6 @@ function updateExternalCompanyOptions(){
   const select=document.getElementById("searchScope");
   if(!select)return;
   const previousValue=select.value;
-  select.querySelectorAll("option[data-company-option='true']").forEach(option=>option.remove());
   const companies=new Map([...select.querySelectorAll("option[data-company-option='true']")].map(option=>[option.value.slice(8),option.textContent.replace(/^Företag: /,"")]));
   const existingCompanyValues=new Set([...select.options].map(option=>option.value));
   allAds.filter(ad=>ad.is_external).forEach(ad=>{
