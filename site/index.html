@@ -2692,6 +2692,7 @@ async function loadAds() {
         status: "eq.approved",
         permission_confirmed: "eq.true",
         source_verification_status: "eq.verified",
+        content_review_status: "eq.approved",
         order: "starts_at.desc",
         limit: "1000"
       });
@@ -3478,7 +3479,7 @@ async function loadExternalAdVerificationAdmin(){
   if(!status||!list||!supabaseClient)return;
   status.textContent="Hämtar partnerannonser…";list.replaceChildren();
   const {data,error}=await supabaseClient.from("begavo_external_ads")
-    .select("id,source_key,source_name,source_url,title,status,source_verification_status,source_verified_at,source_verified_host,source_verification_reason,updated_at")
+    .select("id,source_key,source_name,source_url,title,status,source_verification_status,source_verified_at,source_verified_host,source_verification_reason,content_review_status,content_reviewed_at,content_review_reason,updated_at")
     .order("updated_at",{ascending:false}).limit(50);
   if(error)throw error;
   if(!data?.length){status.textContent="Inga partnerannonser i granskningslistan.";return;}
@@ -3491,18 +3492,19 @@ async function loadExternalAdVerificationAdmin(){
     card.append(title,meta,reason);
     if(ad.source_url){const link=document.createElement("a");link.href=ad.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Öppna originalkällan";card.appendChild(link);}
     const fresh=ad.source_verification_status==="verified"&&ad.source_verified_at&&Date.now()-Date.parse(ad.source_verified_at)<24*60*60*1000;
-    if(ad.status==="pending"&&fresh){
+    const contentPending=(ad.content_review_status||"pending")==="pending";
+    if(ad.status==="pending"&&fresh&&contentPending){
       const approve=document.createElement("button");approve.type="button";approve.className="secondary";approve.textContent="Godkänn verifierad partnerannons";
       approve.addEventListener("click",async()=>{
         approve.disabled=true;
         try{
           const {data:updated,error:updateError}=await supabaseClient.from("begavo_external_ads")
-            .update({status:"approved",updated_at:new Date().toISOString()})
-            .eq("id",ad.id).eq("status","pending").eq("source_verification_status","verified")
+            .update({status:"approved",content_review_status:"approved",content_reviewed_at:new Date().toISOString(),content_review_reason:"Manuellt innehållsgranskad av BEGAVO-administratör.",updated_at:new Date().toISOString()})
+            .eq("id",ad.id).eq("status","pending").eq("source_verification_status","verified").eq("content_review_status","pending")
             .gt("source_verified_at",new Date(Date.now()-24*60*60*1000).toISOString()).select("id").maybeSingle();
           if(updateError)throw updateError;
           if(!updated)throw new Error("Verifieringen har löpt ut eller annonsen har ändrats. Kör en ny kontroll.");
-          status.textContent="Partnerannonsen godkändes efter verifiering.";
+          status.textContent="Partnerannonsen godkändes efter källkontroll och manuell innehållsgranskning."
           await loadExternalAdVerificationAdmin();
         }catch(e){status.textContent="Kunde inte godkänna annonsen: "+(e.message||"Okänt fel");approve.disabled=false;}
       });
