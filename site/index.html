@@ -3270,17 +3270,26 @@ async function loadAdminVideoReviewQueue(){
       const heading=document.createElement("h4");heading.textContent=item.title||item.original_filename||"Inskickad video";
       const meta=document.createElement("p");meta.className="modal-help";meta.textContent=(item.video_kind==="promo_video"?"Separat reklamfilm":"Video till annons")+" · "+new Date(item.created_at).toLocaleString("sv-SE");
       card.append(heading,meta);
+      let previewReady=false;
+      const actions=document.createElement("div");actions.className="member-actions";
+      const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Laddar säker förhandsvisning…";approve.disabled=true;
+      const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Avvisa";
       const {data:signed,error:signedError}=await supabaseClient.storage.from("begavo-videos").createSignedUrl(item.storage_path,120);
       if(!signedError&&signed?.signedUrl){
-        const player=document.createElement("video");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=signed.signedUrl;player.style.width="100%";player.style.maxHeight="320px";card.appendChild(player);
+        const player=document.createElement("video");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=signed.signedUrl;player.style.width="100%";player.style.maxHeight="320px";
+        player.addEventListener("loadedmetadata",()=>{
+          if(Number.isFinite(player.duration)&&player.duration>=1&&player.duration<=120){previewReady=true;approve.disabled=false;approve.textContent="Godkänn video";}
+          else{approve.disabled=true;approve.textContent="Kan inte godkännas – ogiltig längd";}
+        });
+        player.addEventListener("error",()=>{previewReady=false;approve.disabled=true;approve.textContent="Kan inte godkännas – videon kan inte spelas";});
+        card.appendChild(player);
       }else{
-        const unavailable=document.createElement("p");unavailable.className="status";unavailable.textContent="Privat förhandsvisning kunde inte öppnas.";card.appendChild(unavailable);
+        const unavailable=document.createElement("p");unavailable.className="status";unavailable.textContent="Privat förhandsvisning kunde inte öppnas. Videon kan inte godkännas innan den går att kontrollera.";card.appendChild(unavailable);
+        approve.textContent="Förhandsvisning saknas";
       }
       if(item.description){const description=document.createElement("p");description.textContent=item.description;card.appendChild(description);}
-      const actions=document.createElement("div");actions.className="member-actions";
-      const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Godkänn video";
-      const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Avvisa";
       const moderate=async(nextStatus)=>{
+        if(nextStatus==="approved"&&!previewReady)return;
         const reason=nextStatus==="rejected"?prompt("Ange en tydlig anledning till avslaget:"):"";
         if(nextStatus==="rejected"&&!reason?.trim())return;
         approve.disabled=true;reject.disabled=true;
@@ -3292,7 +3301,7 @@ async function loadAdminVideoReviewQueue(){
           if(updateError)throw updateError;
           if(!updated)throw new Error("Videon har redan ändrats eller saknar behörighet.");
           await loadAdminVideoReviewQueue();
-        }catch(e){status.textContent="Granskningen misslyckades: "+(e.message||"okänt fel");approve.disabled=false;reject.disabled=false;}
+        }catch(e){status.textContent="Granskningen misslyckades: "+(e.message||"okänt fel");approve.disabled=!previewReady;reject.disabled=false;}
       };
       approve.addEventListener("click",()=>moderate("approved"));reject.addEventListener("click",()=>moderate("rejected"));
       actions.append(approve,reject);card.appendChild(actions);list.appendChild(card);
