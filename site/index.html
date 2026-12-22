@@ -1236,6 +1236,19 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
       <button class="primary auth-submit" id="businessSave" type="submit">Spara företagsuppgifter</button>
       <p class="status" id="businessMessage" role="status" aria-live="polite"></p>
     </form>
+    <div class="admin-section" id="promoVideoSubmissionSection">
+      <h3>Skicka separat reklamfilm</h3>
+      <p class="modal-help">Företag kan skicka en fristående reklamfilm för BEGAVO:s granskning. Filmen publiceras inte förrän den har godkänts.</p>
+      <form id="promoVideoForm">
+        <div class="form-grid">
+          <div class="field full"><label for="promoVideoTitle">Rubrik *</label><input id="promoVideoTitle" maxlength="120" required placeholder="Exempel: Vårkampanj 2027"></div>
+          <div class="field full"><label for="promoVideoDescription">Beskrivning</label><textarea id="promoVideoDescription" maxlength="2000" placeholder="Beskriv företaget och vad filmen visar."></textarea></div>
+          <div class="field full"><label for="promoVideoFile">Reklamfilm *</label><input id="promoVideoFile" type="file" accept="video/mp4,video/webm,video/quicktime" required><span class="required-note">MP4, WebM eller MOV. Max 50 MB och 120 sekunder. Filmen granskas innan publicering.</span></div>
+        </div>
+        <button class="secondary" id="promoVideoSubmit" type="submit">Skicka reklamfilm för granskning</button>
+        <p class="status" id="promoVideoMessage" role="status" aria-live="polite"></p>
+      </form>
+    </div>
   </section>
 </div>
 <div class="modal-backdrop" id="adModal" hidden>
@@ -3731,6 +3744,41 @@ businessForm.addEventListener("submit",async e=>{
     await loadAds();
   }catch(error){businessMessage.textContent="Kunde inte spara: "+(error.message||"Okänt fel");}
   finally{button.disabled=false;}
+});
+document.getElementById("promoVideoForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=document.getElementById("promoVideoSubmit"),message=document.getElementById("promoVideoMessage");
+  const file=document.getElementById("promoVideoFile").files?.[0];
+  button.disabled=true;message.textContent="Förbereder reklamfilmen…";
+  let uploadedPath=null;
+  try{
+    const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
+    if(sessionError)throw sessionError;
+    if(!session)throw new Error("Logga in igen.");
+    if(!file)throw new Error("Välj en reklamfilm.");
+    const allowed=["video/mp4","video/webm","video/quicktime"];
+    if(!allowed.includes(file.type))throw new Error("Filen måste vara MP4, WebM eller MOV.");
+    if(file.size<=0||file.size>52428800)throw new Error("Videon får vara högst 50 MB.");
+    const duration=await readSellerVideoDuration(file);
+    if(!Number.isFinite(duration)||duration<1||duration>120)throw new Error("Videon måste vara mellan 1 och 120 sekunder.");
+    const ext={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
+    const token=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);
+    uploadedPath=session.user.id+"/"+token+"."+ext[file.type];
+    const {error:uploadError}=await supabaseClient.storage.from("begavo-videos").upload(uploadedPath,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
+    if(uploadError)throw uploadError;
+    const {error:rowError}=await supabaseClient.from("seller_video_submissions").insert({
+      user_id:session.user.id,video_kind:"promo_video",listing_id:null,storage_path:uploadedPath,
+      original_filename:file.name.slice(0,255),content_type:file.type,size_bytes:file.size,
+      duration_seconds:Math.round(duration),title:document.getElementById("promoVideoTitle").value.trim(),
+      description:document.getElementById("promoVideoDescription").value.trim()||null,status:"pending"
+    });
+    if(rowError)throw rowError;
+    message.textContent="Reklamfilmen är inskickad och väntar på BEGAVO:s granskning.";
+    e.target.reset();
+  }catch(error){
+    if(uploadedPath)await supabaseClient.storage.from("begavo-videos").remove([uploadedPath]).catch(()=>{});
+    message.textContent="Reklamfilmen kunde inte skickas: "+(error.message||"okänt fel");
+  }finally{button.disabled=false;}
 });
 const adModal = document.getElementById("adModal");
 function closeAdModal(){ adModal.hidden = true; }
