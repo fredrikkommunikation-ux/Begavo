@@ -27,7 +27,7 @@
 <meta property="og:title" content="Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO">
 <meta property="og:description" content="Hitta begagnat på BEGAVO – köp och sälj fordon, bilar, MC, mopeder, verktyg, elektronik, kläder och prylar.">
 <meta property="og:url" content="https://begavo.se/">
-<meta property="og:image" content="https://begavo.se/begavo-logo.svg?v=20261222-1">
+<meta property="og:image" content="https://begavo.se/begavo-logo.svg?v=20261222-2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Begagnat – fordon och prylar | BEGAVO">
 <meta name="twitter:description" content="Hitta begagnat i hela Sverige – köp och sälj fordon, bilar och prylar på BEGAVO.">
@@ -52,7 +52,7 @@
   "@type":"Organization",
   "name":"BEGAVO",
   "url":"https://begavo.se/",
-  "logo":"https://begavo.se/begavo-logo.svg?v=20261222-1",
+  "logo":"https://begavo.se/begavo-logo.svg?v=20261222-2",
   "description":"Fordon och prylar. Ny ägare, nytt liv."
 }
 </script>
@@ -813,6 +813,23 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
 
 </style>
 
+<style id="begavo-logo-fit-and-blend">
+/* Match the header to the logo's carbon-fibre background and keep the wordmark compact. */
+.site-header{
+ background-color:#080808!important;
+ background-image:
+  repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 7px,rgba(0,0,0,.12) 7px 14px),
+  repeating-linear-gradient(-45deg,#0b0b0b 0 8px,#151515 8px 16px)!important;
+ border-bottom:1px solid rgba(217,170,72,.28)!important;
+}
+.site-header .brand{width:min(340px,100%)!important;max-width:340px!important;flex:0 1 340px!important}
+.site-header #siteLogo{width:min(340px,72vw)!important;max-height:192px!important;height:auto!important;object-fit:contain!important}
+@media(max-width:760px){
+ .site-header .brand{width:min(280px,100%)!important;max-width:280px!important}
+ .site-header #siteLogo{width:min(280px,78vw)!important;max-height:158px!important}
+}
+</style>
+
 <!-- BEGAVO ORIGINAL OFFICIAL LOGO RESTORE -->
 <style>
 .site-header .wrap{align-items:center!important}
@@ -1012,7 +1029,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="/" aria-label="BEGAVO – A World of Opportunities."><img id="siteLogo" src="/begavo-logo.svg?v=20261222-1" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"><span class="begavo-wordmark-fallback" hidden>BEGA<span>VO</span></span></a>
+    <a class="brand begavo-wordmark" href="/" aria-label="BEGAVO – A World of Opportunities."><img id="siteLogo" src="/begavo-logo.svg?v=20261222-2" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"><span class="begavo-wordmark-fallback" hidden>BEGA<span>VO</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
