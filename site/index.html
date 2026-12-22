@@ -1386,7 +1386,10 @@ let allAds = [], activeCategory = new URLSearchParams(window.location.search).ge
 let activeSort = "newest";
 const LISTING_PAGE_SIZE = 20;
 let currentListingPage = 1;
-let previousListingFilterKey = "";
+let listingCursorStack = [null];
+let listingHasMore = false;
+let listingLoading = false;
+let listingRequestId = 0;
 let authMode = "login";
 let supabaseClient = null;
 let begavoAuthUiVersion = 0;
@@ -1654,18 +1657,31 @@ function imageLikeVisitorId(){
 }
 const imageLikeVisitor=imageLikeVisitorId();
 let imageLikes=[];
-async function loadImageLikes(){
-  const internalPromise=fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar?select=annons_id,bild_url,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}}).then(async r=>{if(!r.ok)throw new Error("Lokala gillningar kunde inte hämtas");return r.json();}).catch(error=>{console.warn("BEGAVO: lokala gillningar kunde inte hämtas:",error.message);return [];});
-  const externalPromise=fetch(SUPABASE_URL+"/rest/v1/begavo_external_ad_image_likes?select=external_ad_id,image_url,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}}).then(async r=>{if(!r.ok)throw new Error("Partnergillningar kunde inte hämtas");return r.json();}).catch(error=>{console.warn("BEGAVO: partnergillningar kunde inte hämtas:",error.message);return [];});
-  const [internalLikes,externalLikes]=await Promise.all([internalPromise,externalPromise]);
+async function loadImageLikes(ads=allAds){
+  const internalIds=ads.filter(ad=>!ad.is_external&&ad.id).map(ad=>String(ad.id));
+  const externalIds=ads.filter(ad=>ad.is_external&&ad.id).map(ad=>String(ad.id).replace(/^external:/,""));
+  const headers={"apikey":SUPABASE_KEY,"Accept":"application/json"};
+  const requests=[];
+  if(internalIds.length){
+    const query=new URLSearchParams({select:"annons_id,bild_url,visitor_id",annons_id:"in.("+internalIds.join(",")+")"});
+    requests.push(fetch(SUPABASE_URL+"/rest/v1/annonsbild_gillningar?"+query.toString(),{headers}).then(async r=>{if(!r.ok)throw new Error("Lokala gillningar kunde inte hämtas");return r.json();}).catch(error=>{console.warn("BEGAVO: lokala gillningar kunde inte hämtas:",error.message);return [];}));
+  }else requests.push(Promise.resolve([]));
+  if(externalIds.length){
+    const query=new URLSearchParams({select:"external_ad_id,image_url,visitor_id",external_ad_id:"in.("+externalIds.join(",")+")"});
+    requests.push(fetch(SUPABASE_URL+"/rest/v1/begavo_external_ad_image_likes?"+query.toString(),{headers}).then(async r=>{if(!r.ok)throw new Error("Partnergillningar kunde inte hämtas");return r.json();}).catch(error=>{console.warn("BEGAVO: partnergillningar kunde inte hämtas:",error.message);return [];}));
+  }else requests.push(Promise.resolve([]));
+  const [internalLikes,externalLikes]=await Promise.all(requests);
   imageLikes=[...internalLikes,...externalLikes.map(x=>({annons_id:"external:"+String(x.external_ad_id),bild_url:x.image_url,visitor_id:x.visitor_id,is_external:true}))];
 }
 const adViewVisitor=imageLikeVisitor;
 let adViews=[];
-async function loadAdViews(){
+async function loadAdViews(ads=allAds){
+  const internalIds=ads.filter(ad=>!ad.is_external&&ad.id).map(ad=>String(ad.id));
+  if(!internalIds.length){adViews=[];return;}
+  const query=new URLSearchParams({select:"annons_id,visitor_id",annons_id:"in.("+internalIds.join(",")+")"});
   try{
-    const r=await fetch(SUPABASE_URL+"/rest/v1/annonsvisningar?select=annons_id,visitor_id&limit=10000",{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
-    if(!r.ok) throw new Error("Visningar kunde inte hämtas");
+    const r=await fetch(SUPABASE_URL+"/rest/v1/annonsvisningar?"+query.toString(),{headers:{"apikey":SUPABASE_KEY,"Accept":"application/json"}});
+    if(!r.ok)throw new Error("Visningar kunde inte hämtas");
     adViews=await r.json();
   }catch(_){adViews=[];}
 }
@@ -1980,96 +1996,42 @@ async function applyListingTranslation(ad,titleNode,descriptionNode,button){
   }
 }
 
+function renderListingPagination(){
+  const pagination=document.getElementById("listingPagination");
+  if(!pagination)return;
+  pagination.replaceChildren();
+  pagination.hidden=!(currentListingPage>1||listingHasMore);
+  if(pagination.hidden)return;
+  const makeButton=(label,action,disabled=false,current=false)=>{
+    const button=document.createElement("button");
+    button.type="button";button.textContent=label;button.disabled=disabled||listingLoading;
+    if(current)button.setAttribute("aria-current","page");
+    button.addEventListener("click",action);
+    return button;
+  };
+  if(currentListingPage>1){
+    pagination.appendChild(makeButton("‹ Föregående",()=>{currentListingPage=Math.max(1,currentListingPage-1);loadAds({reset:false});}));
+  }
+  const summary=document.createElement("div");
+  summary.className="page-summary";
+  summary.textContent="Sida "+currentListingPage+" · Visar "+allAds.length+" annonser";
+  pagination.appendChild(summary);
+  if(listingHasMore){
+    pagination.appendChild(makeButton("Nästa 20 annonser ›",()=>{currentListingPage+=1;loadAds({reset:false});}));
+  }
+}
 function render() {
   updateListingHeading();
-  const q = document.getElementById("q").value.toLowerCase().trim();
-  const minPriceText = document.getElementById("minPrice")?.value.trim() || "";
-  const maxPriceText = document.getElementById("maxPrice")?.value.trim() || "";
-  const placeQuery = document.getElementById("placeFilter")?.value.toLocaleLowerCase("sv-SE").trim() || "";
-  const countyQuery = document.getElementById("countyFilter")?.value || "";
-  const minPrice = minPriceText === "" ? null : Number(minPriceText);
-  const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
-  const marketCountry=getMarketCountry();
-  const searchScope=document.getElementById("searchScope")?.value || "partners";
-  const filtered = allAds.filter(a => {
-    const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
-    const desc = String(first(a,["beskrivning","description","text"]) || "");
-    const type = String(first(a,["fordonstyp","kategori","typ","category"]) || "");
-    const place = String(first(a,["ort","plats","stad","location"]) || "");
-    const county = String(first(a,["lan","län","region","county"]) || "");
-    const specs = a.specifikationer && typeof a.specifikationer === "object" ? a.specifikationer : {};
-    const specSearchText = Object.entries(specs).map(([key,value]) => key + " " + String(value ?? "")).join(" ");
-    const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
-    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+String(a.company_name||"")+" "+String(a.source_name||"")+" "+specSearchText).toLocaleLowerCase("sv-SE");
-    const price = Number(first(a,["pris","price","belopp"]));
-    const normalizeCategory = value => {
-      const key = String(value || "").trim().toLocaleLowerCase("sv-SE").replace(/\\s+/g," ");
-      const aliases = {
-        "bil":"bilar","bilar":"bilar",
-        "moped":"mopeder","mopeder":"mopeder",
-        "elsparkcykel":"elsparkcyklar","elsparkcyklar":"elsparkcyklar","elscooter":"elsparkcyklar","elscootrar":"elsparkcyklar",
-        "a-traktor":"a-traktorer","a-traktorer":"a-traktorer",
-        "husbil":"husbilar","husbilar":"husbilar",
-        "husvagn":"husvagnar","husvagnar":"husvagnar",
-        "båt":"båtar","båtar":"båtar",
-        "kläder":"kläder & skor","kläder & skor":"kläder & skor",
-        "hem":"hem & inredning","hem & inredning":"hem & inredning",
-        "fritid":"fritid & sport","fritid & sport":"fritid & sport",
-        "barn":"barn & familj","barn & familj":"barn & familj",
-        "verktyg":"verktyg","elektronik":"elektronik","mc":"mc","släp":"släp",
-        "övrigt":"övrigt","semesterboenden":"semesterboenden",
-        "fartyg":"fartyg","båtdelar":"båtdelar","flygplan":"flygplan",
-        "helikopter":"helikoptrar","helikoptrar":"helikoptrar","flygplansdelar":"flygplansdelar"
-      };
-      return aliases[key] || key;
-    };
-    const normalizedType = normalizeCategory(type);
-    const normalizedCategory = normalizeCategory(activeCategory);
-    const categoryMatches = !activeCategory || normalizedType === normalizedCategory;
-    const adCountry=String(a.country_code||"SE").toUpperCase();
-    const selectedExternalCompany=searchScope.startsWith("company:")?searchScope.slice(8):"";
-    const adExternalCompany=String(a.company_name||a.source_name||"").trim().toLocaleLowerCase("sv-SE");
-    const externalCompanyMatches=!selectedExternalCompany || (a.is_external && adExternalCompany===selectedExternalCompany);
-    return (!a.is_external || searchScope==="partners" || (Boolean(selectedExternalCompany) && externalCompanyMatches)) && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
-      (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
-      (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
-      (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
-      (!showFavoritesOnly || favoriteIds.has(String(a.id))) &&
-      (minPrice === null || (Number.isFinite(price) && price >= minPrice)) &&
-      (maxPrice === null || (Number.isFinite(price) && price <= maxPrice)) &&
-      Object.entries(getSpecFilters()).every(([key,value])=>{
-        const isMin=key.endsWith("__min"),isMax=key.endsWith("__max"),baseKey=(isMin||isMax)?key.slice(0,-5):key;
-        const actual=a.specifikationer?.[baseKey];
-        if(isMin||isMax){const actualNumber=Number(actual),wanted=Number(value);return Number.isFinite(actualNumber)&&(isMin?actualNumber>=wanted:actualNumber<=wanted);}
-        return typeOfSpecField(baseKey)==="text" ? String(actual??"").toLocaleLowerCase("sv-SE").includes(value.toLocaleLowerCase("sv-SE")) : String(actual??"").toLocaleLowerCase("sv-SE")===value.toLocaleLowerCase("sv-SE");
-      });
-  });
-  const dateValue = a => new Date(first(a,["created_at","skapad","createdAt","datum"]) || 0).getTime() || 0;
-  const priceValue = a => { const n=Number(first(a,["pris","price","belopp"])); return Number.isFinite(n) ? n : Number.POSITIVE_INFINITY; };
-  filtered.sort((a,b) => activeSort === "oldest" ? dateValue(a)-dateValue(b)
-    : activeSort === "priceAsc" ? priceValue(a)-priceValue(b)
-    : activeSort === "priceDesc" ? priceValue(b)-priceValue(a)
-    : dateValue(b)-dateValue(a));
-  const listingFilterKey = JSON.stringify([q,activeCategory,marketCountry,searchScope,minPriceText,maxPriceText,placeQuery,countyQuery,showFavoritesOnly,activeSort,getSpecFilters()]);
-  if(listingFilterKey!==previousListingFilterKey){currentListingPage=1;previousListingFilterKey=listingFilterKey;}
-  const totalListingPages=Math.max(1,Math.ceil(filtered.length/LISTING_PAGE_SIZE));
-  currentListingPage=Math.min(currentListingPage,totalListingPages);
-  const pageStart=(currentListingPage-1)*LISTING_PAGE_SIZE;
-  const pageAds=filtered.slice(pageStart,pageStart+LISTING_PAGE_SIZE);
-  const pagination=document.getElementById("listingPagination");
-  list.innerHTML = "";
-  // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
-  statusEl.textContent = q
-    ? 'Sökning på “' + q + '” – ' + filtered.length + (filtered.length === 1 ? ' träff.' : ' träffar.')
-    : 'Visar ' + allAds.length + ' annonser från BEGAVO-databasen.';
-  if (!filtered.length) {
-    if(pagination){pagination.hidden=true;pagination.replaceChildren();}
-    const empty = document.createElement('div');
-    empty.className = 'empty';
-    empty.textContent = q
-      ? 'Inga annonser matchar “' + q + '”. Prova ett annat sökord.'
-      : (allAds.length ? 'Inga annonser matchar de valda filtren.' : 'Det finns ännu inga publicerade annonser.');
+  const q=document.getElementById("q")?.value.trim()||"";
+  const filtered=allAds;
+  const pageAds=filtered;
+  list.innerHTML="";
+  if(!filtered.length){
+    const empty=document.createElement("div");
+    empty.className="empty";
+    empty.textContent=q?'Inga annonser matchar "'+q+'". Prova ett annat sökord.':"Det finns inga publicerade annonser som matchar filtren.";
     list.appendChild(empty);
+    renderListingPagination();
     return;
   }
   pageAds.forEach(a => {
@@ -2151,27 +2113,7 @@ function render() {
     card.appendChild(actions);
     list.appendChild(card);
   });
-  if(pagination){
-    pagination.hidden=totalListingPages<=1;
-    pagination.replaceChildren();
-    if(totalListingPages>1){
-      const makePageButton=(label,page,disabled=false,current=false)=>{
-        const button=document.createElement("button");button.type="button";button.textContent=label;button.disabled=disabled;
-        if(current)button.setAttribute("aria-current","page");
-        button.addEventListener("click",()=>{currentListingPage=page;render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});});
-        return button;
-      };
-      pagination.appendChild(makePageButton("‹ Föregående",currentListingPage-1,currentListingPage===1));
-      const firstPage=Math.max(1,currentListingPage-2),lastPage=Math.min(totalListingPages,currentListingPage+2);
-      if(firstPage>1){pagination.appendChild(makePageButton("1",1,false,currentListingPage===1));if(firstPage>2){const dots=document.createElement("span");dots.textContent="…";dots.className="pagination-ellipsis";pagination.appendChild(dots);}}
-      for(let page=firstPage;page<=lastPage;page++)pagination.appendChild(makePageButton(String(page),page,false,page===currentListingPage));
-      if(lastPage<totalListingPages){if(lastPage<totalListingPages-1){const dots=document.createElement("span");dots.textContent="…";dots.className="pagination-ellipsis";pagination.appendChild(dots);}pagination.appendChild(makePageButton(String(totalListingPages),totalListingPages,false,currentListingPage===totalListingPages));}
-      pagination.appendChild(makePageButton("Nästa ›",currentListingPage+1,currentListingPage===totalListingPages));
-      const summary=document.createElement("div");summary.className="page-summary";
-      summary.textContent="Sida "+currentListingPage+" av "+totalListingPages+" · Visar "+(pageStart+1)+"–"+Math.min(pageStart+LISTING_PAGE_SIZE,filtered.length)+" av "+filtered.length+" annonser";
-      pagination.appendChild(summary);
-    }
-  }
+  renderListingPagination();
 }
 async function loadFavorites() {
   if (!supabaseClient) return;
@@ -2674,69 +2616,71 @@ if((requestedMarket==="ALL"||/^[A-Z]{2}$/.test(requestedMarket))&&countryMarket.
 }
 updateCurrencyLabels();
 countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
-async function loadAds() {
-  try {
-    // Public annonser hämtas med publishable key som apikey.
-    // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
-    const marketCountry = getMarketCountry();
-    const adsQuery = new URLSearchParams({select:"*",order:"created_at.desc",limit:"1000"});
-    // Hämta annonser från alla länder så startsidan kan sortera dem gemensamt efter publiceringstid.
-    if (marketCountry !== "ALL") adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
-    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?" + adsQuery.toString(), {
-      headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
+async function loadAds({reset=true}={}) {
+  if(reset){currentListingPage=1;listingCursorStack=[null];listingHasMore=false;}
+  if(listingLoading)return;
+  listingLoading=true;
+  const requestId=++listingRequestId;
+  statusEl.textContent="Hämtar "+LISTING_PAGE_SIZE+" annonser från databasen…";
+  const cursor=listingCursorStack[currentListingPage-1]||null;
+  const minText=document.getElementById("minPrice")?.value.trim()||"";
+  const maxText=document.getElementById("maxPrice")?.value.trim()||"";
+  const searchScope=document.getElementById("searchScope")?.value||"partners";
+  const company=searchScope.startsWith("company:")?searchScope.slice(8):"";
+  const body={
+    p_country:getMarketCountry(),
+    p_category:activeCategory||null,
+    p_search:document.getElementById("q")?.value.trim()||null,
+    p_min_price:minText===""?null:Number(minText),
+    p_max_price:maxText===""?null:Number(maxText),
+    p_place:document.getElementById("placeFilter")?.value.trim()||null,
+    p_county:document.getElementById("countyFilter")?.value||null,
+    p_company:company||null,
+    p_spec_filters:getSpecFilters(),
+    p_include_external:searchScope!=="begavo",
+    p_sort:activeSort,
+    p_favorites_only:showFavoritesOnly,
+    p_favorite_ids:[...favoriteIds],
+    p_after_created_at:cursor?.created_at||null,
+    p_after_id:cursor?.id||null,
+    p_after_is_external:typeof cursor?.is_external==="boolean"?cursor.is_external:null,
+    p_after_price:cursor?.price??null,
+    p_after_price_is_null:typeof cursor?.price_is_null==="boolean"?cursor.price_is_null:null,
+    p_limit:LISTING_PAGE_SIZE
+  };
+  try{
+    const response=await fetch(SUPABASE_URL+"/rest/v1/rpc/begavo_public_ads_page_v3",{
+      method:"POST",
+      headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json","Accept":"application/json"},
+      body:JSON.stringify(body)
     });
-    if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    const begavoOwnedAds = await r.json();
-    // Externa företagsannonser visas endast när källan har godkänts och tillstånd är bekräftat.
-    let permittedExternalAds = [];
-    try {
-      const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
-        status: "eq.approved",
-        permission_confirmed: "eq.true",
-        order: "starts_at.desc",
-        limit: "1000"
-      });
-      // Keep listings without an expiry date; hide only listings with a past expiry.
-      externalQuery.set("or", "(expires_at.is.null,expires_at.gt." + new Date().toISOString() + ")");
-      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
-        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
-      });
-      if (externalResponse.ok) {
-        permittedExternalAds = (await externalResponse.json()).map(item => ({
-          ...item,
-          created_at: item.starts_at || item.created_at,
-          id: "external:" + item.id,
-          is_external: true,
-          seller_type: "business",
-          rubrik: item.title,
-          kategori: item.category,
-          ort: item.location,
-          bild_url: item.image_url,
-          bilder: item.image_url ? [item.image_url] : [],
-          pris: item.price
-        }));
-      } else {
-        console.warn("BEGAVO kunde inte hämta godkända externa annonser:", externalResponse.status);
-      }
-    } catch (externalError) {
-      console.warn("BEGAVO:s externa annonsflöde är tillfälligt otillgängligt:", externalError);
-    }
-    allAds = [...begavoOwnedAds, ...permittedExternalAds];
+    const page=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(page.message||page.details||"Databasen svarade "+response.status);
+    if(requestId!==listingRequestId)return;
+    if(!page||!Array.isArray(page.items))throw new Error("Databasen returnerade ett ogiltigt annonssvar.");
+    allAds=page.items;
+    listingHasMore=Boolean(page.has_more);
+    listingCursorStack[currentListingPage]=page.next_cursor||null;
     updateExternalCompanyOptions();
-    await Promise.all([loadImageLikes(),loadAdViews()]);
-    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
+    await Promise.all([loadImageLikes(allAds),loadAdViews(allAds)]);
+    if(requestId!==listingRequestId)return;
+    statusEl.textContent=(document.getElementById("q")?.value.trim()?"Sökresultat · ":"")+"Sida "+currentListingPage+" · "+allAds.length+" annonser visas"+(listingHasMore?" · fler annonser finns":"");
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
       const sharedAd=allAds.find(ad=>String(ad.id)===sharedAdId);
       if(sharedAd){showAdDetails(sharedAd);window.history.replaceState({}, "", window.location.pathname+window.location.hash);}
     }
-  } catch(e) {
-    statusEl.textContent = "Startsidan fungerar. Annonskopplingen behöver kontrolleras i Supabase.";
-    list.innerHTML = '<div class="empty">Annonserna kunde inte hämtas ännu. Kontrollera att tabellen annonser tillåter läsning för besökare (RLS/policy).</div>';
+  }catch(error){
+    if(requestId===listingRequestId){
+      statusEl.textContent="Annonserna kunde inte hämtas. "+(error.message||"Kontrollera anslutningen.");
+      list.innerHTML='<div class="empty">Annonslistan kunde inte laddas just nu. Försök igen om en liten stund.</div>';
+    }
+  }finally{
+    if(requestId===listingRequestId)listingLoading=false;
   }
 }
+
 const validCategoryButtons=[...document.querySelectorAll(".cat")];
 if(activeCategory && !validCategoryButtons.some(b=>b.dataset.cat===activeCategory)) activeCategory="";
 validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));
