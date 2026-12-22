@@ -1031,6 +1031,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 .listing-pagination button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#171717}
 .listing-pagination button:disabled{opacity:.38;cursor:not-allowed}
 .listing-pagination .page-summary{width:100%;text-align:center;color:var(--muted);font-size:12px;margin-top:3px}
+.listing-pagination .pagination-ellipsis{padding:0 3px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -2162,9 +2163,9 @@ function render() {
       };
       pagination.appendChild(makePageButton("‹ Föregående",currentListingPage-1,currentListingPage===1));
       const firstPage=Math.max(1,currentListingPage-2),lastPage=Math.min(totalListingPages,currentListingPage+2);
-      if(firstPage>1){pagination.appendChild(makePageButton("1",1,false,currentListingPage===1));if(firstPage>2){const dots=document.createElement("span");dots.textContent="…";dots.className="page-summary";pagination.appendChild(dots);}}
+      if(firstPage>1){pagination.appendChild(makePageButton("1",1,false,currentListingPage===1));if(firstPage>2){const dots=document.createElement("span");dots.textContent="…";dots.className="pagination-ellipsis";pagination.appendChild(dots);}}
       for(let page=firstPage;page<=lastPage;page++)pagination.appendChild(makePageButton(String(page),page,false,page===currentListingPage));
-      if(lastPage<totalListingPages){if(lastPage<totalListingPages-1){const dots=document.createElement("span");dots.textContent="…";dots.className="page-summary";pagination.appendChild(dots);}pagination.appendChild(makePageButton(String(totalListingPages),totalListingPages,false,currentListingPage===totalListingPages));}
+      if(lastPage<totalListingPages){if(lastPage<totalListingPages-1){const dots=document.createElement("span");dots.textContent="…";dots.className="pagination-ellipsis";pagination.appendChild(dots);}pagination.appendChild(makePageButton(String(totalListingPages),totalListingPages,false,currentListingPage===totalListingPages));}
       pagination.appendChild(makePageButton("Nästa ›",currentListingPage+1,currentListingPage===totalListingPages));
       const summary=document.createElement("div");summary.className="page-summary";
       summary.textContent="Sida "+currentListingPage+" av "+totalListingPages+" · Visar "+(pageStart+1)+"–"+Math.min(pageStart+LISTING_PAGE_SIZE,filtered.length)+" av "+filtered.length+" annonser";
