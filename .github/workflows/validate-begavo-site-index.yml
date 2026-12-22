@@ -50,8 +50,9 @@ jobs:
             }
           }
 
-          const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
-            .map(match => match[1])
+          const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+            .filter(match => !/\btype\s*=\s*["']application\/ld\+json["']/i.test(match[1]))
+            .map(match => match[2])
             .filter(source => source.trim());
           if (!scripts.length) {
             console.error('No inline JavaScript found to validate.');
