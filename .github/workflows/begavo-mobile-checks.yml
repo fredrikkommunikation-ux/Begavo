@@ -142,7 +142,7 @@ jobs:
           key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600000).derive(password)
           encrypted = AESGCM(key).encrypt(nonce, Path("/tmp/begavo-upload-key.jks").read_bytes(), b"BEGAVO Android upload key v1")
           payload = {"version": 1, "salt": base64.b64encode(salt).decode(), "nonce": base64.b64encode(nonce).decode(), "ciphertext": base64.b64encode(encrypted).decode()}
-          Path("signing/begavo-upload-key.jks.enc").write_text(json.dumps(payload) + "\\n")
+          Path("signing/begavo-upload-key.jks.enc").write_text(json.dumps(payload) + "\n")
           PY
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -163,9 +163,9 @@ jobs:
           raw = AESGCM(key).decrypt(nonce, base64.b64decode(payload["ciphertext"]), b"BEGAVO Android upload key v1")
           Path("android/app/begavo-upload-key.jks").write_bytes(raw)
           with open(os.environ["GITHUB_ENV"], "a") as env:
-              env.write("ANDROID_KEYSTORE_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\\n")
-              env.write("ANDROID_KEY_ALIAS=begavo-upload\\n")
-              env.write("ANDROID_KEY_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\\n")
+              env.write("ANDROID_KEYSTORE_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\n")
+              env.write("ANDROID_KEY_ALIAS=begavo-upload\n")
+              env.write("ANDROID_KEY_PASSWORD=" + os.environ["BEGAVO_KEYSTORE_PASSWORD"] + "\n")
           PY
           rm -f /tmp/begavo-upload-key.jks
       - name: Configure Android release signing
@@ -177,7 +177,7 @@ jobs:
           p = Path("android/app/build.gradle")
           s = p.read_text()
           if "signingConfigs {" not in s:
-              s = re.sub(r"(android\\s*\\{)", r"""\\1
+              s = re.sub(r"(android\s*\{)", r"""\1
               signingConfigs {
                   release {
                       storeFile file("begavo-upload-key.jks")
@@ -187,7 +187,7 @@ jobs:
                   }
               }
               """, s, count=1)
-          s, n = re.subn(r"(buildTypes\\s*\\{\\s*release\\s*\\{)", r"\\1\\n            signingConfig signingConfigs.release", s, count=1)
+          s, n = re.subn(r"(buildTypes\s*\{\s*release\s*\{)", r"\1\n            signingConfig signingConfigs.release", s, count=1)
           if n != 1:
               raise SystemExit("Could not locate Android release build type for signing.")
           p.write_text(s)
