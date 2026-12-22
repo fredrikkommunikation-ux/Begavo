@@ -3,6 +3,7 @@ name: BEGAVO mobile app checks
 
 permissions:
   contents: write
+  actions: read
 
 on:
   pull_request:
@@ -120,34 +121,44 @@ jobs:
         run: |
           python3 -m venv /tmp/begavo-crypto
           /tmp/begavo-crypto/bin/pip install cryptography
-      - name: Create encrypted BEGAVO upload key if not yet saved
+      - name: Restore the original encrypted BEGAVO upload key
         working-directory: mobile
         env:
-          BEGAVO_KEYSTORE_PASSWORD: ${{ secrets.BEGAVO_KEYSTORE_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ -z "$BEGAVO_KEYSTORE_PASSWORD" ]; then
-            echo "::error::Add the BEGAVO_KEYSTORE_PASSWORD repository secret first."
-            exit 1
-          fi
           mkdir -p signing
-          if [ ! -f signing/begavo-upload-key.jks.enc ]; then
-            keytool -genkeypair -v -keystore /tmp/begavo-upload-key.jks -alias begavo-upload -keyalg RSA -keysize 2048 -validity 10000 -storepass "$BEGAVO_KEYSTORE_PASSWORD" -keypass "$BEGAVO_KEYSTORE_PASSWORD" -dname "CN=BEGAVO, O=BEGAVO, C=SE"
-            /tmp/begavo-crypto/bin/python - <<'PY'
-          import base64, json, os, secrets
-          from pathlib import Path
-          from cryptography.hazmat.primitives import hashes
-          from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
-          from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-          password = os.environ["BEGAVO_KEYSTORE_PASSWORD"].encode()
-          salt, nonce = secrets.token_bytes(16), secrets.token_bytes(12)
-          key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt, iterations=600000).derive(password)
-          encrypted = AESGCM(key).encrypt(nonce, Path("/tmp/begavo-upload-key.jks").read_bytes(), b"BEGAVO Android upload key v1")
-          payload = {"version": 1, "salt": base64.b64encode(salt).decode(), "nonce": base64.b64encode(nonce).decode(), "ciphertext": base64.b64encode(encrypted).decode()}
-          Path("signing/begavo-upload-key.jks.enc").write_text(json.dumps(payload) + "\n")
+          python3 - <<'PY'
+          import json, os, pathlib, urllib.request, zipfile, io
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28"}
+          def get(url):
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req) as response:
+                  return response.read()
+          runs = json.loads(get(f"https://api.github.com/repos/{repo}/actions/runs?branch=begavo-mobile-app&status=success&per_page=30"))
+          artifact = None
+          for run in runs.get("workflow_runs", []):
+              if str(run.get("id")) == os.environ["GITHUB_RUN_ID"]:
+                  continue
+              artifacts = json.loads(get(f"https://api.github.com/repos/{repo}/actions/runs/{run['id']}/artifacts"))
+              matches = [a for a in artifacts.get("artifacts", []) if a.get("name") == "begavo-encrypted-signing-key" and not a.get("expired")]
+              if matches:
+                  artifact = matches[0]
+                  break
+          if artifact is None:
+              raise SystemExit("No previous encrypted BEGAVO signing-key backup found. Refusing to generate a different key.")
+          archive = get(artifact["archive_download_url"])
+          with zipfile.ZipFile(io.BytesIO(archive)) as z:
+              candidates = [n for n in z.namelist() if n.endswith("begavo-upload-key.jks.enc")]
+              if len(candidates) != 1:
+                  raise SystemExit("Encrypted signing-key backup has an unexpected layout.")
+              data = z.read(candidates[0])
+          target = pathlib.Path("signing/begavo-upload-key.jks.enc")
+          target.write_bytes(data)
+          print("Restored the existing encrypted signing key from a previous successful run.")
           PY
-            rm -f /tmp/begavo-upload-key.jks
-          fi
       - name: Save encrypted signing-key backup
         uses: actions/upload-artifact@v4
         with:
