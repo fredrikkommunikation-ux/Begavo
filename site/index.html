@@ -3526,6 +3526,7 @@ async function loadAdminPanel(){
     if(settingsResult.error) throw settingsResult.error;
     if(notesResult.error) throw notesResult.error;
     await loadAdminReviewQueue();
+    await loadAdminVideoReviewQueue();
     await loadAdminManagedAds();
     await loadAdminImageAudit();
     await loadAdminImageLikes();
@@ -3835,7 +3836,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     let videoNotice="";
     if(videoFile){
       const extensions={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
-      const videoPath=session.user.id+"/"+crypto.randomUUID()+"."+extensions[videoFile.type];
+      const videoToken=(window.crypto&&crypto.randomUUID)?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2);\n      const videoPath=session.user.id+"/"+videoToken+"."+extensions[videoFile.type];
       try{
         const listingId=moderationResult.id||editingAdId;
         if(!listingId) throw new Error("Annonsens ID saknas efter sparandet.");
@@ -3853,7 +3854,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
         videoNotice=" Annonsen sparades, men videon kunde inte skickas: "+(videoError.message||"okänt fel")+". Du kan försöka igen.";
       }
     }
-    message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll." + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join(" + videoNotice; ") : "");
+    message.textContent = (moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll.") + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join("; ") : "") + videoNotice;
     document.getElementById("adForm").reset();
     editingAdId=null;editingOldImagePaths=[];editingImageItems=[];editingAdData=null;
     await loadAds();
