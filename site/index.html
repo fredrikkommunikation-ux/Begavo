@@ -3536,7 +3536,7 @@ document.getElementById("adminExternalVerifyRun")?.addEventListener("click",asyn
   const button=document.getElementById("adminExternalVerifyRun"),status=document.getElementById("adminExternalVerifyStatus");
   button.disabled=true;status.textContent="Kontrollerar källor…";
   try{
-    const {data,error}=await supabaseClient.functions.invoke("begavo-verify-external-ads",{body:{limit:20}});
+    const {data,error}=await supabaseClient.functions.invoke("begavo-verify-external-ads",{body:{limit:50}});
     if(error)throw error;
     status.textContent="Kontrollerade "+(data.checked||0)+". Verifierade: "+(data.verified||0)+". Avvisade: "+(data.rejected||0)+". Saknar stödd partnerkoppling: "+(data.unsupported||0)+". Fel: "+(data.errors||0)+".";
     await loadExternalAdVerificationAdmin();
