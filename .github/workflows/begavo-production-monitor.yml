@@ -1,0 +1,61 @@
+name: BEGAVO production monitor
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "site/index.html"
+      - ".github/workflows/begavo-production-monitor.yml"
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: begavo-production-monitor
+  cancel-in-progress: true
+
+jobs:
+  production-smoke-test:
+    name: Check live BEGAVO
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check homepage
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          status="$(curl --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 5 --output "$body" --write-out "%{http_code}" https://begavo.se/)"
+          test "$status" = "200"
+          grep -qi "BEGAVO" "$body"
+          grep -qi "Fordon och prylar" "$body"
+          echo "Homepage: HTTP $status; BEGAVO content found."
+
+      - name: Check sitemap
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          status="$(curl --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 5 --output "$body" --write-out "%{http_code}" https://begavo.se/sitemap.xml)"
+          test "$status" = "200"
+          python3 - "$body" <<'PY'
+          import sys
+          import xml.etree.ElementTree as ET
+          root = ET.parse(sys.argv[1]).getroot()
+          ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          urls = root.findall(f"{ns}url/{ns}loc")
+          if not urls:
+              raise SystemExit("Sitemap is valid XML but contains no URLs.")
+          print(f"Sitemap: HTTP 200; valid XML; {len(urls)} URLs.")
+          PY
+
+      - name: Report latest production deployment runs
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPOSITORY: ${{ github.repository }}
+        run: |
+          gh api "repos/$GH_REPOSITORY/actions/workflows/deploy-cloudflare-worker.yml/runs?per_page=1" --jq '"Cloudflare deployment: " + (.workflow_runs[0].status // "no run") + " / " + (.workflow_runs[0].conclusion // "pending") + " (" + (.workflow_runs[0].html_url // "no link") + ")"' >> "$GITHUB_STEP_SUMMARY" || echo "Cloudflare deployment status could not be read." >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GH_REPOSITORY/actions/workflows/deploy-github-pages.yml/runs?per_page=1" --jq '"GitHub Pages deployment: " + (.workflow_runs[0].status // "no run") + " / " + (.workflow_runs[0].conclusion // "pending") + " (" + (.workflow_runs[0].html_url // "no link") + ")"' >> "$GITHUB_STEP_SUMMARY" || echo "GitHub Pages deployment status could not be read." >> "$GITHUB_STEP_SUMMARY"
