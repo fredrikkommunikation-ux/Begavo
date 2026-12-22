@@ -2673,45 +2673,16 @@ async function loadAds() {
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
     const begavoOwnedAds = await r.json();
-    // Externa företagsannonser visas endast när källan har godkänts och tillstånd är bekräftat.
-    let permittedExternalAds = [];
-    try {
-      const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
-        status: "eq.approved",
-        permission_confirmed: "eq.true",
-        order: "starts_at.desc",
-        limit: "1000"
-      });
-      // Keep listings without an expiry date; hide only listings with a past expiry.
-      externalQuery.set("or", "(expires_at.is.null,expires_at.gt." + new Date().toISOString() + ")");
-      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
-        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
-      });
-      if (externalResponse.ok) {
-        permittedExternalAds = (await externalResponse.json()).map(item => ({
-          ...item,
-          created_at: item.starts_at || item.created_at,
-          id: "external:" + item.id,
-          is_external: true,
-          seller_type: "business",
-          rubrik: item.title,
-          kategori: item.category,
-          ort: item.location,
-          bild_url: item.image_url,
-          bilder: item.image_url ? [item.image_url] : [],
-          pris: item.price
-        }));
-      } else {
-        console.warn("BEGAVO kunde inte hämta godkända externa annonser:", externalResponse.status);
-      }
-    } catch (externalError) {
-      console.warn("BEGAVO:s externa annonsflöde är tillfälligt otillgängligt:", externalError);
-    }
+    // FAIL-CLOSED: externa partnerannonser hålls dolda tills BEGAVO har
+    // verifierat att varje enskild källadress leder till rätt, fungerande annons.
+    // Ett manuellt godkännande/tillstånd räcker inte som bevis för att länken är säker.
+    // Återaktivera inte detta flöde förrän serverbaserad URL-/redirect-/innehållskontroll
+    // och återkommande omkontroll finns på plats.
+    const permittedExternalAds = [];
     allAds = [...begavoOwnedAds, ...permittedExternalAds];
     updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
-    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
+    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO. Partnerannonser inväntar verifierad källkontroll.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
