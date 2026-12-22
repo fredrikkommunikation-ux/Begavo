@@ -12,6 +12,10 @@ set public = false,
     file_size_limit = 52428800,
     allowed_mime_types = excluded.allowed_mime_types;
 
+create unique index if not exists seller_video_one_per_listing_idx
+  on public.seller_video_submissions (listing_id)
+  where video_kind = 'listing_video';
+
 -- Owners and the BEGAVO owner-admin can read private/pending files.
 -- Anonymous visitors can read only files whose moderation row is approved.
 drop policy if exists "BEGAVO video owner admin or approved read" on storage.objects;
