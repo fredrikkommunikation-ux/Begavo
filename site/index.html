@@ -1536,7 +1536,7 @@ function renderCategorySpecFilters(){
     }
     host.appendChild(wrap);
   });
-  host.querySelectorAll("[data-spec-filter]").forEach(el=>el.addEventListener("input",render));
+  host.querySelectorAll("[data-spec-filter]").forEach(el=>el.addEventListener("input",()=>{clearTimeout(listingFilterDebounce);listingFilterDebounce=setTimeout(()=>loadAds(),300);}));
 }
 function getSpecFilters(){const result={};document.querySelectorAll("[data-spec-filter]").forEach(el=>{if(el.value.trim())result[el.dataset.specFilter]=el.value.trim();});return result;}
 
@@ -2122,7 +2122,7 @@ async function loadFavorites() {
   const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id,external_ad_id").eq("user_id", session.user.id);
   if (error) { console.warn("Kunde inte läsa favoriter:", error.message); return; }
   favoriteIds = new Set((data || []).map(x => x.external_ad_id ? "external:" + x.external_ad_id : String(x.annons_id)));
-  render();
+  if(showFavoritesOnly)loadAds();else render();
 }
 async function toggleFavorite(ad, button) {
   if (!supabaseClient) return;
@@ -2147,6 +2147,7 @@ async function toggleFavorite(ad, button) {
     }
     button.textContent = favoriteIds.has(id) ? "♥ Sparad" : "♡ Spara";
     button.classList.toggle("favorite-active", favoriteIds.has(id));
+    if(showFavoritesOnly)loadAds();
   } catch (error) { alert("Favoriten kunde inte sparas: " + (error.message || "Okänt fel")); }
   finally { button.disabled = false; }
 }
@@ -2618,7 +2619,6 @@ updateCurrencyLabels();
 countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
 async function loadAds({reset=true}={}) {
   if(reset){currentListingPage=1;listingCursorStack=[null];listingHasMore=false;}
-  if(listingLoading)return;
   listingLoading=true;
   const requestId=++listingRequestId;
   statusEl.textContent="Hämtar "+LISTING_PAGE_SIZE+" annonser från databasen…";
@@ -2665,6 +2665,7 @@ async function loadAds({reset=true}={}) {
     await Promise.all([loadImageLikes(allAds),loadAdViews(allAds)]);
     if(requestId!==listingRequestId)return;
     statusEl.textContent=(document.getElementById("q")?.value.trim()?"Sökresultat · ":"")+"Sida "+currentListingPage+" · "+allAds.length+" annonser visas"+(listingHasMore?" · fler annonser finns":"");
+    listingLoading=false;
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
@@ -2685,11 +2686,12 @@ const validCategoryButtons=[...document.querySelectorAll(".cat")];
 if(activeCategory && !validCategoryButtons.some(b=>b.dataset.cat===activeCategory)) activeCategory="";
 validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));
 function updateListingHeading(){const label=activeCategory?validCategoryButtons.find(b=>b.dataset.cat===activeCategory)?.querySelector(".cat-label")?.textContent?.trim():"Alla kategorier";const heading=document.getElementById("listingHeading");if(heading)heading.textContent="Senaste annonserna · "+(label||"Alla kategorier");}
-window.addEventListener("popstate",()=>{activeCategory=new URLSearchParams(window.location.search).get("kategori")||"";if(!validCategoryButtons.some(b=>b.dataset.cat===activeCategory))activeCategory="";validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));renderCategorySpecFilters();render();});
+window.addEventListener("popstate",()=>{activeCategory=new URLSearchParams(window.location.search).get("kategori")||"";if(!validCategoryButtons.some(b=>b.dataset.cat===activeCategory))activeCategory="";validCategoryButtons.forEach(b=>b.classList.toggle("active",b.dataset.cat===activeCategory));renderCategorySpecFilters();loadAds();});
 const sortAds = document.getElementById("sortAds");
-sortAds.addEventListener("change", () => { activeSort = sortAds.value; render(); });
-["minPrice","maxPrice","placeFilter"].forEach(id => document.getElementById(id).addEventListener("input", render));
-document.getElementById("countyFilter").addEventListener("change", render);
+sortAds.addEventListener("change", () => { activeSort = sortAds.value; loadAds(); });
+let listingFilterDebounce=null;
+["minPrice","maxPrice","placeFilter"].forEach(id => document.getElementById(id).addEventListener("input",()=>{clearTimeout(listingFilterDebounce);listingFilterDebounce=setTimeout(()=>loadAds(),300);}));
+document.getElementById("countyFilter").addEventListener("change",()=>loadAds());
 document.getElementById("clearFilters").addEventListener("click", () => {
   document.getElementById("minPrice").value = "";
   document.getElementById("maxPrice").value = "";
@@ -2707,7 +2709,7 @@ document.getElementById("clearFilters").addEventListener("click", () => {
   favoritesButton.setAttribute("aria-pressed","false");
   sortAds.value = "newest";
   activeSort = "newest";
-  render();
+  loadAds();
 });
 const SAVED_SEARCHES_KEY = "begavo_saved_searches_v1";
 const savedSearchSelect = document.getElementById("savedSearchSelect");
@@ -2766,7 +2768,7 @@ savedSearchSelect.addEventListener("change",()=>{
   document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===activeCategory));
   activeSort=f.sort||"newest";
   sortAds.value=activeSort;
-  render();
+  loadAds();
 });
 deleteSavedSearchButton.addEventListener("click",()=>{
   const index=Number(savedSearchSelect.value);
@@ -2785,7 +2787,7 @@ favoritesOnlyButton.addEventListener("click",async()=>{
   showFavoritesOnly=!showFavoritesOnly;
   favoritesOnlyButton.textContent=showFavoritesOnly?"♥ Visar favoriter":"♡ Mina favoriter";
   favoritesOnlyButton.setAttribute("aria-pressed",String(showFavoritesOnly));
-  render();
+  loadAds();
 });
 let adsRefreshTimer = null;
 function startAdsAutoRefresh() {
@@ -2825,7 +2827,8 @@ function updateExternalCompanyOptions(){
   if(!select)return;
   const previousValue=select.value;
   select.querySelectorAll("option[data-company-option='true']").forEach(option=>option.remove());
-  const companies=new Map();
+  const companies=new Map([...select.querySelectorAll("option[data-company-option='true']")].map(option=>[option.value.slice(8),option.textContent.replace(/^Företag: /,"")]));
+  const existingCompanyValues=new Set([...select.options].map(option=>option.value));
   allAds.filter(ad=>ad.is_external).forEach(ad=>{
     const name=String(ad.company_name||ad.source_name||"").trim();
     if(!name)return;
@@ -2835,6 +2838,7 @@ function updateExternalCompanyOptions(){
   [...companies.entries()]
     .sort((a,b)=>a[1].localeCompare(b[1],"sv-SE"))
     .forEach(([key,name])=>{
+      if(existingCompanyValues.has("company:"+key))return;
       const option=document.createElement("option");
       option.value="company:"+key;
       option.textContent="Företag: "+name;
@@ -2875,11 +2879,12 @@ function updateExternalMarketLinks(){
 externalMarketInput?.addEventListener("input", updateExternalMarketLinks);
 externalMarketInput?.addEventListener("change", updateExternalMarketLinks);
 updateExternalMarketLinks();
-searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
-searchInput.addEventListener("input", render);
-searchInput.addEventListener("search", render);
-document.getElementById("searchScope")?.addEventListener("change", render);
-document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
+searchForm.addEventListener("submit", e => { e.preventDefault(); loadAds(); });
+let listingSearchDebounce=null;
+searchInput.addEventListener("input",()=>{clearTimeout(listingSearchDebounce);listingSearchDebounce=setTimeout(()=>loadAds(),350);});
+searchInput.addEventListener("search",()=>loadAds());
+document.getElementById("searchScope")?.addEventListener("change",()=>loadAds());
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
 document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
