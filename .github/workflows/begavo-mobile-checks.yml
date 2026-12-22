@@ -117,7 +117,9 @@ jobs:
         working-directory: mobile
         run: npm run icons:android
       - name: Install encryption helper
-        run: python3 -m pip install --user cryptography
+        run: |
+          python3 -m venv /tmp/begavo-crypto
+          /tmp/begavo-crypto/bin/pip install cryptography
       - name: Create or unlock persistent BEGAVO upload key
         working-directory: mobile
         env:
@@ -131,7 +133,7 @@ jobs:
           mkdir -p signing
           if [ ! -f signing/begavo-upload-key.jks.enc ]; then
             keytool -genkeypair -v -keystore /tmp/begavo-upload-key.jks -alias begavo-upload -keyalg RSA -keysize 2048 -validity 10000 -storepass "$BEGAVO_KEYSTORE_PASSWORD" -keypass "$BEGAVO_KEYSTORE_PASSWORD" -dname "CN=BEGAVO, O=BEGAVO, C=SE"
-            python3 - <<'PY'
+            /tmp/begavo-crypto/bin/python - <<'PY'
           import base64, json, os, secrets
           from pathlib import Path
           from cryptography.hazmat.primitives import hashes
@@ -150,7 +152,7 @@ jobs:
             git commit -m "Store encrypted BEGAVO Android upload key"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-          python3 - <<'PY'
+          /tmp/begavo-crypto/bin/python - <<'PY'
           import base64, json, os
           from pathlib import Path
           from cryptography.hazmat.primitives import hashes
@@ -171,7 +173,7 @@ jobs:
       - name: Configure Android release signing
         working-directory: mobile
         run: |
-          python3 - <<'PY'
+          /tmp/begavo-crypto/bin/python - <<'PY'
           from pathlib import Path
           import re
           p = Path("android/app/build.gradle")
