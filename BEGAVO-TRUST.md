@@ -106,3 +106,12 @@ Dessa varningar är inte automatiskt bevis på exploaterbar sårbarhet; varje fu
 5. Åtgärda befintliga Security Advisor-varningar separat och först efter verifierad funktionsgranskning.
 
 *Kontrollen ovan läste endast metadata, funktionskod och säkerhetsråd. Inga produktionsdata, policies, tabeller eller funktioner ändrades.*
+
+### Fördjupad kontroll av åtkomst och Feedflock (22 december 2026)
+- RLS på `begavo_business_profiles` ger i nuläget ägaren åtkomst till sin egen profil. Det är bra för integriteten, men betyder att offentlig visning av verifieringsstatus måste ske genom en separat, begränsad och avsiktlig lösning – inte genom att öppna hela profiltabellen.
+- RLS på `begavo_external_ads` visar publikt endast rader med `status='approved'`, `permission_confirmed=true` och giltigt publicerings-/utgångsdatum.
+- Feedflock-ingången kräver en aktiv feednyckel och uttrycklig rättighetsbekräftelse. Den kontrollerar dock i nuläget att käll-URL är HTTP eller HTTPS och sätter importerade rader direkt till `approved`. Det innebär att en HTTPS-länk kan vara formellt giltig utan att vara säker eller tillhöra det företag som anges. Den vägen behöver få serverbaserad URL-/domänkontroll och karantän eller en tydlig godkännandeprocess innan fler externa källor ansluts.
+- Handlarflödesimporten använder redan HTTPS och DNS-kontroller samt blockerar omdirigeringar. Den kontrollen ska återanvändas som gemensam säkerhetskomponent där det är lämpligt, inte kopieras i flera varianter.
+- Företagsprofilerna har ägarstyrd RLS; verifieringskontroll och offentlig verifieringsbadge måste därför separeras från privata kontaktuppgifter och interna granskningsunderlag.
+
+**Prioriterad åtgärd:** granska Feedflock-statusflödet och eventuella befintliga adminfunktioner för externa annonser innan ändring. Målet är att nya inkommande poster inte blir publika enbart för att en giltig URL och en rättighetsreferens skickats in.
