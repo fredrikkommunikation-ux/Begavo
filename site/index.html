@@ -2682,12 +2682,42 @@ async function loadAds() {
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
     const begavoOwnedAds = await r.json();
-    // FAIL-CLOSED: externa partnerannonser hålls dolda tills BEGAVO har
-    // verifierat att varje enskild källadress leder till rätt, fungerande annons.
-    // Ett manuellt godkännande/tillstånd räcker inte som bevis för att länken är säker.
-    // Återaktivera inte detta flöde förrän serverbaserad URL-/redirect-/innehållskontroll
-    // och återkommande omkontroll finns på plats.
-    const permittedExternalAds = [];
+    // Visa endast partnerannonser som både är manuellt godkända,
+    // tillståndsgivna och nyligen verifierade. RLS kontrollerar även datum
+    // och att verifieringen fortfarande är giltig; inga obekräftade poster visas.
+    let permittedExternalAds = [];
+    try {
+      const externalQuery = new URLSearchParams({
+        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
+        status: "eq.approved",
+        permission_confirmed: "eq.true",
+        source_verification_status: "eq.verified",
+        order: "starts_at.desc",
+        limit: "1000"
+      });
+      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
+        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
+      });
+      if (externalResponse.ok) {
+        permittedExternalAds = (await externalResponse.json()).map(item => ({
+          ...item,
+          created_at: item.starts_at || item.created_at,
+          id: "external:" + item.id,
+          is_external: true,
+          seller_type: "business",
+          rubrik: item.title,
+          kategori: item.category,
+          ort: item.location,
+          bild_url: item.image_url,
+          bilder: item.image_url ? [item.image_url] : [],
+          pris: item.price
+        }));
+      } else {
+        console.warn("BEGAVO kunde inte hämta verifierade partnerannonser:", externalResponse.status);
+      }
+    } catch (externalError) {
+      console.warn("BEGAVO:s verifierade partnerflöde är tillfälligt otillgängligt:", externalError);
+    }
     allAds = [...begavoOwnedAds, ...permittedExternalAds];
     updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
