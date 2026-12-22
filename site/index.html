@@ -3479,7 +3479,7 @@ async function loadExternalAdVerificationAdmin(){
   if(!status||!list||!supabaseClient)return;
   status.textContent="Hämtar partnerannonser…";list.replaceChildren();
   const {data,error}=await supabaseClient.from("begavo_external_ads")
-    .select("id,source_key,source_name,source_url,title,status,source_verification_status,source_verified_at,source_verified_host,source_verification_reason,content_review_status,content_reviewed_at,content_review_reason,updated_at")
+    .select("id,source_key,source_name,source_url,title,description,category,price,currency,location,permission_confirmed,status,source_verification_status,source_verified_at,source_verified_host,source_verification_reason,content_review_status,content_reviewed_at,content_review_reason,updated_at")
     .order("updated_at",{ascending:false}).limit(50);
   if(error)throw error;
   if(!data?.length){status.textContent="Inga partnerannonser i granskningslistan.";return;}
@@ -3487,12 +3487,30 @@ async function loadExternalAdVerificationAdmin(){
     const card=document.createElement("article");card.className="member-ad";
     const title=document.createElement("h4");title.textContent=ad.title||"Annons utan rubrik";
     const meta=document.createElement("p");meta.className="modal-help";
-    meta.textContent=(ad.source_name||ad.source_key||"Partner")+" · "+(ad.status||"okänd status")+" · "+(ad.source_verification_status||"unverified");
+    meta.textContent=(ad.source_name||ad.source_key||"Partner")+" · "+(ad.category||"okänd kategori")+" · "+(ad.status||"okänd status")+" · "+(ad.source_verification_status||"unverified")+" · innehåll: "+(ad.content_review_status||"pending");
     const reason=document.createElement("p");reason.className="status";reason.textContent=ad.source_verification_reason||"Ingen kontrollorsak registrerad.";
-    card.append(title,meta,reason);
+    const details=document.createElement("p");details.className="modal-help";details.textContent=[ad.description,ad.location,ad.price!=null?String(ad.price)+" "+(ad.currency||""):""].filter(Boolean).join(" · ");
+    card.append(title,meta,details,reason);
     if(ad.source_url){const link=document.createElement("a");link.href=ad.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Öppna originalkällan";card.appendChild(link);}
     const fresh=ad.source_verification_status==="verified"&&ad.source_verified_at&&Date.now()-Date.parse(ad.source_verified_at)<24*60*60*1000;
     const contentPending=(ad.content_review_status||"pending")==="pending";
+    if(ad.status==="rejected"&&fresh&&ad.permission_confirmed){
+      const restore=document.createElement("button");restore.type="button";restore.className="secondary";restore.textContent="Återför till granskningskön";
+      restore.addEventListener("click",async()=>{
+        restore.disabled=true;
+        try{
+          const {data:restored,error:restoreError}=await supabaseClient.from("begavo_external_ads")
+            .update({status:"pending",content_review_status:"pending",content_reviewed_at:null,content_review_reason:"Återförd till manuell granskning efter ny källverifiering.",updated_at:new Date().toISOString()})
+            .eq("id",ad.id).eq("status","rejected").eq("permission_confirmed",true).eq("source_verification_status","verified")
+            .gt("source_verified_at",new Date(Date.now()-24*60*60*1000).toISOString()).select("id").maybeSingle();
+          if(restoreError)throw restoreError;
+          if(!restored)throw new Error("Källverifieringen har löpt ut eller posten har ändrats. Kör en ny kontroll.");
+          status.textContent="Annonsen har återförts till manuell granskningskö – inte publicerad.";
+          await loadExternalAdVerificationAdmin();
+        }catch(e){status.textContent="Kunde inte återföra annonsen: "+(e.message||"Okänt fel");restore.disabled=false;}
+      });
+      card.appendChild(restore);
+    }
     if(ad.status==="pending"&&fresh&&contentPending){
       const approve=document.createElement("button");approve.type="button";approve.className="secondary";approve.textContent="Godkänn verifierad partnerannons";
       approve.addEventListener("click",async()=>{
