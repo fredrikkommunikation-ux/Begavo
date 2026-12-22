@@ -2014,11 +2014,30 @@ function render() {
     const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
     const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+String(a.company_name||"")+" "+String(a.source_name||"")+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
-    const normalizedType = type.trim().toLocaleLowerCase("sv-SE");
-    const normalizedCategory = activeCategory.trim().toLocaleLowerCase("sv-SE");
-    const categoryMatches = !activeCategory || (normalizedCategory === "elsparkcykel"
-      ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
-      : normalizedType === normalizedCategory);
+    const normalizeCategory = value => {
+      const key = String(value || "").trim().toLocaleLowerCase("sv-SE").replace(/\\s+/g," ");
+      const aliases = {
+        "bil":"bilar","bilar":"bilar",
+        "moped":"mopeder","mopeder":"mopeder",
+        "elsparkcykel":"elsparkcyklar","elsparkcyklar":"elsparkcyklar","elscooter":"elsparkcyklar","elscootrar":"elsparkcyklar",
+        "a-traktor":"a-traktorer","a-traktorer":"a-traktorer",
+        "husbil":"husbilar","husbilar":"husbilar",
+        "husvagn":"husvagnar","husvagnar":"husvagnar",
+        "båt":"båtar","båtar":"båtar",
+        "kläder":"kläder & skor","kläder & skor":"kläder & skor",
+        "hem":"hem & inredning","hem & inredning":"hem & inredning",
+        "fritid":"fritid & sport","fritid & sport":"fritid & sport",
+        "barn":"barn & familj","barn & familj":"barn & familj",
+        "verktyg":"verktyg","elektronik":"elektronik","mc":"mc","släp":"släp",
+        "övrigt":"övrigt","semesterboenden":"semesterboenden",
+        "fartyg":"fartyg","båtdelar":"båtdelar","flygplan":"flygplan",
+        "helikopter":"helikoptrar","helikoptrar":"helikoptrar","flygplansdelar":"flygplansdelar"
+      };
+      return aliases[key] || key;
+    };
+    const normalizedType = normalizeCategory(type);
+    const normalizedCategory = normalizeCategory(activeCategory);
+    const categoryMatches = !activeCategory || normalizedType === normalizedCategory;
     const adCountry=String(a.country_code||"SE").toUpperCase();
     const selectedExternalCompany=searchScope.startsWith("company:")?searchScope.slice(8):"";
     const adExternalCompany=String(a.company_name||a.source_name||"").trim().toLocaleLowerCase("sv-SE");
