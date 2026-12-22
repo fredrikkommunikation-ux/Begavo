@@ -1,0 +1,70 @@
+name: Validate BEGAVO site index
+
+on:
+  pull_request:
+    paths:
+      - "site/index.html"
+      - ".github/workflows/validate-begavo-site-index.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-site-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Validate BEGAVO homepage changes
+        run: |
+          node --input-type=commonjs <<'NODE'
+          const fs = require('fs');
+          const vm = require('vm');
+          const html = fs.readFileSync('site/index.html', 'utf8');
+
+          const required = [
+            'ADS_PER_PAGE = 20',
+            'currentAdsPage',
+            'Föregående',
+            'Nästa'
+          ];
+          for (const token of required) {
+            if (!html.includes(token)) {
+              console.error('Missing expected pagination feature:', token);
+              process.exit(1);
+            }
+          }
+
+          const removed = [
+            'vehicleExpertModal',
+            'openVehicleExpert',
+            'vehicleExpertForm',
+            'begavo-vehicle-expert'
+          ];
+          for (const token of removed) {
+            if (html.includes(token)) {
+              console.error('Removed vehicle expert UI reference still exists:', token);
+              process.exit(1);
+            }
+          }
+
+          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+            .map(match => match[1])
+            .filter(source => source.trim());
+          if (!scripts.length) {
+            console.error('No inline JavaScript found to validate.');
+            process.exit(1);
+          }
+          for (let i = 0; i < scripts.length; i++) {
+            try {
+              new vm.Script(scripts[i], { filename: `inline-script-${i + 1}.js` });
+            } catch (error) {
+              console.error(error);
+              process.exit(1);
+            }
+          }
+
+          console.log('Homepage checks passed:', scripts.length, 'inline script block(s) parsed.');
+          NODE
