@@ -1047,9 +1047,9 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 </header>
 <main>
 <section class="hero" aria-labelledby="homeTitle">
-  <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
-  <h1 id="homeTitle">Begagnat – fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
-  <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
+  <div class="hero-kicker">BEGAVO</div>
+  <h1 id="homeTitle">En värld som förenar.<br><span>Möjligheter som för oss närmare.</span></h1>
+  <p>Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.</p>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
   <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
@@ -4613,6 +4613,51 @@ loadAds();
   }
   const originalText=new WeakMap();
   const originalAttributes=new WeakMap();
+
+  // BEGAVOs nya internationella huvudbudskap.
+  Object.assign(translationsByLanguage.en,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"A world that brings us together.",
+    "Möjligheter som för oss närmare.":"Opportunities that bring us closer.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Discover, connect and trade – together, we create value around the world."
+  });
+  Object.assign(translationsByLanguage.de,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Eine Welt, die uns verbindet.",
+    "Möjligheter som för oss närmare.":"Möglichkeiten, die uns näher zusammenbringen.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Entdecken, begegnen und handeln – gemeinsam schaffen wir weltweit Werte."
+  });
+  Object.assign(translationsByLanguage.fi,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Maailma, joka yhdistää meidät.",
+    "Möjligheter som för oss närmare.":"Mahdollisuuksia, jotka tuovat meidät lähemmäksi toisiamme.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Tutustu, kohtaa ja käy kauppaa – yhdessä luomme arvoa kaikkialla maailmassa."
+  });
+  Object.assign(translationsByLanguage.pl,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Świat, który nas łączy.",
+    "Möjligheter som för oss närmare.":"Możliwości, które nas do siebie zbliżają.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Odkrywaj, poznawaj ludzi i handluj – razem tworzymy wartość na całym świecie."
+  });
+  Object.assign(translationsByLanguage.ar,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"عالم يجمعنا.",
+    "Möjligheter som för oss närmare.":"فرص تقرّب بيننا.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"اكتشفوا وتواصلوا وتبادلوا – معًا نصنع قيمة في جميع أنحاء العالم."
+  });
+  Object.assign(translationsByLanguage.is,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Heimur sem sameinar okkur.",
+    "Möjligheter som för oss närmare.":"Tækifæri sem færa okkur nær hvert öðru.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Uppgötvum, hittumst og verslum – saman sköpum við verðmæti um allan heim."
+  });
+  Object.assign(translationsByLanguage.uk,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Світ, що об’єднує нас.",
+    "Möjligheter som för oss närmare.":"Можливості, що зближують нас.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Відкривайте, знайомтеся та торгуйте – разом ми створюємо цінність у всьому світі."
+  });
+
   function activeLanguage(){return translationsByLanguage[language.value]?language.value:"sv";}
   // Українська: переклад основних розділів, оголошень та форм BEGAVO.
   translationsByLanguage.uk={
