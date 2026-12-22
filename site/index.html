@@ -2089,11 +2089,12 @@ function render() {
     const openCardDetails=()=>{try{showAdDetails(a);}catch(error){console.error("BEGAVO kunde inte öppna annonsen:",error);}};
     card.addEventListener("click",event=>{
       if(event.target.closest("button,a,input,select,textarea,[role='button']"))return;
+      recordBegavoClick("ad_open",title);
       openCardDetails();
     });
     card.addEventListener("keydown",event=>{
       if((event.key==="Enter"||event.key===" ")&&event.target===card){
-        event.preventDefault();openCardDetails();
+        event.preventDefault();recordBegavoClick("ad_open",title);openCardDetails();
       }
     });
     addAdImage(card, a);
