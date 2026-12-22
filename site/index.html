@@ -1252,7 +1252,8 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
         <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
-        <div class="field full"><label for="adImage">Annonsbilder *</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="imageCount"><button class="secondary" id="addAdImages" type="button" style="min-height:48px;margin-top:8px;width:100%;">＋ Lägg till bilder</button><span class="required-note" id="imageCount">Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
+        <div class="field full"><label for="adVideo">Annonsvideo (valfri)</label><input id="adVideo" type="file" accept="video/mp4,video/webm,video/quicktime"><span class="required-note">En video per annons. MP4, WebM eller MOV. Max 50 MB och 120 sekunder. Videon granskas innan den visas offentligt.</span></div>
+         <div class="field full"><label for="adImage">Annonsbilder *</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="imageCount"><button class="secondary" id="addAdImages" type="button" style="min-height:48px;margin-top:8px;width:100%;">＋ Lägg till bilder</button><span class="required-note" id="imageCount">Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
@@ -1325,6 +1326,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
       <h3>Annonser som väntar på granskning</h3>
       <p class="modal-help">BEGAVO:s AI granskar nya annonser. Tydligt säkra annonser kan publiceras automatiskt; tveksamma annonser hamnar här för manuell kontroll.</p>
       <div class="member-list" id="adminReviewList"><p class="status">Hämtar annonser…</p></div>
+      <div class="admin-section" id="adminVideoReviewSection"><h3>Annons- och reklamvideor</h3><p class="modal-help">Videor visas inte offentligt förrän de har godkänts. Förhandsvisningarna är privata för administratören.</p><p class="status" id="adminVideoReviewStatus" role="status" aria-live="polite">Hämtar videor…</p><div class="member-list" id="adminVideoReviewList"></div></div>
     </div>
     <div class="admin-section">
       <h3>Hantera publicerade annonser</h3>
@@ -3218,6 +3220,54 @@ async function manageExistingAd(ad,nextStatus,button){
     button.disabled=false;
   }
 }
+async function loadAdminVideoReviewQueue(){
+  const status=document.getElementById("adminVideoReviewStatus"),list=document.getElementById("adminVideoReviewList");
+  if(!status||!list||!supabaseClient)return;
+  list.replaceChildren();status.textContent="Hämtar videor…";
+  try{
+    const {data,error}=await supabaseClient.from("seller_video_submissions")
+      .select("id,user_id,video_kind,listing_id,storage_path,original_filename,title,description,status,moderation_reason,created_at")
+      .eq("status","pending").order("created_at",{ascending:true}).limit(50);
+    if(error)throw error;
+    if(!data?.length){status.textContent="Inga videor väntar på granskning.";return;}
+    for(const item of data){
+      const card=document.createElement("article");card.className="member-ad";
+      const heading=document.createElement("h4");heading.textContent=item.title||item.original_filename||"Inskickad video";
+      const meta=document.createElement("p");meta.className="modal-help";meta.textContent=(item.video_kind==="promo_video"?"Separat reklamfilm":"Video till annons")+" · "+new Date(item.created_at).toLocaleString("sv-SE");
+      card.append(heading,meta);
+      const {data:signed,error:signedError}=await supabaseClient.storage.from("begavo-videos").createSignedUrl(item.storage_path,120);
+      if(!signedError&&signed?.signedUrl){
+        const player=document.createElement("video");player.controls=true;player.preload="metadata";player.playsInline=true;player.src=signed.signedUrl;player.style.width="100%";player.style.maxHeight="320px";card.appendChild(player);
+      }else{
+        const unavailable=document.createElement("p");unavailable.className="status";unavailable.textContent="Privat förhandsvisning kunde inte öppnas.";card.appendChild(unavailable);
+      }
+      if(item.description){const description=document.createElement("p");description.textContent=item.description;card.appendChild(description);}
+      const actions=document.createElement("div");actions.className="member-actions";
+      const approve=document.createElement("button");approve.type="button";approve.className="primary";approve.textContent="Godkänn video";
+      const reject=document.createElement("button");reject.type="button";reject.className="secondary";reject.textContent="Avvisa";
+      const moderate=async(nextStatus)=>{
+        const reason=nextStatus==="rejected"?prompt("Ange en tydlig anledning till avslaget:"):"";
+        if(nextStatus==="rejected"&&!reason?.trim())return;
+        approve.disabled=true;reject.disabled=true;
+        try{
+          const {data:{session}}=await supabaseClient.auth.getSession();
+          const {data:updated,error:updateError}=await supabaseClient.from("seller_video_submissions")
+            .update({status:nextStatus,moderation_reason:reason?.trim()||null,moderated_by:session?.user?.id||null,moderated_at:new Date().toISOString(),updated_at:new Date().toISOString()})
+            .eq("id",item.id).eq("status","pending").select("id").maybeSingle();
+          if(updateError)throw updateError;
+          if(!updated)throw new Error("Videon har redan ändrats eller saknar behörighet.");
+          await loadAdminVideoReviewQueue();
+        }catch(e){status.textContent="Granskningen misslyckades: "+(e.message||"okänt fel");approve.disabled=false;reject.disabled=false;}
+      };
+      approve.addEventListener("click",()=>moderate("approved"));reject.addEventListener("click",()=>moderate("rejected"));
+      actions.append(approve,reject);card.appendChild(actions);list.appendChild(card);
+    }
+    status.textContent="Visar "+data.length+" videor som väntar på beslut.";
+  }catch(error){
+    status.textContent="Videogranskningen aktiveras när videodatabasen och den privata lagringen har installerats.";
+    console.warn("BEGAVO video review queue:",error.message);
+  }
+}
 async function loadAdminReviewQueue(){
   adminReviewList.replaceChildren();
   const {data,error}=await supabaseClient.from("annonser").select("*").eq("status","granskning").order("created_at",{ascending:false});
@@ -3260,7 +3310,8 @@ async function reviewAd(ad,nextStatus){
       if(!data) throw new Error("Annonsen kunde inte uppdateras eller saknar behörighet.");
     }
     adminStatus.textContent=nextStatus==="approved"?"Annonsen är godkänd och kan nu visas offentligt.":nextStatus==="avvisad"?"Annonsen har avvisats.":"Annonsen är borttagen.";
-    await loadAdminReviewQueue();await loadAdminManagedAds();await loadAds();
+    await loadAdminReviewQueue();
+    await loadAdminVideoReviewQueue();await loadAdminManagedAds();await loadAds();
   }catch(error){
     adminStatus.textContent="Åtgärden misslyckades: "+(error.message||"Okänt fel");
     buttons.forEach(b=>b.disabled=false);
@@ -3690,6 +3741,15 @@ document.getElementById("adImage").addEventListener("change", e => {
   if(editingImageItems.length+files.length>MAX_AD_IMAGES){e.target.value="";document.getElementById("adMessage").textContent="Du kan ha högst 6 bilder totalt. Ta bort en befintlig bild eller välj färre nya.";}
   updateAdImageCount();
 });
+async function readSellerVideoDuration(file){
+  return await new Promise((resolve,reject)=>{
+    const url=URL.createObjectURL(file),video=document.createElement("video");
+    video.preload="metadata";
+    video.onloadedmetadata=()=>{const duration=video.duration;URL.revokeObjectURL(url);resolve(duration);};
+    video.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Videon kunde inte läsas. Prova MP4, WebM eller MOV."));};
+    video.src=url;
+  });
+}
 document.getElementById("adForm").addEventListener("submit", async e => {
   e.preventDefault();
   const message = document.getElementById("adMessage");
@@ -3704,6 +3764,20 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     if(sessionError) throw sessionError;
     if(!session){ closeAdModal(); openAuth(); showAuthMessage("Logga in för att lägga in en annons."); return; }
     if(!editingAdId && getMarketCountry()==="ALL") throw new Error("Välj land för annonsen i landlistan innan du publicerar den.");
+    const videoFile = document.getElementById("adVideo").files?.[0] || null;
+    let videoDuration = null;
+    if(videoFile){
+      const allowedVideoTypes=["video/mp4","video/webm","video/quicktime"];
+      if(!allowedVideoTypes.includes(videoFile.type)) throw new Error("Videon måste vara MP4, WebM eller MOV.");
+      if(videoFile.size<=0||videoFile.size>52428800) throw new Error("Videon får vara högst 50 MB.");
+      videoDuration=await readSellerVideoDuration(videoFile);
+      if(!Number.isFinite(videoDuration)||videoDuration<1||videoDuration>120) throw new Error("Videon måste vara mellan 1 och 120 sekunder.");
+      if(editingAdId){
+        const {data:existingVideo,error:existingVideoError}=await supabaseClient.from("seller_video_submissions").select("id").eq("listing_id",editingAdId).eq("video_kind","listing_video").maybeSingle();
+        if(existingVideoError) throw existingVideoError;
+        if(existingVideo) throw new Error("Den här annonsen har redan en video. Kontakta BEGAVO om den behöver bytas.");
+      }
+    }
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
     if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
     if (editingImageItems.length + imageFiles.length < 1) throw new Error("Minst en annonsbild krävs. Lägg till en bild innan du publicerar.");
@@ -3758,7 +3832,28 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(removedImagePaths);
       if(oldImageError) console.warn("Borttagna annonsbilder kunde inte raderas från lagringen:",oldImageError.message);
     }
-    message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll." + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join("; ") : "");
+    let videoNotice="";
+    if(videoFile){
+      const extensions={"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};
+      const videoPath=session.user.id+"/"+crypto.randomUUID()+"."+extensions[videoFile.type];
+      try{
+        const listingId=moderationResult.id||editingAdId;
+        if(!listingId) throw new Error("Annonsens ID saknas efter sparandet.");
+        const {error:videoUploadError}=await supabaseClient.storage.from("begavo-videos").upload(videoPath,videoFile,{contentType:videoFile.type,upsert:false,cacheControl:"3600"});
+        if(videoUploadError) throw videoUploadError;
+        const {error:videoRowError}=await supabaseClient.from("seller_video_submissions").insert({
+          user_id:session.user.id,video_kind:"listing_video",listing_id:listingId,storage_path:videoPath,
+          original_filename:videoFile.name.slice(0,255),content_type:videoFile.type,size_bytes:videoFile.size,
+          duration_seconds:Math.round(videoDuration),status:"pending"
+        });
+        if(videoRowError) throw videoRowError;
+        videoNotice=" Videon är inskickad och väntar på separat granskning.";
+      }catch(videoError){
+        await supabaseClient.storage.from("begavo-videos").remove([videoPath]).catch(()=>{});
+        videoNotice=" Annonsen sparades, men videon kunde inte skickas: "+(videoError.message||"okänt fel")+". Du kan försöka igen.";
+      }
+    }
+    message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll." + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join(" + videoNotice; ") : "");
     document.getElementById("adForm").reset();
     editingAdId=null;editingOldImagePaths=[];editingImageItems=[];editingAdData=null;
     await loadAds();
