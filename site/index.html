@@ -2699,9 +2699,15 @@ async function loadAds() {
     let permittedExternalAds = [];
     try {
       const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
+        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata,source_verification_status,source_verified_at,source_verified_url,source_verified_host,content_review_status,content_reviewed_at",
         status: "eq.approved",
         permission_confirmed: "eq.true",
+        source_verification_status: "eq.verified",
+        source_verified_at: "gte." + new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        source_verified_url: "not.is.null",
+        source_verified_host: "not.is.null",
+        content_review_status: "eq.approved",
+        content_reviewed_at: "not.is.null",
         order: "starts_at.desc",
         limit: "1000"
       });
