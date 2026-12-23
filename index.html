@@ -1123,6 +1123,12 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
       </div>
     </div>
     <div class="category-group">
+      <h2>Jobb</h2>
+      <div class="category-buttons">
+        <button class="cat" data-cat="Jobb"><span class="cat-label">Jobbannonser</span></button>
+      </div>
+    </div>
+    <div class="category-group">
       <h2>Boende</h2>
       <div class="category-buttons">
         <button class="cat" data-cat="Semesterboenden"><span class="cat-label">Boende &amp; semesterboenden</span></button>
@@ -1246,14 +1252,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <form id="adForm">
       <div class="form-grid">
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
-        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
-        <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="any" required placeholder="Exempel: 85000"></div>
-        <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
-        <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
+        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup><optgroup label="Jobb"><option>Jobb</option></optgroup></select></div>
+        <div class="field"><label for="adPrice">Pris i lokal valuta (frivilligt)</label><input id="adPrice" type="number" min="0" max="999999999" step="any" placeholder="Exempel: 85000"></div>
+        <div class="field"><label for="adLocation">Ort (frivilligt)</label><input id="adLocation" maxlength="80" placeholder="Exempel: Lysekil"></div>
+        <div class="field"><label for="adCounty">Region / delstat (frivilligt)</label><input id="adCounty" type="text" maxlength="100" placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
-        <div class="field full"><label for="adImage">Annonsbilder *</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="imageCount"><button class="secondary" id="addAdImages" type="button" style="min-height:48px;margin-top:8px;width:100%;">＋ Lägg till bilder</button><span class="required-note" id="imageCount">Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
-        <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
+        <div class="field full"><label for="adImage">Annonsbilder (frivilligt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="imageCount"><button class="secondary" id="addAdImages" type="button" style="min-height:48px;margin-top:8px;width:100%;">＋ Lägg till bilder</button><span class="required-note" id="imageCount">Du kan lägga till upp till 6 bilder. Annonsen kan publiceras även utan bild.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
+        <div class="field full"><label for="adDescription">Beskrivning (frivilligt)</label><textarea id="adDescription" maxlength="5000" placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
       <button class="primary auth-submit" id="adSubmit" type="submit">Skicka annons</button>
@@ -3784,10 +3790,10 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
     if(sessionError) throw sessionError;
     if(!session){ closeAdModal(); openAuth(); showAuthMessage("Logga in för att lägga in en annons."); return; }
-    if(!editingAdId && getMarketCountry()==="ALL") throw new Error("Välj land för annonsen i landlistan innan du publicerar den.");
+    // Global visning är standard. Sverige används som standardland när inget land valts.
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
     if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
-    if (editingImageItems.length + imageFiles.length < 1) throw new Error("Minst en annonsbild krävs. Lägg till en bild innan du publicerar.");
+    
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     for (const file of imageFiles) {
       if (!allowedTypes.includes(file.type)) throw new Error("Alla bilder måste vara JPG, PNG eller WebP.");
@@ -3813,14 +3819,14 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const payload = {
       rubrik: document.getElementById("adTitleInput").value.trim(),
       fordonstyp: document.getElementById("adType").value,
-      pris: Number(document.getElementById("adPrice").value),
+      pris: document.getElementById("adPrice").value.trim() ? Number(document.getElementById("adPrice").value) : null,
       ort: document.getElementById("adLocation").value.trim(),
       lan: document.getElementById("adCounty").value,
       specifikationer: readAdSpecifications(),
       beskrivning: document.getElementById("adDescription").value.trim(),
       kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
-      country_code: editingAdId ? (editingAdData?.country_code || getMarketCountry()) : getMarketCountry(),
+      country_code: editingAdId ? (editingAdData?.country_code || (getMarketCountry()==="ALL"?"SE":getMarketCountry())) : (getMarketCountry()==="ALL"?"SE":getMarketCountry()),
       bilder: imageItems.map(item => item.url),
       bild_url: imageItems[0] ? imageItems[0].url : null,
       bild_path: imageItems[0] ? imageItems[0].path : null
@@ -4007,7 +4013,7 @@ loadAds();
     "Hem & inredning":"Home & interiors",
     "Fritid & sport":"Leisure & sports",
     "Barn & familj":"Children & family",
-    "Övrigt":"Other",
+    "Övrigt":"Other", "Jobb":"Jobs", "Jobbannonser":"Job listings",
     "Senaste annonser":"Latest listings",
     "Lägg in annons":"Post a listing",
     "Skapa annons":"Create listing",
