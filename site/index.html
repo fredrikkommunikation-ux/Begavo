@@ -1055,7 +1055,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
   <p>Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.</p>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
   <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
-  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
+  <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option><option value="pt">🇵🇹 Português</option><option value="it">🇮🇹 Italiano</option><option value="nl">🇳🇱 Nederlands</option></select></div>
   <form class="search begavo-search" id="searchForm">
     <input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser">
     <label class="search-scope-label" for="searchScope">Sök i</label>
@@ -1941,7 +1941,12 @@ const listingTranslationLabels={
   fi:{loading:"Käännetään…",button:"🌐 Käännä ilmoitus",done:"✓ Käännetty"},
   pl:{loading:"Tłumaczenie…",button:"🌐 Przetłumacz ogłoszenie",done:"✓ Przetłumaczono"},
   is:{loading:"Þýði…",button:"🌐 Þýða auglýsingu",done:"✓ Þýtt"},
-  uk:{loading:"Перекладаємо…",button:"🌐 Перекласти оголошення",done:"✓ Перекладено"}
+  uk:{loading:"Перекладаємо…",button:"🌐 Перекласти оголошення",done:"✓ Перекладено"},
+  fr:{loading:"Traduction…",button:"🌐 Traduire l’annonce",done:"✓ Traduit"},
+  es:{loading:"Traduciendo…",button:"🌐 Traducir anuncio",done:"✓ Traducido"},
+  pt:{loading:"A traduzir…",button:"🌐 Traduzir anúncio",done:"✓ Traduzido"},
+  it:{loading:"Traduzione…",button:"🌐 Traduci annuncio",done:"✓ Tradotto"},
+  nl:{loading:"Vertalen…",button:"🌐 Advertentie vertalen",done:"✓ Vertaald"}
 };
 async function translateListingContent(titleText,descriptionText,targetLanguage){
   const title=String(titleText||"").trim(),description=String(descriptionText||"").trim();
@@ -4950,11 +4955,11 @@ loadAds();
   }
   let saved=null;
   try{saved=localStorage.getItem(LANGUAGE_STORAGE_KEY);}catch(_){}
-  const supportedLanguages=['sv','en','de','ar','fi','pl','is','uk'];
+  const supportedLanguages=['sv','en','de','ar','fi','pl','is','uk','fr','es','pt','it','nl'];
   // Landflaggan väljer också ett rimligt sidsspråk. Språkvalet kan alltid ändras separat.
   const countryLanguageMap={
     SE:"sv",GB:"en",US:"en",CA:"en",AU:"en",NZ:"en",IE:"en",
-    DE:"de",AT:"de",CH:"de",FI:"fi",PL:"pl",IS:"is",UA:"uk",
+    DE:"de",AT:"de",CH:"de",FI:"fi",PL:"pl",IS:"is",UA:"uk",FR:"fr",ES:"es",PT:"pt",BR:"pt",IT:"it",NL:"nl",BE:"nl",
     AE:"ar",SA:"ar",EG:"ar",IQ:"ar",JO:"ar",KW:"ar",LB:"ar",
     MA:"ar",DZ:"ar",TN:"ar",QA:"ar",BH:"ar",OM:"ar",YE:"ar",
     PS:"ar",SY:"ar",LY:"ar",SD:"ar"
