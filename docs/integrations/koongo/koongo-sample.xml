@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<items>
+  <item>
+    <id>EXAMPLE-001</id>
+    <title>EXEMPEL – begagnad vara</title>
+    <description>Illustrativ testpost – inte en riktig annons.</description>
+    <price>100</price>
+    <currency>SEK</currency>
+    <category>Elektronik</category>
+    <condition>used</condition>
+    <country>SE</country>
+    <language>sv</language>
+    <url>https://begavo.se/</url>
+    <image_url>https://begavo.se/</image_url>
+    <city>Göteborg</city>
+    <seller_type>private</seller_type>
+    <availability>active</availability>
+    <published_at>2026-12-23T12:00:00Z</published_at>
+    <updated_at>2026-12-23T12:00:00Z</updated_at>
+  </item>
+</items>
