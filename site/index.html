@@ -2682,9 +2682,8 @@ async function loadAds() {
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
     const begavoOwnedAds = await r.json();
-    // Visa endast partnerannonser som både är manuellt godkända,
-    // tillståndsgivna och nyligen verifierade. RLS kontrollerar även datum
-    // och att verifieringen fortfarande är giltig; inga obekräftade poster visas.
+    // Visa endast partnerannonser som är godkända, har publiceringstillstånd
+    // och har verifierad originalkälla. Databasens RLS kontrollerar även giltighetstid.
     let permittedExternalAds = [];
     try {
       const externalQuery = new URLSearchParams({
@@ -2692,7 +2691,6 @@ async function loadAds() {
         status: "eq.approved",
         permission_confirmed: "eq.true",
         source_verification_status: "eq.verified",
-        content_review_status: "eq.approved",
         order: "starts_at.desc",
         limit: "1000"
       });
