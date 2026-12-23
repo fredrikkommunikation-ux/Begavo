@@ -1,4 +1,3 @@
-<!-- BEGAVO production rebuild trigger: 2026-12-14 account-menu verification -->
 <!doctype html>
 <html lang="sv" translate="no">
 <head>
@@ -12,6 +11,15 @@
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="googlebot" content="index,follow">
 <link rel="canonical" href="https://begavo.se/">
+<link rel="alternate" hreflang="sv" href="https://begavo.se/">
+<link rel="alternate" hreflang="en" href="https://begavo.se/en/">
+<link rel="alternate" hreflang="de" href="https://begavo.se/de/">
+<link rel="alternate" hreflang="ar" href="https://begavo.se/ar/">
+<link rel="alternate" hreflang="fi" href="https://begavo.se/fi/">
+<link rel="alternate" hreflang="pl" href="https://begavo.se/pl/">
+<link rel="alternate" hreflang="is" href="https://begavo.se/is/">
+<link rel="alternate" hreflang="uk" href="https://begavo.se/uk/">
+<link rel="alternate" hreflang="x-default" href="https://begavo.se/">
 <link rel="alternate" type="application/rss+xml" title="BEGAVO – nya annonser" href="https://sgbtdwfiijfwfykolobn.supabase.co/functions/v1/begavo-rss">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="sv_SE">
@@ -19,7 +27,7 @@
 <meta property="og:title" content="Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO">
 <meta property="og:description" content="Hitta begagnat på BEGAVO – köp och sälj fordon, bilar, MC, mopeder, verktyg, elektronik, kläder och prylar.">
 <meta property="og:url" content="https://begavo.se/">
-<meta property="og:image" content="https://begavo.se/1000000872.webp">
+<meta property="og:image" content="https://begavo.se/begavo-logo.svg?v=20261222-2">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Begagnat – fordon och prylar | BEGAVO">
 <meta name="twitter:description" content="Hitta begagnat i hela Sverige – köp och sälj fordon, bilar och prylar på BEGAVO.">
@@ -44,7 +52,7 @@
   "@type":"Organization",
   "name":"BEGAVO",
   "url":"https://begavo.se/",
-  "logo":"https://begavo.se/1000000872.webp",
+  "logo":"https://begavo.se/begavo-logo.svg?v=20261222-2",
   "description":"Fordon och prylar. Ny ägare, nytt liv."
 }
 </script>
@@ -805,6 +813,23 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
 
 </style>
 
+<style id="begavo-logo-fit-and-blend">
+/* Match the header to the logo's carbon-fibre background and keep the wordmark compact. */
+.site-header{
+ background-color:#080808!important;
+ background-image:
+  repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 7px,rgba(0,0,0,.12) 7px 14px),
+  repeating-linear-gradient(-45deg,#0b0b0b 0 8px,#151515 8px 16px)!important;
+ border-bottom:1px solid rgba(217,170,72,.28)!important;
+}
+.site-header .brand{width:min(340px,100%)!important;max-width:340px!important;flex:0 1 340px!important}
+.site-header #siteLogo{width:min(340px,72vw)!important;max-height:192px!important;height:auto!important;object-fit:contain!important}
+@media(max-width:760px){
+ .site-header .brand{width:min(280px,100%)!important;max-width:280px!important}
+ .site-header #siteLogo{width:min(280px,78vw)!important;max-height:158px!important}
+}
+</style>
+
 <!-- BEGAVO ORIGINAL OFFICIAL LOGO RESTORE -->
 <style>
 .site-header .wrap{align-items:center!important}
@@ -815,82 +840,6 @@ button:disabled{opacity:.48;cursor:not-allowed;transform:none!important;filter:n
  .site-header .wrap{align-items:stretch!important}
  .site-header .brand{width:min(280px,100%)!important;max-width:280px!important;flex:0 1 auto!important;min-height:0!important;margin:0 auto!important;justify-content:center!important}
  .site-header .brand-logo{max-width:280px!important;max-height:200px!important;object-position:center!important}
-}
-</style>
-
-
-<style id="begavo-header-final-layout">
-/* BEGAVO: logotyp överst, två lika knappar symmetriskt direkt under */
-.site-header .wrap{
-  display:grid!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
-  grid-template-areas:"brand brand" "login sell"!important;
-  align-items:center!important;
-  justify-items:stretch!important;
-  justify-content:center!important;
-  column-gap:12px!important;
-  row-gap:10px!important;
-  width:min(100%,520px)!important;
-  margin-left:auto!important;
-  margin-right:auto!important;
-}
-.site-header .brand{
-  grid-area:brand!important;
-  justify-self:center!important;
-  justify-content:center!important;
-  width:100%!important;
-  min-height:58px!important;
-  margin:0!important;
-}
-.site-header .account-nav{display:contents!important}
-.site-header .account-nav .nav-login:not([hidden]){
-  grid-area:login!important;
-  justify-self:stretch!important;
-  width:100%!important;
-  min-width:0!important;
-  height:48px!important;
-  min-height:48px!important;
-  margin:0!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  box-sizing:border-box!important;
-}
-.site-header .account-nav .nav-sell:not([hidden]){
-  grid-area:sell!important;
-  justify-self:stretch!important;
-  width:100%!important;
-  min-width:0!important;
-  height:48px!important;
-  min-height:48px!important;
-  margin:0!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:center!important;
-  box-sizing:border-box!important;
-}
-.site-header .account-nav .nav-button[hidden]{display:none!important}
-@media(max-width:560px){
-  .site-header .wrap{
-    display:grid!important;
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    grid-template-areas:"brand brand" "login sell"!important;
-    width:100%!important;
-    max-width:390px!important;
-    column-gap:10px!important;
-    row-gap:9px!important;
-  }
-  .site-header .brand{min-height:54px!important}
-  .begavo-name{font-size:clamp(32px,9vw,44px)!important}
-  .site-header .account-nav .nav-login:not([hidden]),
-  .site-header .account-nav .nav-sell:not([hidden]){
-    width:100%!important;
-    height:46px!important;
-    min-height:46px!important;
-    padding:0 8px!important;
-    font-size:clamp(11px,3.2vw,13px)!important;
-    white-space:nowrap!important;
-  }
 }
 </style>
 
@@ -908,72 +857,6 @@ main{padding-top:34px!important}
   .hero{padding-top:30px!important;padding-bottom:28px!important;margin-bottom:28px!important}
   .hero .search{margin-top:15px!important}
 }
-</style>
-
-
-<style id="begavo-clean-login-layout">
-/* Samlad kontomeny och ren inloggning utan blandade symboler */
-.site-header .account-nav{
- display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
- gap:8px!important;width:100%!important;justify-content:stretch!important;
- align-items:stretch!important;padding:9px 0 0!important;border:0!important;
-}
-.site-header .account-nav .nav-button:not([hidden]){
- display:flex!important;align-items:center!important;justify-content:center!important;
- box-sizing:border-box!important;width:100%!important;min-width:0!important;
- min-height:46px!important;height:46px!important;margin:0!important;padding:0 10px!important;
- white-space:normal!important;text-align:center!important;line-height:1.2!important;
- font-size:13px!important;letter-spacing:0!important;
-}
-#authModal .modal{width:min(100%,440px)!important;padding:22px!important}
-#authModal #authForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
-#authModal #authForm label{display:block!important;margin:9px 0 3px!important}
-#authModal #authForm input{display:block!important;width:100%!important;min-height:46px!important;margin:0!important}
-#authModal .auth-submit{width:100%!important;min-height:48px!important;margin-top:12px!important}
-#authModal .auth-links{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
-#authModal .auth-links button{min-width:0!important;text-align:center!important}
-@media(max-width:360px){
- .site-header .account-nav{gap:6px!important}
- .site-header .account-nav .nav-button:not([hidden]){font-size:12px!important;padding:0 6px!important}
- #authModal .modal{padding:18px!important}
- #authModal .auth-links{grid-template-columns:1fr!important}
-}
-</style>
-
-
-<style id="begavo-header-inbox-layout">
-/* Header: logga och Logga in överst, Skapa annons under. Inkorg bredvid Logga ut. */
-.site-header .wrap{
- display:grid!important;
- grid-template-columns:minmax(0,1fr) auto!important;
- grid-template-areas:"brand login" "sell sell"!important;
- align-items:center!important;column-gap:12px!important;row-gap:9px!important;
-}
-.site-header .brand{grid-area:brand!important;width:auto!important;min-width:0!important;min-height:54px!important;margin:0!important;justify-self:start!important}
-.site-header .account-nav{display:contents!important}
-.site-header .account-nav .nav-login:not([hidden]){
- grid-area:login!important;justify-self:end!important;width:clamp(104px,28vw,150px)!important;
- min-height:44px!important;height:44px!important;margin:0!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
-}
-.site-header .account-nav .nav-sell:not([hidden]){
- grid-area:sell!important;justify-self:center!important;width:min(100%,260px)!important;
- min-height:46px!important;height:46px!important;margin:0!important;
- display:flex!important;align-items:center!important;justify-content:center!important;
-}
-.site-header .account-nav .nav-logout:not([hidden]){grid-column:1!important;grid-row:3!important;justify-self:stretch!important}
-.site-header .account-nav #inboxButton:not([hidden]){grid-column:2!important;grid-row:3!important;justify-self:stretch!important}
-.site-header .account-nav .nav-button[hidden]{display:none!important}
-@media(max-width:560px){
- .site-header{padding:10px 12px!important}
- .site-header .wrap{grid-template-columns:minmax(0,1fr) auto!important;column-gap:8px!important;row-gap:9px!important}
- .begavo-name{font-size:clamp(28px,8vw,40px)!important;letter-spacing:.07em!important}
- .site-header .account-nav .nav-login:not([hidden]){width:clamp(94px,29vw,122px)!important;min-height:43px!important;height:43px!important;font-size:12px!important;padding:0 7px!important}
- .site-header .account-nav .nav-sell:not([hidden]){width:min(100%,240px)!important;min-height:45px!important;height:45px!important;font-size:13px!important}
-}
-
-.site-header .nav-login{position:relative!important;overflow:visible!important}
-.site-header .nav-login .site-visitor-counter{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.2;font-weight:750;letter-spacing:.02em;color:#f5d28c;text-shadow:0 1px 5px #000;pointer-events:none}
 </style>
 
 
@@ -1000,74 +883,159 @@ main{padding-top:34px!important}
 @media(max-width:560px){.begavo-wordmark-main{letter-spacing:.045em!important}}
 </style>
 
-<style id="begavo-auth-menu-final-grid-fix">
-/* En enda konsekvent grid för hela inloggade kontomenyn. */
-.site-header .wrap:has(#logout:not([hidden])){
- display:grid!important;
- grid-template-columns:minmax(0,1fr)!important;
- grid-template-areas:"brand" "account"!important;
- justify-items:stretch!important;
- align-items:center!important;
- row-gap:10px!important;
+<!-- BEGAVO_AUTH_MENU_FINAL_GRID_FIX -->
+
+<!-- BEGAVO_ACCOUNT_MENU_ONE_SOURCE_OF_TRUTH -->
+
+<style id="begavo-account-menu-one-layout-20261219">
+/* En enda regeluppsättning för kontomenyn. Inloggad: annons + tre par + utloggning. */
+html body header.site-header{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+html body header.site-header>.wrap{
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:flex-start!important;gap:12px!important;width:100%!important;
+ height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important;
+ box-sizing:border-box!important;padding:16px 12px!important
 }
-.site-header .wrap:has(#logout:not([hidden])) .brand{
- grid-area:brand!important;
- justify-self:center!important;
+html body header.site-header>.wrap>.brand{
+ order:0!important;display:flex!important;position:relative!important;inset:auto!important;
+ float:none!important;transform:none!important;width:100%!important;max-width:100%!important;
+ min-width:0!important;margin:0 auto!important;justify-content:center!important
 }
-.site-header .wrap:has(#logout:not([hidden])) .account-nav{
- display:grid!important;
- grid-area:account!important;
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
- grid-auto-flow:row!important;
- gap:8px!important;
- width:100%!important;
- max-width:100%!important;
- margin:0!important;
- padding:0!important;
+html body header.site-header>.wrap>.account-nav{
+ order:1!important;position:relative!important;inset:auto!important;float:none!important;
+ display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+ grid-auto-flow:row!important;grid-auto-rows:minmax(48px,auto)!important;
+ gap:8px!important;width:min(100%,620px)!important;max-width:620px!important;
+ min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;
+ margin:0 auto!important;padding:0!important;box-sizing:border-box!important;transform:none!important
 }
-.site-header .wrap:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
- display:flex!important;
- grid-area:auto!important;
- grid-column:auto!important;
- grid-row:auto!important;
- width:100%!important;
- min-width:0!important;
- min-height:44px!important;
- height:44px!important;
- margin:0!important;
- padding:0 8px!important;
- box-sizing:border-box!important;
- justify-self:stretch!important;
- align-items:center!important;
- justify-content:center!important;
- white-space:normal!important;
- overflow-wrap:anywhere!important;
- text-align:center!important;
- line-height:1.15!important;
- font-size:13px!important;
+html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){
+ display:flex!important;position:relative!important;inset:auto!important;float:none!important;
+ grid-area:auto!important;grid-row:auto!important;grid-column:auto!important;
+ align-self:stretch!important;justify-self:stretch!important;width:100%!important;
+ min-width:0!important;max-width:none!important;height:auto!important;min-height:48px!important;
+ max-height:none!important;margin:0!important;padding:10px 8px!important;box-sizing:border-box!important;
+ align-items:center!important;justify-content:center!important;text-align:center!important;
+ white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important;
+ transform:none!important;z-index:1!important
 }
-.site-header .wrap:has(#logout:not([hidden])) #newAd{
- grid-column:1 / -1!important;
+html body header.site-header>.wrap>.account-nav>button[hidden]{display:none!important}
+html body header.site-header>.wrap>.account-nav>#newAd:not([hidden]){
+ grid-column:1/-1!important;min-height:54px!important;font-size:15px!important
 }
-.site-header .wrap:has(#logout:not([hidden])) #logout{
- grid-column:1 / -1!important;
- width:min(100%,220px)!important;
- justify-self:center!important;
+html body header.site-header>.wrap>.account-nav>#logout:not([hidden]){
+ grid-column:1/-1!important;min-height:48px!important
 }
-.site-header .wrap:has(#logout:not([hidden])) .account-nav .nav-button[hidden]{
- display:none!important;
+/* Utloggat läge: de två tillgängliga knapparna visas bredvid varandra. */
+html body header.site-header>.wrap:has(>.account-nav>#login:not([hidden]))>.account-nav>#newAd:not([hidden]){
+ grid-column:auto!important;min-height:48px!important;font-size:13px!important
+}
+html body header.site-header>.wrap:has(>.account-nav>#login:not([hidden]))>.account-nav{
+ grid-template-columns:repeat(2,minmax(0,1fr))!important
+}
+html body header.site-header>.wrap>.site-visitor-counter{
+ order:2!important;display:block!important;position:relative!important;inset:auto!important;
+ width:auto!important;height:auto!important;max-width:100%!important;margin:0 auto!important;
+ padding:0!important;transform:none!important;text-align:center!important;white-space:normal!important;
+ font-size:12px!important;line-height:1.35!important;font-weight:700!important;
+ color:#f5d28c!important;text-shadow:0 1px 5px #000!important;pointer-events:none!important
+}
+.site-header .nav-login{position:relative!important;overflow:visible!important}
+.site-header .nav-login .site-visitor-counter{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;font-size:10px;line-height:1.2;font-weight:750;letter-spacing:.02em;color:#f5d28c;text-shadow:0 1px 5px #000;pointer-events:none}
+#authModal .modal{width:min(100%,440px)!important;padding:22px!important}
+#authModal #authForm{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:5px!important}
+#authModal #authForm label{display:block!important;margin:9px 0 3px!important}
+#authModal #authForm input{display:block!important;width:100%!important;min-height:46px!important;margin:0!important}
+#authModal .auth-submit{width:100%!important;min-height:48px!important;margin-top:12px!important}
+#authModal .auth-links{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+#authModal .auth-links button{min-width:0!important;text-align:center!important}
+@media(max-width:420px){
+ html body header.site-header>.wrap{gap:10px!important;padding:13px 10px!important}
+ html body header.site-header>.wrap>.account-nav{gap:7px!important}
+ html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){
+  min-height:50px!important;padding:8px 5px!important;font-size:12px!important
+ }
+ html body header.site-header>.wrap>.account-nav>#newAd:not([hidden]){min-height:52px!important;font-size:14px!important}
+ #authModal .modal{padding:18px!important}
+}
+@media(max-width:360px){
+ html body header.site-header>.wrap>.account-nav{gap:6px!important}
+ html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){font-size:11px!important}
+ #authModal .auth-links{grid-template-columns:1fr!important}
 }
 </style>
 
-<!-- BEGAVO_AUTH_MENU_FINAL_GRID_FIX -->
+<style id="begavo-ad-form-responsive-2026">
+/* Annonsformuläret: tydligt och användbart på både dator och mobil. */
+#adModal .modal.wide{
+  width:min(920px,calc(100vw - 48px));
+  max-width:920px;
+  max-height:min(90dvh,900px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  padding:clamp(20px,3vw,32px);
+}
+#adModal #adForm .form-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px 20px;
+  align-items:start;
+}
+#adModal #adForm .field{min-width:0}
+#adModal #adForm .field.full{grid-column:1/-1}
+#adModal #adForm .field label{
+  display:block;
+  font-weight:700;
+  margin:4px 0 7px;
+}
+#adModal #adForm .field input,
+#adModal #adForm .field select,
+#adModal #adForm .field textarea{
+  box-sizing:border-box;
+  width:100%;
+  min-height:48px;
+  padding:12px 14px;
+  border-radius:10px;
+  font-size:16px;
+}
+#adModal #adForm .field textarea{min-height:140px}
+#adModal #adSubmit{min-height:52px;width:100%;margin-top:8px}
+#adModal #adForm :is(input,select,textarea,button):focus-visible{
+  outline:3px solid #e8bd57;
+  outline-offset:2px;
+}
+@media(max-width:640px){
+  #adModal .modal.wide{
+    width:calc(100vw - 20px);
+    max-width:none;
+    max-height:94dvh;
+    padding:18px 14px;
+    margin:10px auto;
+  }
+  #adModal #adForm .form-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  #adModal #adForm .field,
+  #adModal #adForm .field.full{grid-column:1/-1}
+  #adModal #adForm .field label{margin-top:6px}
+}
+</style>
+
+<style id="begavo-logo-visibility-fix">
+html body header.site-header>.wrap>.begavo-wordmark{display:flex!important;align-items:center!important;justify-content:center!important;flex:0 1 auto!important;min-width:0!important;min-height:64px!important;max-width:100%!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:5!important}
+html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important;flex:none!important}
+.begavo-wordmark-fallback{color:#d5d9de!important;font-size:clamp(34px,8vw,48px)!important;font-weight:900!important;letter-spacing:.08em!important;line-height:1!important;text-shadow:0 2px 8px #000!important}
+.begavo-wordmark-fallback span{color:#d2ad68!important}
+</style>
+<style id="begavo-listing-pagination-style">
+.listing-pagination{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:22px auto 30px;padding:8px}.listing-pagination[hidden]{display:none}.listing-pagination-status{color:var(--text-muted,#b8bec7);font-size:13px;text-align:center}.listing-pagination button{min-width:112px;min-height:42px}.listing-pagination button:disabled{opacity:.45;cursor:not-allowed}@media(max-width:480px){.listing-pagination{gap:8px}.listing-pagination button{min-width:104px;flex:1}.listing-pagination-status{flex-basis:100%;order:-1}}
+</style>
 </head>
 <body>
 <header class="site-header">
   <div class="wrap">
-    <a class="brand begavo-wordmark" href="./" aria-label="BEGAVO – Fordon och prylar. Ny ägare, nytt liv."><img src="./begavo-logo.svg?v=20261219" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"></a>
+    <a class="brand begavo-wordmark" href="/" aria-label="BEGAVO – A World of Opportunities."><img id="siteLogo" src="/begavo-logo.svg?v=20261222-2" alt="BEGAVO – Fordon och prylar. Ny ägare, nytt liv." width="280" height="101" decoding="async" fetchpriority="high" onerror="this.hidden=true;this.nextElementSibling.hidden=false" style="display:block!important;visibility:visible!important;opacity:1!important;width:min(280px,72vw)!important;height:auto!important;max-height:92px!important;object-fit:contain!important"><span class="begavo-wordmark-fallback" hidden>BEGA<span>VO</span></span></a>
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button primary nav-sell" id="newAd" type="button">Skapa annons</button>
-      <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in"><span id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</span><span>Logga in</span></button>
+      <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="accountingButton" type="button" hidden>Ekonomi</button>
@@ -1077,16 +1045,34 @@ main{padding-top:34px!important}
       <button class="nav-button nav-logout" id="logout" type="button" hidden>Logga ut</button>
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
     </nav>
+    <div id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</div>
   </div>
 </header>
 <main>
 <section class="hero" aria-labelledby="homeTitle">
-  <div class="hero-kicker">SVERIGES MARKNADSPLATS FÖR BEGAGNAT</div>
-  <h1 id="homeTitle">Begagnat – fordon och prylar.<br><span>Redo för en ny ägare.</span></h1>
-  <p>Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.</p>
-  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Du ser annonser från det valda landet. Sverige är förvalt.</p></div>
+  <div class="hero-kicker">BEGAVO</div>
+  <h1 id="homeTitle">En värld som förenar.<br><span>Möjligheter som för oss närmare.</span></h1>
+  <p>Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.</p>
+  <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
+  <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option></select></div>
-  <form class="search" id="searchForm"><input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser"><button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button></form>
+  <form class="search begavo-search" id="searchForm">
+    <input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser">
+    <label class="search-scope-label" for="searchScope">Sök i</label>
+    <select id="searchScope" aria-label="Välj var du vill söka">
+      <option value="begavo">Bara BEGAVO</option>
+      <option value="partners" selected>BEGAVO + alla externa annonser</option>
+    </select>
+    <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
+  </form>
+  <style>
+    .begavo-search{align-items:center;flex-wrap:wrap}
+    .begavo-search input{flex:1 1 220px}
+    .search-scope-label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+    .begavo-search select{flex:0 1 205px;min-width:0;max-width:100%;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:700}
+    @media(max-width:520px){.begavo-search{display:grid;grid-template-columns:1fr 1fr;gap:8px}.begavo-search input{grid-column:1/-1;width:100%}.begavo-search .search-scope-label{grid-column:1}.begavo-search select{grid-column:2;width:100%;padding:12px 8px;font-size:12px}.begavo-search button{grid-column:1/-1;width:100%}}
+  </style>
+  
 </section>
 <style id="begavo-seller-start">
 .seller-start{max-width:1050px;margin:18px auto 22px;padding:20px 18px;border:1px solid rgba(213,170,85,.42);border-radius:16px;background:linear-gradient(120deg,#17263a,#101a29);display:flex;align-items:center;justify-content:space-between;gap:18px}
@@ -1116,6 +1102,12 @@ main{padding-top:34px!important}
         <button class="cat" data-cat="Husbil"><span class="cat-label">Husbilar</span></button>
         <button class="cat" data-cat="Husvagn"><span class="cat-label">Husvagnar</span></button>
         <button class="cat" data-cat="Släp"><span class="cat-label">Släp</span></button>
+        <button class="cat" data-cat="Båt"><span class="cat-label">Båtar</span></button>
+        <button class="cat" data-cat="Fartyg"><span class="cat-label">Fartyg</span></button>
+        <button class="cat" data-cat="Båtdelar"><span class="cat-label">Båtdelar</span></button>
+        <button class="cat" data-cat="Flygplan"><span class="cat-label">Flygplan</span></button>
+        <button class="cat" data-cat="Helikopter"><span class="cat-label">Helikoptrar</span></button>
+        <button class="cat" data-cat="Flygplansdelar"><span class="cat-label">Flygplansdelar</span></button>
       </div>
     </div>
     <div class="category-group">
@@ -1128,6 +1120,12 @@ main{padding-top:34px!important}
         <button class="cat" data-cat="Fritid"><span class="cat-label">Fritid &amp; sport</span></button>
         <button class="cat" data-cat="Barn"><span class="cat-label">Barn &amp; familj</span></button>
         <button class="cat" data-cat="Övrigt"><span class="cat-label">Övrigt</span></button>
+      </div>
+    </div>
+    <div class="category-group">
+      <h2>Boende</h2>
+      <div class="category-buttons">
+        <button class="cat" data-cat="Semesterboenden"><span class="cat-label">Boende &amp; semesterboenden</span></button>
       </div>
     </div>
   </div>
@@ -1166,16 +1164,13 @@ main{padding-top:34px!important}
 <div class="section-title" id="listingHeading">Senaste annonserna · Alla kategorier</div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
-
-<section class="vehicle-expert-teaser" aria-labelledby="vehicleExpertHeading">
-  <div class="vehicle-expert-copy"><h2 id="vehicleExpertHeading">Fråga om fordon</h2><p>Kostnadsfri vägledning med stöd av offentliga regler och myndighetskällor. Kontrollera alltid källor och gällande föreskrifter inför beslut.</p></div>
-  <button class="secondary" id="openVehicleExpert" type="button">Ställ en fråga</button>
-</section>
+<div class="listing-pagination" id="listingPagination" aria-label="Sidnavigering för annonser" hidden></div>
 
 <div class="business-intro">
   <h2>Driver du företag?</h2>
   <p>Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.</p>
   <button class="primary" id="businessStart" type="button" style="margin-top:12px">Skapa företagskonto</button>
+  <a class="secondary" href="/anslut-foretag.html" style="display:inline-block;margin:12px 0 0 8px;text-decoration:none">Anslut annonsflöde</a>
 </div>
 <p class="founding-note" hidden aria-hidden="true">BEGAVO · Grundat 2 december 2026</p>
 </main>
@@ -1184,7 +1179,7 @@ main{padding-top:34px!important}
   <p><a href="/begagnat.html">Utforska vår guide till begagnat och alla kategorier</a> – hitta rätt bland begagnade fordon och prylar. Läs även <a href="/kunskap.html">BEGAVOs kunskapsbank</a> om affärsutveckling, resurseffektivitet och cirkulär ekonomi.</p>
   <p>BEGAVO är en svensk marknadsplats för begagnade fordon och prylar. Utforska våra kategorier för att hitta annonser, jämföra pris och skick eller lägga upp något du vill sälja. Varje kategori har en egen sida med information och genväg till annonserna.</p>
   <h3>Fordon</h3>
-  <p><a href="/begagnade-bilar.html">Begagnade bilar</a> · <a href="/begagnade-motorcyklar.html">Motorcyklar</a> · <a href="/begagnade-mopeder.html">Mopeder</a> · <a href="/begagnade-elsparkcyklar.html">Elsparkcyklar</a> · <a href="/a-traktorer.html">A-traktorer</a> · <a href="/begagnade-husbilar.html">Husbilar</a> · <a href="/begagnade-husvagnar.html">Husvagnar</a> · <a href="/begagnade-slap.html">Släp</a></p>
+  <p><a href="/begagnade-bilar.html">Begagnade bilar</a> · <a href="/begagnade-motorcyklar.html">Motorcyklar</a> · <a href="/begagnade-mopeder.html">Mopeder</a> · <a href="/begagnade-elsparkcyklar.html">Elsparkcyklar</a> · <a href="/a-traktorer.html">A-traktorer</a> · <a href="/begagnade-husbilar.html">Husbilar</a> · <a href="/begagnade-husvagnar.html">Husvagnar</a> · <a href="/begagnade-slap.html">Släp</a> · <a href="/begagnade-batar-fartyg.html">Båtar och fartyg</a> · <a href="/begagnade-flygplan.html">Flygplan och helikoptrar</a></p>
   <h3>Begagnade prylar</h3>
   <p><a href="/begagnade-prylar.html">Alla begagnade prylar</a> · <a href="/begagnade-verktyg.html">Verktyg</a> · <a href="/begagnad-elektronik.html">Elektronik</a> · <a href="/begagnade-klader-skor.html">Kläder &amp; skor</a> · <a href="/begagnad-hem-inredning.html">Hem &amp; inredning</a> · <a href="/begagnad-fritid-sport.html">Fritid &amp; sport</a> · <a href="/begagnade-barnartiklar.html">Barn &amp; familj</a> · <a href="/begagnat-ovrigt.html">Övrigt</a></p>
   <p>På BEGAVO kan privatpersoner söka bland annonser och skapa egna annonser med bilder, beskrivning, pris och ort. <strong>Fordon och prylar. Ny ägare, nytt liv.</strong></p>
@@ -1200,7 +1195,7 @@ main{padding-top:34px!important}
   <div class="reg-list" id="regChangeList" aria-live="polite"><div class="reg-loading">Laddar källändringar…</div></div>
   <p class="reg-note" id="regDisclaimer">En ändrad källsida är inte automatiskt en ändrad lagregel. Kontrollera alltid originalkällan och fordonets exakta utförande innan beslut.</p>
 </section>
-<footer>BEGAVO · En enklare marknadsplats för fordon och begagnade prylar<br><span>Publicera inte känsliga personuppgifter. Kontrollera alltid fordon och säljare före köp.</span><br><span><a href="integritet.html" style="color:#f5d28c;margin:0 8px">Integritetspolicy</a><a href="om-oss.html" style="color:#f5d28c;margin:0 8px">Om oss</a><a href="kunskap.html" style="color:#f5d28c;margin:0 8px">Kunskap &amp; insikter</a><a href="/salja-begagnat.html" style="color:#f5d28c;margin:0 8px">Sälj begagnat</a><a href="villkor.html" style="color:#f5d28c;margin:0 8px">Användarvillkor</a></span><br><span><a href="mailto:fredrik.kommunikation@gmail.com?subject=BEGAVO%20Support" style="color:#f5d28c;margin:8px;font-size:12px">Kontakta BEGAVO Support</a></span></footer>
+<footer>BEGAVO · En enklare marknadsplats för fordon och begagnade prylar<br><span>Publicera inte känsliga personuppgifter. Kontrollera alltid fordon och säljare före köp.</span><br><span><a href="integritet.html" style="color:#f5d28c;margin:0 8px">Integritetspolicy</a><a href="om-oss.html" style="color:#f5d28c;margin:0 8px">Om oss</a><a href="kunskap.html" style="color:#f5d28c;margin:0 8px">Kunskap &amp; insikter</a><a href="/salja-begagnat.html" style="color:#f5d28c;margin:0 8px">Sälj begagnat</a><a href="/anslut-foretag.html" style="color:#f5d28c;margin:0 8px">Anslut företag</a><a href="villkor.html" style="color:#f5d28c;margin:0 8px">Användarvillkor</a></span><br><span><a href="mailto:fredrik.kommunikation@gmail.com?subject=BEGAVO%20Support" style="color:#f5d28c;margin:8px;font-size:12px">Kontakta BEGAVO Support</a></span></footer>
 <div class="modal-backdrop" id="authModal" hidden>
   <section class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
     <button class="modal-close" id="closeAuth" type="button" aria-label="Stäng">×</button>
@@ -1251,13 +1246,13 @@ main{padding-top:34px!important}
     <form id="adForm">
       <div class="form-grid">
         <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
-        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
+        <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i lokal valuta *</label><input id="adPrice" type="number" min="0" max="999999999" step="any" required placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort *</label><input id="adLocation" maxlength="80" required placeholder="Exempel: Lysekil"></div>
         <div class="field"><label for="adCounty">Region / delstat *</label><input id="adCounty" type="text" maxlength="100" required placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
-        <div class="field full"><label for="adImage">Annonsbild (valfritt)</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple><span class="required-note" id="imageCount">Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
+        <div class="field full"><label for="adImage">Annonsbilder *</label><input id="adImage" type="file" accept="image/jpeg,image/png,image/webp" multiple aria-describedby="imageCount"><button class="secondary" id="addAdImages" type="button" style="min-height:48px;margin-top:8px;width:100%;">＋ Lägg till bilder</button><span class="required-note" id="imageCount">Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.</span><div id="adExistingImages" class="ad-image-manager" aria-live="polite"></div><span class="required-note">JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.</span></div>
         <div class="field full"><label for="adDescription">Beskrivning *</label><textarea id="adDescription" maxlength="5000" required placeholder="Beskriv varan, skick, mått, ålder och annan viktig information."></textarea></div>
       </div>
       <p class="required-note">* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.</p>
@@ -1303,6 +1298,23 @@ main{padding-top:34px!important}
     <h2 id="adminTitle">BEGAVO – Adminpanel</h2>
     <p class="modal-help">Administrationsverktyg. Endast konton med adminbehörighet kan läsa och ändra innehållet.</p>
     <p class="status" id="adminStatus" role="status" aria-live="polite">Laddar administrationsdata…</p>
+    <div class="admin-section" id="adminOpsAlertsSection">
+      <div class="admin-section-heading" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h3 style="margin:0">Driftlarm</h3>
+        <button class="secondary" id="adminOpsAlertsRefresh" type="button">Uppdatera larm</button>
+      </div>
+      <p class="modal-help">Automatisk kontroll av annonsimport, schemalagda jobb och besökstrafik. Endast aktiva larm visas här.</p>
+      <div class="member-list" id="adminOpsAlertsList" aria-live="polite"><p class="status">Hämtar driftlarm…</p></div>
+    </div>
+    <div class="admin-section" id="adminExternalVerificationSection">
+      <div class="admin-section-heading" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h3 style="margin:0">Partnerannonser – källkontroll</h3>
+        <button class="secondary" id="adminExternalVerifyRun" type="button">Kontrollera väntande källor</button>
+      </div>
+      <p class="modal-help">Partnerannonser publiceras inte automatiskt. Här kontrolleras originalkälla och annonsinnehåll. Endast nyligen verifierade annonser kan godkännas manuellt.</p>
+      <p class="status" id="adminExternalVerifyStatus" role="status" aria-live="polite">Hämtar partnerannonser…</p>
+      <div class="member-list" id="adminExternalVerifyList"></div>
+    </div>
     <div class="admin-grid" id="adminStats">
       <div class="admin-stat">Annonser<strong>—</strong></div><div class="admin-stat">Meddelanden<strong>—</strong></div>
       <div class="admin-stat">Favoriter<strong>—</strong></div><div class="admin-stat">Olästa notiser<strong>—</strong></div>
@@ -1336,14 +1348,6 @@ main{padding-top:34px!important}
       <div class="member-list" id="adminImageAuditList"></div>
     </div>
     <div class="admin-section">
-      <h3>BEGAVO-logotyp</h3>
-      <div style="background:#fff;border-radius:12px;padding:12px;margin:10px 0"><img id="adminLogoPreview" src="" alt="Nuvarande BEGAVO-logotyp" style="display:block;max-width:100%;max-height:130px;object-fit:contain;margin:auto"></div>
-      <label for="adminLogoFile">Välj ny logotyp (PNG, JPG eller WebP, max 5 MB)</label>
-      <input id="adminLogoFile" type="file" accept="image/png,image/jpeg,image/webp">
-      <button class="primary" id="adminLogoUpload" type="button" style="margin-top:10px">Byt logotyp</button>
-      <p class="status" id="adminLogoStatus" role="status" aria-live="polite">Den inbyggda logotypen visas tills en ny laddas upp.</p>
-    </div>
-    <div class="admin-section">
       <h3>Webbplatsinställningar</h3>
       <form class="admin-form" id="adminSettingsForm">
         <label for="adminSiteName">Webbplatsnamn</label><input id="adminSiteName" maxlength="80" placeholder="BEGAVO">
@@ -1369,34 +1373,6 @@ main{padding-top:34px!important}
     <div class="admin-actions" style="margin-top:16px"><button class="secondary" id="adminRefresh" type="button">Uppdatera panelen</button></div>
   </section>
 </div>
-<div class="modal-backdrop" id="vehicleExpertModal" hidden>
-  <section class="modal wide vehicle-expert-modal" role="dialog" aria-modal="true" aria-labelledby="vehicleExpertTitle">
-    <button class="modal-close" id="closeVehicleExpert" type="button" aria-label="Stäng">×</button>
-    <h2 id="vehicleExpertTitle">Fråga om fordon</h2>
-    <p class="modal-help">Assistenten använder offentliga myndighets- och lagkällor samt STRO:s öppna tekniska vägledning om däck och fälgar när frågan gäller hjul eller däckdimensioner. Den kan även göra matematiska överslagsberäkningar av lastförmåga, axellast och däckdimensioner när tillräckliga indata anges. STRO:s betalda Databok ingår inte automatiskt. En hämtad webbsida är inte automatiskt en verifierad, konsoliderad föreskrift. Kontrollera alltid originaltext, ikraftträdande, tillverkaruppgifter och fordonsdata innan en ändring eller ett besiktningsbeslut.</p>
-    <p class="required-note"><strong>Regelreferens:</strong> Vid frågor som gäller bilar och släpvagnar kan du även läsa <a href="https://www.transportstyrelsen.se/TSFS/TSFS%202013_63k.pdf" target="_blank" rel="noopener noreferrer" style="color:#ffd27b;text-decoration:underline">TSFS 2013:63 – konsoliderad version</a> (ändringar införda t.o.m. TSFS 2025:6). Kontrollera alltid att föreskriften och den aktuella bestämmelsen är tillämplig på fordonet.</p>
-    <form id="vehicleExpertForm">
-      <label for="vehicleExpertQuestion">Vad vill du veta?</label>
-      <textarea id="vehicleExpertQuestion" maxlength="3000" rows="4" required placeholder="Exempel: Hur bedöms axeltryck och tågvikt på en treaxlig dragbil med påhängsvagn?"></textarea>
-      <label for="vehicleExpertContext">Fordonsuppgifter (så exakt du kan)</label>
-      <textarea id="vehicleExpertContext" maxlength="6000" rows="4" placeholder="Fordonsslag, märke/modell, årsmodell, vikter, axeluppgifter och vad som ska kontrolleras."></textarea>
-      <details class="report-photo-box">
-        <summary><strong>Bifoga en bild eller ett bromsprotokoll (frivilligt)</strong></summary>
-        <p class="required-note">Du kan skicka din fråga helt utan bild. Bifoga bara en bild om den hjälper till att förklara frågan. Vid protokoll: fotografera hela sidan tydligt.</p>
-        <input id="vehicleExpertPhoto" type="file" accept="image/*" capture="environment">
-        <img id="vehicleExpertPhotoPreview" alt="Förhandsvisning av protokollet" hidden>
-        <button class="secondary" id="vehicleExpertReadPhoto" type="button" disabled>Läs av protokollet</button>
-        <p id="vehicleExpertPhotoStatus" class="status" role="status" aria-live="polite">Ingen bild vald. Bild är frivillig.</p>
-      </details>
-      <p class="required-note">Om du bifogar ett protokoll läses texten av i webbläsaren. Kontrollera alltid avläsningen mot originalet. Skriv inte personnummer eller andra känsliga personuppgifter.</p>
-      <p class="required-note"><strong>Du behöver inte bifoga någon bild.</strong> Tjänsten är kostnadsfri. Ingen betalning krävs.</p>
-      <button class="primary auth-submit" id="vehicleExpertSubmit" type="submit">Skicka fråga kostnadsfritt</button>
-    </form>
-    <div id="vehicleExpertLoading" class="status" role="status" aria-live="polite" hidden>Kontrollerar officiella regelkällor…</div>
-    <div id="vehicleExpertResult" class="vehicle-expert-result" hidden><h3>Bedömning</h3><div id="vehicleExpertAnswer" class="vehicle-expert-answer"></div><div id="vehicleExpertSources" class="vehicle-expert-sources"></div><p class="required-note">Svar från AI är ett beslutsunderlag, inte ett myndighetsbeslut eller löfte om godkännande. Slutligt godkännande görs av behörigt besiktningsorgan.</p></div>
-    <p class="status" id="vehicleExpertMessage" role="status" aria-live="polite"></p>
-  </section>
-</div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 
@@ -1407,14 +1383,20 @@ const AD_IMAGE_BUCKET = "begavo-ad-images";
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_AD_IMAGES = 6;
 let editingOldImagePaths = [];
+let editingImageItems = [];
 let editingAdData = null;
 let allAds = [], activeCategory = new URLSearchParams(window.location.search).get("kategori") || "";
 let activeSort = "newest";
 let authMode = "login";
 let supabaseClient = null;
+let begavoAuthUiVersion = 0;
+let begavoCurrentAuthSession = null;
 let editingAdId = null;
 let favoriteIds = new Set();
 let showFavoritesOnly = false;
+const ADS_PER_PAGE = 20;
+let currentAdsPage = 1;
+const listingPagination = document.getElementById("listingPagination");
 const inboxButton = document.getElementById("inboxButton");
 const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
@@ -1495,6 +1477,12 @@ const BEGAVO_SPEC_FIELDS = {
   "Husbil":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["miltal","Miltal (mil)","number"],["vaxellada","Växellåda","select",["Manuell","Automat"]],["drivmedel","Drivmedel","select",["Diesel","Bensin","El","Hybrid"]],["farg","Färg","select",["Vit","Grå","Silver","Svart","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"]],
   "Husvagn":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["farg","Färg","select",["Vit","Grå","Silver","Annan"]],["sovplatser","Sovplatser","number"],["totalvikt","Totalvikt (kg)","number"],["fortalt","Förtält","select",["Ingår","Ingår inte"]]],
   "Släp":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Annan"]],["totalvikt","Totalvikt (kg)","number"],["bromsat","Bromsat","select",["Ja","Nej"]],["slaptyp","Släptyp","select",["Släpvagn","Båttrailer","Hästsläp","Skåpsläp","Tipp","Annat"]]],
+  "Båt":[["marke","Märke","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["battyp","Båttyp","select",["Motorbåt","Segelbåt","RIB","Jolle","Katamaran","Yacht","Annan"]],["langd","Längd (meter)","number"],["motor","Motor / effekt","text"],["drivmedel","Drivmedel","select",["Bensin","Diesel","El","Hybrid","Segel"]],["kojer","Kojplatser","number"],["skrov","Skrovmaterial","select",["Glasfiber","Aluminium","Stål","Trä","Komposit","Annat"]]],
+  "Fartyg":[["marke","Varv / tillverkare","text"],["modell","Modell / fartygstyp","text"],["arsmodell","Byggår","number"],["fartygstyp","Fartygstyp","select",["Arbetsbåt","Fiskefartyg","Passagerarfartyg","Lastfartyg","Tankfartyg","Bogserbåt","Annat"]],["langd","Längd (meter)","number"],["bredd","Bredd (meter)","number"],["deplacement","Deplacement (ton)","number"],["motor","Motor / effekt","text"]],
+  "Båtdelar":[["deltyp","Del / utrustning","select",["Motor","Propeller","Navigation","Elektronik","Rigg och segel","Säkerhetsutrustning","Trailer","Annat"]],["marke","Märke","text"],["modell","Modell","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]]],
+  "Flygplan":[["marke","Tillverkare","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["flygplanstyp","Flygplanstyp","select",["Enmotorigt","Flermotorigt","Ultralätt","Segelflygplan","Privatjet","Annat"]],["flygtimmar","Flygtimmar","number"],["motor","Motor","text"],["sittplatser","Sittplatser","number"],["registrering","Registrering","text"]],
+  "Helikopter":[["marke","Tillverkare","text"],["modell","Modell","text"],["arsmodell","Årsmodell","number"],["flygtimmar","Flygtimmar","number"],["motor","Motor","text"],["sittplatser","Sittplatser","number"],["registrering","Registrering","text"]],
+  "Flygplansdelar":[["deltyp","Del / utrustning","select",["Motor","Propeller","Avionik","Instrument","Landställ","Rotor","Annat"]],["marke","Tillverkare","text"],["modell","Modell","text"],["skick","Skick","select",["Nytt","Översyn","Begagnat","Renoveringsobjekt"]]],
   "Verktyg":[["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]],["drift","Drift","select",["El","Batteri","Bensin","Diesel","Tryckluft","Manuell"]],["farg","Färg","select",["Svart","Blå","Röd","Grön","Grå","Annan"]]],
   "Elektronik":[["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Defekt"]],["farg","Färg","select",["Svart","Vit","Silver","Grå","Blå","Annan"]],["lagring","Lagring (GB)","number"],["modell","Modell","text"]],
   "Kläder":[["plaggtyp","Typ av plagg/skor","select",["T-shirt","Piké","Skjorta","Blus","Tröja","Hoodie","Sweatshirt","Jacka","Kappa","Väst","Byxor","Jeans","Shorts","Kjol","Klänning","Kostym","Underkläder","Badkläder","Träningskläder","Arbetskläder","Overall","Skor","Stövlar","Sandaler","Tofflor","Accessoar","Annat"]],["malgrupp","Passform/målgrupp","select",["Dam","Herr","Unisex","Barn","Baby"]],["kladstorlek","Klädstorlek","select",["XXS","XS","S","M","L","XL","2XL","3XL","4XL","5XL","6XL","EU 32","EU 34","EU 36","EU 38","EU 40","EU 42","EU 44","EU 46","EU 48","EU 50","EU 52","EU 54","EU 56","EU 58","EU 60","EU 62","EU 64","Barn 50","Barn 56","Barn 62","Barn 68","Barn 74","Barn 80","Barn 86","Barn 92","Barn 98","Barn 104","Barn 110","Barn 116","Barn 122","Barn 128","Barn 134","Barn 140","Barn 146","Barn 152","Barn 158","Barn 164","Barn 170","Barn 176"]],["skostorlek","Skostorlek (EU)","select",["18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50"]],["marke","Märke","text"],["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]]],
@@ -1589,17 +1577,76 @@ async function compressAdImage(file) {
   } finally { bitmap.close?.(); }
 }
 function adImageItems(ad) {
-  let items = ad && Array.isArray(ad.bilder) ? ad.bilder : [];
-  if (typeof items === "string") { try { items = JSON.parse(items); } catch { items = []; } }
+  // Supabase kan returnera bilder som JSON-array eller som JSON-text.
+  // Hantera båda formerna – annars försvinner galleriet i annonsvyn och redigeringen.
+  let items = ad?.bilder ?? [];
+  if (typeof items === "string") {
+    const raw = items.trim();
+    if (!raw) items = [];
+    else {
+      try {
+        const parsed = JSON.parse(raw);
+        items = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === "object" ? [parsed] : []);
+      } catch {
+        // Äldre poster kan innehålla en ensam bildadress i fältet bilder.
+        items = /^https?:\/\//i.test(raw) ? [raw] : [];
+      }
+    }
+  } else if (!Array.isArray(items)) {
+    items = items && typeof items === "object" ? [items] : [];
+  }
   const normalized = items.map(item => typeof item === "string" ? { url: item } : item)
-    .filter(item => item && typeof item.url === "string")
-    .map(item => { const url=safeImageUrl(item.url); let path=typeof item.path === "string" ? item.path : ""; if(!path && url){ const marker="/object/public/"+AD_IMAGE_BUCKET+"/"; const at=url.indexOf(marker); if(at>=0) path=decodeURIComponent(url.slice(at+marker.length)); } return {url,path}; })
+    .filter(item => item && typeof (item.url || item.publicUrl || item.public_url) === "string")
+    .map(item => {
+      const url = safeImageUrl(item.url || item.publicUrl || item.public_url);
+      let path = typeof item.path === "string" ? item.path : "";
+      if (!path && url) {
+        const marker = "/object/public/" + AD_IMAGE_BUCKET + "/";
+        const at = url.indexOf(marker);
+        if (at >= 0) {
+          try { path = decodeURIComponent(url.slice(at + marker.length)); }
+          catch { path = url.slice(at + marker.length); }
+        }
+      }
+      return { url, path };
+    })
     .filter(item => item.url);
   if (!normalized.length) {
     const legacy = safeImageUrl(first(ad, ["bild_url", "image_url", "foto_url", "photo_url", "bild", "image"]));
     if (legacy) normalized.push({ url: legacy, path: first(ad, ["bild_path"]) || "" });
   }
   return normalized;
+}
+function renderAdImageManager(){
+  const host=document.getElementById("adExistingImages");
+  if(!host) return;
+  host.replaceChildren();
+  if(!editingAdId) return;
+  const heading=document.createElement("p");
+  heading.className="required-note";
+  heading.textContent="Befintliga bilder – tryck Ta bort på de bilder du vill radera. Nya bilder läggs till utan att ersätta dessa.";
+  host.appendChild(heading);
+  if(!editingImageItems.length){
+    const empty=document.createElement("p");empty.className="required-note";empty.textContent="Inga bilder kvar i annonsen.";
+    host.appendChild(empty);
+  }
+  const grid=document.createElement("div");
+  grid.style.cssText="display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:8px 0 12px;";
+  editingImageItems.forEach((item,index)=>{
+    const card=document.createElement("div");card.style.cssText="border:1px solid #596273;border-radius:10px;padding:7px;min-width:0;";
+    const img=document.createElement("img");img.src=item.url;img.alt="Annonsbild "+(index+1);img.loading="eager";img.decoding="async";img.style.cssText="width:100%;height:88px;object-fit:cover;border-radius:7px;display:block;background:#202936;";
+    img.addEventListener("error",()=>{img.alt="Bilden kunde inte hämtas";img.style.objectFit="contain";});
+    const remove=document.createElement("button");remove.type="button";remove.className="danger";remove.textContent="Ta bort";remove.style.cssText="width:100%;min-height:48px;margin-top:7px;padding:12px 8px;touch-action:manipulation;"; remove.setAttribute("aria-label","Ta bort annonsbild "+(index+1));
+    remove.addEventListener("click",()=>{editingImageItems.splice(index,1);renderAdImageManager();updateAdImageCount();});
+    card.append(img,remove);grid.appendChild(card);
+  });
+  host.appendChild(grid);
+}
+function updateAdImageCount(){
+  const input=document.getElementById("adImage");
+  const count=editingImageItems.length+(input?.files?.length||0);
+  const label=document.getElementById("imageCount");
+  if(label) label.textContent=count+" av 6 bilder används/valda. Du kan lägga till eller ta bort bilder."; const addButton=document.getElementById("addAdImages"); if(addButton) addButton.disabled=count>=MAX_AD_IMAGES;
 }
 function imageLikeVisitorId(){
   try{
@@ -1738,7 +1785,7 @@ function addAdImage(card, ad) {
   img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.onerror = () => gallery.remove();
   gallery.appendChild(img);
   gallery.appendChild(createImageLikeControl(ad,items[0]));
-  if (items.length > 1) { const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + " bilder"; gallery.appendChild(count); }
+  const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + (items.length === 1 ? " bild" : " bilder") + " · öppna annonsen för alla"; gallery.appendChild(count);
   card.appendChild(gallery);
 }
 const authModal = document.getElementById("authModal");
@@ -1759,7 +1806,7 @@ function openAuth() {
 }
 function closeAuth() { authModal.hidden = true; }
 
-async function loadPrivateAccountingPortal(session) {
+async function loadPrivateAccountingPortal(session, expectedVersion) {
   if (window.__begavoAdminPortalLoaded || window.__begavoAdminPortalLoading || !session?.access_token) return;
   window.__begavoAdminPortalLoading = true;
   try {
@@ -1776,6 +1823,8 @@ async function loadPrivateAccountingPortal(session) {
     if (!payload || typeof payload.html !== "string" || typeof payload.script !== "string") {
       throw new Error("Portalen returnerade ett ogiltigt svar.");
     }
+    // Ett sent portalsvar får aldrig skriva över en nyare inloggning eller utloggning.
+    if (expectedVersion !== begavoAuthUiVersion || !begavoCurrentAuthSession?.access_token) return;
     const host = document.createElement("div");
     host.id = "begavo-private-accounting-root";
     host.innerHTML = payload.html;
@@ -1785,48 +1834,92 @@ async function loadPrivateAccountingPortal(session) {
     script.textContent = payload.script;
     document.body.appendChild(script);
     window.__begavoAdminPortalLoaded = true;
-    // Återställ hela den vanliga kontomenyn efter att den privata adminportalen
-    // har lagts till i dokumentet. Adminmodulen får inte lämna kundknappar dolda.
-    setAuthUI(session);
     const accountingButton = document.getElementById("accountingButton");
+    const adminButton = document.getElementById("adminToolsButton");
+    const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
     if (accountingButton) accountingButton.hidden = false;
-    adminButton.hidden = false;
-    document.getElementById("clickAnalyticsButton").hidden = false;
-    adminButton.textContent = "⚙ Mina adminfunktioner";
+    if (adminButton) {
+      adminButton.hidden = false;
+      adminButton.textContent = "⚙ Mina adminfunktioner";
+    }
+    if (clickAnalyticsButton) clickAnalyticsButton.hidden = false;
   } catch (error) {
-    console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
-    const button = document.getElementById("accountingButton");
-    if (button) button.hidden = true;
-    adminButton.hidden = true;
-    document.getElementById("clickAnalyticsButton").hidden = true;
+    // Ignorera fel från en gammal session; de får inte dölja knappar i en ny.
+    if (expectedVersion === begavoAuthUiVersion) {
+      console.error("BEGAVO:s privata ekonomiportal kunde inte laddas:", error);
+      // Visa orsaken direkt i kontot i stället för att tyst gömma adminfunktionerna.
+      if (error && /\\(403\\)/.test(String(error.message || ""))) {
+        accountStatus.textContent = "Inloggad som " + (begavoCurrentAuthSession?.user?.email || "användare") + " – detta konto saknar administratörsbehörighet. Logga in med BEGAVO:s ägarkonto för Ekonomi och adminfunktionerna.";
+      } else {
+        accountStatus.textContent = "Inloggad som " + (begavoCurrentAuthSession?.user?.email || "användare") + " – adminfunktionerna kunde inte laddas. Ladda om sidan och försök igen.";
+      }
+      const accountingButton = document.getElementById("accountingButton");
+      const adminButton = document.getElementById("adminToolsButton");
+      const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
+      if (accountingButton) accountingButton.hidden = true;
+      if (adminButton) adminButton.hidden = true;
+      if (clickAnalyticsButton) clickAnalyticsButton.hidden = true;
+    }
   } finally {
     window.__begavoAdminPortalLoading = false;
+    // Om sessionen ändrades medan hämtningen pågick, hämta portalen för aktuell session.
+    if (expectedVersion !== begavoAuthUiVersion && begavoCurrentAuthSession?.access_token && !window.__begavoAdminPortalLoaded) {
+      loadPrivateAccountingPortal(begavoCurrentAuthSession, begavoAuthUiVersion);
+    }
   }
 }
 
-function setAccountMenuButton(id, visible) {
-  const button = document.getElementById(id);
-  if (!button) return;
-  button.hidden = !visible;
-  button.setAttribute("aria-hidden", visible ? "false" : "true");
-  button.style.setProperty("display", visible ? "flex" : "none", "important");
-}
 function setAuthUI(session) {
+  begavoAuthUiVersion++;
+  begavoCurrentAuthSession = session || null;
   const user = session && session.user;
-  const signedIn = !!user;
-  // Hämta knapparna på nytt vid varje auth-händelse så att gamla DOM-referenser inte styr menyn.
-  setAccountMenuButton("login", !signedIn);
-  setAccountMenuButton("newAd", true);
-  ["logout", "myAds", "businessAccount", "inboxButton"].forEach(id => setAccountMenuButton(id, signedIn));
-  const hasAdminRole = !!(user && user.app_metadata?.role === "admin");
-  const adminPortalReady = !!window.__begavoAdminPortalLoaded;
-  ["accountingButton", "adminToolsButton", "clickAnalyticsButton"].forEach(id =>
-    setAccountMenuButton(id, hasAdminRole && adminPortalReady)
-  );
-  if (hasAdminRole && !adminPortalReady) loadPrivateAccountingPortal(session);
-  if (!signedIn && window.__begavoAdminPortalLoaded) { window.location.reload(); return; }
-  accountStatus.textContent = signedIn ? "Inloggad som " + user.email : "Du är inte inloggad.";
-  if (!signedIn) favoriteIds = new Set();
+  loginButton.hidden = !!user;
+
+  // De fem vanliga kontoknapparna styrs enbart av inloggningsstatus.
+  const standardAccountButtons = [
+    document.getElementById("newAd"),
+    document.getElementById("myAds"),
+    document.getElementById("businessAccount"),
+    document.getElementById("logout"),
+    document.getElementById("inboxButton")
+  ];
+  standardAccountButtons.forEach(button => {
+    if (!button) return;
+    button.hidden = !user && button.id !== "newAd";
+    button.removeAttribute("aria-hidden");
+    button.style.removeProperty("display");
+    button.style.removeProperty("visibility");
+    button.style.removeProperty("opacity");
+  });
+
+  // Administratörsknappar visas först när den skyddade portalen godkänt sessionen.
+  const adminOnlyButtons = [
+    document.getElementById("accountingButton"),
+    document.getElementById("adminToolsButton"),
+    document.getElementById("clickAnalyticsButton")
+  ];
+  adminOnlyButtons.forEach(button => { if (button) button.hidden = true; });
+  if (user) {
+    // En redan inläst adminportal ska även återställa knapparna efter auth-UI-synk.
+    // Annars döljer setAuthUI knapparna och laddaren returnerar tidigt på "loaded".
+    if (window.__begavoAdminPortalLoaded) {
+      const accountingButton = document.getElementById("accountingButton");
+      const adminButton = document.getElementById("adminToolsButton");
+      const clickAnalyticsButton = document.getElementById("clickAnalyticsButton");
+      if (accountingButton) accountingButton.hidden = false;
+      if (adminButton) adminButton.hidden = false;
+      if (clickAnalyticsButton) clickAnalyticsButton.hidden = false;
+    } else {
+      loadPrivateAccountingPortal(session, begavoAuthUiVersion);
+    }
+  } else {
+    window.__begavoAdminPortalLoaded = false;
+    window.__begavoAdminPortalLoading = false;
+    document.getElementById("begavo-private-accounting-root")?.remove();
+    document.getElementById("begavo-private-accounting-script")?.remove();
+  }
+  accountStatus.textContent = user ? "Inloggad som " + user.email : "Du är inte inloggad.";
+  if (!user) favoriteIds = new Set();
 }
 const begavoListingTranslationCache=new Map();
 function selectedListingLanguage(){
@@ -1900,6 +1993,7 @@ function render() {
   const minPrice = minPriceText === "" ? null : Number(minPriceText);
   const maxPrice = maxPriceText === "" ? null : Number(maxPriceText);
   const marketCountry=getMarketCountry();
+  const searchScope=document.getElementById("searchScope")?.value || "partners";
   const filtered = allAds.filter(a => {
     const title = String(first(a,["rubrik","titel","title","namn","modell","fordon"]) || "");
     const desc = String(first(a,["beskrivning","description","text"]) || "");
@@ -1909,15 +2003,37 @@ function render() {
     const specs = a.specifikationer && typeof a.specifikationer === "object" ? a.specifikationer : {};
     const specSearchText = Object.entries(specs).map(([key,value]) => key + " " + String(value ?? "")).join(" ");
     const makeModel = [first(a,["marke","märke","modell","regnr"]),specs.marke,specs.modell].filter(Boolean).join(" ");
-    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+specSearchText).toLocaleLowerCase("sv-SE");
+    const searchableText = (title+" "+desc+" "+type+" "+place+" "+makeModel+" "+String(a.company_name||"")+" "+String(a.source_name||"")+" "+specSearchText).toLocaleLowerCase("sv-SE");
     const price = Number(first(a,["pris","price","belopp"]));
-    const normalizedType = type.trim().toLocaleLowerCase("sv-SE");
-    const normalizedCategory = activeCategory.trim().toLocaleLowerCase("sv-SE");
-    const categoryMatches = !activeCategory || (normalizedCategory === "elsparkcykel"
-      ? ["elsparkcykel","elsparkcyklar","elscooter","elscootrar"].includes(normalizedType)
-      : normalizedType === normalizedCategory);
+    const normalizeCategory = value => {
+      const key = String(value || "").trim().toLocaleLowerCase("sv-SE").replace(/\\s+/g," ");
+      const aliases = {
+        "bil":"bilar","bilar":"bilar",
+        "moped":"mopeder","mopeder":"mopeder",
+        "elsparkcykel":"elsparkcyklar","elsparkcyklar":"elsparkcyklar","elscooter":"elsparkcyklar","elscootrar":"elsparkcyklar",
+        "a-traktor":"a-traktorer","a-traktorer":"a-traktorer",
+        "husbil":"husbilar","husbilar":"husbilar",
+        "husvagn":"husvagnar","husvagnar":"husvagnar",
+        "båt":"båtar","båtar":"båtar",
+        "kläder":"kläder & skor","kläder & skor":"kläder & skor",
+        "hem":"hem & inredning","hem & inredning":"hem & inredning",
+        "fritid":"fritid & sport","fritid & sport":"fritid & sport",
+        "barn":"barn & familj","barn & familj":"barn & familj",
+        "verktyg":"verktyg","elektronik":"elektronik","mc":"mc","släp":"släp",
+        "övrigt":"övrigt","semesterboenden":"semesterboenden",
+        "fartyg":"fartyg","båtdelar":"båtdelar","flygplan":"flygplan",
+        "helikopter":"helikoptrar","helikoptrar":"helikoptrar","flygplansdelar":"flygplansdelar"
+      };
+      return aliases[key] || key;
+    };
+    const normalizedType = normalizeCategory(type);
+    const normalizedCategory = normalizeCategory(activeCategory);
+    const categoryMatches = !activeCategory || normalizedType === normalizedCategory;
     const adCountry=String(a.country_code||"SE").toUpperCase();
-    return adCountry===marketCountry && categoryMatches &&
+    const selectedExternalCompany=searchScope.startsWith("company:")?searchScope.slice(8):"";
+    const adExternalCompany=String(a.company_name||a.source_name||"").trim().toLocaleLowerCase("sv-SE");
+    const externalCompanyMatches=!selectedExternalCompany || (a.is_external && adExternalCompany===selectedExternalCompany);
+    return (!a.is_external || searchScope==="partners" || (Boolean(selectedExternalCompany) && externalCompanyMatches)) && (marketCountry==="ALL" || adCountry===marketCountry) && categoryMatches &&
       (!q || q.split(/\s+/).filter(Boolean).every(term=>searchableText.includes(term))) &&
       (!placeQuery || place.toLocaleLowerCase("sv-SE").includes(placeQuery)) &&
       (!countyQuery || county.toLocaleLowerCase("sv-SE") === countyQuery.toLocaleLowerCase("sv-SE")) &&
@@ -1937,6 +2053,10 @@ function render() {
     : activeSort === "priceAsc" ? priceValue(a)-priceValue(b)
     : activeSort === "priceDesc" ? priceValue(b)-priceValue(a)
     : dateValue(b)-dateValue(a));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / ADS_PER_PAGE));
+  currentAdsPage = Math.min(Math.max(1, currentAdsPage), totalPages);
+  const pageStart = (currentAdsPage - 1) * ADS_PER_PAGE;
+  const pageAds = filtered.slice(pageStart, pageStart + ADS_PER_PAGE);
   list.innerHTML = "";
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
@@ -1951,15 +2071,31 @@ function render() {
     list.appendChild(empty);
     return;
   }
-  filtered.forEach(a => {
+  pageAds.forEach(a => {
     const title = first(a,["rubrik","titel","title","namn","modell","fordon"]) || "Fordon till salu";
     const price = first(a,["pris","price","belopp"]);
     const type = first(a,["fordonstyp","kategori","typ","category"]);
     const place = first(a,["ort","plats","stad","location"]);
     const desc = first(a,["beskrivning","description","text"]);
     const card = document.createElement("article"); card.className="ad";
+    // Hela annonskortet öppnar annonsen och visar samtliga bilder.
+    card.tabIndex=0;
+    card.setAttribute("aria-label","Visa annons och alla bilder: "+title);
+    const openCardDetails=()=>{try{showAdDetails(a);}catch(error){console.error("BEGAVO kunde inte öppna annonsen:",error);}};
+    card.addEventListener("click",event=>{
+      if(event.target.closest("button,a,input,select,textarea,[role='button']"))return;
+      recordBegavoClick("ad_open",title);
+      openCardDetails();
+    });
+    card.addEventListener("keydown",event=>{
+      if((event.key==="Enter"||event.key===" ")&&event.target===card){
+        event.preventDefault();recordBegavoClick("ad_open",title);openCardDetails();
+      }
+    });
     addAdImage(card, a);
-    if(a.seller_type === "business" && a.company_name){
+    if(a.is_external){
+      const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Extern annons · "+(a.source_name||"Partner");card.appendChild(badge);
+    } else if(a.seller_type === "business" && a.company_name){
       const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Företag · "+a.company_name;card.appendChild(badge);
     }
     const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
@@ -1989,28 +2125,56 @@ function render() {
       applyListingTranslation(a,h,listingDescriptionNode,translateButton);
     }
     const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="Visa annons";
-    more.addEventListener("click",()=>showAdDetails(a));actions.appendChild(more);
-    if (a.id !== undefined && a.id !== null) {
+    more.addEventListener("click",()=>{
+      try { showAdDetails(a); }
+      catch(error) {
+        console.error("BEGAVO kunde inte öppna annonsen:",error);
+        detailContent.replaceChildren();
+        const message=document.createElement("p");
+        message.className="status";
+        message.textContent="Annonsen kunde inte öppnas: "+(error?.message||"Ett oväntat fel uppstod.");
+        detailContent.appendChild(message);
+        detailModal.hidden=false;
+      }
+    });actions.appendChild(more);
+    if (!a.is_external && a.id !== undefined && a.id !== null) {
       const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela";
       share.addEventListener("click",()=>shareAd(a));actions.appendChild(share);
     }
     if (a.id !== undefined && a.id !== null) {
       const fav=document.createElement("button");fav.className="secondary";fav.type="button";
       fav.textContent=favoriteIds.has(String(a.id))?"♥ Sparad":"♡ Spara";
-      if(favoriteIds.has(String(a.id))) fav.classList.add("favorite-active");
+      fav.setAttribute("aria-label", favoriteIds.has(String(a.id)) ? "Ta bort från Mina favoriter" : "Spara i Mina favoriter");
       fav.addEventListener("click",()=>toggleFavorite(a,fav));actions.appendChild(fav);
     }
     card.appendChild(actions);
     list.appendChild(card);
   });
+  if (listingPagination) {
+    listingPagination.replaceChildren();
+    listingPagination.hidden = filtered.length <= ADS_PER_PAGE;
+    if (filtered.length > ADS_PER_PAGE) {
+      const previous = document.createElement("button");
+      previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
+      previous.disabled = currentAdsPage === 1;
+      previous.addEventListener("click", () => { currentAdsPage--; render(); listingPagination.scrollIntoView({behavior:"smooth",block:"nearest"}); });
+      const summary = document.createElement("span"); summary.className = "listing-pagination-status";
+      summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
+      const next = document.createElement("button");
+      next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
+      next.disabled = currentAdsPage === totalPages;
+      next.addEventListener("click", () => { currentAdsPage++; render(); listingPagination.scrollIntoView({behavior:"smooth",block:"nearest"}); });
+      listingPagination.append(previous, summary, next);
+    }
+  }
 }
 async function loadFavorites() {
   if (!supabaseClient) return;
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { favoriteIds = new Set(); render(); return; }
-  const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id").eq("user_id", session.user.id);
+  const { data, error } = await supabaseClient.from("begavo_favorites_v2").select("annons_id,external_ad_id").eq("user_id", session.user.id);
   if (error) { console.warn("Kunde inte läsa favoriter:", error.message); return; }
-  favoriteIds = new Set((data || []).map(x => String(x.annons_id)));
+  favoriteIds = new Set((data || []).map(x => x.external_ad_id ? "external:" + x.external_ad_id : String(x.annons_id)));
   render();
 }
 async function toggleFavorite(ad, button) {
@@ -2018,14 +2182,19 @@ async function toggleFavorite(ad, button) {
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in för att spara favoriter."); return; }
   const id = String(ad.id);
+  const isExternal = Boolean(ad.is_external);
+  const externalId = isExternal ? id.replace(/^external:/, "") : null;
   button.disabled = true;
   try {
     if (favoriteIds.has(id)) {
-      const { error } = await supabaseClient.from("begavo_favorites_v2").delete().eq("user_id", session.user.id).eq("annons_id", id);
+      let query = supabaseClient.from("begavo_favorites_v2").delete().eq("user_id", session.user.id);
+      query = isExternal ? query.eq("external_ad_id", externalId) : query.eq("annons_id", id);
+      const { error } = await query;
       if (error) throw error;
       favoriteIds.delete(id);
     } else {
-      const { error } = await supabaseClient.from("begavo_favorites_v2").insert({ user_id: session.user.id, annons_id: id });
+      const favorite = { user_id: session.user.id, annons_id: isExternal ? null : id, external_ad_id: externalId };
+      const { error } = await supabaseClient.from("begavo_favorites_v2").insert(favorite);
       if (error) throw error;
       favoriteIds.add(id);
     }
@@ -2233,6 +2402,12 @@ function renderLightboxImage(){
   lightboxCounter.textContent=(lightboxIndex+1)+" / "+lightboxItems.length;
   const multiple=lightboxItems.length>1;
   lightboxPrev.hidden=!multiple;lightboxNext.hidden=!multiple;
+  // Förladda nästa bild så svepningen känns snabbare på mobilen.
+  if(multiple){
+    const nextImage=new Image();
+    nextImage.decoding="async";
+    nextImage.src=lightboxItems[(lightboxIndex+1)%lightboxItems.length].url;
+  }
 }
 function openImageLightbox(items,index){
   lightboxItems=items;lightboxIndex=index;renderLightboxImage();
@@ -2385,41 +2560,66 @@ function openBegavoMessageComposer(ad, session, contactButton) {
   document.addEventListener("keydown",onKey); textarea.focus();
 }
 function showAdDetails(ad){
-  detailContent.replaceChildren();
-  const title=document.createElement("h2");title.id="detailTitle";title.textContent=first(ad,["rubrik","titel","title","namn"]) || "Fordon till salu";
-  detailContent.appendChild(title);
-  const images=adImageItems(ad);
-  if(images.length){const gallery=document.createElement("div");gallery.className="detail-gallery";images.forEach((item,index)=>{const tile=document.createElement("div");tile.className="detail-image-tile";const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="lazy";img.referrerPolicy="no-referrer";img.addEventListener("click",()=>openImageLightbox(images,index));tile.appendChild(img);tile.appendChild(createImageLikeControl(ad,item));gallery.appendChild(tile);});detailContent.appendChild(gallery);}
-  const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?formatAdPrice(p,ad.country_code):"Pris enligt annons";detailContent.appendChild(price);
-  const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
-  const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
-  if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
-  const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
-  if(activeLanguage()!=="sv"){
-    const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
-    translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
-    detailContent.appendChild(translateButton);
-    applyListingTranslation(ad,title,desc,translateButton);
-  }
-  const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
-  if (ad.user_id) {
-    const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
-    contact.addEventListener("click",async()=>{
-      const { data: { session } } = await supabaseClient.auth.getSession();
-      if (!session) { openAuth(); showAuthMessage("Logga in för att kontakta säljaren."); return; }
-      contact.disabled = true;
-      openBegavoMessageComposer(ad, session, contact);
-    });
-    detailContent.appendChild(contact);
-  }
-  const shareButton=document.createElement("button");shareButton.className="secondary";shareButton.type="button";shareButton.textContent="Dela annons";
-  shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
-  const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
-  const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
+  // Öppna detaljrutan direkt – ett fel i en enskild bild eller extrafunktion
+  // ska aldrig göra att trycket på ”Visa annons” verkar inte fungera.
   detailModal.hidden=false;
-  recordAdView(ad);
+  detailContent.replaceChildren();
+  try {
+    const title=document.createElement("h2");title.id="detailTitle";title.textContent=first(ad,["rubrik","titel","title","namn"]) || "Fordon till salu";
+    detailContent.appendChild(title);
+    const images=adImageItems(ad);
+    if(images.length){
+      const gallery=document.createElement("div");gallery.className="detail-gallery";
+      images.forEach((item,index)=>{
+        const tile=document.createElement("div");tile.className="detail-image-tile";
+        const img=document.createElement("img");img.src=item.url;img.alt="Bild "+(index+1)+" av "+images.length;img.loading="eager";img.decoding="async";img.referrerPolicy="no-referrer";
+        img.addEventListener("click",()=>openImageLightbox(images,index));
+        img.addEventListener("error",()=>{img.alt="Bilden kunde inte laddas";img.classList.add("image-load-failed");});
+        tile.appendChild(img);
+        try { tile.appendChild(createImageLikeControl(ad,item)); } catch(error) { console.warn("Bildens gilla-knapp kunde inte visas:",error); }
+        gallery.appendChild(tile);
+      });
+      detailContent.appendChild(gallery);
+    } else {
+      const noImages=document.createElement("p");noImages.className="meta";noImages.textContent="Annonsen har inga registrerade bilder.";detailContent.appendChild(noImages);
+    }
+    const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?formatAdPrice(p,ad.country_code):"Pris enligt annons";detailContent.appendChild(price);
+    const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
+    const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
+    if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
+    const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
+    if(ad.is_external){
+      const source=document.createElement("p");source.className="meta";source.textContent="Extern annons · "+(ad.source_name||"Partnerkälla")+" · Visas med tillstånd från källan.";detailContent.appendChild(source);
+      const company=document.createElement("p");company.className="meta";company.textContent="Annonsör/säljare: "+(ad.company_name||"");detailContent.appendChild(company);
+      const original=document.createElement("a");original.href=ad.source_url;original.target="_blank";original.rel="noopener noreferrer";original.className="primary";original.textContent="Öppna originalannonsen";original.style.display="inline-flex";original.style.alignItems="center";original.style.justifyContent="center";original.style.textDecoration="none";detailContent.appendChild(original);
+    }
+    if(activeLanguage()!=="sv"){
+      const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
+      translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
+      detailContent.appendChild(translateButton);
+      applyListingTranslation(ad,title,desc,translateButton);
+    }
+    const sellerPhone=first(ad,["kontakt","phone","telefon"]); if(sellerPhone){const phoneRow=document.createElement("p");phoneRow.className="meta";const phoneLabel=document.createElement("strong");phoneLabel.textContent="Telefon: ";phoneRow.appendChild(phoneLabel);const phoneLink=document.createElement("a");phoneLink.href="tel:"+sellerPhone.replace(/[^+\\d]/g,"");phoneLink.textContent=sellerPhone;phoneRow.appendChild(phoneLink);detailContent.appendChild(phoneRow);}
+    if(ad.user_id){
+      const contact=document.createElement("button");contact.className="primary";contact.type="button";contact.textContent="Kontakta säljaren";
+      contact.addEventListener("click",async()=>{
+        const {data:{session}}=await supabaseClient.auth.getSession();
+        if(!session){openAuth();showAuthMessage("Logga in för att kontakta säljaren.");return;}
+        contact.disabled=true;openBegavoMessageComposer(ad,session,contact);
+      });
+      detailContent.appendChild(contact);
+    }
+    const shareButton=document.createElement("button");shareButton.className="secondary";shareButton.type="button";shareButton.textContent="Dela annons";
+    shareButton.addEventListener("click",()=>shareAd(ad));detailContent.appendChild(shareButton);
+    const created=first(ad,["created_at"]);if(created){const date=document.createElement("p");date.className="meta";const d=new Date(created);date.textContent="Publicerad: "+(Number.isNaN(d.getTime())?created:d.toLocaleDateString("sv-SE"));detailContent.appendChild(date);}
+    const views=document.createElement("p");views.className="meta ad-view-count";views.dataset.adViews=String(ad.id||"");views.textContent="👁 "+adViewCount(ad.id)+" visningar";detailContent.appendChild(views);
+    if(!ad.is_external) recordAdView(ad);
+  } catch(error) {
+    console.error("BEGAVO kunde inte visa hela annonsen:",error);
+    const message=document.createElement("p");message.className="status";message.textContent="Annonsen visas delvis. Ett innehållsfel uppstod: "+(error?.message||"Försök igen.");detailContent.appendChild(message);
+  }
 }
-const COUNTRY_STORAGE_KEY="begavo_market_country_v1";
+const COUNTRY_STORAGE_KEY="begavo_market_country_v2";
 const countryMarket=document.getElementById("countryMarket");
 function populateCountryMarket(){
   // Robustt landval även i webbläsare med begränsat Intl-stöd.
@@ -2441,6 +2641,10 @@ function populateCountryMarket(){
     catch(_){return countryName(a).localeCompare(countryName(b),"en");}
   });
   countryMarket.replaceChildren();
+  const allOption=document.createElement("option");
+  allOption.value="ALL";
+  allOption.textContent="🌍 Alla länder";
+  countryMarket.appendChild(allOption);
   const ordered=["SE",...countryCodes.filter(code=>code!=="SE")];
   ordered.forEach(code=>{
     const option=document.createElement("option");
@@ -2449,35 +2653,74 @@ function populateCountryMarket(){
     option.textContent=flag+" "+countryName(code);
     countryMarket.appendChild(option);
   });
-  countryMarket.value="SE";
+  countryMarket.value="ALL";
 }
 populateCountryMarket();
-function getMarketCountry(){return /^[A-Z]{2}$/.test(countryMarket?.value||"")?countryMarket.value:"SE";}
+function getMarketCountry(){const value=countryMarket?.value||"ALL";return value==="ALL"||/^[A-Z]{2}$/.test(value)?value:"ALL";}
 let requestedMarket="";
 try{requestedMarket=new URLSearchParams(window.location.search).get("market")||"";}catch(_){}
-if(/^[A-Z]{2}$/.test(requestedMarket)&&countryMarket.querySelector('option[value="'+requestedMarket+'"]')){
+if((requestedMarket==="ALL"||/^[A-Z]{2}$/.test(requestedMarket))&&countryMarket.querySelector('option[value="'+requestedMarket+'"]')){
   countryMarket.value=requestedMarket;
   try{localStorage.setItem(COUNTRY_STORAGE_KEY,requestedMarket);}catch(_){}
 }else{
-  try{const savedCountry=localStorage.getItem(COUNTRY_STORAGE_KEY);if(savedCountry&&countryMarket.querySelector('option[value="'+savedCountry+'"]'))countryMarket.value=savedCountry;}catch(_){}
+  // Startsidan visar hela världen som standard så nya annonser inte göms av ett gammalt landsval.
+  countryMarket.value="ALL";
+  try{localStorage.setItem(COUNTRY_STORAGE_KEY,"ALL");}catch(_){}
 }
 updateCurrencyLabels();
-countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
+countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
 async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
     // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
     const marketCountry = getMarketCountry();
     const adsQuery = new URLSearchParams({select:"*",order:"created_at.desc",limit:"1000"});
-    // Hämta endast vald marknad. Äldre annonser utan landskod räknas som svenska.
-    adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
+    // Hämta annonser från alla länder så startsidan kan sortera dem gemensamt efter publiceringstid.
+    if (marketCountry !== "ALL") adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
     const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?" + adsQuery.toString(), {
       headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    allAds = await r.json();
+    const begavoOwnedAds = await r.json();
+    // Visa endast partnerannonser som är godkända, har publiceringstillstånd
+    // och har verifierad originalkälla. Databasens RLS kontrollerar även giltighetstid.
+    let permittedExternalAds = [];
+    try {
+      const externalQuery = new URLSearchParams({
+        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
+        status: "eq.approved",
+        permission_confirmed: "eq.true",
+        source_verification_status: "eq.verified",
+        order: "starts_at.desc",
+        limit: "1000"
+      });
+      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
+        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
+      });
+      if (externalResponse.ok) {
+        permittedExternalAds = (await externalResponse.json()).map(item => ({
+          ...item,
+          created_at: item.starts_at || item.created_at,
+          id: "external:" + item.id,
+          is_external: true,
+          seller_type: "business",
+          rubrik: item.title,
+          kategori: item.category,
+          ort: item.location,
+          bild_url: item.image_url,
+          bilder: item.image_url ? [item.image_url] : [],
+          pris: item.price
+        }));
+      } else {
+        console.warn("BEGAVO kunde inte hämta verifierade partnerannonser:", externalResponse.status);
+      }
+    } catch (externalError) {
+      console.warn("BEGAVO:s verifierade partnerflöde är tillfälligt otillgängligt:", externalError);
+    }
+    allAds = [...begavoOwnedAds, ...permittedExternalAds];
+    updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
-    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO-databasen.";
+    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO. Partnerannonser inväntar verifierad källkontroll.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
@@ -2606,25 +2849,101 @@ startAdsAutoRefresh();
 
 const searchForm = document.getElementById("searchForm");
 const searchInput = document.getElementById("q");
-// Förifyll sökningen när besökaren kommer från en SEO-landningssida.
-const initialSearchQuery = new URLSearchParams(window.location.search).get("q");
-if (initialSearchQuery) searchInput.value = initialSearchQuery.slice(0, 120);
+const externalMarketInput = document.getElementById("q");
+const externalMarketLinks = {
+  facebook: q => "https://www.facebook.com/marketplace/search/?query=" + encodeURIComponent(q),
+  blocket: q => "https://www.blocket.se/recommerce/forsale/search?q=" + encodeURIComponent(q),
+  tradera: q => "https://www.tradera.com/search?q=" + encodeURIComponent(q),
+  ebay: q => "https://www.ebay.com/sch/i.html?_nkw=" + encodeURIComponent(q),
+  local: (q, country) => {
+    const language = (document.getElementById("begavoLanguage")?.value || document.documentElement.lang || "en").toLowerCase().split("-")[0];
+    const searchPhrases = {
+      sv: "begagnat köp och sälj marknadsplats",
+      en: "used items buy and sell marketplace",
+      de: "gebraucht kaufen und verkaufen marktplatz",
+      ar: "سوق بيع وشراء المستعمل",
+      fi: "käytettyjen tavaroiden osto ja myynti",
+      pl: "rynek rzeczy używanych kupno sprzedaż",
+      is: "notaðir hlutir kaup og sala markaður",
+      uk: "ринок вживаних речей купити продати"
+    };
+    const phrase = searchPhrases[language] || searchPhrases.en;
+    return "https://www.google.com/search?gl=" + encodeURIComponent(country) + "&hl=" + encodeURIComponent(language) + "&q=" + encodeURIComponent((q ? q + " " : "") + phrase);
+  }
+};
+function updateExternalCompanyOptions(){
+  const select=document.getElementById("searchScope");
+  if(!select)return;
+  const previousValue=select.value;
+  select.querySelectorAll("option[data-company-option='true']").forEach(option=>option.remove());
+  const companies=new Map();
+  allAds.filter(ad=>ad.is_external).forEach(ad=>{
+    const name=String(ad.company_name||ad.source_name||"").trim();
+    if(!name)return;
+    const key=name.toLocaleLowerCase("sv-SE");
+    if(!companies.has(key))companies.set(key,name);
+  });
+  [...companies.entries()]
+    .sort((a,b)=>a[1].localeCompare(b[1],"sv-SE"))
+    .forEach(([key,name])=>{
+      const option=document.createElement("option");
+      option.value="company:"+key;
+      option.textContent="Företag: "+name;
+      option.dataset.companyOption="true";
+      select.appendChild(option);
+    });
+  if(previousValue==="begavo"||previousValue==="partners"||[...companies.keys()].some(key=>"company:"+key===previousValue)){
+    select.value=previousValue;
+  }else{
+    select.value="partners";
+  }
+}
+function updateExternalMarketLinks(){
+  const searchText = (externalMarketInput?.value || "").trim();
+  const selectedCategory = document.querySelector(".cat.active")?.textContent?.trim() || "";
+  const term = [selectedCategory, searchText].filter(Boolean).join(" ").trim();
+  const country = getMarketCountry();
+  const countryLabel = countryMarket?.selectedOptions?.[0]?.textContent?.trim() || country;
+  document.querySelectorAll("[data-market]").forEach(link => {
+    const market = link.dataset.market;
+    const build = externalMarketLinks[market];
+    if (market === "blocket" || market === "tradera") {
+      link.hidden = country !== "SE";
+      link.style.display = country !== "SE" ? "none" : "";
+      link.href = term ? build(term) : (market === "blocket" ? "https://www.blocket.se/" : "https://www.tradera.com/");
+    } else if (market === "local") {
+      link.hidden = false;
+      link.href = build(term, country);
+      link.querySelector("span").textContent = "Sök i " + countryLabel + " ↗";
+    } else if (build) {
+      link.hidden = false;
+      link.href = term ? build(term) : (market === "facebook" ? "https://www.facebook.com/marketplace/" : "https://www.ebay.com/");
+    }
+  });
+  const heading = document.getElementById("externalMarketHeading");
+  if (heading) heading.textContent = "Sök även på andra marknadsplatser i " + countryLabel;
+}
+externalMarketInput?.addEventListener("input", updateExternalMarketLinks);
+externalMarketInput?.addEventListener("change", updateExternalMarketLinks);
+updateExternalMarketLinks();
 searchForm.addEventListener("submit", e => { e.preventDefault(); render(); });
 searchInput.addEventListener("input", render);
 searchInput.addEventListener("search", render);
-document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
+document.getElementById("searchScope")?.addEventListener("change", render);
+document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
 document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in eller skapa ett konto för att gå vidare."); return; }
-  editingAdId = null; editingOldImagePaths = []; editingAdData = null; editingAdData = null;
+  editingAdId = null; editingOldImagePaths = []; editingImageItems = []; editingAdData = null;
   document.getElementById("adForm").reset();
   renderAdSpecFields(document.getElementById("adType").value);
   document.getElementById("adTitle").textContent = "Lägg in en fordonsannons";
   document.getElementById("adSubmit").textContent = "Skicka annons";
   document.getElementById("adModal").hidden = false;
   document.getElementById("adMessage").textContent = "";
+  renderAdImageManager();updateAdImageCount();
   document.getElementById("adTitleInput").focus();
 });
 loginButton.addEventListener("click", openAuth);
@@ -2687,7 +3006,7 @@ myAdsButton.addEventListener("click", async () => {
       const actions=document.createElement("div");actions.className="member-actions";
       const edit=document.createElement("button");edit.className="secondary";edit.type="button";edit.textContent="Redigera";
       edit.addEventListener("click",()=>{
-        editingAdId=ad.id; editingAdData=ad; editingOldImagePaths=adImageItems(ad).map(x=>x.path).filter(Boolean); if(!editingOldImagePaths.length && first(ad,["bild_path"])) editingOldImagePaths=[first(ad,["bild_path"])];
+        editingAdId=ad.id; editingAdData=ad; editingImageItems=adImageItems(ad).map(item=>({...item})); editingOldImagePaths=editingImageItems.map(x=>x.path).filter(Boolean); if(!editingOldImagePaths.length && first(ad,["bild_path"])) editingOldImagePaths=[first(ad,["bild_path"])];
         document.getElementById("adForm").reset();
         document.getElementById("adTitle").textContent="Redigera annons";
         document.getElementById("adSubmit").textContent="Spara ändringar";
@@ -2699,7 +3018,8 @@ myAdsButton.addEventListener("click", async () => {
         document.getElementById("adCounty").value=first(ad,["lan","län","region","county"]);
         document.getElementById("adPhone").value=first(ad,["kontakt","phone","telefon"]);
         document.getElementById("adDescription").value=first(ad,["beskrivning","description","text"]);
-        document.getElementById("adMessage").textContent="Välj nya bilder för att ersätta bildgalleriet, eller lämna tomt för att behålla befintliga bilder.";
+        document.getElementById("adMessage").textContent="Ta bort enskilda befintliga bilder eller välj fler bilder. De nya läggs till i galleriet.";
+        renderAdImageManager();updateAdImageCount();
         closeMyAds();adModal.hidden=false;
       });
       const del=document.createElement("button");del.className="danger";del.type="button";del.textContent="Ta bort";
@@ -2731,9 +3051,22 @@ myAdsButton.addEventListener("click", async () => {
   }
 });
 logoutButton.addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signOut();
-  if (error) { accountStatus.textContent = "Kunde inte logga ut: " + error.message; return; }
-  accountStatus.textContent = "Du är utloggad.";
+  if (!supabaseClient || logoutButton.disabled) return;
+  logoutButton.disabled = true;
+  accountStatus.textContent = "Loggar ut…";
+  try {
+    const { error } = await supabaseClient.auth.signOut({ scope: "local" });
+    if (error) throw error;
+    const { data, error: sessionError } = await supabaseClient.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (data.session) throw new Error("Sessionen är fortfarande aktiv. Försök igen.");
+    setAuthUI(null);
+    accountStatus.textContent = "Du är utloggad.";
+  } catch (error) {
+    accountStatus.textContent = "Kunde inte logga ut: " + (error.message || "Okänt fel");
+  } finally {
+    logoutButton.disabled = false;
+  }
 });
 // Besöksland hämtas från Cloudflare edge. IP-adress eller trace-data sparas inte.
 const begavoVisitorCountryPromise=fetch("/cdn-cgi/trace",{cache:"no-store"})
@@ -2835,52 +3168,6 @@ async function openAdmin(){
   adminModal.hidden=false;
   await loadAdminPanel();
 }
-const BEGAVO_LOGO_BUCKET = "begavo-brand";
-const BEGAVO_LOGO_PATH = "begavo-logo.png";
-function applyBegavoLogo(url){
-  const img=document.getElementById("siteLogo");
-  const preview=document.getElementById("adminLogoPreview");
-  if(img && url) img.src=url;
-  if(preview && url) preview.src=url;
-}
-async function loadBegavoLogo(){
-  try{
-    const {data,error}=await supabaseClient.from("begavo_admin_settings").select("setting_value").eq("setting_key","site_logo").maybeSingle();
-    if(error) throw error;
-    const value=data?.setting_value||{};
-    if(value.path && value.bucket){
-      const {data:publicData}=supabaseClient.storage.from(value.bucket).getPublicUrl(value.path);
-      // Använd den sparade logotypen både i sidhuvudet och i adminförhandsvisningen.
-      // Tidsstämpeln förhindrar att webbläsaren visar en gammal cachad version.
-      if(publicData?.publicUrl){
-        applyBegavoLogo(publicData.publicUrl+"?v="+Date.now());
-      }
-    }
-  }catch(error){ console.warn("Kunde inte läsa sparad BEGAVO-logotyp:",error.message); }
-}
-document.getElementById("adminLogoUpload").addEventListener("click",async()=>{
-  const input=document.getElementById("adminLogoFile");
-  const status=document.getElementById("adminLogoStatus");
-  const button=document.getElementById("adminLogoUpload");
-  const file=input.files?.[0];
-  if(!file){status.textContent="Välj en bild först.";return;}
-  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){status.textContent="Välj PNG, JPG eller WebP.";return;}
-  if(file.size>5*1024*1024){status.textContent="Bilden får vara högst 5 MB.";return;}
-  button.disabled=true;status.textContent="Laddar upp logotypen…";
-  try{
-    const {data:{session},error:sessionError}=await supabaseClient.auth.getSession();
-    if(sessionError) throw sessionError;
-    if(!session || session.user.app_metadata?.role!=="admin") throw new Error("Endast administratören får byta logotyp.");
-    const {error:uploadError}=await supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).upload(BEGAVO_LOGO_PATH,file,{upsert:true,contentType:file.type,cacheControl:"0"});
-    if(uploadError) throw uploadError;
-    const {data:publicData}=supabaseClient.storage.from(BEGAVO_LOGO_BUCKET).getPublicUrl(BEGAVO_LOGO_PATH);
-    const {error:saveError}=await supabaseClient.from("begavo_admin_settings").upsert({setting_key:"site_logo",setting_value:{bucket:BEGAVO_LOGO_BUCKET,path:BEGAVO_LOGO_PATH}},{onConflict:"setting_key"});
-    if(saveError) throw saveError;
-    applyBegavoLogo(publicData.publicUrl+"?v="+Date.now());
-    status.textContent="Ny BEGAVO-logotyp är sparad!";input.value="";
-  }catch(error){status.textContent="Kunde inte byta logotyp: "+(error.message||"Okänt fel");}
-  finally{button.disabled=false;}
-});
 const adminReviewList = document.getElementById("adminReviewList");
 const adminManagedAdsList = document.getElementById("adminManagedAdsList");
 async function loadAdminManagedAds(){
@@ -3140,6 +3427,122 @@ async function loadAdminClickAnalytics(){
     stats.replaceChildren();
   }
 }
+async function loadAdminOpsAlerts(){
+  const container=document.getElementById("adminOpsAlertsList");
+  const refresh=document.getElementById("adminOpsAlertsRefresh");
+  if(!container)return;
+  if(refresh)refresh.disabled=true;
+  container.replaceChildren();
+  try{
+    const {data,error}=await supabaseClient.rpc("begavo_admin_ops_alerts");
+    if(error)throw error;
+    const alerts=Array.isArray(data)?data:[];
+    if(!alerts.length){
+      const empty=document.createElement("p");
+      empty.className="status";
+      empty.textContent="Inga aktiva driftlarm. Övervakningen fungerar och har inget att rapportera just nu.";
+      container.appendChild(empty);
+      return;
+    }
+    alerts.forEach(alert=>{
+      const card=document.createElement("div");
+      card.className="member-ad";
+      card.style.borderLeft=alert.severity==="critical"?"4px solid #e35d68":"4px solid #e5b34f";
+      const heading=document.createElement("strong");
+      heading.textContent=(alert.severity==="critical"?"KRITISKT · ":"VARNING · ")+(alert.title||alert.alert_type||"Driftlarm");
+      const time=document.createElement("div");
+      time.className="meta";
+      time.textContent="Upptäckt: "+new Date(alert.created_at).toLocaleString("sv-SE");
+      card.append(heading,time);
+      if(alert.details&&typeof alert.details==="object"){
+        const details=document.createElement("pre");
+        details.style.cssText="white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 monospace;color:var(--muted);margin:10px 0 0";
+        details.textContent=JSON.stringify(alert.details,null,2);
+        card.appendChild(details);
+      }
+      container.appendChild(card);
+    });
+  }catch(error){
+    const message=document.createElement("p");
+    message.className="status";
+    message.textContent="Driftlarmen kunde inte hämtas: "+(error.message||"Okänt fel");
+    container.appendChild(message);
+  }finally{
+    if(refresh)refresh.disabled=false;
+  }
+}
+async function loadExternalAdVerificationAdmin(){
+  const status=document.getElementById("adminExternalVerifyStatus");
+  const list=document.getElementById("adminExternalVerifyList");
+  if(!status||!list||!supabaseClient)return;
+  status.textContent="Hämtar partnerannonser…";list.replaceChildren();
+  const {data,error}=await supabaseClient.from("begavo_external_ads")
+    .select("id,source_key,source_name,source_url,title,description,category,price,currency,location,permission_confirmed,status,source_verification_status,source_verified_at,source_verified_host,source_verification_reason,content_review_status,content_reviewed_at,content_review_reason,updated_at")
+    .order("updated_at",{ascending:false}).limit(50);
+  if(error)throw error;
+  if(!data?.length){status.textContent="Inga partnerannonser i granskningslistan.";return;}
+  data.forEach(ad=>{
+    const card=document.createElement("article");card.className="member-ad";
+    const title=document.createElement("h4");title.textContent=ad.title||"Annons utan rubrik";
+    const meta=document.createElement("p");meta.className="modal-help";
+    meta.textContent=(ad.source_name||ad.source_key||"Partner")+" · "+(ad.category||"okänd kategori")+" · "+(ad.status||"okänd status")+" · "+(ad.source_verification_status||"unverified")+" · innehåll: "+(ad.content_review_status||"pending");
+    const reason=document.createElement("p");reason.className="status";reason.textContent=ad.source_verification_reason||"Ingen kontrollorsak registrerad.";
+    const details=document.createElement("p");details.className="modal-help";details.textContent=[ad.description,ad.location,ad.price!=null?String(ad.price)+" "+(ad.currency||""):""].filter(Boolean).join(" · ");
+    card.append(title,meta,details,reason);
+    if(ad.source_url){const link=document.createElement("a");link.href=ad.source_url;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Öppna originalkällan";card.appendChild(link);}
+    const fresh=ad.source_verification_status==="verified"&&ad.source_verified_at&&Date.now()-Date.parse(ad.source_verified_at)<24*60*60*1000;
+    const contentPending=(ad.content_review_status||"pending")==="pending";
+    if(ad.status==="rejected"&&fresh&&ad.permission_confirmed){
+      const restore=document.createElement("button");restore.type="button";restore.className="secondary";restore.textContent="Återför till granskningskön";
+      restore.addEventListener("click",async()=>{
+        restore.disabled=true;
+        try{
+          const {data:restored,error:restoreError}=await supabaseClient.from("begavo_external_ads")
+            .update({status:"pending",content_review_status:"pending",content_reviewed_at:null,content_review_reason:"Återförd till manuell granskning efter ny källverifiering.",updated_at:new Date().toISOString()})
+            .eq("id",ad.id).eq("status","rejected").eq("permission_confirmed",true).eq("source_verification_status","verified")
+            .gt("source_verified_at",new Date(Date.now()-24*60*60*1000).toISOString()).select("id").maybeSingle();
+          if(restoreError)throw restoreError;
+          if(!restored)throw new Error("Källverifieringen har löpt ut eller posten har ändrats. Kör en ny kontroll.");
+          status.textContent="Annonsen har återförts till manuell granskningskö – inte publicerad.";
+          await loadExternalAdVerificationAdmin();
+        }catch(e){status.textContent="Kunde inte återföra annonsen: "+(e.message||"Okänt fel");restore.disabled=false;}
+      });
+      card.appendChild(restore);
+    }
+    if(ad.status==="pending"&&fresh&&contentPending){
+      const approve=document.createElement("button");approve.type="button";approve.className="secondary";approve.textContent="Godkänn verifierad partnerannons";
+      approve.addEventListener("click",async()=>{
+        approve.disabled=true;
+        try{
+          const {data:updated,error:updateError}=await supabaseClient.from("begavo_external_ads")
+            .update({status:"approved",content_review_status:"approved",content_reviewed_at:new Date().toISOString(),content_review_reason:"Manuellt innehållsgranskad av BEGAVO-administratör.",updated_at:new Date().toISOString()})
+            .eq("id",ad.id).eq("status","pending").eq("source_verification_status","verified").eq("content_review_status","pending")
+            .gt("source_verified_at",new Date(Date.now()-24*60*60*1000).toISOString()).select("id").maybeSingle();
+          if(updateError)throw updateError;
+          if(!updated)throw new Error("Verifieringen har löpt ut eller annonsen har ändrats. Kör en ny kontroll.");
+          status.textContent="Partnerannonsen godkändes efter källkontroll och manuell innehållsgranskning."
+          await loadExternalAdVerificationAdmin();
+        }catch(e){status.textContent="Kunde inte godkänna annonsen: "+(e.message||"Okänt fel");approve.disabled=false;}
+      });
+      card.appendChild(approve);
+    }
+    list.appendChild(card);
+  });
+  status.textContent="Visar "+data.length+" partnerannonser. Endast nyligen verifierade annonser kan godkännas.";
+}
+document.getElementById("adminExternalVerifyRun")?.addEventListener("click",async()=>{
+  const button=document.getElementById("adminExternalVerifyRun"),status=document.getElementById("adminExternalVerifyStatus");
+  button.disabled=true;status.textContent="Kontrollerar källor…";
+  try{
+    const {data,error}=await supabaseClient.functions.invoke("begavo-verify-external-ads",{body:{limit:50}});
+    if(error)throw error;
+    status.textContent="Kontrollerade "+(data.checked||0)+". Verifierade: "+(data.verified||0)+". Avvisade: "+(data.rejected||0)+". Saknar stödd partnerkoppling: "+(data.unsupported||0)+". Fel: "+(data.errors||0)+".";
+    await loadExternalAdVerificationAdmin();
+  }catch(e){status.textContent="Källkontrollen kunde inte köras: "+(e.message||"Kontrollera administratörsbehörigheten.");}
+  finally{button.disabled=false;}
+});
+
+document.getElementById("adminOpsAlertsRefresh")?.addEventListener("click",loadAdminOpsAlerts);
 async function loadAdminPanel(){
   adminStatus.textContent="Hämtar statistik och inställningar…";
   try{
@@ -3156,13 +3559,13 @@ async function loadAdminPanel(){
     await loadAdminImageAudit();
     await loadAdminImageLikes();
     await loadAdminClickAnalytics();
+    await loadAdminOpsAlerts();
+    await loadExternalAdVerificationAdmin();
     const d=statsResult.data||{};
     const cards=[ ["Annonser",d.annonser], ["Meddelanden",d.meddelanden], ["Favoriter",d.favoriter], ["Olästa notiser",d.olasta_notiser] ];
     adminStats.replaceChildren();
     cards.forEach(([label,value])=>{const el=document.createElement("div");el.className="admin-stat";el.append(document.createTextNode(label));const strong=document.createElement("strong");strong.textContent=String(value ?? 0);el.appendChild(strong);adminStats.appendChild(el);});
     const settings=Object.fromEntries((settingsResult.data||[]).map(x=>[x.setting_key,x.setting_value]));
-    const logoSetting=settings.site_logo||{};
-    if(logoSetting.path && logoSetting.bucket){const {data:logoData}=supabaseClient.storage.from(logoSetting.bucket).getPublicUrl(logoSetting.path);if(logoData?.publicUrl)applyBegavoLogo(logoData.publicUrl+"?v="+Date.now());}
     document.getElementById("adminSiteName").value=settings.site_name?.value || "BEGAVO";
     document.getElementById("adminNotice").value=settings.internal_notice?.value || "";
     adminNotesList.replaceChildren();
@@ -3362,11 +3765,11 @@ const adModal = document.getElementById("adModal");
 function closeAdModal(){ adModal.hidden = true; }
 document.getElementById("closeAd").addEventListener("click", closeAdModal);
 adModal.addEventListener("click", e => { if(e.target === adModal) closeAdModal(); });
+document.getElementById("addAdImages").addEventListener("click", () => document.getElementById("adImage").click());
 document.getElementById("adImage").addEventListener("change", e => {
   const files=Array.from(e.target.files||[]);
-  document.getElementById("imageCount").textContent=files.length
-    ? files.length+" av 6 bilder valda. De optimeras automatiskt före uppladdning."
-    : "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.";
+  if(editingImageItems.length+files.length>MAX_AD_IMAGES){e.target.value="";document.getElementById("adMessage").textContent="Du kan ha högst 6 bilder totalt. Ta bort en befintlig bild eller välj färre nya.";}
+  updateAdImageCount();
 });
 document.getElementById("adForm").addEventListener("submit", async e => {
   e.preventDefault();
@@ -3381,22 +3784,17 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
     if(sessionError) throw sessionError;
     if(!session){ closeAdModal(); openAuth(); showAuthMessage("Logga in för att lägga in en annons."); return; }
+    if(!editingAdId && getMarketCountry()==="ALL") throw new Error("Välj land för annonsen i landlistan innan du publicerar den.");
     const imageFiles = Array.from(document.getElementById("adImage").files || []);
-    if (imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ladda upp högst 6 bilder per annons.");
+    if (editingImageItems.length + imageFiles.length > MAX_AD_IMAGES) throw new Error("Du kan ha högst 6 bilder totalt per annons.");
+    if (editingImageItems.length + imageFiles.length < 1) throw new Error("Minst en annonsbild krävs. Lägg till en bild innan du publicerar.");
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
     for (const file of imageFiles) {
       if (!allowedTypes.includes(file.type)) throw new Error("Alla bilder måste vara JPG, PNG eller WebP.");
       
     }
-    let imageItems = editingAdId ? adImageItems({bilder: []}) : [];
-    if (editingAdId && !imageFiles.length) {
-      // Vid redigering utan nya filer behålls befintliga bildlänkar och sökvägar.
-      const oldAd = editingAdData || allAds.find(a => a.id === editingAdId);
-      imageItems = oldAd ? adImageItems(oldAd) : [];
-      if (!imageItems.length && editingOldImagePaths.length) imageItems = editingOldImagePaths.map(path => ({path, url: ""})).filter(x=>x.url);
-    }
+    let imageItems = editingAdId ? editingImageItems.map(item=>({...item})) : []; 
     if (imageFiles.length) {
-      imageItems = [];
       for (let index = 0; index < imageFiles.length; index++) {
         const originalFile = imageFiles[index];
         message.textContent = "Optimerar bild " + (index + 1) + " av " + imageFiles.length + "…";
@@ -3435,13 +3833,15 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     if(!moderationResult || !moderationResult.success) {
       throw new Error(moderationResult?.error || "AI-granskningen kunde inte slutföras.");
     }
-    if(editingAdId && uploadedImagePaths.length && editingOldImagePaths.length){
-      const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(editingOldImagePaths);
-      if(oldImageError) console.warn("Gamla bildfiler kunde inte tas bort:",oldImageError.message);
+    const retainedPaths=new Set(imageItems.map(item=>item.path).filter(Boolean));
+    const removedImagePaths=editingOldImagePaths.filter(path=>!retainedPaths.has(path));
+    if(editingAdId && removedImagePaths.length){
+      const {error:oldImageError}=await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(removedImagePaths);
+      if(oldImageError) console.warn("Borttagna annonsbilder kunde inte raderas från lagringen:",oldImageError.message);
     }
     message.textContent = moderationResult.status === "approved" ? (editingAdId ? "Ändringarna är AI-granskade och annonsen är publicerad!" : "Annonsen är AI-granskad och publicerad!") : "Annonsen är sparad och väntar på manuell kontroll." + (Array.isArray(moderationResult.reasons) && moderationResult.reasons.length ? " Orsak: " + moderationResult.reasons.join("; ") : "");
     document.getElementById("adForm").reset();
-    editingAdId=null;editingOldImagePaths=[];editingAdData=null;
+    editingAdId=null;editingOldImagePaths=[];editingImageItems=[];editingAdData=null;
     await loadAds();
     setTimeout(closeAdModal, 1000);
   } catch(error) {
@@ -3452,109 +3852,6 @@ document.getElementById("adForm").addEventListener("submit", async e => {
 });
 
 
-const vehicleExpertModal = document.getElementById("vehicleExpertModal");
-const vehicleExpertForm = document.getElementById("vehicleExpertForm");
-function openVehicleExpert() {
-  if (!supabaseClient) { document.getElementById("accountStatus").textContent = "Inloggningen laddas fortfarande. Försök igen om en liten stund."; return; }
-  supabaseClient.auth.getSession().then(({data}) => {
-    if (!data.session) { openAuth(); showAuthMessage("Logga in för att ställa en fordonsfråga."); return; }
-    vehicleExpertModal.hidden = false; document.body.style.overflow = "hidden"; document.getElementById("vehicleExpertQuestion").focus();
-  });
-}
-function closeVehicleExpert() { vehicleExpertModal.hidden = true; document.body.style.overflow = ""; }
-document.getElementById("openVehicleExpert").addEventListener("click", openVehicleExpert);
-document.getElementById("closeVehicleExpert").addEventListener("click", closeVehicleExpert);
-vehicleExpertModal.addEventListener("click", event => { if (event.target === vehicleExpertModal) closeVehicleExpert(); });
-const vehicleExpertPhoto = document.getElementById("vehicleExpertPhoto");
-const vehicleExpertPhotoPreview = document.getElementById("vehicleExpertPhotoPreview");
-const vehicleExpertReadPhoto = document.getElementById("vehicleExpertReadPhoto");
-const vehicleExpertPhotoStatus = document.getElementById("vehicleExpertPhotoStatus");
-let vehicleExpertPhotoFile = null;
-let vehicleExpertOcrText = "";
-vehicleExpertPhoto.addEventListener("change", () => {
-  const file = vehicleExpertPhoto.files && vehicleExpertPhoto.files[0];
-  vehicleExpertPhotoFile = null; vehicleExpertOcrText = ""; vehicleExpertReadPhoto.disabled = true;
-  if (!file) { vehicleExpertPhotoPreview.hidden = true; vehicleExpertPhotoStatus.textContent = "Ingen bild vald."; return; }
-  if (!file.type.startsWith("image/")) { vehicleExpertPhoto.value = ""; vehicleExpertPhotoStatus.textContent = "Välj en bildfil."; return; }
-  if (file.size > 8 * 1024 * 1024) { vehicleExpertPhoto.value = ""; vehicleExpertPhotoStatus.textContent = "Bilden är större än 8 MB. Ta en mindre bild."; return; }
-  vehicleExpertPhotoFile = file;
-  vehicleExpertPhotoPreview.src = URL.createObjectURL(file);
-  vehicleExpertPhotoPreview.hidden = false;
-  vehicleExpertReadPhoto.disabled = false;
-  vehicleExpertPhotoStatus.textContent = "Bild vald. Tryck på Läs av protokollet.";
-});
-vehicleExpertReadPhoto.addEventListener("click", async () => {
-  if (!vehicleExpertPhotoFile) return;
-  vehicleExpertReadPhoto.disabled = true; vehicleExpertPhotoStatus.textContent = "Förbereder textavläsning…";
-  try {
-    if (!window.Tesseract) {
-      await new Promise((resolve,reject) => {
-        const script=document.createElement("script"); script.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-        script.onload=resolve; script.onerror=()=>reject(new Error("Kunde inte ladda textavläsningen. Kontrollera internetanslutningen."));
-        document.head.appendChild(script);
-      });
-    }
-    vehicleExpertPhotoStatus.textContent = "Läser av bilden. Det kan ta en liten stund…";
-    const worker=await window.Tesseract.createWorker("swe+eng",1,{logger:info=>{if(info.status==="recognizing text") vehicleExpertPhotoStatus.textContent="Läser av protokollet: "+Math.round((info.progress||0)*100)+" %";}});
-    try {
-      const result=await worker.recognize(vehicleExpertPhotoFile);
-      vehicleExpertOcrText=(result.data.text||"").trim();
-    } finally { await worker.terminate(); }
-    if (!vehicleExpertOcrText) throw new Error("Ingen läsbar text hittades. Prova att ta en skarpare bild med bättre ljus.");
-    const context=document.getElementById("vehicleExpertContext");
-    const marker="\n\nAVLÄST TEXT FRÅN FOTOGRAFERAT PROTOKOLL (kontrollera mot originalet):\n";
-    context.value=(context.value.split(marker)[0]+marker+vehicleExpertOcrText).slice(0,6000);
-    vehicleExpertPhotoStatus.textContent="Avläsningen är klar och texten har lagts till i fordonsuppgifterna. Kontrollera siffrorna noggrant.";
-  } catch(error) { vehicleExpertPhotoStatus.textContent=error.message||"Textavläsningen misslyckades."; }
-  finally { vehicleExpertReadPhoto.disabled=!vehicleExpertPhotoFile; }
-});
-vehicleExpertForm.addEventListener("submit", async event => {
-  event.preventDefault();
-  const question=document.getElementById("vehicleExpertQuestion").value.trim();
-  const vehicleContext=document.getElementById("vehicleExpertContext").value.trim().slice(0,3000);
-  const submit=document.getElementById("vehicleExpertSubmit"),loading=document.getElementById("vehicleExpertLoading");
-  const message=document.getElementById("vehicleExpertMessage");
-  if(question.length<5){message.textContent="Skriv en lite mer utförlig fråga.";return;}
-  submit.disabled=true;loading.hidden=false;message.style.color="#ffd27b";
-  message.textContent="Vi arbetar med din fråga – kostnadsfritt.";
-  try{
-    const {data:sessionData}=await supabaseClient.auth.getSession();
-    if(!sessionData.session)throw new Error("Logga in med e-post och lösenord först.");
-    const {data,error}=await supabaseClient.functions.invoke("begavo-vehicle-expert",{body:{question,vehicle_context:vehicleContext}});
-    if(error){let detail=error.message||"Frågan kunde inte tas emot.";try{const response=error.context;if(response&&typeof response.json==="function"){const payload=await response.json();if(payload?.error)detail=payload.error;}}catch(_){}throw new Error(detail);}
-    if(data?.error)throw new Error(data.error);
-    await showVehicleExpertAnswer(data);
-    message.style.color="#8ee0ad";
-    message.textContent="Klart! Din fråga har besvarats utan betalning.";
-  }catch(error){
-    message.textContent=error.message||"Frågan kunde inte besvaras just nu.";
-    message.style.color="#ff9b9b";
-  }finally{submit.disabled=false;loading.hidden=true;}
-});
-async function showVehicleExpertAnswer(data){
-  const result=document.getElementById("vehicleExpertResult"),answer=document.getElementById("vehicleExpertAnswer"),sources=document.getElementById("vehicleExpertSources");
-  if(!data||!data.answer)throw new Error(data?.error||"Inget svar kunde hämtas.");
-  answer.textContent=data.answer;sources.replaceChildren();
-  const imageList=Array.isArray(data.images)?data.images.slice(0,3):[];
-  imageList.forEach(item=>{
-    if(!item||typeof item.url!=="string"||!/^https?:\/\//i.test(item.url))return;
-    const figure=document.createElement("figure");
-    figure.style.cssText="margin:14px 0;padding:10px;background:#101b2b;border:1px solid #35465c;border-radius:12px";
-    const img=document.createElement("img");img.src=item.url;img.alt=String(item.alt||"Exempelbild från källan").slice(0,240);img.loading="lazy";img.referrerPolicy="no-referrer";img.style.cssText="display:block;width:100%;height:auto;max-height:360px;object-fit:contain;border-radius:8px";
-    img.onerror=()=>figure.remove();figure.appendChild(img);
-    const caption=document.createElement("figcaption");caption.textContent=String(item.alt||"Exempelbild").slice(0,240);caption.style.cssText="font-size:13px;color:#c4cede;margin-top:8px";figure.appendChild(caption);
-    if(item.source_url){const a=document.createElement("a");a.href=item.source_url;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Bildkälla: "+String(item.source_title||"originalkälla");a.style.cssText="display:block;font-size:12px;color:#ffd27b;margin-top:5px";figure.appendChild(a)}
-    answer.appendChild(figure);
-  });
-  const label=document.createElement("strong");
-  label.textContent=data.sources_verified===true?"✓ Regelstödet är verifierat":data.searched_official_sources===true?"⚠ Officiella källsidor hämtade – regelstödet är inte juridiskt verifierat":"⚠ Inga officiella källsidor kunde hämtas – endast preliminär vägledning";
-  label.style.color=data.sources_verified===true?"#8ee0ad":"#ffd27b";sources.appendChild(label);
-  if(Array.isArray(data.sources)&&data.sources.length){
-    const heading=document.createElement("strong");heading.textContent="Officiella källor";sources.appendChild(heading);
-    data.sources.forEach(source=>{const link=document.createElement("a");link.href=source.url;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title||source.url;sources.appendChild(link);});
-  }
-  result.hidden=false;result.scrollIntoView({behavior:"smooth",block:"start"});
-}
 async function loadBegavoRegulationFeed(){
   const status=document.getElementById("regUpdateStatus"),verified=document.getElementById("regVerifiedList"),changes=document.getElementById("regChangeList"),note=document.getElementById("regDisclaimer"),warnings=document.getElementById("regSourceWarnings");
   if(!status||!verified||!changes)return;
@@ -3643,8 +3940,14 @@ async function updateSiteVisitorCounter(session) {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+  let authUiSyncVersion = 0;
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
-    setAuthUI(nextSession);
+    // Använd sessionen direkt från Supabase-händelsen. En extra getSession()
+    // här kunde hinna returnera ett äldre null-läge och dölja kontoknapparna.
+    authUiSyncVersion++;
+    setAuthUI(nextSession || null);
+    if (nextSession) loadFavorites();
+    else { favoriteIds = new Set(); render(); }
     if (event === "PASSWORD_RECOVERY") {
       setAuthFormMode("recovery");
       document.getElementById("authPassword").value = "";
@@ -3653,15 +3956,15 @@ async function updateSiteVisitorCounter(session) {
       document.getElementById("authPassword").focus();
       showAuthMessage("Verifieringen lyckades. Välj nu ett nytt lösenord.");
     }
-    if (nextSession) loadFavorites(); else { favoriteIds = new Set(); render(); }
   });
+  const initialAuthSyncVersion = authUiSyncVersion;
   const { data: { session }, error } = await supabaseClient.auth.getSession();
   if(error) accountStatus.textContent = "Kunde inte läsa inloggningen: " + error.message;
-  setAuthUI(session);
+  // Skriv inte över en nyare inloggningshändelse med ett gammalt initialt svar.
+  if (initialAuthSyncVersion === authUiSyncVersion) setAuthUI(session);
   await updateSiteVisitorCounter(session);
   loadBegavoRegulationFeed();
   setInterval(loadBegavoRegulationFeed, 15 * 60 * 1000);
-  await loadBegavoLogo();
   await loadFavorites();
 })();
 loadAds();
@@ -3696,6 +3999,7 @@ loadAds();
     "Husbilar":"Motorhomes",
     "Husvagnar":"Caravans",
     "Släp":"Trailers",
+    "Båtar":"Boats","Båt":"Boat","Fartyg":"Ships","Båtdelar":"Boat parts","Flygplan":"Aircraft","Helikoptrar":"Helicopters","Helikopter":"Helicopter","Flygplansdelar":"Aircraft parts",
     "Elsparkcyklar":"Electric scooters",
     "Verktyg":"Tools",
     "Elektronik":"Electronics",
@@ -3819,7 +4123,7 @@ loadAds();
   "Telefonnummer (frivilligt)": "Phone number (optional)",
   "Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.": "Optional. The number will be shown publicly in the listing so buyers can call you.",
   "Annonsbild (valfritt)": "Listing photo (optional)",
-  "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.": "Choose up to 6 images. JPG, PNG or WebP – large images are compressed automatically.",
+  "Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.": "Choose up to 6 images. JPG, PNG or WebP – large images are compressed automatically.",
   "JPG, PNG eller WebP. Stora bilder minskas automatiskt till under 5 MB. Bilden blir offentligt synlig tillsammans med annonsen. Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.": "JPG, PNG or WebP. Large images are automatically reduced to under 5 MB. The image will be publicly visible with the listing. Do not choose images containing personal information or registration plates unless you want to publish them.",
   "* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.": "* Required fields. Publishing requires the listing database columns and permissions to be configured.",
   "Mina annonser": "My listings",
@@ -3896,6 +4200,11 @@ loadAds();
       "SVERIGES MARKNADSPLATS FÖR BEGAGNAT":"DE MARKTPLAATS VOOR TWEEDEHANDSARTIKELEN","Fordon och prylar.":"Voertuigen en spullen.","Redo för en ny ägare.":"Klaar voor een nieuwe eigenaar.",
       "Hitta nästa fordon eller sak – eller ge dina egna prylar ett nytt liv.":"Vind je volgende voertuig of voorwerp, of geef je spullen een nieuw leven.",
       "Sök annonser":"Advertenties zoeken","Sök":"Zoeken","Välj kategori":"Kies een categorie","Alla annonser":"Alle advertenties","Bilar":"Auto’s","Bil":"Auto","MC":"Motoren","Mopeder":"Brommers","A-traktorer":"A-tractoren","Husbilar":"Campers","Husvagnar":"Caravans","Släp":"Aanhangers","Elsparkcyklar":"Elektrische steps","Verktyg":"Gereedschap","Elektronik":"Elektronica","Kläder & skor":"Kleding & schoenen","Hem & inredning":"Wonen & inrichting","Fritid & sport":"Vrije tijd & sport","Barn & familj":"Kinderen & familie","Övrigt":"Overig","Senaste annonser":"Nieuwste advertenties","Lägg in annons":"Advertentie plaatsen","Skapa annons":"Advertentie maken","Logga in":"Inloggen","Logga ut":"Uitloggen","Skapa nytt konto":"Account aanmaken","Mina annonser":"Mijn advertenties","Inkorg":"Inbox","Adminpanel":"Beheerpaneel","Kontakta BEGAVO":"Contact met BEGAVO","Du är inte inloggad.":"Je bent niet ingelogd.","Laddar annonser…":"Advertenties laden…","Rubrik *":"Titel *","Kategori *":"Categorie *","Pris i lokal valuta *":"Prijs in lokale valuta *","Ort *":"Plaats *","Beskrivning *":"Beschrijving *","Skicka annons":"Advertentie verzenden","Glömt lösenord?":"Wachtwoord vergeten?","E-postadress":"E-mailadres","Lösenord":"Wachtwoord","Stäng":"Sluiten","Ändra":"Bewerken","Ta bort":"Verwijderen","Kontakta säljaren":"Verkoper contacteren","Det finns ännu inga publicerade annonser.":"Er zijn nog geen advertenties geplaatst."
+    },
+    is:{
+      "En värld som förenar.":"Heimur sem sameinar okkur.",
+      "Möjligheter som för oss närmare.":"Tækifæri sem færa okkur nær hvert öðru.",
+      "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Uppgötvum, hittumst og verslum – saman sköpum við verðmæti um allan heim."
     },
     pl:{
       "Land / marknad":"Kraj / rynek","Språk / Language":"Język","Du ser annonser från det valda landet. Sverige är förvalt.":"Widzisz ogłoszenia z wybranego kraju. Domyślnie wybrano Szwecję.",
@@ -4013,40 +4322,7 @@ loadAds();
     "Sök fordon, kläder eller prylar…":"Zoek voertuigen, kleding of spullen…"
   });
   translationsByLanguage.is=translationsByLanguage.is||{};
-  Object.assign(translationsByLanguage.is,{
-    "Sortera annonser":"Raða auglýsingum","Senast upplagda":"Nýjustu fyrst","Äldst först":"Elstu fyrst",
-    "Lägsta pris":"Lægsta verð","Högsta pris":"Hæsta verð","Fler filter":"Fleiri síur",
-    "Från pris (SEK)":"Lágmarksverð (SEK)","Till pris (SEK)":"Hámarksverð (SEK)",
-    "Län":"Sýsla","Hela Sverige":"Allt Svíþjóð","Ort":"Staður","Rensa":"Hreinsa",
-    "Mina sparade sökningar":"Vistaðar leitir mínar","Välj sparad sökning…":"Veldu vistaða leit…",
-    "Spara sökning":"Vista leit","Favoriter":"Uppáhald","Senaste annonserna · Alla kategorier":"Nýjustu auglýsingar · Allir flokkar",
-    "Visar 3 annonser från BEGAVO-databasen.":"Sýni 3 auglýsingar úr BEGAVO-gagnagrunninum.",
-    "Bild på fordonet":"Mynd af ökutækinu","visningar":"skoðanir","Inlagd:":"Sett inn:",
-    "Elscooter":"Rafhlaupahjól","Elsparkcykel":"Rafhlaupahjól","Bil":"Bíll","Moped":"Létt bifhjól",
-    "Fråga om fordon":"Spyrðu um ökutæki",
-    "Kostnadsfri vägledning med stöd av offentliga regler och myndighetskällor. Kontrollera alltid källor och gällande föreskrifter inför beslut.":"Ókeypis leiðbeiningar byggðar á opinberum reglum og heimildum stjórnvalda. Athugaðu alltaf heimildir og gildandi reglur áður en ákvörðun er tekin.",
-    "Ställ en fråga":"Spyrðu spurningar","Driver du företag?":"Rekur þú fyrirtæki?",
-    "Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.":"Stofnaðu fyrirtækjaaðgang, safnaðu auglýsingum ykkar á einum stað og sýndu viðskiptavinum að þið seljið sem fyrirtæki.",
-    "Skapa företagskonto":"Stofna fyrirtækjaaðgang",
-    "Köp och sälj begagnat i hela Sverige på BEGAVO":"Kauptu og seldu notað um allt Svíþjóð á BEGAVO",
-    "BEGAVO är en svensk marknadsplats för begagnade fordon och prylar. Utforska våra kategorier för att hitta annonser, jämföra pris och skick eller lägga upp något du vill sälja. Varje kategori har en egen sida med information och genväg till annonserna.":"BEGAVO er sænskur markaðstorg fyrir notuð ökutæki og hluti. Skoðaðu flokkana okkar til að finna auglýsingar, bera saman verð og ástand eða setja inn það sem þú vilt selja. Hver flokkur hefur sína eigin síðu með upplýsingum og tengingu við auglýsingarnar.",
-    "Begagnade bilar":"Notaðir bílar","Motorcyklar":"Mótorhjól","Begagnade mopeder":"Notuð létt bifhjól",
-    "Begagnade prylar":"Notaðir hlutir","Alla begagnade prylar":"Allir notaðir hlutir",
-    "Begagnade elsparkcyklar":"Notuð rafhlaupahjól","Begagnade husbilar":"Notaðir húsbílar",
-    "Begagnade husvagnar":"Notuð hjólhýsi","Begagnade släp":"Notaðir eftirvagnar",
-    "Begagnade verktyg":"Notuð verkfæri","Begagnad elektronik":"Notuð raftæki",
-    "Begagnade kläder & skor":"Notuð föt og skór","Begagnat hem & inredning":"Notaðir heimilis- og innréttingahlutir",
-    "Begagnad fritid & sport":"Notaður frístunda- og íþróttabúnaður",
-    "Begagnade barnartiklar":"Notaðir barnavörur","Begagnat övrigt":"Annað notað",
-    "På BEGAVO kan privatpersoner söka bland annonser och skapa egna annonser med bilder, beskrivning, pris och ort.":"Á BEGAVO geta einstaklingar leitað meðal auglýsinga og búið til eigin auglýsingar með myndum, lýsingu, verði og staðsetningu.",
-    "Fordon och prylar. Ny ägare, nytt liv.":"Ökutæki og hlutir. Nýr eigandi, nýtt líf.",
-    "BEGAVO · En enklare marknadsplats för fordon och begagnade prylar":"BEGAVO · Einfaldur markaðstorg fyrir ökutæki og notaða hluti",
-    "Publicera inte känsliga personuppgifter. Kontrollera alltid fordon och säljare före köp.":"Ekki birta viðkvæmar persónuupplýsingar. Athugaðu alltaf ökutæki og seljanda áður en þú kaupir.",
-    "Integritetspolicy":"Persónuverndarstefna","Användarvillkor":"Notkunarskilmálar",
-    "Kontakta BEGAVO Support":"Hafa samband við þjónustuver BEGAVO",
-    "Besökare:":"Gestir:","Leita":"Leita","Hitta det du söker":"Finndu það sem þú leitar að",
-    "Sök":"Leita","Senast upplagda":"Nýjustu fyrst"
-  });
+
   Object.assign(translationsByLanguage.is,{
     "Land / marknad":"Land / markaður","Språk / Language":"Tungumál",
     "Du ser annonser från det valda landet. Sverige är förvalt.":"Þú sérð auglýsingar frá völdu landi. Svíþjóð er sjálfgefið.",
@@ -4087,7 +4363,7 @@ loadAds();
     "Exempel: 85000":"Dæmi: 85000","Exempel: Lysekil":"Dæmi: Reykjavík",
     "Exempel: Västra Götaland / Bavaria":"Dæmi: höfuðborgarsvæðið / Norðurland",
     "Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Valfrjálst. Símanúmerið birtist opinberlega í auglýsingunni svo kaupendur geti hringt í þig.",
-    "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Veldu allt að 6 myndir. JPG, PNG eða WebP – stórar myndir eru þjappaðar sjálfkrafa.",
+    "Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Veldu allt að 6 myndir. JPG, PNG eða WebP – stórar myndir eru þjappaðar sjálfkrafa.",
     "Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"Ekki velja myndir með persónuupplýsingum eða skráningarmerkjum ef þú vilt ekki birta þær.",
     "Visa annons":"Skoða auglýsingu","Dela annons":"Deila auglýsingu","Inlagd:":"Sett inn:","Publicerad:":"Birt:",
     "Annonsbild (valfritt)":"Mynd af auglýsingu (valfrjálst)","Företag":"Fyrirtæki",
@@ -4231,11 +4507,11 @@ loadAds();
   });
   // Utökat gränssnittsspråk: annonsformulär, kategorigrupper och vanliga statusmeddelanden.
   const commonUiTranslations={
-    ar:{"Exempel: Volvo V70 eller gräsklippare":"مثال: فولفو V70 أو جزازة عشب","Exempel: 85000":"مثال: 85000","Exempel: Lysekil":"مثال: الرياض","Exempel: Västra Götaland / Bavaria":"مثال: الرياض / جدة","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"اختياري. سيظهر الرقم علنًا في الإعلان ليتمكن المشترون من الاتصال بك.","Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"اختر حتى 6 صور. JPG أو PNG أو WebP — سيتم ضغط الصور الكبيرة تلقائيًا.","Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"لا تختر صورًا تحتوي على بيانات شخصية أو لوحات تسجيل إذا كنت لا تريد نشرها.","Sökning på":"البحث عن","Visar":"عرض","träff.":"نتيجة.","träffar.":"نتائج."},
-    en:{"Fordon":"Vehicles","Prylar":"Goods","Exempel: Volvo V70 eller gräsklippare":"Example: Volvo V70 or lawn mower","Exempel: 85000":"Example: 85000","Exempel: Lysekil":"Example: London","Exempel: Västra Götaland / Bavaria":"Example: Bavaria / California","Telefonnummer (frivilligt)":"Phone number (optional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Your number will be shown publicly in the listing so buyers can call you.","Annonsbild (valfritt)":"Listing image (optional)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe the item, condition, dimensions, age and other important details.","* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.":"* Required fields. Publishing requires the listing database columns and permissions to be configured.","Visa annons":"View listing","Dela annons":"Share listing","Inlagd:":"Posted:","Publicerad:":"Published:","Företag":"Business","Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Choose up to 6 images. JPG, PNG or WebP – large images are compressed automatically.","Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"Avoid images containing personal information or registration plates if you do not want to publish them.","Sökning på":"Search for","Visar":"Showing","träff.":"result.","träffar.":"results."},
-    de:{"Fordon":"Fahrzeuge","Prylar":"Artikel","Exempel: Volvo V70 eller gräsklippare":"Beispiel: Volvo V70 oder Rasenmäher","Exempel: 85000":"Beispiel: 85000","Exempel: Lysekil":"Beispiel: Berlin","Exempel: Västra Götaland / Bavaria":"Beispiel: Bayern / Berlin","Telefonnummer (frivilligt)":"Telefonnummer (optional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Die Nummer wird öffentlich in der Anzeige angezeigt.","Annonsbild (valfritt)":"Anzeigenbild (optional)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Beschreibe Artikel, Zustand, Maße, Alter und weitere wichtige Informationen.","Visa annons":"Anzeige ansehen","Dela annons":"Anzeige teilen","Företag":"Gewerbe","Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Wähle bis zu 6 Bilder. JPG, PNG oder WebP – große Bilder werden automatisch komprimiert."},
-    fr:{"Fordon":"Véhicules","Prylar":"Objets","Exempel: Volvo V70 eller gräsklippare":"Exemple : Volvo V70 ou tondeuse","Exempel: 85000":"Exemple : 85000","Exempel: Lysekil":"Exemple : Paris","Exempel: Västra Götaland / Bavaria":"Exemple : Bretagne / Île-de-France","Telefonnummer (frivilligt)":"Numéro de téléphone (facultatif)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Facultatif. Le numéro sera visible publiquement dans l’annonce.","Annonsbild (valfritt)":"Photo de l’annonce (facultatif)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Décrivez l’article, son état, ses dimensions, son âge et toute information utile.","Visa annons":"Voir l’annonce","Dela annons":"Partager l’annonce","Företag":"Professionnel"},
-    es:{"Fordon":"Vehículos","Prylar":"Artículos","Exempel: Volvo V70 eller gräsklippare":"Ejemplo: Volvo V70 o cortacésped","Exempel: 85000":"Ejemplo: 85000","Exempel: Lysekil":"Ejemplo: Madrid","Exempel: Västra Götaland / Bavaria":"Ejemplo: Andalucía / Madrid","Telefonnummer (frivilligt)":"Número de teléfono (opcional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Opcional. El número se mostrará públicamente en el anuncio.","Annonsbild (valfritt)":"Imagen del anuncio (opcional)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe el artículo, su estado, medidas, antigüedad y otra información importante.","Visa annons":"Ver anuncio","Dela annons":"Compartir anuncio","Företag":"Empresa"},
+    ar:{"Exempel: Volvo V70 eller gräsklippare":"مثال: فولفو V70 أو جزازة عشب","Exempel: 85000":"مثال: 85000","Exempel: Lysekil":"مثال: الرياض","Exempel: Västra Götaland / Bavaria":"مثال: الرياض / جدة","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"اختياري. سيظهر الرقم علنًا في الإعلان ليتمكن المشترون من الاتصال بك.","Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"اختر حتى 6 صور. JPG أو PNG أو WebP — سيتم ضغط الصور الكبيرة تلقائيًا.","Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"لا تختر صورًا تحتوي على بيانات شخصية أو لوحات تسجيل إذا كنت لا تريد نشرها.","Sökning på":"البحث عن","Visar":"عرض","träff.":"نتيجة.","träffar.":"نتائج."},
+    en:{"Fordon":"Vehicles","Prylar":"Goods","Exempel: Volvo V70 eller gräsklippare":"Example: Volvo V70 or lawn mower","Exempel: 85000":"Example: 85000","Exempel: Lysekil":"Example: London","Exempel: Västra Götaland / Bavaria":"Example: Bavaria / California","Telefonnummer (frivilligt)":"Phone number (optional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Your number will be shown publicly in the listing so buyers can call you.","Annonsbilder *":"Listing images *","Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe the item, condition, dimensions, age and other important details.","* Obligatoriska fält. Publicering förutsätter att annonsdatabasens kolumner och behörigheter är konfigurerade.":"* Required fields. Publishing requires the listing database columns and permissions to be configured.","Visa annons":"View listing","Dela annons":"Share listing","Inlagd:":"Posted:","Publicerad:":"Published:","Företag":"Business","Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Choose up to 6 images. JPG, PNG or WebP – large images are compressed automatically.","Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"Avoid images containing personal information or registration plates if you do not want to publish them.","Sökning på":"Search for","Visar":"Showing","träff.":"result.","träffar.":"results."},
+    de:{"Fordon":"Fahrzeuge","Prylar":"Artikel","Exempel: Volvo V70 eller gräsklippare":"Beispiel: Volvo V70 oder Rasenmäher","Exempel: 85000":"Beispiel: 85000","Exempel: Lysekil":"Beispiel: Berlin","Exempel: Västra Götaland / Bavaria":"Beispiel: Bayern / Berlin","Telefonnummer (frivilligt)":"Telefonnummer (optional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Die Nummer wird öffentlich in der Anzeige angezeigt.","Annonsbilder *":"Anzeigenbilder *","Beskriv varan, skick, mått, ålder och annan viktig information.":"Beschreibe Artikel, Zustand, Maße, Alter und weitere wichtige Informationen.","Visa annons":"Anzeige ansehen","Dela annons":"Anzeige teilen","Företag":"Gewerbe","Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Wähle bis zu 6 Bilder. JPG, PNG oder WebP – große Bilder werden automatisch komprimiert."},
+    fr:{"Fordon":"Véhicules","Prylar":"Objets","Exempel: Volvo V70 eller gräsklippare":"Exemple : Volvo V70 ou tondeuse","Exempel: 85000":"Exemple : 85000","Exempel: Lysekil":"Exemple : Paris","Exempel: Västra Götaland / Bavaria":"Exemple : Bretagne / Île-de-France","Telefonnummer (frivilligt)":"Numéro de téléphone (facultatif)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Facultatif. Le numéro sera visible publiquement dans l’annonce.","Annonsbilder *":"Photos de l’annonce *","Beskriv varan, skick, mått, ålder och annan viktig information.":"Décrivez l’article, son état, ses dimensions, son âge et toute information utile.","Visa annons":"Voir l’annonce","Dela annons":"Partager l’annonce","Företag":"Professionnel"},
+    es:{"Fordon":"Vehículos","Prylar":"Artículos","Exempel: Volvo V70 eller gräsklippare":"Ejemplo: Volvo V70 o cortacésped","Exempel: 85000":"Ejemplo: 85000","Exempel: Lysekil":"Ejemplo: Madrid","Exempel: Västra Götaland / Bavaria":"Ejemplo: Andalucía / Madrid","Telefonnummer (frivilligt)":"Número de teléfono (opcional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Opcional. El número se mostrará públicamente en el anuncio.","Annonsbilder *":"Imágenes del anuncio *","Beskriv varan, skick, mått, ålder och annan viktig information.":"Describe el artículo, su estado, medidas, antigüedad y otra información importante.","Visa annons":"Ver anuncio","Dela annons":"Compartir anuncio","Företag":"Empresa"},
     pt:{"Fordon":"Veículos","Prylar":"Artigos","Exempel: Volvo V70 eller gräsklippare":"Exemplo: Volvo V70 ou cortador de relva","Exempel: 85000":"Exemplo: 85000","Exempel: Lysekil":"Exemplo: Lisboa","Exempel: Västra Götaland / Bavaria":"Exemplo: Algarve / Lisboa","Telefonnummer (frivilligt)":"Número de telefone (opcional)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Opcional. O número ficará visível publicamente no anúncio.","Annonsbild (valfritt)":"Imagem do anúncio (opcional)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Descreva o artigo, o estado, as dimensões, a idade e outras informações importantes.","Visa annons":"Ver anúncio","Dela annons":"Partilhar anúncio","Företag":"Empresa"},
     it:{"Fordon":"Veicoli","Prylar":"Oggetti","Exempel: Volvo V70 eller gräsklippare":"Esempio: Volvo V70 o tosaerba","Exempel: 85000":"Esempio: 85000","Exempel: Lysekil":"Esempio: Roma","Exempel: Västra Götaland / Bavaria":"Esempio: Lombardia / Lazio","Telefonnummer (frivilligt)":"Numero di telefono (facoltativo)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Facoltativo. Il numero sarà visibile pubblicamente nell’annuncio.","Annonsbild (valfritt)":"Immagine dell’annuncio (facoltativa)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Descrivi l’articolo, le condizioni, le dimensioni, l’età e altre informazioni importanti.","Visa annons":"Vedi annuncio","Dela annons":"Condividi annuncio","Företag":"Azienda"},
     nl:{"Fordon":"Voertuigen","Prylar":"Spullen","Exempel: Volvo V70 eller gräsklippare":"Voorbeeld: Volvo V70 of grasmaaier","Exempel: 85000":"Voorbeeld: 85000","Exempel: Lysekil":"Voorbeeld: Amsterdam","Exempel: Västra Götaland / Bavaria":"Voorbeeld: Noord-Holland / Limburg","Telefonnummer (frivilligt)":"Telefoonnummer (optioneel)","Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optioneel. Het nummer wordt openbaar bij de advertentie getoond.","Annonsbild (valfritt)":"Advertentiefoto (optioneel)","Beskriv varan, skick, mått, ålder och annan viktig information.":"Beschrijf het artikel, de staat, afmetingen, leeftijd en andere belangrijke informatie.","Visa annons":"Advertentie bekijken","Dela annons":"Advertentie delen","Företag":"Bedrijf"},
@@ -4298,7 +4574,7 @@ loadAds();
       "Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.":"Optional. Die Telefonnummer wird öffentlich in der Anzeige angezeigt, damit Käufer Sie anrufen können.",
       "Annonsbild (valfritt)":"Anzeigenbild (optional)",
       "Beskriv varan, skick, mått, ålder och annan viktig information.":"Beschreiben Sie den Artikel, seinen Zustand, die Maße, das Alter und weitere wichtige Informationen.",
-      "Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Wählen Sie bis zu 6 Bilder. JPG, PNG oder WebP – große Bilder werden automatisch komprimiert.",
+      "Minst 1 bild krävs. Välj upp till 6 bilder. JPG, PNG eller WebP – stora bilder komprimeras automatiskt.":"Wählen Sie bis zu 6 Bilder. JPG, PNG oder WebP – große Bilder werden automatisch komprimiert.",
       "Välj inte bilder med personuppgifter eller registreringsskyltar om du inte vill publicera dem.":"Wählen Sie keine Bilder mit persönlichen Daten oder Kennzeichen, wenn Sie diese nicht veröffentlichen möchten.",
       "Sökning på":"Suche nach","Visar":"Angezeigt werden","träff.":"Treffer.","träffar.":"Treffer."
     },
@@ -4356,9 +4632,52 @@ loadAds();
   }
   const originalText=new WeakMap();
   const originalAttributes=new WeakMap();
+
+  // BEGAVOs nya internationella huvudbudskap.
+  Object.assign(translationsByLanguage.en,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"A world that brings us together.",
+    "Möjligheter som för oss närmare.":"Opportunities that bring us closer.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Discover, connect and trade – together, we create value around the world."
+  });
+  Object.assign(translationsByLanguage.de,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Eine Welt, die uns verbindet.",
+    "Möjligheter som för oss närmare.":"Möglichkeiten, die uns näher zusammenbringen.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Entdecken, begegnen und handeln – gemeinsam schaffen wir weltweit Werte."
+  });
+  Object.assign(translationsByLanguage.fi,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Maailma, joka yhdistää meidät.",
+    "Möjligheter som för oss närmare.":"Mahdollisuuksia, jotka tuovat meidät lähemmäksi toisiamme.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Tutustu, kohtaa ja käy kauppaa – yhdessä luomme arvoa kaikkialla maailmassa."
+  });
+  Object.assign(translationsByLanguage.pl,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Świat, który nas łączy.",
+    "Möjligheter som för oss närmare.":"Możliwości, które nas do siebie zbliżają.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Odkrywaj, poznawaj ludzi i handluj – razem tworzymy wartość na całym świecie."
+  });
+  Object.assign(translationsByLanguage.ar,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"عالم يجمعنا.",
+    "Möjligheter som för oss närmare.":"فرص تقرّب بيننا.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"اكتشفوا وتواصلوا وتبادلوا – معًا نصنع قيمة في جميع أنحاء العالم."
+  });
+  Object.assign(translationsByLanguage.is,{
+    "BEGAVO":"BEGAVO",
+    "En värld som förenar.":"Heimur sem sameinar okkur.",
+    "Möjligheter som för oss närmare.":"Tækifæri sem færa okkur nær hvert öðru.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Uppgötvum, hittumst og verslum – saman sköpum við verðmæti um allan heim."
+  });
+
+
   function activeLanguage(){return translationsByLanguage[language.value]?language.value:"sv";}
   // Українська: переклад основних розділів, оголошень та форм BEGAVO.
   translationsByLanguage.uk={
+    "En värld som förenar.":"Світ, що об’єднує нас.",
+    "Möjligheter som för oss närmare.":"Можливості, що зближують нас.",
+    "Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.":"Відкривайте, знайомтеся та торгуйте – разом ми створюємо цінність у всьому світі.",
     "Land / marknad":"Країна / ринок","Språk / Language":"Мова",
     "Du ser annonser från det valda landet. Sverige är förvalt.":"Ви бачите оголошення з вибраної країни. За замовчуванням вибрано Швецію.",
     "SVERIGES MARKNADSPLATS FÖR BEGAGNAT":"ШВЕДСЬКИЙ МАЙДАНЧИК ВЖИВАНИХ ТОВАРІВ",
@@ -4657,6 +4976,8 @@ loadAds();
 #authModal #authForm label[hidden]{display:none!important;}
 </style>
 
+
+
 <style id="begavo-modest-vehicle-help">
 /* Lågprioriterad fordonsfråga – visas efter annonslistan */
 .vehicle-expert-teaser{display:flex!important;align-items:center!important;gap:12px!important;max-width:820px!important;margin:34px auto 10px!important;padding:12px 14px!important;border:1px solid rgba(180,190,200,.14)!important;border-radius:9px!important;background:rgba(22,26,31,.55)!important;box-shadow:none!important}
@@ -4695,106 +5016,7 @@ loadAds();
 </script>
 <!-- BEGAVO static asset release -->
 
-<!-- BEGAVO account menu compact 3-column override -->
 
-<!-- BEGAVO_ACCOUNT_MENU_LAYOUT_STABLE_2026_12_19 -->
-<style id="begavo-account-menu-stable">
-/* En enda stabil layout för logotyp och kontoknappar – ersätter äldre grid-areas. */
-.site-header .wrap{
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:stretch!important;
-  justify-content:flex-start!important;
-  gap:12px!important;
-  width:100%!important;
-}
-.site-header .brand{
-  display:flex!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:64px!important;
-  margin:0!important;
-  justify-content:flex-start!important;
-  align-self:stretch!important;
-}
-.site-header .account-nav{
-  display:grid!important;
-  grid-template-columns:repeat(4,minmax(0,1fr))!important;
-  grid-auto-flow:row!important;
-  align-items:stretch!important;
-  justify-content:stretch!important;
-  gap:8px!important;
-  width:min(100%,1040px)!important;
-  max-width:100%!important;
-  margin:0 auto!important;
-  padding:12px 0 2px!important;
-  border-top:1px solid rgba(255,255,255,.16)!important;
-  box-sizing:border-box!important;
-}
-.site-header .account-nav>button.nav-button:not([hidden]){
-  display:flex!important;
-  position:relative!important;
-  inset:auto!important;
-  float:none!important;
-  width:100%!important;
-  min-width:0!important;
-  min-height:48px!important;
-  height:auto!important;
-  margin:0!important;
-  padding:10px 8px!important;
-  box-sizing:border-box!important;
-  align-items:center!important;
-  justify-content:center!important;
-  text-align:center!important;
-  white-space:normal!important;
-  overflow-wrap:anywhere!important;
-  line-height:1.2!important;
-  border-radius:10px!important;
-  font-size:clamp(11px,1.15vw,13px)!important;
-}
-.site-header .account-nav>button.nav-button[hidden]{display:none!important}
-.site-header .account-nav>#login:not([hidden]){
-  background:linear-gradient(135deg,#f4d38d,#d9aa50)!important;
-  color:#182334!important;
-  border-color:#d9aa50!important;
-}
-.site-header .account-nav>#newAd:not([hidden]),
-.site-header .account-nav>#logout:not([hidden]){
-  background:linear-gradient(135deg,#fff0c8,#d9b66d)!important;
-  color:#282116!important;
-  border-color:#d6b66f!important;
-}
-.site-header .account-nav>button:focus-visible{
-  outline:3px solid #f1cf82!important;
-  outline-offset:3px!important;
-}
-@media(max-width:760px){
-  .site-header{padding:10px 12px!important}
-  .site-header .wrap{gap:10px!important}
-  .site-header .brand{min-height:58px!important}
-  .site-header .account-nav{
-    grid-template-columns:repeat(2,minmax(0,1fr))!important;
-    gap:7px!important;
-    padding-top:10px!important;
-  }
-  .site-header .account-nav>button.nav-button:not([hidden]){
-    min-height:48px!important;
-    padding:10px 7px!important;
-    font-size:12px!important;
-  }
-}
-@media(max-width:360px){
-  .site-header .account-nav{gap:6px!important}
-  .site-header .account-nav>button.nav-button:not([hidden]){
-    min-height:46px!important;
-    padding:8px 4px!important;
-    font-size:11px!important;
-  }
-}
-</style>
-
-</body>
-</html>
 <style>
 /* BEGAVO — premium category system */
 .category-group{background:#101a25!important;border:1px solid rgba(198,171,125,.22)!important;border-radius:16px!important;padding:18px!important;box-shadow:0 12px 30px rgba(0,0,0,.13)!important}
@@ -4910,6 +5132,20 @@ footer{border-top:1px solid #555d65!important;background:rgba(5,7,9,.82)!importa
 .nav-button.nav-logout{border-color:rgba(255,121,0,.55)!important;color:#ffc18c!important}
 .sell-hero{box-shadow:0 8px 24px rgba(0,0,0,.28)!important}
 
+/* FIX: tvinga den officiella SVG-loggan synlig på mobil och desktop */
+.site-header .begavo-wordmark img{
+  display:block!important;
+  visibility:visible!important;
+  opacity:1!important;
+  width:min(280px,72vw)!important;
+  height:auto!important;
+  max-height:92px!important;
+  object-fit:contain!important;
+  mix-blend-mode:normal!important;
+  filter:none!important;
+}
+.site-header .begavo-wordmark-fallback{display:none!important}
+
 /* BEGAVO FINAL BRAND OVERRIDE: text-only logo, gold BEGA + silver VO */
 :root{--accent:#c6a15b!important;--begavo-gold:#c6a15b;--begavo-silver:#cbd0d5}
 body{background-color:#090b0e!important;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 1px,transparent 1px 5px),repeating-linear-gradient(-45deg,rgba(0,0,0,.72) 0 1px,transparent 1px 5px),linear-gradient(135deg,#171b20 0%,#080a0c 48%,#1a1e23 100%)!important;background-attachment:fixed!important}
@@ -4982,173 +5218,216 @@ button.primary,.search button,.cat.active{border-color:#c6a15b!important}
 
 
 
-<style id="begavo-world-class-brand-refresh">
-/* BEGAVO: clean, restrained brand treatment; preserve existing layout and features */
-.site-header{background:#101419!important;border-bottom:1px solid rgba(255,121,0,.42)!important;box-shadow:0 6px 22px rgba(0,0,0,.28)!important;padding:15px 18px!important}
-.site-header:before{height:2px!important;background:linear-gradient(90deg,transparent,#ff7900 22%,#d7dce0 50%,#ff7900 78%,transparent)!important}
-.site-header .brand{display:flex!important;flex-direction:column!important;align-items:flex-start!important;justify-content:center!important;gap:5px!important;min-height:76px!important;width:auto!important;margin:0!important;text-decoration:none!important}
-.begavo-wordmark-text{display:flex!important;flex-direction:column!important;align-items:flex-start!important;gap:5px!important}
-.begavo-wordmark-main{display:block!important;font-family:Arial,Helvetica,sans-serif!important;font-size:clamp(34px,5vw,46px)!important;font-weight:900!important;letter-spacing:.105em!important;line-height:1!important;color:#e5e8eb!important;text-shadow:0 2px 8px rgba(0,0,0,.45)!important}
-.begavo-wordmark-main span{color:#ff7900!important}
-.begavo-wordmark-tagline{font-size:10px!important;font-weight:700!important;letter-spacing:.12em!important;line-height:1.35!important;color:#b9c0c7!important}
-.site-header .account-nav .nav-button{min-height:44px!important;border-radius:8px!important;font-size:13px!important;font-weight:750!important;box-shadow:none!important}
-.site-header .account-nav .nav-button.nav-sell,.site-header .account-nav .nav-button.nav-login{background:#ff7900!important;color:#111!important;border:1px solid #ff7900!important}
-.site-header .account-nav .nav-button:not(.nav-sell):not(.nav-login){background:#20262d!important;color:#eef1f4!important;border:1px solid #4b535b!important}
-.site-header .account-nav .nav-button:hover{filter:brightness(1.08)!important;transform:translateY(-1px)!important}
-.search button,.primary,.button-primary{background:#ff7900!important;color:#111!important;border:1px solid #ff7900!important;box-shadow:none!important;border-radius:8px!important}
-.category-buttons .cat.active{outline:none!important;border-color:#ff7900!important;box-shadow:inset 3px 0 #ff7900!important}
-@media(max-width:560px){
- .site-header{padding:12px 13px!important}
- .site-header .brand{align-items:center!important;text-align:center!important;min-height:66px!important}
- .begavo-wordmark-text{align-items:center!important}
- .begavo-wordmark-main{font-size:clamp(32px,9vw,42px)!important;letter-spacing:.09em!important}
- .begavo-wordmark-tagline{font-size:8px!important;letter-spacing:.09em!important}
- .site-header .account-nav .nav-button{min-height:43px!important;font-size:12px!important}
-}
 
-/* BEGAVO: håll logotypen helt separat från kontoknapparna efter inloggning */
-.site-header:has(#logout:not([hidden])) .wrap{
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- BEGAVO_ACCOUNT_MENU_SINGLE_COLUMN_FIX -->
+
+
+
+<!-- BEGAVO_ACCOUNT_MENU_LAYOUT_GUARD_2026_12_18 -->
+
+
+
+<style id="begavo-account-menu-stacking-hotfix">
+/* Förhindra att kontomenyn hamnar bakom headerns dekor eller annat innehåll. */
+.site-header{
+  position:relative!important;
+  z-index:10000!important;
+  overflow:visible!important;
+  isolation:isolate!important;
+  height:auto!important;
+  min-height:0!important;
+  max-height:none!important;
+}
+.site-header:before,.site-header:after{pointer-events:none!important}
+.site-header>.wrap{
+  position:relative!important;
+  z-index:2!important;
   display:flex!important;
   flex-direction:column!important;
-  align-items:center!important;
-  justify-content:center!important;
-  gap:14px!important;
-}
-.site-header:has(#logout:not([hidden])) .brand{
-  display:flex!important;
-  order:0!important;
-  width:100%!important;
-  min-height:76px!important;
-  align-items:center!important;
-  justify-content:center!important;
-  text-align:center!important;
-  margin:0!important;
-}
-.site-header:has(#logout:not([hidden])) .begavo-wordmark-text{
-  align-items:center!important;
-  text-align:center!important;
-}
-.site-header:has(#logout:not([hidden])) .account-nav{
-  display:grid!important;
-  order:1!important;
-  grid-template-columns:repeat(2,minmax(0,1fr))!important;
   align-items:stretch!important;
-  justify-content:center!important;
+  justify-content:flex-start!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+}
+.site-header>.wrap>.brand{position:relative!important;z-index:1!important;flex:none!important}
+.site-header>.wrap>.account-nav{
+  position:relative!important;
+  z-index:20!important;
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;
   width:min(100%,560px)!important;
   max-width:560px!important;
-  flex:none!important;
-  gap:9px!important;
-  margin:0 auto!important;
-  padding:0!important;
-  border-top:0!important;
+  min-width:0!important;
+  height:auto!important;
+  max-height:none!important;
+  overflow:visible!important;
+  margin:8px auto 12px!important;
+  padding:0 8px!important;
+  gap:8px!important;
+  box-sizing:border-box!important;
+  opacity:1!important;
+  visibility:visible!important;
 }
-.site-header:has(#logout:not([hidden])) .account-nav .nav-button:not([hidden]){
+.site-header>.wrap>.account-nav>.nav-button:not([hidden]){
+  position:relative!important;
+  z-index:21!important;
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1!important;
+  pointer-events:auto!important;
+  grid-area:auto!important;
+  float:none!important;
   width:100%!important;
   min-width:0!important;
-  min-height:44px!important;
+  min-height:48px!important;
   height:auto!important;
+  max-height:none!important;
+  aspect-ratio:auto!important;
   margin:0!important;
-  padding:10px 8px!important;
+  padding:10px 7px!important;
+  box-sizing:border-box!important;
+  align-items:center!important;
+  justify-content:center!important;
   white-space:normal!important;
-  text-align:center!important;
+  overflow:visible!important;
   line-height:1.2!important;
+  font-size:12px!important;
+  text-align:center!important;
 }
-@media(max-width:560px){
-  .site-header:has(#logout:not([hidden])) .wrap{gap:12px!important}
-  .site-header:has(#logout:not([hidden])) .brand{min-height:64px!important}
-  .site-header:has(#logout:not([hidden])) .begavo-wordmark-main{font-size:clamp(32px,9vw,42px)!important}
-  .site-header:has(#logout:not([hidden])) .begavo-wordmark-tagline{font-size:8px!important}
-  .site-header:has(#logout:not([hidden])) .account-nav{width:100%!important;max-width:440px!important;gap:8px!important}
+.site-header>.wrap>.account-nav>.nav-button[hidden]{display:none!important}
+@media(max-width:360px){
+  .site-header>.wrap>.account-nav{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
 }
 </style>
 
 
-<!-- BEGAVO compact account menu deployment refresh -->
 
 
 
-
-<!-- BEGAVO compact account buttons v3 deployment refresh -->
-
-
-<!-- BEGAVO square account-button layout deployment refresh -->
-
-<!-- BEGAVO square account buttons: final 1:1 publish -->
-<style id="begavo-account-menu-single-source">
-/* BEGAVO – logotyp och kontomeny får alltid egna rader. */
-.site-header>.wrap{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:12px!important;width:100%!important}
-.site-header>.wrap>.brand{display:flex!important;order:0!important;position:relative!important;z-index:1!important;flex:none!important;width:100%!important;min-height:70px!important;align-items:center!important;justify-content:center!important;margin:0!important;text-align:center!important}
-.site-header>.wrap>.brand .begavo-wordmark-text{align-items:center!important;text-align:center!important}
-.site-header>.wrap>.account-nav{order:1!important;position:relative!important;z-index:2!important;flex:none!important;margin:0 auto!important}
-.site-header .account-nav{
- display:grid!important;
- grid-template-columns:repeat(2,minmax(0,1fr))!important;
- grid-auto-flow:row!important;
- grid-auto-rows:58px!important;
- align-items:stretch!important;
- justify-content:center!important;
- gap:9px!important;
- width:min(100%,480px)!important;
- max-width:480px!important;
- min-width:0!important;
- margin:8px auto 2px!important;
- padding:9px 0 2px!important;
- border-top:1px solid rgba(217,173,88,.28)!important;
- box-sizing:border-box!important
+<!-- BEGAVO: one clean, final account-menu layout -->
+<style id="begavo-account-menu-premium-clean">
+/* Menyn ligger i dokumentet och använder ett enda konsekvent rutnät. */
+html body .site-header{
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow:visible!important;position:relative!important;z-index:20!important;
 }
-.site-header:has(#logout:not([hidden])) .account-nav{grid-template-columns:repeat(3,minmax(0,1fr))!important;width:min(100%,480px)!important}
-.site-header .account-nav>#myAds{order:1!important}
-.site-header .account-nav>#businessAccount{order:2!important}
-.site-header .account-nav>#adminToolsButton{order:3!important}
-.site-header .account-nav>#clickAnalyticsButton{order:4!important}
-.site-header .account-nav>#inboxButton{order:5!important}
-.site-header .account-nav>#logout{order:6!important}
-.site-header .account-nav>#accountingButton{order:7!important}
-.site-header .account-nav>button.nav-button:not([hidden]){
- display:flex!important;
- grid-area:auto!important;
- grid-column:auto!important;
- grid-row:auto!important;
- align-self:stretch!important;
- justify-self:stretch!important;
- width:100%!important;
- min-width:0!important;
- min-height:58px!important;
- height:58px!important;
- aspect-ratio:auto!important;
- margin:0!important;
- padding:7px 5px!important;
- align-items:center!important;
- justify-content:center!important;
- box-sizing:border-box!important;
- border:1px solid #c3cbd3!important;
- border-radius:9px!important;
- background:linear-gradient(145deg,#fff 0%,#e5e9ed 52%,#b7c0c9 100%)!important;
- color:#202830!important;
- box-shadow:inset 0 1px rgba(255,255,255,.8),0 3px 9px rgba(0,0,0,.24)!important;
- font-family:Arial,Helvetica,sans-serif!important;
- font-size:clamp(11px,3vw,13px)!important;
- font-weight:800!important;
- line-height:1.2!important;
- text-align:center!important;
- white-space:normal!important;
- overflow-wrap:anywhere!important;
- text-shadow:none!important
+html body .site-header>.wrap{
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:flex-start!important;
+  width:100%!important;max-width:1120px!important;height:auto!important;
+  max-height:none!important;overflow:visible!important;gap:12px!important;
 }
-.site-header .account-nav>button.nav-button[hidden]{display:none!important}
-.site-header .account-nav>#newAd,
-.site-header .account-nav>#businessAccount,
-.site-header .account-nav>#adminToolsButton,
-.site-header .account-nav>#logout{
- background:linear-gradient(145deg,#fff0c8 0%,#e4c47f 52%,#b58a43 100%)!important;
- color:#282116!important;
- border-color:#d6b66f!important
+html body .site-header>.wrap>.brand{
+  display:flex!important;position:relative!important;flex:none!important;
+  width:100%!important;max-width:100%!important;justify-content:center!important;
+  margin:2px auto!important;
 }
-.site-header .account-nav>button.nav-button:focus-visible{outline:3px solid #f1cf82!important;outline-offset:3px!important}
+html body .site-header>.wrap>.account-nav{
+  display:grid!important;position:relative!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;grid-auto-rows:minmax(62px,auto)!important;
+  grid-template-areas:none!important;
+  width:min(100%,900px)!important;max-width:900px!important;min-width:0!important;
+  height:auto!important;max-height:none!important;overflow:visible!important;
+  margin:4px auto 10px!important;padding:0 10px!important;gap:10px!important;
+  box-sizing:border-box!important;align-items:stretch!important;
+}
+html body .site-header>.wrap>.account-nav>.nav-button:not([hidden]){
+  display:flex!important;position:relative!important;float:none!important;
+  grid-area:auto!important;grid-column:auto!important;grid-row:auto!important;
+  order:0!important;align-self:stretch!important;justify-self:stretch!important;
+  width:100%!important;min-width:0!important;max-width:none!important;
+  min-height:62px!important;height:auto!important;max-height:none!important;
+  aspect-ratio:auto!important;margin:0!important;padding:10px 9px!important;
+  box-sizing:border-box!important;align-items:center!important;justify-content:center!important;
+  text-align:center!important;white-space:normal!important;
+  word-break:normal!important;overflow-wrap:normal!important;hyphens:none!important;
+  font-family:Arial,Helvetica,sans-serif!important;font-size:14px!important;
+  font-weight:750!important;line-height:1.22!important;letter-spacing:0!important;
+  text-shadow:none!important;border-radius:10px!important;
+  border:1px solid rgba(226,202,151,.55)!important;
+  color:#292319!important;
+  background:linear-gradient(145deg,#fff1ca 0%,#e5c47e 48%,#c49a4e 100%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 4px 12px rgba(0,0,0,.24)!important;
+}
+html body .site-header>.wrap>.account-nav>.nav-button:not([hidden]):nth-child(even){
+  color:#28313a!important;border-color:rgba(235,240,245,.75)!important;
+  background:linear-gradient(145deg,#fff 0%,#e3e8ed 52%,#b8c2cc 100%)!important;
+}
+html body .site-header>.wrap>.account-nav>.nav-button[hidden]{display:none!important}
+html body .site-header>.wrap>.account-nav>.nav-button:hover{
+  filter:brightness(1.06)!important;transform:translateY(-1px)!important;
+}
+@media(max-width:700px){
+  html body .site-header>.wrap>.account-nav{
+    grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    grid-auto-rows:minmax(58px,auto)!important;
+    width:min(100%,560px)!important;max-width:560px!important;
+    gap:9px!important;padding:0 8px!important;
+  }
+  html body .site-header>.wrap>.account-nav>.nav-button:not([hidden]){
+    min-height:58px!important;padding:9px 8px!important;font-size:13px!important;
+    line-height:1.2!important;
+  }
+}
 @media(max-width:360px){
- .site-header .account-nav{gap:6px!important;grid-auto-rows:56px!important;width:100%!important}
- .site-header .account-nav>button.nav-button:not([hidden]){min-height:56px!important;height:56px!important;padding:6px 3px!important;font-size:11px!important}
+  html body .site-header>.wrap>.account-nav{gap:7px!important;padding:0 5px!important}
+  html body .site-header>.wrap>.account-nav>.nav-button:not([hidden]){
+    min-height:54px!important;padding:8px 5px!important;font-size:12px!important;
+  }
 }
+</style>
+
+<!-- BEGAVO: final authenticated menu override -->
+
+
+
+
+
+
+<style id="begavo-account-menu-single-authority">
+/* En enda layoutregel för kontomenyn. Synlighet styrs av inloggning och behörighet i JavaScript. */
+html body header.site-header{height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+html body header.site-header>.wrap{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:100%!important;height:auto!important;max-height:none!important;overflow:visible!important;box-sizing:border-box!important;padding:14px 12px!important}
+html body header.site-header>.wrap>.brand{order:0!important;display:flex!important;position:relative!important;inset:auto!important;float:none!important;transform:none!important;width:100%!important;max-width:100%!important;min-width:0!important;margin:0 auto!important;justify-content:center!important}
+html body header.site-header>.wrap>.account-nav{order:1!important;position:relative!important;inset:auto!important;float:none!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-flow:row!important;gap:8px!important;width:min(100%,620px)!important;max-width:620px!important;min-width:0!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:0 auto!important;padding:0!important;box-sizing:border-box!important;align-items:stretch!important}
+html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){display:flex!important;position:relative!important;inset:auto!important;float:none!important;grid-area:auto!important;grid-row:auto!important;grid-column:auto!important;align-self:stretch!important;justify-self:stretch!important;width:100%!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:48px!important;max-height:none!important;margin:0!important;padding:9px 7px!important;box-sizing:border-box!important;align-items:center!important;justify-content:center!important;text-align:center!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.2!important;transform:none!important}
+html body header.site-header>.wrap>.account-nav>button[hidden]{display:none!important}
+html body header.site-header>.wrap>.account-nav>#newAd:not([hidden]){grid-column:1/-1!important;min-height:52px!important;font-size:14px!important}
+html body header.site-header>.wrap>.account-nav>#logout:not([hidden]){grid-column:1/-1!important;width:min(100%,260px)!important;justify-self:center!important}
+@media(max-width:420px){html body header.site-header>.wrap{gap:10px!important;padding:12px 9px!important}html body header.site-header>.wrap>.account-nav{gap:7px!important}html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){min-height:48px!important;padding:8px 5px!important;font-size:12px!important}}
 </style>
 </body>
 </html>
