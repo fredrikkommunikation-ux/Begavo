@@ -2169,13 +2169,13 @@ function render() {
       const previous = document.createElement("button");
       previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
       previous.disabled = currentAdsPage === 1;
-      previous.addEventListener("click", () => { currentAdsPage--; render(); document.getElementById("listingHeading").scrollIntoView({behavior:"smooth",block:"start"}); });
+      previous.addEventListener("click", () => { currentAdsPage--; render(); window.scrollTo({top:0,behavior:"smooth"}); });
       const summary = document.createElement("span"); summary.className = "listing-pagination-status";
       summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
       const next = document.createElement("button");
       next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
       next.disabled = currentAdsPage === totalPages;
-      next.addEventListener("click", () => { currentAdsPage++; render(); document.getElementById("listingHeading").scrollIntoView({behavior:"smooth",block:"start"}); });
+      next.addEventListener("click", () => { currentAdsPage++; render(); window.scrollTo({top:0,behavior:"smooth"}); });
       listingPagination.append(previous, summary, next);
     }
   }
