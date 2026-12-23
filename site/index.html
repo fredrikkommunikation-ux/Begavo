@@ -1255,6 +1255,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup><optgroup label="Jobb"><option>Jobb</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i lokal valuta (frivilligt)</label><input id="adPrice" type="number" min="0" max="999999999" step="any" placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort (frivilligt)</label><input id="adLocation" maxlength="80" placeholder="Exempel: Lysekil"></div>
+        <div class="field"><label for="adCountry">Land *</label><select id="adCountry" required aria-describedby="adCountryHelp"></select><span class="required-note" id="adCountryHelp">Välj landet där annonsen finns. Köpare i hela världen kan fortfarande hitta annonsen.</span></div>
         <div class="field"><label for="adCounty">Region / delstat (frivilligt)</label><input id="adCounty" type="text" maxlength="100" placeholder="Exempel: Västra Götaland / Bavaria"></div>
         <div class="field full" id="adSpecifications"></div>
         <div class="field full" id="adPhoneField"><label for="adPhone">Telefonnummer (frivilligt)</label><input id="adPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="Exempel: 070-123 45 67"><span class="required-note">Frivilligt. Numret visas offentligt i annonsen så att köpare kan ringa dig.</span></div>
@@ -2937,12 +2938,24 @@ searchInput.addEventListener("search", render);
 document.getElementById("searchScope")?.addEventListener("change", render);
 document.querySelectorAll(".cat").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");activeCategory=b.dataset.cat;renderCategorySpecFilters();if(activeCategory&&BEGAVO_SPEC_FIELDS[activeCategory]?.length)document.querySelector(".discovery-controls").open=true;const url=new URL(window.location.href);if(activeCategory)url.searchParams.set("kategori",activeCategory);else url.searchParams.delete("kategori");url.hash="annonser";window.history.pushState({kategori:activeCategory},"",url);if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();render();document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"});}));
 document.getElementById("adType").addEventListener("change",()=>renderAdSpecFields(document.getElementById("adType").value));
+function populateAdCountrySelect(selected){
+  const select=document.getElementById("adCountry");
+  if(!select || !countryMarket) return;
+  select.replaceChildren(...Array.from(countryMarket.options).filter(option=>option.value!=="ALL").map(option=>option.cloneNode(true)));
+  const market=getMarketCountry();
+  let localeCountry="";
+  try{localeCountry=(navigator.language||"").split("-")[1]?.toUpperCase()||"";}catch(_){}
+  const preferred=selected||((market!=="ALL"&&market)|| (Array.from(select.options).some(option=>option.value===localeCountry)&&localeCountry) || "SE");
+  select.value=Array.from(select.options).some(option=>option.value===preferred)?preferred:"SE";
+}
+populateAdCountrySelect();
 document.getElementById("newAd").addEventListener("click", async () => {
   if (!supabaseClient) { alert("Inloggningen kunde inte startas. Ladda om sidan och försök igen."); return; }
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (!session) { openAuth(); showAuthMessage("Logga in eller skapa ett konto för att gå vidare."); return; }
   editingAdId = null; editingOldImagePaths = []; editingImageItems = []; editingAdData = null;
   document.getElementById("adForm").reset();
+  populateAdCountrySelect();
   renderAdSpecFields(document.getElementById("adType").value);
   document.getElementById("adTitle").textContent = "Lägg in en fordonsannons";
   document.getElementById("adSubmit").textContent = "Skicka annons";
@@ -3021,6 +3034,7 @@ myAdsButton.addEventListener("click", async () => {
         document.getElementById("adPrice").value=first(ad,["pris","price","belopp"]);
         document.getElementById("adLocation").value=first(ad,["ort","plats","stad","location"]);
         document.getElementById("adCounty").value=first(ad,["lan","län","region","county"]);
+        populateAdCountrySelect(ad.country_code||"SE");
         document.getElementById("adPhone").value=first(ad,["kontakt","phone","telefon"]);
         document.getElementById("adDescription").value=first(ad,["beskrivning","description","text"]);
         document.getElementById("adMessage").textContent="Ta bort enskilda befintliga bilder eller välj fler bilder. De nya läggs till i galleriet.";
@@ -3825,7 +3839,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       beskrivning: document.getElementById("adDescription").value.trim(),
       kontakt: document.getElementById("adPhone").value.trim(),
       user_id: session.user.id,
-      country_code: editingAdId ? (editingAdData?.country_code || (getMarketCountry()==="ALL"?"SE":getMarketCountry())) : (getMarketCountry()==="ALL"?"SE":getMarketCountry()),
+      country_code: document.getElementById("adCountry").value || "SE",
       bilder: imageItems.map(item => item.url),
       bild_url: imageItems[0] ? imageItems[0].url : null,
       bild_path: imageItems[0] ? imageItems[0].path : null
