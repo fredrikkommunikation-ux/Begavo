@@ -2169,17 +2169,18 @@ function render() {
       const previous = document.createElement("button");
       previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
       previous.disabled = currentAdsPage === 1;
-      previous.addEventListener("click", () => { currentAdsPage--; render(); window.scrollTo({top:0,behavior:"smooth"}); });
+      previous.addEventListener("click", () => { currentAdsPage--; render(); scrollPageToTopAfterPagination(); });
       const summary = document.createElement("span"); summary.className = "listing-pagination-status";
       summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
       const next = document.createElement("button");
       next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
       next.disabled = currentAdsPage === totalPages;
-      next.addEventListener("click", () => { currentAdsPage++; render(); window.scrollTo({top:0,behavior:"smooth"}); });
+      next.addEventListener("click", () => { currentAdsPage++; render(); scrollPageToTopAfterPagination(); });
       listingPagination.append(previous, summary, next);
     }
   }
 }
+function scrollPageToTopAfterPagination(){const reset=()=>{window.scrollTo(0,0);document.documentElement.scrollTop=0;document.body.scrollTop=0;};reset();requestAnimationFrame(()=>{reset();requestAnimationFrame(reset);});setTimeout(reset,120);}
 async function loadFavorites() {
   if (!supabaseClient) return;
   const { data: { session } } = await supabaseClient.auth.getSession();
