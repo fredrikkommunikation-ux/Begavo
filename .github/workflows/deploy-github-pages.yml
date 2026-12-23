@@ -155,7 +155,7 @@ jobs:
               "Intl fallback": 'typeof Intl.DisplayNames==="function"' in html,
               "UAE currency mapping": '"AE":"AED"' in html,
               "safe country-name fallback": 'return names?.of(code)||code;' in html,
-              "saved country read": 'localStorage.getItem(COUNTRY_STORAGE_KEY)' in html,
+              "global listings default": 'countryMarket.value="ALL";' in html,
               "saved country write": 'localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry())' in html,
               "country change reload": 'countryMarket.addEventListener("change"' in html and "loadAds()" in html,
           }
