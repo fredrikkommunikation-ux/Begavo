@@ -2688,8 +2688,8 @@ async function loadAds() {
     });
     if(!r.ok) throw new Error("Databasen svarade "+r.status);
     const begavoOwnedAds = await r.json();
-    // Visa endast partnerannonser som är godkända, har publiceringstillstånd
-    // och har verifierad originalkälla. Databasens RLS kontrollerar även giltighetstid.
+    // Visa partnerannonser som tidigare godkänts och har bekräftat publiceringstillstånd.
+    // Databasens RLS kontrollerar status, tillstånd och giltighetstid.
     let permittedExternalAds = [];
     try {
       const externalQuery = new URLSearchParams({
@@ -2717,10 +2717,10 @@ async function loadAds() {
           pris: item.price
         }));
       } else {
-        console.warn("BEGAVO kunde inte hämta verifierade partnerannonser:", externalResponse.status);
+        console.warn("BEGAVO kunde inte hämta godkända partnerannonser:", externalResponse.status);
       }
     } catch (externalError) {
-      console.warn("BEGAVO:s verifierade partnerflöde är tillfälligt otillgängligt:", externalError);
+      console.warn("BEGAVO:s partnerflöde är tillfälligt otillgängligt:", externalError);
     }
     allAds = [...begavoOwnedAds, ...permittedExternalAds];
     updateExternalCompanyOptions();
