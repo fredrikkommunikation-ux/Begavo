@@ -2696,7 +2696,6 @@ async function loadAds() {
         select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
         status: "eq.approved",
         permission_confirmed: "eq.true",
-        source_verification_status: "eq.verified",
         order: "starts_at.desc",
         limit: "1000"
       });
@@ -2726,7 +2725,7 @@ async function loadAds() {
     allAds = [...begavoOwnedAds, ...permittedExternalAds];
     updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
-    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO. Partnerannonser inväntar verifierad källkontroll.";
+    statusEl.textContent = "Visar " + allAds.length + " annonser från BEGAVO och godkända partnerannonser.";
     render();
     const sharedAdId=new URLSearchParams(window.location.search).get("annons");
     if(sharedAdId){
