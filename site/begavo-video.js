@@ -12,6 +12,8 @@
   const loginHint = section.querySelector("[data-video-login]");
   let selectedFile = null;
   let audioContext = null;
+  let studioAudioContext = null;
+  let studioPreviewSource = null;
   let beatTimer = null;
   const bucket = "begavo-videos";
   const maxBytes = 20 * 1024 * 1024;
@@ -68,7 +70,7 @@
       const count=(likes||[]).filter(x=>x.video_id===v.id).length;
       const liked=!!session&&(likes||[]).some(x=>x.video_id===v.id&&x.user_id===session.user.id);
       const commentCount=(comments||[]).filter(x=>x.video_id===v.id).length;
-      return '<article class="begavo-video-card" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
+      return '<article class="begavo-video-card" id="video-'+v.id+'" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
     }).join("");
   }
   async function updateAuth(){
@@ -97,6 +99,96 @@
       setStatus("Video redo. Välj musikstil och publicera.");
     };
   });
+  
+  const exportButton=section.querySelector("[data-export-video]");
+  exportButton.addEventListener("click",async()=>{
+    if(!selectedFile||!preview.src){setStatus("Välj en video först.",true);return;}
+    if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus("Videoredigering med export stöds inte i den här webbläsaren ännu.",true);return;}
+    const preset=section.querySelector("#begavoSoundtrack").value;
+    const overlay=section.querySelector("#begavoOverlayText").value.trim();
+    const originalFile=selectedFile;
+    exportButton.disabled=true;setStatus("Skapar din färdiga video med ljud och musik…");
+    let recorder, canvasStream, musicTimer, raf;
+    try{
+      const Ctx=window.AudioContext||window.webkitAudioContext;
+      if(!Ctx)throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
+      if(!studioAudioContext)studioAudioContext=new Ctx();
+      await studioAudioContext.resume();
+      const ctx=studioAudioContext;
+      const destination=ctx.createMediaStreamDestination();
+      if(!studioPreviewSource)studioPreviewSource=ctx.createMediaElementSource(preview);
+      studioPreviewSource.disconnect();
+      studioPreviewSource.connect(destination);
+      studioPreviewSource.connect(ctx.destination);
+      if(preset!=="none"){
+        const musicGain=ctx.createGain();musicGain.gain.value=.18;musicGain.connect(destination);
+        const patterns={pulse:[110,0,165,0,110,0,196,0],calm:[220,0,261.63,0,196,0,261.63,0],electro:[55,0,82.4,0,110,0,82.4,0]};
+        const notes=patterns[preset]||patterns.pulse;let beat=0;
+        const hit=()=>{
+          const freq=notes[beat%notes.length],now=ctx.currentTime;beat++;
+          if(!freq)return;
+          const osc=ctx.createOscillator(),gain=ctx.createGain();
+          osc.type=preset==="calm"?"sine":"triangle";osc.frequency.setValueAtTime(freq,now);
+          gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.65,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.23);
+          osc.connect(gain);gain.connect(musicGain);osc.start(now);osc.stop(now+.25);
+        };
+        hit();musicTimer=setInterval(hit,300);
+      }
+      const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
+      const ctx2d=canvas.getContext("2d");
+      canvasStream=canvas.captureStream(24);
+      const stream=new MediaStream([...canvasStream.getVideoTracks(),...destination.stream.getAudioTracks()]);
+      const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"];
+      const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
+      if(!mimeType)throw new Error("Den här webbläsaren kan inte exportera video i ett format BEGAVO stöder.");
+      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:1700000,audioBitsPerSecond:128000});
+      const chunks=[];
+      const done=new Promise((resolve,reject)=>{
+        recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+        recorder.onerror=()=>reject(new Error("Videon kunde inte exporteras."));
+        recorder.onstop=()=>resolve(new Blob(chunks,{type:mimeType.split(";")[0]}));
+      });
+      const draw=()=>{
+        ctx2d.fillStyle="#05080d";ctx2d.fillRect(0,0,720,1280);
+        const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
+        const scale=Math.min(720/vw,1280/vh),w=vw*scale,h=vh*scale;
+        ctx2d.drawImage(preview,(720-w)/2,(1280-h)/2,w,h);
+        if(overlay){
+          ctx2d.fillStyle="rgba(0,0,0,.52)";ctx2d.fillRect(24,1050,672,170);
+          ctx2d.fillStyle="#f1ce86";ctx2d.font="bold 42px Arial";ctx2d.textAlign="center";
+          const words=overlay.split(/\s+/);let line="",lines=[];
+          for(const word of words){const test=line?line+" "+word:word;if(ctx2d.measureText(test).width>620&&line){lines.push(line);line=word;}else line=test;}
+          if(line)lines.push(line);
+          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,360,1115+i*54));
+        }
+        if(!preview.paused&&!preview.ended)raf=requestAnimationFrame(draw);
+      };
+      preview.currentTime=0;
+      recorder.start(250);
+      draw();
+      await preview.play();
+      preview.onended=()=>{if(recorder.state!=="inactive")recorder.stop();};
+      const blob=await done;
+      clearInterval(musicTimer);cancelAnimationFrame(raf);
+      stream.getTracks().forEach(track=>track.stop());
+      if(blob.size>maxBytes){selectedFile=originalFile;throw new Error("Den färdiga videon blev större än 20 MB. Välj kortare video eller exportera utan musik.");}
+      const ext=blob.type==="video/mp4"?"mp4":"webm";
+      selectedFile=new File([blob],"begavo-studio."+ext,{type:blob.type});
+      preview.onloadedmetadata=()=>setStatus("Färdig! Videon har nu BEGAVO-musik och text. Du kan publicera den.");
+      preview.src=URL.createObjectURL(blob);preview.load();
+    }catch(error){
+      if(recorder&&recorder.state!=="inactive")recorder.stop();
+      if(musicTimer)clearInterval(musicTimer);
+      if(canvasStream)canvasStream.getTracks().forEach(track=>track.stop());
+      selectedFile=originalFile;
+      console.error("BEGAVO video export:",error);
+      setStatus(error.message||"Exporten misslyckades.",true);
+    }finally{
+      exportButton.disabled=false;
+      if(studioPreviewSource)studioPreviewSource.disconnect();
+    }
+  });
+
   section.querySelector("[data-preview-music]").addEventListener("click",()=>{
     const preset=section.querySelector("#begavoSoundtrack").value;
     if(preset==="none"){stopBeat();setStatus("Originalvideons ljud spelas utan extra musik.");return;}
@@ -108,6 +200,7 @@
     const {data:{session}}=await client.auth.getSession();
     if(!session){setStatus("Du behöver logga in först.",true);return;}
     if(!selectedFile){setStatus("Välj en video först.",true);return;}
+    if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
     if(!form.querySelector("#begavoRights").checked){setStatus("Bekräfta att du har rätt att publicera videon och ljudet.",true);return;}
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
