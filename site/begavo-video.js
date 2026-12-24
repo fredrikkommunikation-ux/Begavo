@@ -222,7 +222,8 @@
       cameraFacingMode="environment";
       cameraStream=await requestCamera(cameraFacingMode);
       cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;updateCameraFacingUI();updateFaceStickerPreview();
-      setStatus("Bakkameran är redo. Du kan byta till selfiekameran när du vill.");
+      setStatus("Inspelningen startar nu. Tryck på Stoppa och spara när du är klar.");
+      recordStart.click();
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
     finally{cameraOpen.disabled=false;}
   });
@@ -284,7 +285,7 @@
       cameraTimer=setTimeout(()=>{if(cameraRecorder?.state==="recording"){setStatus("60 sekunder uppnådda. Sparar inspelningen.");cameraRecorder.stop();}},60000);
     }catch(error){setStatus("Kunde inte starta inspelningen på den här enheten.",true);}
   });
-  recordStop.addEventListener("click",()=>{if(cameraRecorder?.state==="recording")cameraRecorder.stop();});
+  recordStop.addEventListener("click",()=>{if(cameraRecorder?.state==="recording"){recordStop.disabled=true;setStatus("Sparar ditt klipp…");cameraRecorder.stop();}});
   cameraClose.addEventListener("click",closeCamera);
   const saveVideoButton=section.querySelector("[data-save-video]");
   const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;};
