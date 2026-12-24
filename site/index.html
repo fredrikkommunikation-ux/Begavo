@@ -1800,14 +1800,23 @@ function createImageLikeControl(ad,item){
 }
 function addAdImage(card, ad) {
   const items = adImageItems(ad);
-  if (!items.length) return;
-  const gallery = document.createElement("div"); gallery.className = "ad-gallery";
-  const img = document.createElement("img");
-  img.className = "ad-image"; img.src = items[0].url; img.alt = "Bild på fordonet";
-  img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.onerror = () => gallery.remove();
-  gallery.appendChild(img);
-  gallery.appendChild(createImageLikeControl(ad,items[0]));
-  const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + (items.length === 1 ? " bild" : " bilder") + " · öppna annonsen för alla"; gallery.appendChild(count);
+  const gallery = document.createElement("div");
+  gallery.className = "ad-gallery";
+  if (items.length) {
+    const img = document.createElement("img");
+    img.className = "ad-image";
+    img.src = items[0].url;
+    img.alt = "Öppna annonsen";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => { img.remove(); };
+    gallery.appendChild(img);
+  } else {
+    const placeholder = document.createElement("div");
+    placeholder.className = "ad-image ad-image-placeholder";
+    placeholder.setAttribute("aria-label", "Annons utan bild");
+    gallery.appendChild(placeholder);
+  }
   card.appendChild(gallery);
 }
 const authModal = document.getElementById("authModal");
@@ -2120,61 +2129,25 @@ function render() {
       }
     });
     addAdImage(card, a);
-    if(a.is_external){
-      const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Extern annons · "+(a.source_name||"Partner");card.appendChild(badge);
-    } else if(a.seller_type === "business" && a.company_name){
-      const badge=document.createElement("div");badge.className="business-badge";badge.textContent="Företag · "+a.company_name;card.appendChild(badge);
+    // Kompakt listkort: bild, kort rubrik och stad. Övrig information visas i detaljvyn.
+    const shortTitle = document.createElement("h3");
+    shortTitle.className = "listing-short-title";
+    shortTitle.textContent = String(title).trim();
+    shortTitle.title = String(title).trim();
+    card.appendChild(shortTitle);
+    if (price) {
+      const listingPrice = document.createElement("div");
+      listingPrice.className = "listing-price";
+      listingPrice.textContent = formatAdPrice(price, a.country_code);
+      card.appendChild(listingPrice);
     }
-    const h=document.createElement("h3"); h.textContent=title; card.appendChild(h);
-    const p=document.createElement("div"); p.className="price"; p.textContent=price ? (formatAdPrice(price,a.country_code)) : "Pris enligt annons"; card.appendChild(p);
-    const d=document.createElement("div"); d.className="meta"; d.textContent=[type,place].filter(Boolean).join(" · "); card.appendChild(d);
-    if(a.id){const views=document.createElement("div");views.className="meta ad-view-count";views.dataset.adViews=String(a.id);views.textContent="👁 "+adViewCount(a.id)+" visningar";card.appendChild(views);}
-    const addedAt = first(a,["created_at","skapad","createdAt","datum"]);
-    if (addedAt) {
-      const stamp = new Date(addedAt);
-      if (!Number.isNaN(stamp.getTime())) {
-        const when = document.createElement("div");
-        when.className = "meta ad-timestamp";
-        const dateLocales={sv:"sv-SE",en:"en-GB",de:"de-DE",ar:"ar",fi:"fi-FI",pl:"pl-PL",is:"is-IS"};
-        const dateLocale=dateLocales[(document.documentElement.lang||"sv").split("-")[0]]||"sv-SE";
-        const dateText=new Intl.DateTimeFormat(dateLocale,{timeZone:"Europe/Stockholm",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(stamp);
-        when.textContent = "Inlagd: " + dateText;
-        card.appendChild(when);
-      }
+    if (place) {
+      const city = document.createElement("div");
+      city.className = "listing-city";
+      city.textContent = String(place).trim();
+      card.appendChild(city);
     }
-    let listingDescriptionNode=null;
-    if(desc){listingDescriptionNode=document.createElement("p");listingDescriptionNode.className="meta";listingDescriptionNode.textContent=String(desc).slice(0,150);card.appendChild(listingDescriptionNode);}
-    const actions=document.createElement("div");actions.className="ad-actions";
-    if(selectedListingLanguage()!=="sv"){
-      const translateButton=document.createElement("button");translateButton.className="secondary";translateButton.type="button";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
-      translateButton.addEventListener("click",()=>applyListingTranslation(a,h,listingDescriptionNode,translateButton));
-      actions.appendChild(translateButton);
-      applyListingTranslation(a,h,listingDescriptionNode,translateButton);
-    }
-    const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="Visa annons";
-    more.addEventListener("click",()=>{
-      try { showAdDetails(a); }
-      catch(error) {
-        console.error("BEGAVO kunde inte öppna annonsen:",error);
-        detailContent.replaceChildren();
-        const message=document.createElement("p");
-        message.className="status";
-        message.textContent="Annonsen kunde inte öppnas: "+(error?.message||"Ett oväntat fel uppstod.");
-        detailContent.appendChild(message);
-        detailModal.hidden=false;
-      }
-    });actions.appendChild(more);
-    if (!a.is_external && a.id !== undefined && a.id !== null) {
-      const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela";
-      share.addEventListener("click",()=>shareAd(a));actions.appendChild(share);
-    }
-    if (a.id !== undefined && a.id !== null) {
-      const fav=document.createElement("button");fav.className="secondary";fav.type="button";
-      fav.textContent=favoriteIds.has(String(a.id))?"♥ Sparad":"♡ Spara";
-      fav.setAttribute("aria-label", favoriteIds.has(String(a.id)) ? "Ta bort från Mina favoriter" : "Spara i Mina favoriter");
-      fav.addEventListener("click",()=>toggleFavorite(a,fav));actions.appendChild(fav);
-    }
-    card.appendChild(actions);
+
     list.appendChild(card);
   });
   if (listingPagination) {
@@ -5473,6 +5446,177 @@ html body header.site-header>.wrap>.account-nav>button[hidden]{display:none!impo
 html body header.site-header>.wrap>.account-nav>#newAd:not([hidden]){grid-column:1/-1!important;min-height:52px!important;font-size:14px!important}
 html body header.site-header>.wrap>.account-nav>#logout:not([hidden]){grid-column:1/-1!important;width:min(100%,260px)!important;justify-self:center!important}
 @media(max-width:420px){html body header.site-header>.wrap{gap:10px!important;padding:12px 9px!important}html body header.site-header>.wrap>.account-nav{gap:7px!important}html body header.site-header>.wrap>.account-nav>button.nav-button:not([hidden]){min-height:48px!important;padding:8px 5px!important;font-size:12px!important}}
+
+/* BEGAVO compact listing view — final overrides after all legacy responsive rules */
+html body main .listings{
+  display:grid!important;
+  grid-template-columns:repeat(4,minmax(0,1fr))!important;
+  gap:10px!important;
+  align-items:stretch!important;
+  grid-auto-rows:1fr!important;
+}
+html body main .listings>.ad{
+  display:flex!important;
+  flex-direction:column!important;
+  height:100%!important;
+  box-sizing:border-box!important;
+  min-width:0!important;
+  padding:8px!important;
+  overflow:hidden!important;
+}
+html body main .listings>.ad .ad-gallery{
+  display:block!important;
+  position:relative!important;
+  height:124px!important;
+  min-height:124px!important;
+  max-height:124px!important;
+  overflow:hidden!important;
+  margin:0 0 6px!important;
+}
+html body main .listings>.ad .ad-gallery>.ad-image{
+  display:block!important;
+  width:100%!important;
+  height:124px!important;
+  max-height:124px!important;
+  min-height:124px!important;
+  aspect-ratio:auto!important;
+  object-fit:cover!important;
+  margin:0!important;
+}
+html body main .listings>.ad .ad-gallery>.ad-image-placeholder{display:grid!important;place-items:center!important;background:linear-gradient(145deg,#202c3d,#111a28)!important;color:#aab6c6!important;font-size:12px!important;border:1px dashed #536174!important}
+html body main .listings>.ad .ad-gallery .image-count{font-size:10px!important;line-height:1.2!important}
+html body main .listings>.ad h3{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;min-height:2.5em!important;max-height:2.5em!important;overflow-wrap:anywhere!important}
+html body main .listings>.ad .ad-actions{margin-top:auto!important;padding-top:8px!important}
+html body main .listings>.ad h3{font-size:14px!important;line-height:1.25!important;margin:0 0 4px!important}
+html body main .listings>.ad .price{font-size:15px!important}
+html body main .listings>.ad .meta{font-size:10px!important;margin-top:3px!important;line-height:1.25!important}
+@media(max-width:760px){
+  html body main .listings{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+  html body main .listings>.ad{padding:7px!important}
+  html body main .listings>.ad .ad-gallery{height:104px!important;min-height:104px!important;max-height:104px!important}
+  html body main .listings>.ad .ad-gallery>.ad-image{height:104px!important;min-height:104px!important;max-height:104px!important}
+  html body main .listings>.ad h3{font-size:12px!important}
+  html body main .listings>.ad .price{font-size:14px!important}
+}
+@media(min-width:761px){
+  html body main .listings>.ad .ad-gallery{height:132px!important;min-height:132px!important;max-height:132px!important}
+  html body main .listings>.ad .ad-gallery>.ad-image{height:132px!important;min-height:132px!important;max-height:132px!important}
+}
+
+/* BEGAVO image-only listing cards */
+html body main .listings>.ad{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;cursor:pointer!important;}
+html body main .listings>.ad .ad-gallery{height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;aspect-ratio:4/3!important;border-radius:10px!important;overflow:hidden!important;}
+html body main .listings>.ad .ad-gallery>.ad-image{width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;object-fit:cover!important;}
+html body main .listings>.ad .ad-image-placeholder{background:linear-gradient(145deg,#202c3d,#111a28)!important;border:1px dashed #536174!important;}
+html body main .listings>.ad:focus-visible{outline:2px solid #d6ad52!important;outline-offset:3px!important;}
+
+/* BEGAVO FIX: exakt två bildkort per rad, stabilt på mobil och dator */
+html body main .listings{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  justify-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+}
+html body main .listings>.ad{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+  align-self:start!important;
+  overflow:hidden!important;
+}
+html body main .listings>.ad .ad-gallery{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:4/3!important;
+  margin:0!important;
+}
+html body main .listings>.ad .ad-gallery>.ad-image{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  object-fit:cover!important;
+}
+
+/* BEGAVO listkort: två kolumner, identiska bildmått och endast rubrik + stad */
+html body main .listings{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  justify-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+}
+html body main .listings>.ad{
+  display:flex!important;
+  flex-direction:column!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+  padding:0!important;
+  gap:5px!important;
+  align-self:start!important;
+  overflow:hidden!important;
+}
+html body main .listings>.ad .ad-gallery{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:4/3!important;
+  margin:0!important;
+  flex:none!important;
+  overflow:hidden!important;
+}
+html body main .listings>.ad .ad-gallery>.ad-image{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  object-fit:cover!important;
+}
+html body main .listings>.ad .listing-short-title{
+  display:-webkit-box!important;
+  -webkit-box-orient:vertical!important;
+  -webkit-line-clamp:2!important;
+  overflow:hidden!important;
+  margin:2px 2px 0!important;
+  color:var(--text)!important;
+  font-size:13px!important;
+  font-weight:750!important;
+  line-height:1.25!important;
+  overflow-wrap:anywhere!important;
+}
+html body main .listings>.ad .listing-city{
+  display:block!important;
+  margin:0 2px 3px!important;
+  color:var(--muted)!important;
+  font-size:11px!important;
+  line-height:1.3!important;
+}
+html body main .listings>.ad .listing-price{
+  display:block!important;
+  margin:0 2px!important;
+  color:var(--accent)!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  line-height:1.25!important;
+}
 </style>
 </body>
 </html>
