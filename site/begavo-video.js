@@ -40,7 +40,7 @@
     try{
       const db=await openDraftDb();
       const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
-      await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").put(values,"current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+      await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");const store=tx.objectStore("drafts");store.put({...values,kind:"original"},"original");store.delete("final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       return true;
     }catch(error){console.warn("BEGAVO local draft save:",error);return false;}
@@ -48,7 +48,7 @@
   async function restoreDraft(){
     try{
       const db=await openDraftDb();
-      const values=await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readonly");const req=tx.objectStore("drafts").get("current");req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});
+      const values=await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readonly");const store=tx.objectStore("drafts");const req=store.get("final");req.onsuccess=()=>{if(req.result){resolve(req.result);return;}const original=store.get("original");original.onsuccess=()=>resolve(original.result);original.onerror=()=>reject(original.error);};req.onerror=()=>reject(req.error);});
       db.close();
       if(!values?.file)return;
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
@@ -76,6 +76,8 @@
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
+    if(typeof enableSaveVideo==="function")enableSaveVideo();
+    if(saveOriginalButton){saveOriginalButton.hidden=!selectedFile||name!=="capture";saveOriginalButton.disabled=!selectedFile;}
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   }
   async function saveFinalDraft(){
@@ -85,8 +87,8 @@
       await new Promise((resolve,reject)=>{
         const tx=db.transaction("drafts","readwrite");
         const store=tx.objectStore("drafts");
-        const request=store.get("current");
-        request.onsuccess=()=>store.put({...request.result,file:selectedFile,savedAt:Date.now(),kind:"final"},"current");
+        const request=store.get("original");
+        request.onsuccess=()=>store.put({...request.result,file:selectedFile,savedAt:Date.now(),kind:"final"},"final");
         request.onerror=()=>reject(request.error);
         tx.oncomplete=resolve;
         tx.onerror=()=>reject(tx.error);
@@ -196,9 +198,8 @@
     if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;return;}
     preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-    enableSaveVideo();
-    showStudioStage("edit");
-    saveDraft().then(saved=>setStatus(saved?"Videon är sparad som utkast. Tryck på Spara video på mobilen.":"Videon är vald men kunde inte autosparas. Tryck på Spara video på mobilen."));
+    showStudioStage("capture");
+    saveDraft().then(saved=>setStatus(saved?"Videon är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Videon är vald. Spara originalet på mobilen för att fortsätta."));
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
       if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;enableSaveVideo();return;}
@@ -346,8 +347,8 @@
         selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
         if(typeof enableSaveVideo==="function")enableSaveVideo();
         selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-        showStudioStage("edit");
-        saveDraft().then(saved=>setStatus(saved?"Inspelningen är sparad som utkast. Tryck på Spara video på mobilen.":"Inspelningen finns i Studio men autosparningen misslyckades. Tryck på Spara video på mobilen."));
+        showStudioStage("capture");
+        saveDraft().then(saved=>setStatus(saved?"Inspelningen är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Inspelningen finns i Studio. Spara originalet på mobilen för att fortsätta."));
         preview.onloadedmetadata=()=>{
           selectedDuration=preview.duration;
           if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();setStatus("Videon måste vara högst 60 sekunder.",true);return;}
@@ -383,9 +384,22 @@
     }catch(error){if(error?.name!=="AbortError")setStatus(error.message||"Delningen kunde inte startas.",true);}
   });
   const saveVideoButton=section.querySelector("[data-save-video]");
+  const saveOriginalButton=section.querySelector("[data-save-original]");
   const openPublishButton=section.querySelector("[data-open-publish]");
   if(openPublishButton)openPublishButton.addEventListener("click",()=>showStudioStage("finish"));
-  const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;saveVideoButton.hidden=!selectedFile;};
+  const enableSaveVideo=()=>{const stage=studioStages.find(item=>!item.hidden)?.dataset.studioStage;saveVideoButton.disabled=!selectedFile||stage!=="finish";saveVideoButton.hidden=!selectedFile||stage!=="finish";};
+  if(saveOriginalButton)saveOriginalButton.addEventListener("click",async()=>{
+    if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
+    const url=URL.createObjectURL(selectedFile);
+    const link=document.createElement("a");
+    link.href=url;link.download=selectedFile.name||"begavo-original.webm";
+    link.style.display="none";document.body.appendChild(link);link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+    saveOriginalButton.disabled=true;
+    const saved=await saveDraft();
+    showStudioStage("edit");
+    setStatus(saved?"Originalvideon har sparats. Nu kan du redigera den – originalet finns kvar.":"Nedladdningen har startat. Nu kan du redigera; kontrollera att mobilen sparade filen.");
+  });
   enableSaveVideo();
   saveVideoButton.addEventListener("click",()=>{
     if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
@@ -724,7 +738,7 @@
       const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
       if(insertError){await client.storage.from(bucket).remove([path]);throw insertError;}
       form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.style.filter="none";preview.hidden=true;selectedFile=null;selectedDuration=0;studioRendered=false;editor.hidden=true;stopBeat();
-      try{const db=await openDraftDb();await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete("current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(_){} 
+      try{const db=await openDraftDb();await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete("original");tx.objectStore("drafts").delete("final");tx.objectStore("drafts").delete("current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(_){} 
       setStatus("Videon är publicerad i BEGAVO Video.");
       await loadFeed();
     }catch(error){console.error("BEGAVO video upload:",error);setStatus(error.message||"Videon kunde inte publiceras.",true);}
@@ -794,7 +808,7 @@
     if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
-  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"edit");saveVideoButton.disabled=false;}});
+  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"capture");if(saveOriginalButton)saveOriginalButton.hidden=studioRendered;}});
   const client=getClient();
   if(client){
     client.auth.onAuthStateChange(()=>updateAuth());
