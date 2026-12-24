@@ -52,6 +52,7 @@
       preview.onloadedmetadata=()=>{
         selectedDuration=preview.duration;
         updateVisualPreview();
+        updateFaceStickerPreview();
         setStatus("Ditt videoutkast har återställts från den här enheten. Fortsätt redigera eller publicera.");
       };
     }catch(error){console.warn("BEGAVO local draft restore:",error);}
