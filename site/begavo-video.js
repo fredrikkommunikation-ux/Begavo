@@ -186,6 +186,18 @@
   const cameraSwitch=section.querySelector("[data-camera-switch]");
   let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
   let cameraFacingMode="environment";
+  const liveFilter=section.querySelector("#begavoLiveFilter");
+  const liveFilterCss={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)"};
+  liveFilter.addEventListener("change",()=>{
+    cameraPreview.style.filter=liveFilterCss[liveFilter.value]||"none";
+    const standard=section.querySelector("#begavoVideoFilter");
+    const creative=section.querySelector("#begavoAIEffect");
+    if(["warm","mono","cinema","bright"].includes(liveFilter.value)){standard.value=liveFilter.value;creative.value="none";}
+    else if(liveFilter.value==="neon"){standard.value="none";creative.value="neon";}
+    else if(liveFilter.value==="vintage"){standard.value="none";creative.value="vintage";}
+    else{standard.value="none";creative.value="none";}
+    updateVisualPreview();
+  });
   function updateCameraFacingUI(){
     cameraPreview.style.transform=cameraFacingMode==="user"?"scaleX(-1)":"none";
     cameraSwitch.textContent=cameraFacingMode==="user"?"Byt till bakkamera":"Byt till selfiekamera";
@@ -200,7 +212,7 @@
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
-    cameraPreview.srcObject=null;cameraPreview.style.transform="none";cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;updateCameraFacingUI();
+    cameraPreview.srcObject=null;cameraPreview.style.transform="none";cameraPreview.style.filter="none";cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;updateCameraFacingUI();
   }
   cameraOpen.addEventListener("click",async()=>{
     if(!navigator.mediaDevices?.getUserMedia){setStatus("Direktinspelning stöds inte i den här webbläsaren. Välj en videofil i stället.",true);return;}
