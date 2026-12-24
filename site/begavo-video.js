@@ -166,6 +166,7 @@
       cameraFacingMode=next;
       cameraPreview.srcObject=cameraStream;
       await cameraPreview.play();
+      updateCameraFacingUI();
       setStatus(next==="user"?"Selfiekameran är aktiv.":"Bakkameran är aktiv.");
     }catch(error){
       try{
@@ -173,6 +174,7 @@
         cameraFacingMode=previous;
         cameraPreview.srcObject=cameraStream;
         await cameraPreview.play();
+        updateCameraFacingUI();
         setStatus("Den andra kameran kunde inte öppnas. Den tidigare kameran är återställd.",true);
       }catch(_){
         closeCamera();
