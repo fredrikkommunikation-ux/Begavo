@@ -177,7 +177,9 @@
         const fadeAlpha=fade?Math.min(1,elapsed/.55,remaining/.55):1;
         ctx2d.save();ctx2d.globalAlpha=Math.max(0,fadeAlpha);
         const filters={none:"none",warm:"sepia(0.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
-        ctx2d.filter=filters[filterName]||"none";
+        const looks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)"};
+        const lookName=section.querySelector("#begavoAIEffect").value;
+        ctx2d.filter=[filters[filterName]||"none",looks[lookName]||""].filter(Boolean).join(" ");
         const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
         const scale=Math.min(720/vw,1280/vh),w=vw*scale,h=vh*scale;
         ctx2d.drawImage(preview,(720-w)/2,(1280-h)/2,w,h);
@@ -244,12 +246,14 @@
   });
 
     const filterControl=section.querySelector("#begavoVideoFilter");
+  const effectControl=section.querySelector("#begavoAIEffect");
   const trimStartControl=section.querySelector("#begavoTrimStart");
   const trimEndControl=section.querySelector("#begavoTrimEnd");
-  filterControl.addEventListener("change",()=>{
-    const filters={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
-    preview.style.filter=filters[filterControl.value]||"none";
-  });
+  const previewFilters={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
+  const previewLooks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)"};
+  function updateVisualPreview(){preview.style.filter=[previewFilters[filterControl.value]||"none",previewLooks[effectControl.value]||""].filter(Boolean).join(" ");}
+  filterControl.addEventListener("change",updateVisualPreview);
+  effectControl.addEventListener("change",updateVisualPreview);
   [trimStartControl,trimEndControl].forEach(control=>control.addEventListener("change",()=>{
     const start=Math.max(0,Number(trimStartControl.value)||0);
     const end=Math.min(preview.duration,Number(trimEndControl.value)||preview.duration);
@@ -262,7 +266,7 @@
     preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
     setStatus("Inställningarna ändrades efter export. Välj originalvideon igen och skapa om klippet.");
   }
-  ["#begavoSoundtrack","#begavoOverlayText","#begavoVideoFilter","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
+  ["#begavoSoundtrack","#begavoOverlayText","#begavoVideoFilter","#begavoAIEffect","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
     const control=section.querySelector(selector);
     control.addEventListener("change",invalidateRenderedExport);
     if(control.tagName==="INPUT"||control.tagName==="TEXTAREA")control.addEventListener("input",invalidateRenderedExport);
@@ -284,7 +288,7 @@
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
-    const needsRender=preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
+    const needsRender=preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
     if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
