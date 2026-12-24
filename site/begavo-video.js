@@ -404,7 +404,11 @@
       selectedFile=new File([blob],"begavo-studio."+ext,{type:blob.type});
       selectedDuration=trimEnd-trimStart;studioRendered=true;
       preview.onloadedmetadata=()=>setStatus("Färdig! Klippet är trimmat och har musik, filter och övergång. Du kan publicera den.");
-      preview.src=URL.createObjectURL(blob);preview.load();\n      const finalSaved=await saveFinalDraft();\n      if(!finalSaved)throw new Error("Den färdiga videon kunde inte sparas på enheten. Originalinspelningen finns kvar.");\n      saveVideoButton.disabled=false;\n      showStudioStage("finish");
+      preview.src=URL.createObjectURL(blob);preview.load();
+      const finalSaved=await saveFinalDraft();
+      if(!finalSaved)throw new Error("Den färdiga videon kunde inte sparas på enheten. Originalinspelningen finns kvar.");
+      saveVideoButton.disabled=false;
+      showStudioStage("finish");
     }catch(error){
       if(recorder&&recorder.state!=="inactive")recorder.stop();
       if(musicTimer)clearInterval(musicTimer);
