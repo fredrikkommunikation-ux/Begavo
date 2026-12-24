@@ -181,17 +181,17 @@
     if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;return;}
     preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+    enableSaveVideo();
+    showStudioStage("edit");
+    saveDraft().then(saved=>setStatus(saved?"Videon är sparad som utkast. Tryck på Spara video på mobilen.":"Videon är vald men kunde inte autosparas. Tryck på Spara video på mobilen."));
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
-      if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;return;}
+      if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;enableSaveVideo();return;}
       section.querySelector("#begavoTrimStart").value="0";
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
-      selectedDuration=preview.duration;
       updateVisualPreview();
-      enableSaveVideo();
-      showStudioStage("edit");
-      saveDraft().then(saved=>setStatus(saved?"Videon är vald och sparad som utkast.":"Videon är vald, men autosparning misslyckades. Tryck på Spara video."));
     };
+    preview.onerror=()=>setStatus("Videon är vald och sparad, men mobilen kan inte visa en förhandsvisning av formatet här.",true);
   });
   
   const cameraPanel=section.querySelector("[data-camera-panel]");
@@ -291,14 +291,16 @@
         selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
         if(typeof enableSaveVideo==="function")enableSaveVideo();
         selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+        showStudioStage("edit");
+        saveDraft().then(saved=>setStatus(saved?"Inspelningen är sparad som utkast. Tryck på Spara video på mobilen.":"Inspelningen finns i Studio men autosparningen misslyckades. Tryck på Spara video på mobilen."));
         preview.onloadedmetadata=()=>{
           selectedDuration=preview.duration;
-          if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;setStatus("Videon måste vara högst 60 sekunder.",true);return;}
+          if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();setStatus("Videon måste vara högst 60 sekunder.",true);return;}
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
-          saveDraft().then(saved=>{showStudioStage("edit");setStatus(saved?"Inspelningen är sparad som utkast. Tryck på Spara video för att hämta den till mobilen.":"Videon finns kvar i Studio, men utkastet kunde inte sparas automatiskt. Tryck på Spara video.");});
         };
+        preview.onerror=()=>setStatus("Inspelningen är sparad. Förhandsvisningen stöds inte av mobilen, men du kan fortfarande spara filen.",true);
       };
       cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
       setStatus("Spelar in… Max 60 sekunder.");
