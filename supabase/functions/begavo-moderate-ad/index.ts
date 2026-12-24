@@ -95,7 +95,13 @@ Deno.serve(async (req: Request) => {
     // Tydliga riskvaror stoppas automatiskt; inget skickas till manuell kö.
     const riskPattern = /\b(vapen|pistol|gev[aä]r|ammunition|patroner|knogj[aä]rn|spr[aä]ngmedel|fyrverkeri|narkotika|cannabis|marijuana|kokain|heroin|fentanyl|metamfetamin|receptbelagd|l[aä]kemedel|alkohol|cigaretter|snus|vape|e[- ]cigarett|sexleksak|f[oö]rfalsk|kopior|stulen|st[oö]ldgods|bedr[aä]geri|bluff|pass|id[- ]kort|firearms?|handguns?|pistols?|rifles?|ammunition|explosives?|grenades?|cocaine|heroin|fentanyl|methamphetamine|prescription drugs?|controlled medication|counterfeit|fake goods|stolen goods|fraud|scam|identity theft|forged documents|fake passports?)\b/i
     const blockedReasons: string[] = [];
-    if (riskPattern.test(textToCheck)) blockedReasons.push("Tydlig riskvara eller regelöverträdelse");
+    // Legitimate healthcare recruitment may mention medicines or prescription treatment.
+    // Keep those terms from triggering the goods-risk rule on job ads; explicit narcotics,
+    // fraud, weapons and other prohibited content remain blocked.
+    const riskTextToCheck = kategori.toLocaleLowerCase("sv-SE") === "jobb"
+      ? textToCheck.replace(/\\b(receptbelagd|l[aä]kemedel|prescription drugs?|controlled medication)\\b/gi, "")
+      : textToCheck;
+    if (riskPattern.test(riskTextToCheck)) blockedReasons.push("Tydlig riskvara eller regelöverträdelse");
     if (!openAiKey) return json({ error: "Automatisk säkerhetskontroll är tillfälligt otillgänglig. Annonsen har inte publicerats eller lagts i manuell kö." }, 503);
 
     let moderationFlagged = false;
