@@ -411,6 +411,7 @@
     const textPosition=section.querySelector("#begavoTextPosition").value;
     const originalVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100));
     const musicVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100));
+    const faceTracker=faceSticker?await ensureFaceTracker():null;
 
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
     const originalFile=selectedFile;
@@ -457,6 +458,7 @@
         recorder.onerror=()=>reject(new Error("Videon kunde inte exporteras."));
         recorder.onstop=()=>resolve(new Blob(chunks,{type:mimeType.split(";")[0]}));
       });
+      let lastFaceDetection=0,lastFaceLandmarks=null;
       const draw=()=>{
         ctx2d.fillStyle="#05080d";ctx2d.fillRect(0,0,canvas.width,canvas.height);
         ctx2d.imageSmoothingEnabled=true;ctx2d.imageSmoothingQuality="high";
@@ -473,7 +475,26 @@
         const scale=Math.min(cw/vw,ch/vh),w=vw*scale,h=vh*scale;
         ctx2d.drawImage(preview,(cw-w)/2,(ch-h)/2,w,h);
         ctx2d.filter="none";
-        if(faceSticker){ctx2d.save();ctx2d.textAlign="center";ctx2d.textBaseline="middle";ctx2d.font=`${Math.round(ch*.15)}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;ctx2d.shadowColor="rgba(0,0,0,.65)";ctx2d.shadowBlur=14;ctx2d.fillText(faceSticker,cw*.5,ch*.25);ctx2d.restore();}
+        if(faceTracker&&faceSticker){
+          const now=performance.now();
+          if(now-lastFaceDetection>85){
+            lastFaceDetection=now;
+            try{lastFaceLandmarks=faceTracker.detectForVideo(preview,now).faceLandmarks?.[0]||null;}
+            catch(error){console.warn("BEGAVO export face tracking frame:",error);}
+          }
+          if(lastFaceLandmarks?.length){
+            const xs=lastFaceLandmarks.map(point=>point.x),ys=lastFaceLandmarks.map(point=>point.y);
+            const faceLeft=(cw-w)/2+Math.min(...xs)*w;
+            const faceTop=(ch-h)/2+Math.min(...ys)*h;
+            const faceWidth=(Math.max(...xs)-Math.min(...xs))*w;
+            const faceHeight=(Math.max(...ys)-Math.min(...ys))*h;
+            ctx2d.save();ctx2d.textAlign="center";ctx2d.textBaseline="middle";
+            ctx2d.font=`${Math.round(Math.max(64,Math.min(ch*.2,faceWidth*.92)))}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`;
+            ctx2d.shadowColor="rgba(0,0,0,.65)";ctx2d.shadowBlur=14;
+            ctx2d.fillText(faceSticker,faceLeft+faceWidth/2,faceTop+faceHeight*.25);
+            ctx2d.restore();
+          }
+        }
         if(overlay){
           ctx2d.fillStyle="rgba(0,0,0,.52)";const bandY=textPosition==="top"?Math.round(ch*.07):textPosition==="center"?Math.round(ch*.42):Math.round(ch*.82);
           ctx2d.fillRect(cw*.035,bandY,cw*.93,ch*.13);
