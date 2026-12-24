@@ -31,7 +31,7 @@
     if(!selectedFile)return;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,savedAt:Date.now()};
+      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").put(values,"current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       setStatus("Utkast sparat på den här mobilen/datorn. Du kan fortsätta senare.");
@@ -45,8 +45,8 @@
       if(!values?.file)return;
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd"].forEach((id)=>{
-        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd"}[id];
+      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume"].forEach((id)=>{
+        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=values[key];
       });
       preview.onloadedmetadata=()=>{
@@ -300,6 +300,12 @@
     const trimStart=Math.max(0,Number(section.querySelector("#begavoTrimStart").value)||0);
     const trimEnd=Math.min(preview.duration,Number(section.querySelector("#begavoTrimEnd").value)||preview.duration);
     const fade=section.querySelector("#begavoTransition").value==="fade";
+    const aspectRatio=section.querySelector("#begavoAspectRatio").value;
+    const playbackSpeed=Math.max(.5,Math.min(2,Number(section.querySelector("#begavoPlaybackSpeed").value)||1));
+    const textPosition=section.querySelector("#begavoTextPosition").value;
+    const originalVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100));
+    const musicVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100));
+
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
     const originalFile=selectedFile;
     exportButton.disabled=true;setStatus("Skapar din färdiga video med ljud och musik…");
@@ -313,10 +319,10 @@
       audioDestination=ctx.createMediaStreamDestination();
       if(!studioPreviewSource)studioPreviewSource=ctx.createMediaElementSource(preview);
       studioPreviewSource.disconnect();
-      studioPreviewSource.connect(audioDestination);
-      studioPreviewSource.connect(ctx.destination);
+      const originalGain=ctx.createGain();originalGain.gain.value=originalVolume;
+      studioPreviewSource.connect(originalGain);originalGain.connect(audioDestination);originalGain.connect(ctx.destination);
       if(preset!=="none"){
-        const musicGain=ctx.createGain();musicGain.gain.value=.18;musicGain.connect(audioDestination);
+        const musicGain=ctx.createGain();musicGain.gain.value=musicVolume;musicGain.connect(audioDestination);
         const patterns={pulse:[110,0,165,0,110,0,196,0],calm:[220,0,261.63,0,196,0,261.63,0],electro:[55,0,82.4,0,110,0,82.4,0]};
         const notes=patterns[preset]||patterns.pulse;let beat=0;
         const hit=()=>{
@@ -329,7 +335,9 @@
         };
         hit();musicTimer=setInterval(hit,300);
       }
-      const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
+      const canvas=document.createElement("canvas");
+      const canvasSizes={portrait:[720,1280],square:[1080,1080],landscape:[1280,720]};
+      [canvas.width,canvas.height]=canvasSizes[aspectRatio]||canvasSizes.portrait;
       const ctx2d=canvas.getContext("2d");
       canvasStream=canvas.captureStream(24);
       const stream=new MediaStream([...canvasStream.getVideoTracks(),...audioDestination.stream.getAudioTracks()]);
@@ -354,16 +362,18 @@
         const lookName=section.querySelector("#begavoAIEffect").value;
         ctx2d.filter=[filters[filterName]||"none",looks[lookName]||""].filter(Boolean).join(" ");
         const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
-        const scale=Math.min(720/vw,1280/vh),w=vw*scale,h=vh*scale;
-        ctx2d.drawImage(preview,(720-w)/2,(1280-h)/2,w,h);
+        const cw=canvas.width,ch=canvas.height;
+        const scale=Math.min(cw/vw,ch/vh),w=vw*scale,h=vh*scale;
+        ctx2d.drawImage(preview,(cw-w)/2,(ch-h)/2,w,h);
         ctx2d.filter="none";
         if(overlay){
-          ctx2d.fillStyle="rgba(0,0,0,.52)";ctx2d.fillRect(24,1050,672,170);
-          ctx2d.fillStyle="#f1ce86";ctx2d.font="bold 42px Arial";ctx2d.textAlign="center";
+          ctx2d.fillStyle="rgba(0,0,0,.52)";const bandY=textPosition==="top"?Math.round(ch*.07):textPosition==="center"?Math.round(ch*.42):Math.round(ch*.82);
+          ctx2d.fillRect(cw*.035,bandY,cw*.93,ch*.13);
+          ctx2d.fillStyle="#f1ce86";ctx2d.font=`bold ${Math.round(ch*.033)}px Arial`;ctx2d.textAlign="center";
           const words=overlay.split(/\s+/);let line="",lines=[];
-          for(const word of words){const test=line?line+" "+word:word;if(ctx2d.measureText(test).width>620&&line){lines.push(line);line=word;}else line=test;}
+          for(const word of words){const test=line?line+" "+word:word;if(ctx2d.measureText(test).width>cw*.86&&line){lines.push(line);line=word;}else line=test;}
           if(line)lines.push(line);
-          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,360,1115+i*54));
+          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,cw/2,bandY+ch*.055+i*ch*.045));
         }
         // Permanent, discreet BEGAVO brand mark embedded in every exported video.
         ctx2d.save();
@@ -372,7 +382,7 @@
         ctx2d.textAlign="left";
         ctx2d.textBaseline="middle";
         const brandWidth=ctx2d.measureText("BEGAVO").width;
-        const brandX=720-brandWidth-42, brandY=1218;
+        const brandX=cw-brandWidth-42, brandY=ch-62;
         ctx2d.fillStyle="rgba(4,7,11,.58)";
         ctx2d.fillRect(brandX-12,brandY-21,brandWidth+24,42);
         ctx2d.shadowColor="rgba(0,0,0,.7)";
@@ -389,6 +399,7 @@
       preview.pause();
       preview.currentTime=trimStart;
       await new Promise(resolve=>{if(Math.abs(preview.currentTime-trimStart)<.03)resolve();else preview.addEventListener("seeked",resolve,{once:true});});
+      preview.playbackRate=playbackSpeed;
       recorder.start(250);
       await preview.play();
       draw();
@@ -418,7 +429,8 @@
       setStatus(error.message||"Exporten misslyckades.",true);
     }finally{
       exportButton.disabled=false;
-      if(studioPreviewSource&&audioDestination)studioPreviewSource.disconnect(audioDestination);
+      preview.playbackRate=1;
+      if(studioPreviewSource&&audioDestination)studioPreviewSource.disconnect();
     }
   });
 
@@ -429,6 +441,11 @@
   const previewFilters={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
   const previewLooks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)"};
   function updateVisualPreview(){preview.style.filter=[previewFilters[filterControl.value]||"none",previewLooks[effectControl.value]||""].filter(Boolean).join(" ");}
+  const proControls=["#begavoAspectRatio","#begavoPlaybackSpeed","#begavoTextPosition","#begavoOriginalVolume","#begavoMusicVolume"];
+  proControls.forEach(selector=>{const control=section.querySelector(selector);control.addEventListener("input",()=>{saveDraft();const output=section.querySelector(selector+"Value");if(output)output.textContent=control.value+"%";});control.addEventListener("change",saveDraft);});
+  section.querySelector("#begavoPlaybackSpeed").addEventListener("input",event=>{preview.playbackRate=Number(event.target.value)||1;});
+  section.querySelector("#begavoOriginalVolume").addEventListener("input",event=>{section.querySelector("#begavoOriginalVolumeValue").textContent=event.target.value+"%";});
+  section.querySelector("#begavoMusicVolume").addEventListener("input",event=>{section.querySelector("#begavoMusicVolumeValue").textContent=event.target.value+"%";});
   filterControl.addEventListener("input",updateVisualPreview);
   filterControl.addEventListener("change",updateVisualPreview);
   effectControl.addEventListener("input",updateVisualPreview);
