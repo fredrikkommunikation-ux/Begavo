@@ -277,7 +277,9 @@
   enableSaveVideo();
   saveVideoButton.addEventListener("click",async()=>{
     if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
-    const finalSaved=await saveFinalDraft();\n    if(!finalSaved){setStatus("Kunde inte spara videon lokalt. Försök igen eller kontrollera ledigt utrymme.",true);return;}\n    const url=URL.createObjectURL(selectedFile);
+    const finalSaved=await saveFinalDraft();
+    if(!finalSaved){setStatus("Kunde inte spara videon lokalt. Försök igen eller kontrollera ledigt utrymme.",true);return;}
+    const url=URL.createObjectURL(selectedFile);
     const link=document.createElement("a");
     link.href=url;
     link.download=selectedFile.name||"begavo-video.webm";
