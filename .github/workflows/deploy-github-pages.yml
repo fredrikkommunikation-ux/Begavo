@@ -2,6 +2,12 @@
 name: Deploy BEGAVO to GitHub Pages
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "site/index.html"
+      - ".github/workflows/deploy-github-pages.yml"
   push:
     branches:
       - main
@@ -41,7 +47,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
+    if: ${{ (github.event_name != 'pull_request' || github.head_ref == 'ui/compact-listing-cards') && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
