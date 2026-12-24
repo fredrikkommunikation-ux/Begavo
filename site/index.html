@@ -3635,17 +3635,22 @@ function setAuthFormMode(mode) {
   document.getElementById("authEmail").required = !recovery;
   document.getElementById("authPasswordLabel").textContent = recovery ? "Nytt lösenord" : "Lösenord";
   document.getElementById("authPassword").setAttribute("autocomplete", recovery || signup ? "new-password" : "current-password");
-  document.getElementById("authPasswordConfirmLabel").hidden = !recovery;
-  document.getElementById("authPasswordConfirm").hidden = !recovery;
-  document.getElementById("authPasswordConfirm").required = recovery;
+  // Konto och inloggning ska vara tydligt åtskilda: nya konton får två lösenordsfält.
+  document.getElementById("authPasswordConfirmLabel").hidden = !(recovery || signup);
+  document.getElementById("authPasswordConfirm").hidden = !(recovery || signup);
+  document.getElementById("authPasswordConfirmLabel").textContent = recovery ? "Upprepa det nya lösenordet" : "Upprepa lösenordet";
+  document.getElementById("authPasswordConfirm").placeholder = recovery ? "Skriv lösenordet igen" : "Upprepa lösenordet";
+  document.getElementById("authPasswordConfirm").required = recovery || signup;
+  document.getElementById("authPasswordConfirm").setAttribute("autocomplete", "new-password");
+  document.getElementById("authPasswordConfirm").value = "";
   document.getElementById("ageDeclarationLabel").hidden = !signup;
   document.getElementById("ageDeclaration").required = signup;
   if (!signup) document.getElementById("ageDeclaration").checked = false;
   document.getElementById("toggleAuth").hidden = recovery;
-  document.getElementById("resetPassword").hidden = recovery;
-  document.getElementById("authSubmit").textContent = recovery ? "Spara nytt lösenord" : signup ? "Skapa konto" : "Logga in";
+  document.getElementById("resetPassword").hidden = recovery || signup;
+  document.getElementById("authSubmit").textContent = recovery ? "Spara nytt lösenord" : signup ? "Skapa mitt konto" : "Logga in";
   document.getElementById("authSubmit").disabled = false;
-  if (!recovery) document.getElementById("toggleAuth").textContent = signup ? "Jag har redan ett konto" : "Skapa nytt konto";
+  if (!recovery) document.getElementById("toggleAuth").textContent = signup ? "Har du redan ett konto? Logga in" : "Ny på BEGAVO? Skapa konto";
 }
 document.getElementById("toggleAuth").addEventListener("click", () => {
   setAuthFormMode(authMode === "login" ? "signup" : "login");
@@ -3691,8 +3696,13 @@ authForm.addEventListener("submit", async e => {
       document.getElementById("authEmail").focus();
       return;
     }
-    if (authMode === "signup" && !document.getElementById("ageDeclaration").checked) {
-      throw new Error("Du måste intyga att du är minst 18 år för att skapa konto.");
+    if (authMode === "signup") {
+      const confirmPassword = document.getElementById("authPasswordConfirm").value;
+      if (password.length < 8) throw new Error("Lösenordet måste innehålla minst 8 tecken.");
+      if (password !== confirmPassword) throw new Error("Lösenorden matchar inte. Kontrollera båda fälten.");
+      if (!document.getElementById("ageDeclaration").checked) {
+        throw new Error("Du måste intyga att du är minst 18 år för att skapa konto.");
+      }
     }
     const result = authMode === "login"
       ? await supabaseClient.auth.signInWithPassword({ email, password })
