@@ -155,8 +155,9 @@ function parseItems(data: string, cc: string, countryName: string, diagnostics: 
     if (suspicious(title + " " + description)) { reject("blocked_content_or_non_product"); return; }
     const category = categoryFor(plain(raw.category),title,description);
     if (!category) { reject("unmapped_category"); return; }
-    const image = raw.image || (raw.description.match(/<img\b[^>]*\bsrc=["'](https:\/\/[^"']+)["']/i)?.[1] ?? "");
-    if (!image || !/^https:\/\//i.test(image)) { reject("missing_https_image"); return; }
+    const imageCandidate = raw.image || (raw.description.match(/<img\b[^>]*\bsrc=["'](https:\/\/[^"']+)["']/i)?.[1] ?? "");
+    const image = /^https:\/\//i.test(imageCandidate) ? imageCandidate : "";
+    if (!image) diagnostics.missing_image_kept = (diagnostics.missing_image_kept ?? 0) + 1;
     diagnostics.accepted = (diagnostics.accepted ?? 0) + 1;
     const loc = description.match(/(?:location|located in|place)\s*:\s*([^\n\r.]{2,100})/i)?.[1]?.trim();
     const p = currencyAndPrice(title + " " + description,cc);
@@ -164,7 +165,7 @@ function parseItems(data: string, cc: string, countryName: string, diagnostics: 
       source_key:"postadz", external_id:link.split("/").pop()!, source_name:"Post Adz", source_url:link,
       company_name:"Säljare via Post Adz", title, description, price:p.price, currency:p.currency, category,
       location:loc ? loc.slice(0,180) + ", " + countryName : countryName,
-      country_code:cc, image_url:image, status:"pending", permission_confirmed:true, permission_reference:PERMISSION,
+      country_code:cc, image_url:image || null, status:"pending", permission_confirmed:true, permission_reference:PERMISSION,
       starts_at:new Date(published).toISOString(),
       expires_at:new Date(published + MAX_AGE_DAYS*86400000).toISOString(),
       updated_at:new Date().toISOString()
