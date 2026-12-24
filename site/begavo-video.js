@@ -188,7 +188,9 @@
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
       selectedDuration=preview.duration;
       updateVisualPreview();
+      enableSaveVideo();
       saveDraft();
+      showStudioStage("edit");
       setStatus("Videon är vald och utkastet sparas automatiskt på enheten.");
     };
   });
@@ -325,7 +327,7 @@
     }catch(error){if(error?.name!=="AbortError")setStatus(error.message||"Delningen kunde inte startas.",true);}
   });
   const saveVideoButton=section.querySelector("[data-save-video]");
-  const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;};
+  const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;saveVideoButton.hidden=!selectedFile;};
   enableSaveVideo();
   saveVideoButton.addEventListener("click",async()=>{
     if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
@@ -476,7 +478,7 @@
       preview.src=URL.createObjectURL(blob);preview.load();
       const finalSaved=await saveFinalDraft();
       if(!finalSaved)throw new Error("Den färdiga videon kunde inte sparas på enheten. Originalinspelningen finns kvar.");
-      saveVideoButton.disabled=false;
+      enableSaveVideo();
       showStudioStage("finish");
     }catch(error){
       if(recorder&&recorder.state!=="inactive")recorder.stop();
@@ -596,9 +598,8 @@
   }));
     function invalidateRenderedExport(){
     if(!studioRendered)return;
-    studioRendered=false;selectedFile=null;selectedDuration=0;fileInput.value="";
-    preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
-    setStatus("Inställningarna ändrades. Originalvideon finns kvar – skapa den färdiga versionen igen.");
+    studioRendered=false;
+    setStatus("Inställningarna ändrades. Skapa videon klar igen när du är nöjd.");
   }
   ["#begavoSoundtrack","#begavoOverlayText","#begavoVideoFilter","#begavoAIEffect","#begavoFaceFilter","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
     const control=section.querySelector(selector);
