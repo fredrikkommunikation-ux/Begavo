@@ -163,7 +163,7 @@
     setStatus(session?"Välj en video från mobilen eller spela in direkt.":"Du kan öppna och redigera här. Logga in eller skapa konto när du vill publicera videon.",!session);
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   });
-  closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();});
+  closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
     selectedDuration=0;studioRendered=false;
