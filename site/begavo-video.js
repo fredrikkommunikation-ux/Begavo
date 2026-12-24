@@ -44,6 +44,7 @@
       db.close();
       if(!values?.file)return;
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
+      studioRendered=values.kind==="final";
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
       ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
         const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
@@ -72,8 +73,15 @@
     if(!selectedFile)return false;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,savedAt:Date.now(),kind:"final"};
-      await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").put(values,"final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+      await new Promise((resolve,reject)=>{
+        const tx=db.transaction("drafts","readwrite");
+        const store=tx.objectStore("drafts");
+        const request=store.get("current");
+        request.onsuccess=()=>store.put({...request.result,file:selectedFile,savedAt:Date.now(),kind:"final"},"current");
+        request.onerror=()=>reject(request.error);
+        tx.oncomplete=resolve;
+        tx.onerror=()=>reject(tx.error);
+      });
       db.close();
       return true;
     }catch(error){console.warn("BEGAVO final draft save:",error);return false;}
@@ -605,6 +613,7 @@
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const client=getClient();
+    if(!client){setStatus("Publicering är tillfälligt otillgänglig. Försök igen lite senare.",true);return;}
     const {data:{session}}=await client.auth.getSession();
     if(!session){setStatus("Du behöver logga in först.",true);return;}
     if(!selectedFile){setStatus("Välj en video först.",true);return;}
