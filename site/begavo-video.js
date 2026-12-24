@@ -411,13 +411,13 @@
     const textPosition=section.querySelector("#begavoTextPosition").value;
     const originalVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100));
     const musicVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100));
-    const faceTracker=faceSticker?await ensureFaceTracker():null;
-
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
     const originalFile=selectedFile;
-    exportButton.disabled=true;setStatus("Skapar din färdiga video med ljud och musik…");
-    let recorder, canvasStream, musicTimer, raf, audioDestination;
+    exportButton.disabled=true;setStatus("Förbereder videoexporten…");
+    let recorder, canvasStream, musicTimer, raf, audioDestination, faceTracker=null;
     try{
+      if(faceSticker){setStatus("Laddar ansiktsspårning…");faceTracker=await ensureFaceTracker();}
+      setStatus("Skapar din färdiga video med ljud och musik…");
       const Ctx=window.AudioContext||window.webkitAudioContext;
       if(!Ctx)throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
       if(!studioAudioContext)studioAudioContext=new Ctx();
