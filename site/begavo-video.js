@@ -34,8 +34,8 @@
       const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").put(values,"current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
-      setStatus("Utkast sparat på den här mobilen/datorn. Du kan fortsätta senare.");
-    }catch(error){console.warn("BEGAVO local draft save:",error);}
+      return true;
+    }catch(error){console.warn("BEGAVO local draft save:",error);return false;}
   }
   async function restoreDraft(){
     try{
@@ -189,9 +189,8 @@
       selectedDuration=preview.duration;
       updateVisualPreview();
       enableSaveVideo();
-      saveDraft();
       showStudioStage("edit");
-      setStatus("Videon är vald och utkastet sparas automatiskt på enheten.");
+      saveDraft().then(saved=>setStatus(saved?"Videon är vald och sparad som utkast.":"Videon är vald, men autosparning misslyckades. Tryck på Spara video."));
     };
   });
   
@@ -286,6 +285,7 @@
       cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
       cameraRecorder.onstop=()=>{
         const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||"video/webm"});
+        closeCamera();
         if(blob.size>maxBytes){setStatus("Inspelningen blev större än 20 MB. Spela in ett kortare klipp.",true);return;}
         if(!blob.size){setStatus("Ingen video spelades in. Försök igen.",true);return;}
         selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
@@ -297,9 +297,8 @@
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
-          saveDraft().then(()=>{showStudioStage("edit");setStatus("Inspelningen är sparad på den här enheten. Nu kan du redigera.");});
+          saveDraft().then(saved=>{showStudioStage("edit");setStatus(saved?"Inspelningen är sparad som utkast. Tryck på Spara video för att hämta den till mobilen.":"Videon finns kvar i Studio, men utkastet kunde inte sparas automatiskt. Tryck på Spara video.");});
         };
-        closeCamera();
       };
       cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
       setStatus("Spelar in… Max 60 sekunder.");
