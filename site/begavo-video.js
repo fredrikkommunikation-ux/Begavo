@@ -117,6 +117,57 @@
     };
   });
   
+  const cameraPanel=section.querySelector("[data-camera-panel]");
+  const cameraPreview=section.querySelector("#begavoCameraPreview");
+  const cameraOpen=section.querySelector("[data-start-camera]");
+  const recordStart=section.querySelector("[data-record-start]");
+  const recordStop=section.querySelector("[data-record-stop]");
+  const cameraClose=section.querySelector("[data-camera-close]");
+  let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
+  function closeCamera(){
+    if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
+    if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
+    if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+    cameraPreview.srcObject=null;cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;
+  }
+  cameraOpen.addEventListener("click",async()=>{
+    if(!navigator.mediaDevices?.getUserMedia){setStatus("Direktinspelning stöds inte i den här webbläsaren. Välj en videofil i stället.",true);return;}
+    try{
+      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:1920}},audio:true});
+      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();
+      setStatus("Kameran är redo. Tryck på Starta inspelning när du vill börja.");
+    }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
+  });
+  recordStart.addEventListener("click",()=>{
+    if(!cameraStream)return;
+    const types=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    try{
+      cameraChunks=[];cameraRecorder=new MediaRecorder(cameraStream,mimeType?{mimeType}:undefined);
+      cameraRecorder.ondataavailable=event=>{if(event.data?.size)cameraChunks.push(event.data);};
+      cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
+      cameraRecorder.onstop=()=>{
+        const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||"video/webm"});
+        if(blob.size>maxBytes){setStatus("Inspelningen blev större än 20 MB. Spela in ett kortare klipp.",true);return;}
+        if(!blob.size){setStatus("Ingen video spelades in. Försök igen.",true);return;}
+        selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
+        selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+        preview.onloadedmetadata=()=>{
+          selectedDuration=preview.duration;
+          if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;setStatus("Videon måste vara högst 60 sekunder.",true);return;}
+          section.querySelector("#begavoTrimStart").value="0";
+          section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
+          setStatus("Inspelningen är klar! Lägg till effekter, text och musik.");
+        };
+        closeCamera();
+      };
+      cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;
+      setStatus("Spelar in… Max 60 sekunder.");
+      cameraTimer=setTimeout(()=>{if(cameraRecorder?.state==="recording"){setStatus("60 sekunder uppnådda. Sparar inspelningen.");cameraRecorder.stop();}},60000);
+    }catch(error){setStatus("Kunde inte starta inspelningen på den här enheten.",true);}
+  });
+  recordStop.addEventListener("click",()=>{if(cameraRecorder?.state==="recording")cameraRecorder.stop();});
+  cameraClose.addEventListener("click",closeCamera);
   const exportButton=section.querySelector("[data-export-video]");
   exportButton.addEventListener("click",async()=>{
     if(!selectedFile||!preview.src){setStatus("Välj en video först.",true);return;}
@@ -177,7 +228,7 @@
         const fadeAlpha=fade?Math.min(1,elapsed/.55,remaining/.55):1;
         ctx2d.save();ctx2d.globalAlpha=Math.max(0,fadeAlpha);
         const filters={none:"none",warm:"sepia(0.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
-        const looks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)"};
+        const looks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)"};
         const lookName=section.querySelector("#begavoAIEffect").value;
         ctx2d.filter=[filters[filterName]||"none",looks[lookName]||""].filter(Boolean).join(" ");
         const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
@@ -250,7 +301,7 @@
   const trimStartControl=section.querySelector("#begavoTrimStart");
   const trimEndControl=section.querySelector("#begavoTrimEnd");
   const previewFilters={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
-  const previewLooks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)"};
+  const previewLooks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)"};
   function updateVisualPreview(){preview.style.filter=[previewFilters[filterControl.value]||"none",previewLooks[effectControl.value]||""].filter(Boolean).join(" ");}
   filterControl.addEventListener("change",updateVisualPreview);
   effectControl.addEventListener("change",updateVisualPreview);
