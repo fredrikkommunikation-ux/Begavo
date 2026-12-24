@@ -2,6 +2,13 @@
 (() => {
   const section = document.getElementById("begavo-video-hub");
   if (!section) return;
+  // Gör genvägen till videoflödet tydlig på både mobil och desktop.
+  if (!document.getElementById("begavo-video-browse-visibility")) {
+    const style = document.createElement("style");
+    style.id = "begavo-video-browse-visibility";
+    style.textContent = `.begavo-video-hero-link{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:10px!important;min-height:54px!important;padding:14px 22px!important;margin:14px 0 18px!important;border:2px solid #f4f6f8!important;border-radius:10px!important;background:linear-gradient(145deg,#263548,#142131)!important;color:#fff!important;font-size:16px!important;font-weight:900!important;line-height:1.35!important;text-decoration:none!important;box-shadow:0 0 0 2px rgba(213,170,85,.48),0 8px 20px rgba(0,0,0,.28)!important}.begavo-video-hero-link:focus-visible{outline:3px solid #fff!important;outline-offset:4px!important}.begavo-video-hero-link:hover{background:#30445b!important;color:#fff!important}@media(max-width:600px){.begavo-video-hero-link{display:flex!important;width:100%!important;min-height:56px!important;margin:16px 0 18px!important;padding:15px 12px!important;text-align:center!important;font-size:16px!important}}`;
+    document.head.appendChild(style);
+  }
   const feed = section.querySelector("[data-video-feed]");
   const editor = section.querySelector("[data-video-editor]");
   const openBtn = section.querySelector("[data-open-editor]");
