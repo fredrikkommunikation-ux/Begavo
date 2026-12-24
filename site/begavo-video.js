@@ -12,6 +12,7 @@
   const loginHint = section.querySelector("[data-video-login]");
   let selectedFile = null;
   let selectedDuration = 0;
+  let studioRendered = false;
   let audioContext = null;
   let studioAudioContext = null;
   let studioPreviewSource = null;
@@ -101,6 +102,7 @@
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();});
   fileInput.addEventListener("change",()=>{
     selectedFile=fileInput.files?.[0]||null;
+    selectedDuration=0;studioRendered=false;
     if(!selectedFile)return;
     if(!["video/mp4","video/webm"].includes(selectedFile.type)){setStatus("Välj en MP4- eller WebM-video.",true);fileInput.value="";selectedFile=null;return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;return;}
@@ -207,7 +209,7 @@
       if(blob.size>maxBytes){selectedFile=originalFile;throw new Error("Den färdiga videon blev större än 20 MB. Välj kortare video eller exportera utan musik.");}
       const ext=blob.type==="video/mp4"?"mp4":"webm";
       selectedFile=new File([blob],"begavo-studio."+ext,{type:blob.type});
-      selectedDuration=trimEnd-trimStart;
+      selectedDuration=trimEnd-trimStart;studioRendered=true;
       preview.onloadedmetadata=()=>setStatus("Färdig! Klippet är trimmat och har musik, filter och övergång. Du kan publicera den.");
       preview.src=URL.createObjectURL(blob);preview.load();
     }catch(error){
@@ -253,6 +255,8 @@
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
+    const needsRender=preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
+    if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;setStatus("Laddar upp videon…");
@@ -263,7 +267,7 @@
       if(uploadError)throw uploadError;
       const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
       if(insertError){await client.storage.from(bucket).remove([path]);throw insertError;}
-      form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.style.filter="none";preview.hidden=true;selectedFile=null;selectedDuration=0;editor.hidden=true;stopBeat();
+      form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.style.filter="none";preview.hidden=true;selectedFile=null;selectedDuration=0;studioRendered=false;editor.hidden=true;stopBeat();
       setStatus("Videon är publicerad i BEGAVO Video.");
       await loadFeed();
     }catch(error){console.error("BEGAVO video upload:",error);setStatus(error.message||"Videon kunde inte publiceras.",true);}
@@ -318,14 +322,8 @@
     input.value="";f.closest(".begavo-video-comments").querySelector(".begavo-video-comment-list").insertAdjacentHTML("beforeend","<p>"+esc(body)+"</p>");
   });
   feed.addEventListener("play",event=>{
-    if(event.target.tagName==="VIDEO"){
-      feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
-      const card=event.target.closest(".begavo-video-card");
-      const preset=card?.dataset.soundtrack||"none";
-      if(preset!=="none")playOriginalBeat(preset);else stopBeat();
-    }
+    if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
-  feed.addEventListener("pause",event=>{if(event.target.tagName==="VIDEO")stopBeat();},true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
   updateAuth();loadFeed();
   const client=getClient();
