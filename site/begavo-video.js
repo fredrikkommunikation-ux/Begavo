@@ -261,8 +261,7 @@
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
-          saveDraft();
-          setStatus("Inspelningen är klar och sparad som utkast på enheten. Fortsätt redigera.");
+          saveDraft().then(()=>{showStudioStage("edit");setStatus("Inspelningen är sparad på den här enheten. Nu kan du redigera.");});
         };
         closeCamera();
       };
