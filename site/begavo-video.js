@@ -332,19 +332,24 @@
   if(openPublishButton)openPublishButton.addEventListener("click",()=>showStudioStage("finish"));
   const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;saveVideoButton.hidden=!selectedFile;};
   enableSaveVideo();
-  saveVideoButton.addEventListener("click",async()=>{
+  saveVideoButton.addEventListener("click",()=>{
     if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
-    const finalSaved=await saveFinalDraft();
-    if(!finalSaved){setStatus("Kunde inte spara videon lokalt. Försök igen eller kontrollera ledigt utrymme.",true);return;}
+    // Start the device download immediately in the user's tap handler.
+    // IndexedDB is only a convenience backup and must never block saving.
     const url=URL.createObjectURL(selectedFile);
     const link=document.createElement("a");
     link.href=url;
     link.download=selectedFile.name||"begavo-video.webm";
+    link.style.display="none";
     document.body.appendChild(link);
     link.click();
     link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),60000);
-    setStatus("Klart! Den färdiga videon är sparad i Hämtade filer och som utkast på den här enheten.");
+    setTimeout(()=>URL.revokeObjectURL(url),120000);
+    saveFinalDraft().then(saved=>{
+      setStatus(saved
+        ?"Nedladdningen har startat. Videon finns även som utkast på den här enheten."
+        :"Nedladdningen har startat. Den lokala reservkopian kunde inte skapas, men den blockerar inte nedladdningen.");
+    });
   });
   const exportButton=section.querySelector("[data-export-video]");
 
