@@ -1525,13 +1525,16 @@ function renderAdSpecFields(category, values={}){
   begavoBrandsForCategory(category).forEach(brand=>brandList.appendChild(new Option(brand,brand)));
   host.appendChild(brandList);
   const grid=document.createElement("div");grid.className="spec-grid";
-  fields.forEach(([key,label,type,options])=>{
+  const allFields=category==="Jobb"
+    ? [...fields,["arbetsgivare","Arbetsgivare / företag","text"],["sista_ansokningsdag","Sista ansökningsdag","date"],["ansokningsurl","Länk till ansökan","url"]]
+    : fields;
+  allFields.forEach(([key,label,type,options])=>{
     const wrap=document.createElement("div");wrap.className="field";
     const id="adSpec_"+key;const lab=document.createElement("label");lab.htmlFor=id;lab.textContent=label;wrap.appendChild(lab);
     let input;
     if(type==="select"){input=document.createElement("select");input.add(new Option("Välj "+label.toLowerCase()+"…",""));options.forEach(v=>input.add(new Option(v,v)));}
     else if(key==="marke"){input=document.createElement("select");input.add(new Option("Välj märke…",""));begavoBrandsForCategory(category).forEach(v=>input.add(new Option(v,v)));}
-    else{input=document.createElement("input");input.type=type==="number"?"number":"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}input.placeholder=key==="modell"?"Skriv modell, t.ex. V60, Golf eller 3-serie":label;}
+    else{input=document.createElement("input");input.type=["number","date","url"].includes(type)?type:"text";if(type==="number"){input.min="0";input.max=key==="arsmodell"?"2100":"9999999";input.step="1";}if(type==="url")input.placeholder="https://…";else input.placeholder=key==="modell"?"Skriv modell, t.ex. V60, Golf eller 3-serie":label;}
     input.id=id;input.dataset.adSpec=key;input.value=values[key]??"";wrap.appendChild(input);grid.appendChild(wrap);
   });
   host.appendChild(grid);
@@ -2613,6 +2616,12 @@ function showAdDetails(ad){
     const price=document.createElement("p");price.className="price";const p=first(ad,["pris","price","belopp"]);price.textContent=p!==""?formatAdPrice(p,ad.country_code):"Pris enligt annons";detailContent.appendChild(price);
     const meta=document.createElement("p");meta.className="meta";meta.textContent=[first(ad,["fordonstyp","kategori","typ","category"]),first(ad,["ort","plats","stad","location"])].filter(Boolean).join(" · ");detailContent.appendChild(meta);
     const specs=ad.specifikationer&&typeof ad.specifikationer==="object"?Object.entries(ad.specifikationer).filter(([,v])=>String(v??"").trim()):[];
+    if(String(first(ad,["fordonstyp","kategori","typ","category"]))==="Jobb"){
+      const jobSpecs=ad.specifikationer&&typeof ad.specifikationer==="object"?ad.specifikationer:{};
+      if(jobSpecs.arbetsgivare){const employer=document.createElement("p");employer.className="meta";employer.textContent="Arbetsgivare: "+jobSpecs.arbetsgivare;detailContent.appendChild(employer);}
+      if(jobSpecs.sista_ansokningsdag){const deadline=document.createElement("p");deadline.className="meta";deadline.textContent="Sista ansökningsdag: "+jobSpecs.sista_ansokningsdag;detailContent.appendChild(deadline);}
+      if(jobSpecs.ansokningsurl){try{const url=new URL(jobSpecs.ansokningsurl);if(url.protocol==="https:"||url.protocol==="http:"){const apply=document.createElement("a");apply.href=url.href;apply.target="_blank";apply.rel="noopener noreferrer";apply.className="primary";apply.textContent="Ansök om tjänsten";apply.style.display="inline-flex";apply.style.margin="12px 0";detailContent.appendChild(apply);}}catch(error){console.info("Ogiltig ansökningslänk i jobbannons.");}}
+    }
     if(specs.length){const box=document.createElement("div");box.className="spec-list";const labels={arsmodell:"Årsmodell",miltal:"Miltal (mil)",vaxellada:"Växellåda",drivmedel:"Drivmedel",farg:"Färg",kaross:"Kaross",drivning:"Drivning",motorvolym:"Motorvolym (cm³)",mc_typ:"MC-typ",mopedklass:"Klass",sovplatser:"Sovplatser",totalvikt:"Totalvikt (kg)",fortalt:"Förtält",bromsat:"Bromsat",slaptyp:"Släptyp",marke:"Märke",skick:"Skick",drift:"Drift",lagring:"Lagring (GB)",modell:"Modell",material:"Material",storlek:"Storlek",alder:"Ålder/storlek"};specs.forEach(([key,value])=>{const item=document.createElement("div");item.className="spec-item";const label=document.createElement("strong");label.textContent=labels[key]||key;const val=document.createElement("span");val.textContent=String(value);item.append(label,val);box.appendChild(item);});detailContent.appendChild(box);}
     const desc=document.createElement("p");desc.style.whiteSpace="pre-wrap";desc.textContent=first(ad,["beskrivning","description","text"]) || "Ingen beskrivning.";detailContent.appendChild(desc);
     if(ad.is_external){
