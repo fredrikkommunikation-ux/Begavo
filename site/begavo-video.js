@@ -127,6 +127,10 @@
   const cameraSwitch=section.querySelector("[data-camera-switch]");
   let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
   let cameraFacingMode="environment";
+  function updateCameraFacingUI(){
+    cameraPreview.style.transform=cameraFacingMode==="user"?"scaleX(-1)":"none";
+    cameraSwitch.textContent=cameraFacingMode==="user"?"Byt till bakkamera":"Byt till selfiekamera";
+  }
   async function requestCamera(facingMode){
     return navigator.mediaDevices.getUserMedia({
       video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:1920}},
@@ -137,7 +141,7 @@
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
-    cameraPreview.srcObject=null;cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;
+    cameraPreview.srcObject=null;cameraPreview.style.transform="none";cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;updateCameraFacingUI();
   }
   cameraOpen.addEventListener("click",async()=>{
     if(!navigator.mediaDevices?.getUserMedia){setStatus("Direktinspelning stöds inte i den här webbläsaren. Välj en videofil i stället.",true);return;}
@@ -145,7 +149,7 @@
     try{
       cameraFacingMode="environment";
       cameraStream=await requestCamera(cameraFacingMode);
-      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;
+      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;updateCameraFacingUI();
       setStatus("Bakkameran är redo. Du kan byta till selfiekameran när du vill.");
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
     finally{cameraOpen.disabled=false;}
