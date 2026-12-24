@@ -258,7 +258,23 @@
   });
   recordStop.addEventListener("click",()=>{if(cameraRecorder?.state==="recording")cameraRecorder.stop();});
   cameraClose.addEventListener("click",closeCamera);
+  const saveVideoButton=section.querySelector("[data-save-video]");
+  const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;};
+  enableSaveVideo();
+  saveVideoButton.addEventListener("click",()=>{
+    if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
+    const url=URL.createObjectURL(selectedFile);
+    const link=document.createElement("a");
+    link.href=url;
+    link.download=selectedFile.name||"begavo-video.webm";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    setStatus("Videon har skickats till mobilens nedladdningar. Kontrollera Hämtade filer/Bilder.");
+  });
   const exportButton=section.querySelector("[data-export-video]");
+
   exportButton.addEventListener("click",async()=>{
     if(!selectedFile||!preview.src){setStatus("Välj en video först.",true);return;}
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus("Videoredigering med export stöds inte i den här webbläsaren ännu.",true);return;}
