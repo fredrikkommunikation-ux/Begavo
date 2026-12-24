@@ -88,17 +88,21 @@
   }
   async function updateAuth(){
     const client=getClient();
-    if(!client){loginHint.hidden=false;openBtn.disabled=true;return;}
+    if(!client){loginHint.hidden=false;openBtn.disabled=false;return;}
     const {data:{session}}=await client.auth.getSession();
-    openBtn.disabled=!session;
+    // Let visitors open the studio; authentication is required only when publishing.
+    openBtn.disabled=false;
     loginHint.hidden=!!session;
     const seller=document.querySelector(".seller-start");
     if(seller) seller.hidden=!session;
   }
   openBtn.addEventListener("click",async()=>{
     await updateAuth();
-    if(openBtn.disabled){setStatus("Logga in eller skapa ett konto för att publicera video.",true);return;}
-    editor.hidden=false; editor.scrollIntoView({behavior:"smooth",block:"start"});
+    editor.hidden=false;
+    const client=getClient();
+    const {data:{session}}=client?await client.auth.getSession():{data:{session:null}};
+    setStatus(session?"Välj en video från mobilen eller spela in direkt.":"Du kan öppna och redigera här. Logga in eller skapa konto när du vill publicera videon.",!session);
+    editor.scrollIntoView({behavior:"smooth",block:"start"});
   });
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();});
   fileInput.addEventListener("change",()=>{
