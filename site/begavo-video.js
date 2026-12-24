@@ -124,20 +124,57 @@
   const recordStart=section.querySelector("[data-record-start]");
   const recordStop=section.querySelector("[data-record-stop]");
   const cameraClose=section.querySelector("[data-camera-close]");
+  const cameraSwitch=section.querySelector("[data-camera-switch]");
   let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
+  let cameraFacingMode="environment";
+  async function requestCamera(facingMode){
+    return navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:facingMode},width:{ideal:1280},height:{ideal:1920}},
+      audio:true
+    });
+  }
   function closeCamera(){
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
-    cameraPreview.srcObject=null;cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;
+    cameraPreview.srcObject=null;cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;
   }
   cameraOpen.addEventListener("click",async()=>{
     if(!navigator.mediaDevices?.getUserMedia){setStatus("Direktinspelning stöds inte i den här webbläsaren. Välj en videofil i stället.",true);return;}
+    cameraOpen.disabled=true;
     try{
-      cameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:1920}},audio:true});
+      cameraFacingMode="environment";
+      cameraStream=await requestCamera(cameraFacingMode);
       cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();
-      setStatus("Kameran är redo. Tryck på Starta inspelning när du vill börja.");
+      setStatus("Bakkameran är redo. Du kan byta till selfiekameran när du vill.");
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
+    finally{cameraOpen.disabled=false;}
+  });
+  cameraSwitch.addEventListener("click",async()=>{
+    if(!cameraStream||cameraRecorder?.state==="recording")return;
+    cameraSwitch.disabled=true;
+    const previous=cameraFacingMode;
+    const next=previous==="environment"?"user":"environment";
+    cameraStream.getTracks().forEach(track=>track.stop());
+    cameraStream=null;cameraPreview.srcObject=null;
+    try{
+      cameraStream=await requestCamera(next);
+      cameraFacingMode=next;
+      cameraPreview.srcObject=cameraStream;
+      await cameraPreview.play();
+      setStatus(next==="user"?"Selfiekameran är aktiv.":"Bakkameran är aktiv.");
+    }catch(error){
+      try{
+        cameraStream=await requestCamera(previous);
+        cameraFacingMode=previous;
+        cameraPreview.srcObject=cameraStream;
+        await cameraPreview.play();
+        setStatus("Den andra kameran kunde inte öppnas. Den tidigare kameran är återställd.",true);
+      }catch(_){
+        closeCamera();
+        setStatus("Kameran kunde inte startas igen. Stäng kameran och försök på nytt.",true);
+      }
+    }finally{cameraSwitch.disabled=false;}
   });
   recordStart.addEventListener("click",()=>{
     if(!cameraStream)return;
@@ -162,7 +199,7 @@
         };
         closeCamera();
       };
-      cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;
+      cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
       setStatus("Spelar in… Max 60 sekunder.");
       cameraTimer=setTimeout(()=>{if(cameraRecorder?.state==="recording"){setStatus("60 sekunder uppnådda. Sparar inspelningen.");cameraRecorder.stop();}},60000);
     }catch(error){setStatus("Kunde inte starta inspelningen på den här enheten.",true);}
