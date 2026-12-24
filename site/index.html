@@ -1129,6 +1129,9 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    </div>
    <div data-camera-panel hidden class="begavo-camera-panel">
     <video id="begavoCameraPreview" playsinline autoplay muted></video>
+    <label class="begavo-live-filter">Livefilter – se stilen direkt
+     <select id="begavoLiveFilter"><option value="none">Original</option><option value="warm">Varm film</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Klar och ljus</option><option value="neon">Neon</option><option value="vintage">Retro</option></select>
+    </label>
     <div class="begavo-video-editor-actions"><button type="button" data-record-start>Starta inspelning</button><button type="button" data-record-stop disabled>Stoppa inspelning</button><button type="button" data-camera-switch disabled>Byt till selfiekamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
     <p class="begavo-video-sub">Kameran används bara när du själv startar den. Max 60 sekunder och 20 MB.</p>
    </div>
@@ -1183,6 +1186,9 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 .begavo-video-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .begavo-camera-panel{padding:12px;margin:10px 0;border:1px solid #b78a38;border-radius:14px;background:#101b2a}
 #begavoCameraPreview{display:block;width:100%;max-height:55vh;aspect-ratio:9/16;object-fit:cover;background:#05080d;border-radius:10px}
+.begavo-live-filter{display:block;margin:10px 0;color:#e4c27e;font-weight:700}
+.begavo-live-filter select{display:block;width:100%;margin-top:5px}
+
 @media(max-width:520px){.begavo-video-source{grid-template-columns:1fr}}
 #begavo-video-editor .begavo-pro-controls{border:1px solid rgba(210,173,104,.45);border-radius:12px;padding:10px;margin:12px 0}
 #begavo-video-editor .begavo-pro-controls summary{color:#e4c27e;font-weight:800;cursor:pointer;padding:6px}
