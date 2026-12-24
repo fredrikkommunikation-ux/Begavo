@@ -2151,19 +2151,7 @@ function render() {
       actions.appendChild(translateButton);
       applyListingTranslation(a,h,listingDescriptionNode,translateButton);
     }
-    const more=document.createElement("button");more.className="secondary";more.type="button";more.textContent="Visa annons";
-    more.addEventListener("click",()=>{
-      try { showAdDetails(a); }
-      catch(error) {
-        console.error("BEGAVO kunde inte öppna annonsen:",error);
-        detailContent.replaceChildren();
-        const message=document.createElement("p");
-        message.className="status";
-        message.textContent="Annonsen kunde inte öppnas: "+(error?.message||"Ett oväntat fel uppstod.");
-        detailContent.appendChild(message);
-        detailModal.hidden=false;
-      }
-    });actions.appendChild(more);
+    // Annonsen öppnas genom att trycka på bilden eller kortytan – ingen separat Visa annons-knapp behövs.
     if (!a.is_external && a.id !== undefined && a.id !== null) {
       const share=document.createElement("button");share.className="secondary";share.type="button";share.textContent="Dela";
       share.addEventListener("click",()=>shareAd(a));actions.appendChild(share);
