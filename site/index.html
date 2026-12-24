@@ -5862,6 +5862,36 @@ html body main .listings>.ad .listing-price{
   line-height:1.25!important;
 }
 </style>
+<style id="begavo-video-clarity-fix">
+/* Studio: tydlig ordning, full läsbarhet och en separat skapa-knapp */
+#begavo-video-hub{color:#f7f9fc!important}
+#begavo-video-hub .begavo-video-head{align-items:flex-start!important}
+#begavo-video-hub h2{color:#fff!important;line-height:1.25!important}
+#begavo-video-hub .begavo-video-sub,
+#begavo-video-hub [data-video-login],
+#begavo-video-hub [data-video-status]{color:#edf2f8!important;line-height:1.55!important}
+#begavo-video-hub .begavo-video-top-actions{align-items:stretch!important}
+#begavo-video-hub [data-open-editor]{order:-1!important;background:#f7f9fc!important;color:#101722!important;border:2px solid #fff!important;box-shadow:0 0 0 2px rgba(213,170,85,.55)!important;font-size:16px!important;font-weight:900!important;min-height:48px!important}
+#begavo-video-hub [data-refresh-feed]{order:2!important;background:#1b2b40!important;color:#fff!important;border:1px solid #64748b!important}
+#begavo-video-hub [data-video-feed]{margin-top:22px!important}
+#begavo-video-hub .begavo-video-title{color:#fff!important;font-size:16px!important;line-height:1.4!important}
+#begavo-video-hub .begavo-video-info p{color:#edf2f8!important;line-height:1.5!important}
+#begavo-video-editor{border-color:rgba(213,170,85,.55)!important}
+#begavo-video-editor h2,
+#begavo-video-editor label,
+#begavo-video-editor .begavo-video-sub,
+#begavo-video-editor .begavo-studio-promise{color:#f7f9fc!important;line-height:1.55!important}
+#begavo-video-editor .begavo-video-source>[data-start-camera]{background:#f7f9fc!important;color:#101722!important;border:2px solid #fff!important;box-shadow:0 0 0 2px rgba(213,170,85,.45)!important}
+#begavo-video-editor .begavo-video-upload{background:#1b2b40!important;color:#fff!important;border:1px solid #8292a8!important}
+@media(max-width:600px){
+ #begavo-video-hub .begavo-video-head{display:flex!important;flex-direction:column!important;align-items:stretch!important}
+ #begavo-video-hub .begavo-video-top-actions{display:flex!important;flex-direction:column!important;width:100%!important}
+ #begavo-video-hub .begavo-video-top-actions button{width:100%!important;min-height:50px!important}
+ #begavo-video-hub [data-open-editor]{order:-1!important;font-size:17px!important}
+ #begavo-video-hub [data-refresh-feed]{order:2!important}
+ #begavo-video-hub [data-video-feed]{margin-top:18px!important}
+}
+</style>
 <script src="/begavo-video.js"></script>
 </body>
 </html>
