@@ -1091,8 +1091,8 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 #begavo-video-hub button{border:1px solid #b88e42;border-radius:10px;padding:10px 14px;background:#d5aa55;color:#161616;font-weight:800;cursor:pointer}
 #begavo-video-hub button:disabled{opacity:.5;cursor:not-allowed}
 #begavo-video-hub [hidden]{display:none!important}
-#begavo-video-hub [data-video-feed]{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
-.begavo-video-card{min-width:0;overflow:hidden;border:1px solid #293648;border-radius:14px;background:#080d14}
+#begavo-video-hub [data-video-feed]{display:flex;flex-direction:column;align-items:center;gap:0;margin:18px auto 0;width:100%;max-width:620px;height:min(78svh,820px);min-height:520px;overflow-y:auto;overscroll-behavior-y:contain;scroll-snap-type:y mandatory;scrollbar-width:thin}
+.begavo-video-card{width:100%;min-width:0;min-height:100%;display:flex;flex-direction:column;justify-content:center;overflow:hidden;border:1px solid #293648;border-radius:14px;background:#080d14;scroll-snap-align:start;scroll-snap-stop:always}.begavo-video-card video{display:block;width:100%;height:calc(min(78svh,820px) - 132px);min-height:320px;max-height:690px;aspect-ratio:9/16;object-fit:contain;background:#000}.begavo-video-info{flex:0 0 auto;padding:10px 12px}.begavo-video-actions{display:flex;gap:8px;flex-wrap:wrap}.begavo-video-actions button[data-like]{font-size:15px;min-width:68px}
 .begavo-video-card video{display:block;width:100%;aspect-ratio:9/16;max-height:520px;object-fit:contain;background:#000}
 .begavo-video-info{padding:12px}
 .begavo-video-title{font-weight:850;color:#f1ce86}
@@ -1114,7 +1114,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 .begavo-video-comments form{display:flex;gap:6px}
 .begavo-video-comments input{min-width:0;flex:1;padding:8px;border-radius:8px;background:#111b29;color:white;border:1px solid #53657c}
 .begavo-video-comments p{margin:6px 0}
-@media(max-width:600px){#begavo-video-hub{margin:14px 10px;padding:13px}#begavo-video-hub [data-video-feed]{grid-template-columns:1fr}.begavo-video-card video{max-height:70vh}.begavo-video-head button{width:100%}}
+@media(max-width:600px){#begavo-video-hub{margin:14px 10px;padding:13px}#begavo-video-hub [data-video-feed]{width:100%;height:78svh;min-height:520px}.begavo-video-card{border-radius:12px}.begavo-video-card video{height:calc(78svh - 132px);min-height:320px;max-height:none}.begavo-video-head button{width:100%}}@media(min-width:601px){#begavo-video-hub [data-video-feed]{height:min(78svh,820px)}}
 </style>
 <section id="begavo-video-hub" aria-labelledby="begavoVideoHeading">
  <div class="begavo-video-head"><div><h2 id="begavoVideoHeading">BEGAVO Video</h2><p class="begavo-video-sub">Upptäck produkter, fordon och prylar i korta filmer från hela världen.</p></div><button type="button" data-open-editor>＋ Skapa video</button></div>
