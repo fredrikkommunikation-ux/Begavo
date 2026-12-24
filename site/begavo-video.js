@@ -158,7 +158,7 @@
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   });
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();});
-  fileInput.addEventListener("change",()=>{
+  fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
     selectedDuration=0;studioRendered=false;
     if(!selectedFile)return;
