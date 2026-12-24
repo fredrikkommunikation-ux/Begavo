@@ -13,8 +13,11 @@ create table if not exists public.begavo_videos (
 );
 create index if not exists begavo_videos_public_created_idx on public.begavo_videos (created_at desc) where published = true;
 alter table public.begavo_videos enable row level security;
-grant select on public.begavo_videos to anon, authenticated;
-grant insert, update, delete on public.begavo_videos to authenticated;
+revoke all on public.begavo_videos from anon, authenticated;
+grant select (id,title,caption,video_path,duration_seconds,soundtrack_preset,created_at) on public.begavo_videos to anon, authenticated;
+grant insert (user_id,title,caption,video_path,duration_seconds,soundtrack_preset,rights_confirmed,published) on public.begavo_videos to authenticated;
+grant update (title,caption,soundtrack_preset,published) on public.begavo_videos to authenticated;
+grant delete on public.begavo_videos to authenticated;
 drop policy if exists "Public can view published BEGAVO videos" on public.begavo_videos;
 create policy "Public can view published BEGAVO videos" on public.begavo_videos for select to anon, authenticated using (published = true);
 drop policy if exists "Creators can publish own BEGAVO videos" on public.begavo_videos;
@@ -31,8 +34,11 @@ create table if not exists public.begavo_video_likes (
   primary key (video_id, user_id)
 );
 alter table public.begavo_video_likes enable row level security;
-grant select on public.begavo_video_likes to anon, authenticated;
-grant insert, delete on public.begavo_video_likes to authenticated;
+revoke all on public.begavo_video_likes from anon, authenticated;
+grant select (video_id) on public.begavo_video_likes to anon;
+grant select (video_id,user_id) on public.begavo_video_likes to authenticated;
+grant insert (video_id,user_id) on public.begavo_video_likes to authenticated;
+grant delete on public.begavo_video_likes to authenticated;
 drop policy if exists "Public can count BEGAVO video likes" on public.begavo_video_likes;
 create policy "Public can count BEGAVO video likes" on public.begavo_video_likes for select to anon, authenticated using (true);
 drop policy if exists "Users like videos as themselves" on public.begavo_video_likes;
@@ -49,8 +55,10 @@ create table if not exists public.begavo_video_comments (
 );
 create index if not exists begavo_video_comments_video_idx on public.begavo_video_comments(video_id, created_at desc);
 alter table public.begavo_video_comments enable row level security;
-grant select on public.begavo_video_comments to anon, authenticated;
-grant insert, delete on public.begavo_video_comments to authenticated;
+revoke all on public.begavo_video_comments from anon, authenticated;
+grant select (id,video_id,body,created_at) on public.begavo_video_comments to anon, authenticated;
+grant insert (video_id,user_id,body) on public.begavo_video_comments to authenticated;
+grant delete on public.begavo_video_comments to authenticated;
 drop policy if exists "Public can read BEGAVO video comments" on public.begavo_video_comments;
 create policy "Public can read BEGAVO video comments" on public.begavo_video_comments for select to anon, authenticated using (true);
 drop policy if exists "Users comment as themselves" on public.begavo_video_comments;
