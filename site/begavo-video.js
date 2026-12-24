@@ -120,7 +120,7 @@
   async function loadFeed(){
     const client=getClient();
     if(!client){feed.innerHTML='<p class="begavo-video-empty">Videoflödet kunde inte ansluta just nu.</p>';return;}
-    const {data,error}=await client.from("begavo_public_videos").select("id,title,caption,video_path,duration_seconds,soundtrack_preset,created_at").eq("published",true).order("created_at",{ascending:false}).limit(18);
+    const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,duration_seconds,soundtrack_preset,created_at").eq("published",true).order("created_at",{ascending:false}).limit(18);
     if(error){feed.innerHTML='<p class="begavo-video-empty">Videoflödet kunde inte laddas just nu.</p>';console.warn("BEGAVO video feed:",error.message);return;}
     if(!data?.length){feed.innerHTML='<div class="begavo-video-empty"><strong>Här börjar BEGAVO Video.</strong><span>Publicera den första korta annonsfilmen och visa vad som förtjänar en ny ägare.</span></div>';return;}
     const ids=data.map(v=>v.id);
