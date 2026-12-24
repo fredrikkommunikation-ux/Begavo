@@ -1147,6 +1147,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    <label>Kreativa looks – AI-inspirerade<select id="begavoAIEffect"><option value="none">Ingen extra effekt</option><option value="portraitGlow">Glow – klarare motiv</option><option value="dream">Drömljus</option><option value="neon">Neonpop</option><option value="vintage">Retrofilm</option><option value="comic">Serietidning</option><option value="cyber">Cyberfärg</option><option value="sunset">Solnedgång</option><option value="frost">Frostig ton</option><option value="noir">Noir – dramatisk</option><option value="golden">Gyllene glow</option><option value="teal">Teal & orange</option><option value="pastel">Pastell</option><option value="vivid">Extra färg</option><option value="matte">Matt film</option><option value="retro80">80-tal</option><option value="horror">Skräckfilm</option><option value="underwater">Undervatten</option><option value="heat">Värmevåg</option><option value="moon">Månljus</option><option value="soft">Mjuk hudton</option></select></label>
    <p class="begavo-video-sub">Kreativa färglooks körs direkt i webbläsaren. De är AI-inspirerade bildstilar, inte molnbaserad AI-bildgenerering.</p>
    <label>Övergång<select id="begavoTransition"><option value="none">Ingen</option><option value="fade">Mjuk toning in och ut</option></select></label></details>
+   <details class="begavo-advanced begavo-pro-controls"><summary>🎬 Proffskontroller – format, tempo och ljud</summary>
+   <label>Filmformat<select id="begavoAspectRatio"><option value="portrait">Vertikalt 9:16 – mobil och kortvideo</option><option value="square">Kvadratiskt 1:1</option><option value="landscape">Bredbild 16:9 – film och YouTube</option></select></label>
+   <label>Uppspelningshastighet<select id="begavoPlaybackSpeed"><option value="0.5">0,5× – slow motion</option><option value="0.75">0,75× – mjukt</option><option value="1" selected>1× – normal</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2× – snabbt</option></select></label>
+   <label>Placering av text<select id="begavoTextPosition"><option value="bottom">Nedtill</option><option value="center">Mitten</option><option value="top">Upptill</option></select></label>
+   <label>Originalljud <output id="begavoOriginalVolumeValue">100%</output><input id="begavoOriginalVolume" type="range" min="0" max="100" value="100"></label>
+   <label>BEGAVO-musik <output id="begavoMusicVolumeValue">18%</output><input id="begavoMusicVolume" type="range" min="0" max="100" value="18"></label>
+   <p class="begavo-video-sub">Tempo, ljudnivå och bildformat följer med i den färdiga exporten. Effekterna körs lokalt i webbläsaren.</p>
+   </details>
    <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
    <button type="button" data-preview-music>▶ Förhandsvisa video med ljud och musik</button>
    <div class="begavo-video-editor-actions"><button type="button" data-export-video>Skapa färdig video</button></div>
@@ -1176,6 +1184,11 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 .begavo-camera-panel{padding:12px;margin:10px 0;border:1px solid #b78a38;border-radius:14px;background:#101b2a}
 #begavoCameraPreview{display:block;width:100%;max-height:55vh;aspect-ratio:9/16;object-fit:cover;background:#05080d;border-radius:10px}
 @media(max-width:520px){.begavo-video-source{grid-template-columns:1fr}}
+#begavo-video-editor .begavo-pro-controls{border:1px solid rgba(210,173,104,.45);border-radius:12px;padding:10px;margin:12px 0}
+#begavo-video-editor .begavo-pro-controls summary{color:#e4c27e;font-weight:800;cursor:pointer;padding:6px}
+#begavo-video-editor output{float:right;color:#e4c27e;font-variant-numeric:tabular-nums}
+#begavo-video-editor input[type="range"]{width:100%;accent-color:#c49a52}
+
 </style></section>
 
 <style id="begavo-studio-simple-style">
