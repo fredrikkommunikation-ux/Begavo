@@ -191,7 +191,7 @@
   const cameraClose=section.querySelector("[data-camera-close]");
   const cameraSwitch=section.querySelector("[data-camera-switch]");
   let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
-  let cameraFacingMode="environment";
+  let cameraFacingMode="user";
   const liveFilter=section.querySelector("#begavoLiveFilter");
   const liveFilterCss={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)"};
   liveFilter.addEventListener("change",()=>{
@@ -224,11 +224,10 @@
     if(!navigator.mediaDevices?.getUserMedia){setStatus("Direktinspelning stöds inte i den här webbläsaren. Välj en videofil i stället.",true);return;}
     cameraOpen.disabled=true;
     try{
-      cameraFacingMode="environment";
+      cameraFacingMode="user";
       cameraStream=await requestCamera(cameraFacingMode);
       cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;updateCameraFacingUI();updateFaceStickerPreview();
-      setStatus("Inspelningen startar nu. Tryck på Stoppa och spara när du är klar.");
-      recordStart.click();
+      setStatus("Selfiekameran är redo. Byt till bakkameran om du vill, eller tryck på Spela in när du är redo.");
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
     finally{cameraOpen.disabled=false;}
   });
