@@ -202,7 +202,44 @@
   const cameraClose=section.querySelector("[data-camera-close]");
   const cameraSwitch=section.querySelector("[data-camera-switch]");
   let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
+  let cameraRecordingStream=null, cameraRenderCanvas=null, cameraRenderFrame=0;
   let cameraFacingMode="user";
+  function stopCameraRender(){
+    if(cameraRenderFrame)cancelAnimationFrame(cameraRenderFrame);
+    cameraRenderFrame=0;
+    if(cameraRecordingStream){cameraRecordingStream.getTracks().forEach(track=>track.stop());cameraRecordingStream=null;}
+    cameraRenderCanvas=null;
+  }
+  function createCameraRecordingStream(){
+    stopCameraRender();
+    const canvas=document.createElement("canvas");
+    const width=cameraPreview.videoWidth||720;
+    const height=cameraPreview.videoHeight||1280;
+    const scale=Math.min(1,1280/Math.max(width,height));
+    canvas.width=Math.max(2,Math.round(width*scale/2)*2);
+    canvas.height=Math.max(2,Math.round(height*scale/2)*2);
+    const context=canvas.getContext("2d",{alpha:false});
+    if(!context||!canvas.captureStream)throw new Error("Canvas recording unavailable");
+    cameraRenderCanvas=canvas;
+    const draw=()=>{
+      if(!cameraRenderCanvas||!cameraStream)return;
+      context.save();
+      context.clearRect(0,0,canvas.width,canvas.height);
+      context.filter=liveFilterCss[liveFilter.value]||"none";
+      if(cameraFacingMode==="user"){
+        context.translate(canvas.width,0);
+        context.scale(-1,1);
+      }
+      context.drawImage(cameraPreview,0,0,canvas.width,canvas.height);
+      context.restore();
+      cameraRenderFrame=requestAnimationFrame(draw);
+    };
+    draw();
+    const rendered=canvas.captureStream(30);
+    cameraStream.getAudioTracks().forEach(track=>rendered.addTrack(track));
+    cameraRecordingStream=rendered;
+    return rendered;
+  }
   const liveFilter=section.querySelector("#begavoLiveFilter");
   const liveFilterCss={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)"};
   function applyLiveFilter(){
@@ -230,6 +267,7 @@
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+    stopCameraRender();
     cameraPreview.srcObject=null;stopFaceTracking(cameraPreview);cameraPreview.style.transform="none";cameraPreview.style.filter="none";cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;updateCameraFacingUI();
   }
   cameraOpen.addEventListener("click",async()=>{
@@ -280,7 +318,9 @@
     const types=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
     const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type))||"";
     try{
-      cameraChunks=[];cameraRecorder=new MediaRecorder(cameraStream,mimeType?{mimeType}:undefined);
+      cameraChunks=[];
+      const recordingStream=createCameraRecordingStream();
+      cameraRecorder=new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
       cameraRecorder.ondataavailable=event=>{if(event.data?.size)cameraChunks.push(event.data);};
       cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
       cameraRecorder.onstop=()=>{
@@ -305,7 +345,7 @@
       cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
       setStatus("Spelar in… Max 60 sekunder.");
       cameraTimer=setTimeout(()=>{if(cameraRecorder?.state==="recording"){setStatus("60 sekunder uppnådda. Sparar inspelningen.");cameraRecorder.stop();}},60000);
-    }catch(error){setStatus("Kunde inte starta inspelningen på den här enheten.",true);}
+    }catch(error){stopCameraRender();setStatus("Kunde inte starta inspelningen med livefilter på den här enheten. Välj en videofil i stället eller försök igen.",true);}
   });
   recordStop.addEventListener("click",()=>{if(cameraRecorder?.state==="recording"){recordStop.disabled=true;setStatus("Sparar ditt klipp…");cameraRecorder.stop();}});
   cameraClose.addEventListener("click",closeCamera);
