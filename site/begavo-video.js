@@ -393,8 +393,15 @@
   const previewFilters={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
   const previewLooks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)"};
   function updateVisualPreview(){preview.style.filter=[previewFilters[filterControl.value]||"none",previewLooks[effectControl.value]||""].filter(Boolean).join(" ");}
+  filterControl.addEventListener("input",updateVisualPreview);
   filterControl.addEventListener("change",updateVisualPreview);
+  effectControl.addEventListener("input",updateVisualPreview);
   effectControl.addEventListener("change",updateVisualPreview);
+  ["#begavoVideoTitle","#begavoVideoCaption","#begavoOverlayText","#begavoVideoFilter","#begavoAIEffect","#begavoSoundtrack","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
+    const control=section.querySelector(selector);
+    control.addEventListener("input",()=>{updateVisualPreview();saveDraft();});
+    control.addEventListener("change",saveDraft);
+  });
   [trimStartControl,trimEndControl].forEach(control=>control.addEventListener("change",()=>{
     const start=Math.max(0,Number(trimStartControl.value)||0);
     const end=Math.min(preview.duration,Number(trimEndControl.value)||preview.duration);
