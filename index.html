@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#090b0e">
 <title>Begagnat – köp och sälj begagnade fordon & prylar | BEGAVO</title>
-<meta name="description" content="Upptäck begagnat på BEGAVO. Köp och sälj begagnade bilar, MC, mopeder, A-traktorer, husbilar, verktyg, elektronik, kläder, hem, sport och prylar i Sverige.">
+<meta name="description" content="Upptäck BEGAVO – köp och sälj fordon och prylar samt hitta lediga jobb, specialisttjänster och karriärmöjligheter i olika länder.">
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="googlebot" content="index,follow">
 <link rel="canonical" href="https://begavo.se/">
@@ -1251,7 +1251,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <p class="modal-help">Fyll i uppgifterna. Annonsen kopplas till ditt inloggade konto.</p>
     <form id="adForm">
       <div class="form-grid">
-        <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Volvo V70 eller gräsklippare"></div>
+        <div class="field full"><label for="adTitleInput">Rubrik *</label><input id="adTitleInput" maxlength="100" required placeholder="Exempel: Specialistläkare inom kardiologi eller Volvo V70"></div>
         <div class="field"><label for="adType">Kategori *</label><select id="adType" required><option value="">Välj kategori</option><optgroup label="Fordon"><option>Bil</option><option>MC</option><option>Moped</option><option>Elsparkcykel</option><option>A-traktor</option><option>Husbil</option><option>Husvagn</option><option>Släp</option><option>Båt</option><option>Fartyg</option><option>Båtdelar</option><option>Flygplan</option><option>Helikopter</option><option>Flygplansdelar</option></optgroup><optgroup label="Prylar"><option>Verktyg</option><option>Elektronik</option><option>Kläder</option><option>Hem</option><option>Fritid</option><option>Barn</option><option>Övrigt</option></optgroup><optgroup label="Jobb"><option>Jobb</option></optgroup></select></div>
         <div class="field"><label for="adPrice">Pris i lokal valuta (frivilligt)</label><input id="adPrice" type="number" min="0" max="999999999" step="any" placeholder="Exempel: 85000"></div>
         <div class="field"><label for="adLocation">Ort (frivilligt)</label><input id="adLocation" maxlength="80" placeholder="Exempel: Lysekil"></div>
@@ -1495,7 +1495,20 @@ const BEGAVO_SPEC_FIELDS = {
   "Hem":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt","Renoveringsobjekt"]],["farg","Färg","select",["Vit","Svart","Grå","Beige","Brun","Blå","Grön","Annan"]],["material","Material","text"],["marke","Märke","text"]],
   "Fritid":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["marke","Märke","text"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]],["kladstorlek","Klädstorlek","select",["XXS","XS","S","M","L","XL","2XL","3XL","4XL","5XL","6XL"]],["skostorlek","Skostorlek (EU)","select",["35","36","37","38","39","40","41","42","43","44","45","46","47","48","49","50"]]],
   "Barn":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["alder","Ålder","text"],["barnstorlek","Barnstorlek (kläder)","select",["50","56","62","68","74","80","86","92","98","104","110","116","122","128","134","140","146","152","158","164","170","176"]],["skostorlek","Skostorlek (EU)","select",["18","19","20","21","22","23","24","25","26","27","28","29","30","31","32","33","34","35","36","37","38","39","40"]],["farg","Färg","select",["Vit","Svart","Grå","Blå","Rosa","Röd","Grön","Annan"]]],
-  "Övrigt":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["marke","Märke","text"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]]]
+  "Övrigt":[["skick","Skick","select",["Nytt","Mycket gott","Gott","Använt"]],["marke","Märke","text"],["farg","Färg","select",["Svart","Vit","Grå","Blå","Röd","Grön","Annan"]]],
+  "Jobb":[
+    ["yrkesomrade","Yrkesområde","select",["Hälso- och sjukvård","IT och teknik","Ingenjör och industri","Bygg och installation","Ekonomi och juridik","Försäljning och marknad","Utbildning","Transport och logistik","Hotell och restaurang","Offentlig sektor","Övrigt"]],
+    ["yrkesroll","Yrkesroll / befattning","text"],
+    ["specialisering","Specialisering","select",["Allmänmedicin","Anestesi och intensivvård","Arbetsmedicin","Barn- och ungdomsmedicin","Dermatologi","Endokrinologi","Geriatrik","Gynekologi och obstetrik","Kardiologi","Kirurgi","Neurologi","Onkologi","Ortopedi","Psykiatri","Radiologi","Urologi","Ögonsjukdomar","Öron-näsa-hals","Annan medicinsk specialisering","Ej relevant"]],
+    ["anstallningsform","Anställningsform","select",["Tillsvidare","Visstid","Vikariat","Projektanställning","Konsultuppdrag","Frilans","Praktik / trainee","Säsongsarbete"]],
+    ["omfattning","Omfattning","select",["Heltid","Deltid","Timanställning","Vid behov","Uppdrag"]],
+    ["arbetsplats","Arbetsplats","select",["På plats","Hybrid","Helt på distans","Varierar"]],
+    ["lon_fran","Lön från (lokal valuta)","number"],
+    ["lon_till","Lön till (lokal valuta)","number"],
+    ["lon_period","Löneperiod","select",["Per timme","Per månad","Per år","Per uppdrag","Enligt överenskommelse"]],
+    ["legitimation","Legitimation / behörighet","select",["Krävs","Meriterande","Ej relevant"]],
+    ["erfarenhet","Erfarenhet (år)","number"]
+  ],
 };
 function typeOfSpecField(key){for(const fields of Object.values(BEGAVO_SPEC_FIELDS)){const found=fields.find(field=>field[0]===key);if(found)return found[2];}return "";}
 function specFieldValue(key){return document.querySelector('[data-ad-spec="'+key+'"]')?.value?.trim()||"";}
@@ -1504,7 +1517,7 @@ function renderAdSpecFields(category, values={}){
   const fields=BEGAVO_SPEC_FIELDS[category]||[];
   host.replaceChildren();
   if(!fields.length){host.hidden=true;return;} host.hidden=false;
-  const heading=document.createElement("div");heading.className="spec-heading";heading.textContent="Specifikationer – "+category+" (frivilligt)";host.appendChild(heading);
+  const heading=document.createElement("div");heading.className="spec-heading";heading.textContent=category==="Jobb"?"Jobbinformation – fyll i det som passar (frivilligt)":"Specifikationer – "+category+" (frivilligt)";host.appendChild(heading);
   const brandList=document.createElement("datalist");brandList.id="begavoBrandSuggestions";
   begavoBrandsForCategory(category).forEach(brand=>brandList.appendChild(new Option(brand,brand)));
   host.appendChild(brandList);
