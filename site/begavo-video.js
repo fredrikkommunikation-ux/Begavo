@@ -213,7 +213,7 @@
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
-    cameraPreview.srcObject=null;cameraPreview.style.transform="none";cameraPreview.style.filter="none";cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;updateCameraFacingUI();
+    cameraPreview.srcObject=null;stopFaceTracking(cameraPreview);cameraPreview.style.transform="none";cameraPreview.style.filter="none";cameraPanel.hidden=true;recordStart.disabled=false;recordStop.disabled=true;cameraSwitch.disabled=false;updateCameraFacingUI();
   }
   cameraOpen.addEventListener("click",async()=>{
     if(!navigator.mediaDevices?.getUserMedia){setStatus("Direktinspelning stöds inte i den här webbläsaren. Välj en videofil i stället.",true);return;}
@@ -221,7 +221,7 @@
     try{
       cameraFacingMode="environment";
       cameraStream=await requestCamera(cameraFacingMode);
-      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;updateCameraFacingUI();
+      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;updateCameraFacingUI();updateFaceStickerPreview();
       setStatus("Bakkameran är redo. Du kan byta till selfiekameran när du vill.");
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
     finally{cameraOpen.disabled=false;}
@@ -239,6 +239,7 @@
       cameraPreview.srcObject=cameraStream;
       await cameraPreview.play();
       updateCameraFacingUI();
+      updateFaceStickerPreview();
       setStatus(next==="user"?"Selfiekameran är aktiv.":"Bakkameran är aktiv.");
     }catch(error){
       try{
@@ -472,7 +473,73 @@
   effectControl.addEventListener("change",updateVisualPreview);
   const faceFilterControl=section.querySelector("#begavoFaceFilter");
   const faceStickerMap={none:"",dog:"🐶",cat:"🐱",alien:"👽",crown:"👑",glasses:"🕶️",robot:"🤖",devil:"😈",flower:"🌸"};
-  function updateFaceStickerPreview(){const sticker=faceStickerMap[faceFilterControl.value]||"";[section.querySelector("#begavoEditFaceOverlay"),section.querySelector("#begavoCameraFaceOverlay")].forEach(node=>{if(node){node.textContent=sticker;node.classList.toggle("is-visible",!!sticker);}});}
+  let faceLandmarker=null,faceTrackerLoading=null,faceTrackRafs=new Map();
+  async function ensureFaceTracker(){
+    if(faceLandmarker)return faceLandmarker;
+    if(faceTrackerLoading)return faceTrackerLoading;
+    faceTrackerLoading=(async()=>{
+      const vision=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+      const fileset=await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+      faceLandmarker=await vision.FaceLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",delegate:"GPU"},runningMode:"VIDEO",numFaces:1});
+      return faceLandmarker;
+    })().catch(error=>{faceTrackerLoading=null;throw error;});
+    return faceTrackerLoading;
+  }
+  function stopFaceTracking(video){
+    const raf=faceTrackRafs.get(video);if(raf)cancelAnimationFrame(raf);
+    faceTrackRafs.delete(video);
+  }
+  async function startFaceTracking(video,overlay,mirror=false){
+    stopFaceTracking(video);
+    const sticker=faceStickerMap[faceFilterControl.value]||"";
+    overlay.textContent=sticker;
+    overlay.classList.toggle("is-visible",!!sticker);
+    if(!sticker)return;
+    try{
+      const tracker=await ensureFaceTracker();
+      let lastDetect=0;
+      const tick=(now)=>{
+        if(!video.isConnected||video.paused||video.ended){faceTrackRafs.delete(video);return;}
+        if(now-lastDetect>75&&video.readyState>=2){
+          lastDetect=now;
+          try{
+            const result=tracker.detectForVideo(video,now);
+            const landmarks=result.faceLandmarks?.[0];
+            if(landmarks?.length){
+              const xs=landmarks.map(p=>p.x),ys=landmarks.map(p=>p.y);
+              let x=(Math.min(...xs)+Math.max(...xs))/2;
+              if(mirror)x=1-x;
+              const y=Math.min(...ys)+(Math.max(...ys)-Math.min(...ys))*.35;
+              const width=Math.max(...xs)-Math.min(...xs);
+              overlay.style.left=(x*100)+"%";
+              overlay.style.top=(y*100)+"%";
+              overlay.style.fontSize="clamp(48px,"+(Math.max(9,width*100*.72))+"vw,150px)";
+              overlay.style.opacity="1";
+            }else{overlay.style.opacity=".0";}
+          }catch(error){console.warn("BEGAVO face tracking frame:",error);}
+        }
+        faceTrackRafs.set(video,requestAnimationFrame(tick));
+      };
+      faceTrackRafs.set(video,requestAnimationFrame(tick));
+    }catch(error){
+      overlay.style.left="50%";overlay.style.top="24%";overlay.style.opacity="1";
+      setStatus("Ansiktsspårning kunde inte laddas just nu. Dekorationen visas ändå.",true);
+      console.warn("BEGAVO face tracking:",error);
+    }
+  }
+  function updateFaceStickerPreview(){
+    const sticker=faceStickerMap[faceFilterControl.value]||"";
+    const editVideo=section.querySelector("#begavoVideoPreview");
+    const cameraVideo=section.querySelector("#begavoCameraPreview");
+    const editOverlay=section.querySelector("#begavoEditFaceOverlay");
+    const cameraOverlay=section.querySelector("#begavoCameraFaceOverlay");
+    [editOverlay,cameraOverlay].forEach(node=>{if(node){node.textContent=sticker;node.classList.toggle("is-visible",!!sticker);}});
+    if(editVideo&&!editVideo.paused)startFaceTracking(editVideo,editOverlay,false);
+    if(cameraVideo?.srcObject)startFaceTracking(cameraVideo,cameraOverlay,cameraFacingMode==="user");
+  }
+  const editVideoForTracking=section.querySelector("#begavoVideoPreview");
+  editVideoForTracking.addEventListener("play",()=>startFaceTracking(editVideoForTracking,section.querySelector("#begavoEditFaceOverlay"),false));
+  editVideoForTracking.addEventListener("pause",()=>stopFaceTracking(editVideoForTracking));
   faceFilterControl.addEventListener("input",()=>{updateFaceStickerPreview();saveDraft();});
   faceFilterControl.addEventListener("change",updateFaceStickerPreview);
   updateFaceStickerPreview();
