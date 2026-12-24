@@ -1800,14 +1800,21 @@ function createImageLikeControl(ad,item){
 }
 function addAdImage(card, ad) {
   const items = adImageItems(ad);
-  if (!items.length) return;
   const gallery = document.createElement("div"); gallery.className = "ad-gallery";
-  const img = document.createElement("img");
-  img.className = "ad-image"; img.src = items[0].url; img.alt = "Bild på fordonet";
-  img.loading = "lazy"; img.referrerPolicy = "no-referrer"; img.onerror = () => gallery.remove();
-  gallery.appendChild(img);
-  gallery.appendChild(createImageLikeControl(ad,items[0]));
-  const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + (items.length === 1 ? " bild" : " bilder") + " · öppna annonsen för alla"; gallery.appendChild(count);
+  if (items.length) {
+    const img = document.createElement("img");
+    img.className = "ad-image"; img.src = items[0].url; img.alt = "Bild på annonsen";
+    img.loading = "lazy"; img.referrerPolicy = "no-referrer";
+    img.onerror = () => { img.remove(); const placeholder=document.createElement("div"); placeholder.className="ad-image ad-image-placeholder"; placeholder.textContent="Bild saknas"; gallery.prepend(placeholder); };
+    gallery.appendChild(img);
+    gallery.appendChild(createImageLikeControl(ad,items[0]));
+    const count = document.createElement("span"); count.className = "image-count"; count.textContent = items.length + (items.length === 1 ? " bild" : " bilder") + " · öppna annonsen för alla"; gallery.appendChild(count);
+  } else {
+    const placeholder=document.createElement("div");
+    placeholder.className="ad-image ad-image-placeholder";
+    placeholder.textContent="Ingen bild";
+    gallery.appendChild(placeholder);
+  }
   card.appendChild(gallery);
 }
 const authModal = document.getElementById("authModal");
@@ -5467,17 +5474,25 @@ html body main .listings{
   display:grid!important;
   grid-template-columns:repeat(4,minmax(0,1fr))!important;
   gap:10px!important;
-  align-items:start!important;
+  align-items:stretch!important;
+  grid-auto-rows:1fr!important;
 }
 html body main .listings>.ad{
+  display:flex!important;
+  flex-direction:column!important;
+  height:100%!important;
+  box-sizing:border-box!important;
   min-width:0!important;
   padding:8px!important;
   overflow:hidden!important;
 }
 html body main .listings>.ad .ad-gallery{
-  display:grid!important;
-  grid-template-columns:minmax(0,1fr)!important;
-  gap:4px!important;
+  display:block!important;
+  position:relative!important;
+  height:124px!important;
+  min-height:124px!important;
+  max-height:124px!important;
+  overflow:hidden!important;
   margin:0 0 6px!important;
 }
 html body main .listings>.ad .ad-gallery>.ad-image{
@@ -5485,23 +5500,29 @@ html body main .listings>.ad .ad-gallery>.ad-image{
   width:100%!important;
   height:124px!important;
   max-height:124px!important;
-  aspect-ratio:4/3!important;
+  min-height:124px!important;
+  aspect-ratio:auto!important;
   object-fit:cover!important;
   margin:0!important;
 }
+html body main .listings>.ad .ad-gallery>.ad-image-placeholder{display:grid!important;place-items:center!important;background:linear-gradient(145deg,#202c3d,#111a28)!important;color:#aab6c6!important;font-size:12px!important;border:1px dashed #536174!important}
 html body main .listings>.ad .ad-gallery .image-count{font-size:10px!important;line-height:1.2!important}
+html body main .listings>.ad h3{display:-webkit-box!important;-webkit-box-orient:vertical!important;-webkit-line-clamp:2!important;overflow:hidden!important;min-height:2.5em!important;max-height:2.5em!important;overflow-wrap:anywhere!important}
+html body main .listings>.ad .ad-actions{margin-top:auto!important;padding-top:8px!important}
 html body main .listings>.ad h3{font-size:14px!important;line-height:1.25!important;margin:0 0 4px!important}
 html body main .listings>.ad .price{font-size:15px!important}
 html body main .listings>.ad .meta{font-size:10px!important;margin-top:3px!important;line-height:1.25!important}
 @media(max-width:760px){
   html body main .listings{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
   html body main .listings>.ad{padding:7px!important}
-  html body main .listings>.ad .ad-gallery>.ad-image{height:104px!important;max-height:104px!important}
+  html body main .listings>.ad .ad-gallery{height:104px!important;min-height:104px!important;max-height:104px!important}
+  html body main .listings>.ad .ad-gallery>.ad-image{height:104px!important;min-height:104px!important;max-height:104px!important}
   html body main .listings>.ad h3{font-size:12px!important}
   html body main .listings>.ad .price{font-size:14px!important}
 }
 @media(min-width:761px){
-  html body main .listings>.ad .ad-gallery>.ad-image{height:132px!important;max-height:132px!important}
+  html body main .listings>.ad .ad-gallery{height:132px!important;min-height:132px!important;max-height:132px!important}
+  html body main .listings>.ad .ad-gallery>.ad-image{height:132px!important;min-height:132px!important;max-height:132px!important}
 }
 </style>
 </body>
