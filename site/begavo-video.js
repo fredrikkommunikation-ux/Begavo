@@ -108,20 +108,20 @@
     const overlay=section.querySelector("#begavoOverlayText").value.trim();
     const originalFile=selectedFile;
     exportButton.disabled=true;setStatus("Skapar din färdiga video med ljud och musik…");
-    let recorder, canvasStream, musicTimer, raf;
+    let recorder, canvasStream, musicTimer, raf, audioDestination;
     try{
       const Ctx=window.AudioContext||window.webkitAudioContext;
       if(!Ctx)throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
       if(!studioAudioContext)studioAudioContext=new Ctx();
       await studioAudioContext.resume();
       const ctx=studioAudioContext;
-      const destination=ctx.createMediaStreamDestination();
+      audioDestination=ctx.createMediaStreamDestination();
       if(!studioPreviewSource)studioPreviewSource=ctx.createMediaElementSource(preview);
       studioPreviewSource.disconnect();
-      studioPreviewSource.connect(destination);
+      studioPreviewSource.connect(audioDestination);
       studioPreviewSource.connect(ctx.destination);
       if(preset!=="none"){
-        const musicGain=ctx.createGain();musicGain.gain.value=.18;musicGain.connect(destination);
+        const musicGain=ctx.createGain();musicGain.gain.value=.18;musicGain.connect(audioDestination);
         const patterns={pulse:[110,0,165,0,110,0,196,0],calm:[220,0,261.63,0,196,0,261.63,0],electro:[55,0,82.4,0,110,0,82.4,0]};
         const notes=patterns[preset]||patterns.pulse;let beat=0;
         const hit=()=>{
@@ -137,7 +137,7 @@
       const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
       const ctx2d=canvas.getContext("2d");
       canvasStream=canvas.captureStream(24);
-      const stream=new MediaStream([...canvasStream.getVideoTracks(),...destination.stream.getAudioTracks()]);
+      const stream=new MediaStream([...canvasStream.getVideoTracks(),...audioDestination.stream.getAudioTracks()]);
       const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"];
       const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
       if(!mimeType)throw new Error("Den här webbläsaren kan inte exportera video i ett format BEGAVO stöder.");
@@ -165,8 +165,8 @@
       };
       preview.currentTime=0;
       recorder.start(250);
-      draw();
       await preview.play();
+      draw();
       preview.onended=()=>{if(recorder.state!=="inactive")recorder.stop();};
       const blob=await done;
       clearInterval(musicTimer);cancelAnimationFrame(raf);
@@ -185,7 +185,7 @@
       setStatus(error.message||"Exporten misslyckades.",true);
     }finally{
       exportButton.disabled=false;
-      if(studioPreviewSource)studioPreviewSource.disconnect();
+      if(studioPreviewSource&&audioDestination)studioPreviewSource.disconnect(audioDestination);
     }
   });
 
