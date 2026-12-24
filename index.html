@@ -2684,9 +2684,12 @@ if((requestedMarket==="ALL"||/^[A-Z]{2}$/.test(requestedMarket))&&countryMarket.
   countryMarket.value=requestedMarket;
   try{localStorage.setItem(COUNTRY_STORAGE_KEY,requestedMarket);}catch(_){}
 }else{
-  // Startsidan visar hela världen som standard så nya annonser inte göms av ett gammalt landsval.
-  countryMarket.value="ALL";
-  try{localStorage.setItem(COUNTRY_STORAGE_KEY,"ALL");}catch(_){}
+  // Behåll användarens senaste marknadsval. Nya besökare börjar med hela världen.
+  let savedMarket="";
+  try{savedMarket=localStorage.getItem(COUNTRY_STORAGE_KEY)||"";}catch(_){}
+  const initialMarket=(savedMarket==="ALL"||/^[A-Z]{2}$/.test(savedMarket))&&countryMarket.querySelector('option[value="'+savedMarket+'"]')?savedMarket:"ALL";
+  countryMarket.value=initialMarket;
+  try{localStorage.setItem(COUNTRY_STORAGE_KEY,initialMarket);}catch(_){}
 }
 updateCurrencyLabels();
 countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
