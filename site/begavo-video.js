@@ -194,7 +194,7 @@
   let cameraFacingMode="user";
   const liveFilter=section.querySelector("#begavoLiveFilter");
   const liveFilterCss={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)"};
-  liveFilter.addEventListener("change",()=>{
+  function applyLiveFilter(){
     cameraPreview.style.filter=liveFilterCss[liveFilter.value]||"none";
     const standard=section.querySelector("#begavoVideoFilter");
     const creative=section.querySelector("#begavoAIEffect");
@@ -203,7 +203,8 @@
     else if(liveFilter.value==="vintage"){standard.value="none";creative.value="vintage";}
     else{standard.value="none";creative.value="none";}
     updateVisualPreview();
-  });
+  }
+  liveFilter.addEventListener("change",applyLiveFilter);
   function updateCameraFacingUI(){
     cameraPreview.style.transform=cameraFacingMode==="user"?"scaleX(-1)":"none";
     cameraSwitch.textContent=cameraFacingMode==="user"?"Byt till bakkamera":"Byt till selfiekamera";
@@ -226,7 +227,7 @@
     try{
       cameraFacingMode="user";
       cameraStream=await requestCamera(cameraFacingMode);
-      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;updateCameraFacingUI();updateFaceStickerPreview();
+      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();applyLiveFilter();cameraSwitch.disabled=false;updateCameraFacingUI();updateFaceStickerPreview();
       setStatus("Selfiekameran är redo. Byt till bakkameran om du vill, eller tryck på Spela in när du är redo.");
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
     finally{cameraOpen.disabled=false;}
@@ -237,12 +238,13 @@
     const previous=cameraFacingMode;
     const next=previous==="environment"?"user":"environment";
     cameraStream.getTracks().forEach(track=>track.stop());
-    cameraStream=null;cameraPreview.srcObject=null;
+    cameraStream=null;stopFaceTracking(cameraPreview);cameraPreview.srcObject=null;
     try{
       cameraStream=await requestCamera(next);
       cameraFacingMode=next;
       cameraPreview.srcObject=cameraStream;
       await cameraPreview.play();
+      applyLiveFilter();
       updateCameraFacingUI();
       updateFaceStickerPreview();
       setStatus(next==="user"?"Selfiekameran är aktiv.":"Bakkameran är aktiv.");
@@ -252,7 +254,9 @@
         cameraFacingMode=previous;
         cameraPreview.srcObject=cameraStream;
         await cameraPreview.play();
+        applyLiveFilter();
         updateCameraFacingUI();
+        updateFaceStickerPreview();
         setStatus("Den andra kameran kunde inte öppnas. Den tidigare kameran är återställd.",true);
       }catch(_){
         closeCamera();
