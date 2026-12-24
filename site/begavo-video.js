@@ -641,7 +641,7 @@
       }
     }
   });
-  feed.addEventListener("submit",async event=>{
+  // Dubbeltryck på en video gillar klippet; enskilt tryck behåller videons uppspelningskontroller.\n  feed.addEventListener("dblclick",event=>{\n    if(event.target.tagName!=="VIDEO")return;\n    const card=event.target.closest("[data-video-id]");\n    const like=card?.querySelector("[data-like]");\n    if(like&&like.getAttribute("aria-pressed")!=="true")like.click();\n  });\n  feed.addEventListener("submit",async event=>{
     const f=event.target.closest("[data-comment-form]");
     if(!f)return;
     event.preventDefault();
