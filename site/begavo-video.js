@@ -108,7 +108,10 @@
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
       if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;return;}
-      setStatus("Video redo. Välj musikstil och publicera.");
+      section.querySelector("#begavoTrimStart").value="0";
+      section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
+      selectedDuration=preview.duration;
+      setStatus("Video redo. Välj start, slut, filter och musik.");
     };
   });
   
@@ -220,6 +223,19 @@
     }
   });
 
+    const filterControl=section.querySelector("#begavoVideoFilter");
+  const trimStartControl=section.querySelector("#begavoTrimStart");
+  const trimEndControl=section.querySelector("#begavoTrimEnd");
+  filterControl.addEventListener("change",()=>{
+    const filters={none:"none",warm:"sepia(.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
+    preview.style.filter=filters[filterControl.value]||"none";
+  });
+  [trimStartControl,trimEndControl].forEach(control=>control.addEventListener("change",()=>{
+    const start=Math.max(0,Number(trimStartControl.value)||0);
+    const end=Math.min(preview.duration,Number(trimEndControl.value)||preview.duration);
+    if(end<=start){setStatus("Sluttiden måste vara efter starttiden.",true);return;}
+    setStatus("Klipp markerat: "+start.toFixed(1)+"–"+end.toFixed(1)+" sekunder.");
+  }));
   section.querySelector("[data-preview-music]").addEventListener("click",()=>{
     const preset=section.querySelector("#begavoSoundtrack").value;
     if(preset==="none"){stopBeat();setStatus("Originalvideons ljud spelas utan extra musik.");return;}
@@ -247,7 +263,7 @@
       if(uploadError)throw uploadError;
       const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
       if(insertError){await client.storage.from(bucket).remove([path]);throw insertError;}
-      form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;selectedFile=null;selectedDuration=0;editor.hidden=true;stopBeat();
+      form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.style.filter="none";preview.hidden=true;selectedFile=null;selectedDuration=0;editor.hidden=true;stopBeat();
       setStatus("Videon är publicerad i BEGAVO Video.");
       await loadFeed();
     }catch(error){console.error("BEGAVO video upload:",error);setStatus(error.message||"Videon kunde inte publiceras.",true);}
