@@ -5492,6 +5492,44 @@ html body main .listings>.ad .ad-gallery{height:auto!important;min-height:0!impo
 html body main .listings>.ad .ad-gallery>.ad-image{width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;object-fit:cover!important;}
 html body main .listings>.ad .ad-image-placeholder{background:linear-gradient(145deg,#202c3d,#111a28)!important;border:1px dashed #536174!important;}
 html body main .listings>.ad:focus-visible{outline:2px solid #d6ad52!important;outline-offset:3px!important;}
+
+/* BEGAVO FIX: exakt två bildkort per rad, stabilt på mobil och dator */
+html body main .listings{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  align-items:start!important;
+  justify-items:stretch!important;
+  gap:10px!important;
+  width:100%!important;
+}
+html body main .listings>.ad{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:none!important;
+  margin:0!important;
+  align-self:start!important;
+  overflow:hidden!important;
+}
+html body main .listings>.ad .ad-gallery{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:auto!important;
+  min-height:0!important;
+  aspect-ratio:4/3!important;
+  margin:0!important;
+}
+html body main .listings>.ad .ad-gallery>.ad-image{
+  display:block!important;
+  box-sizing:border-box!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+  max-height:none!important;
+  object-fit:cover!important;
+}
 </style>
 </body>
 </html>
