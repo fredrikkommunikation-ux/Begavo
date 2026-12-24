@@ -287,6 +287,24 @@
   });
   recordStop.addEventListener("click",()=>{if(cameraRecorder?.state==="recording"){recordStop.disabled=true;setStatus("Sparar ditt klipp…");cameraRecorder.stop();}});
   cameraClose.addEventListener("click",closeCamera);
+  const studioShareButton=section.querySelector("[data-share-studio]");
+  if(studioShareButton)studioShareButton.addEventListener("click",async()=>{
+    if(!selectedFile){setStatus("Skapa eller välj en video först.",true);return;}
+    const file=new File([selectedFile],selectedFile.name||"begavo-video.webm",{type:selectedFile.type||"video/webm"});
+    try{
+      if(navigator.canShare?.({files:[file]})&&navigator.share){
+        await navigator.share({files:[file],title:"Min video från BEGAVO Studio",text:"Skapad i BEGAVO Studio"});
+        setStatus("Videon har delats via enhetens delningsmeny.");
+      }else{
+        const saved=await saveFinalDraft();
+        if(!saved)throw new Error("Videon kunde inte sparas lokalt.");
+        const objectUrl=URL.createObjectURL(file),link=document.createElement("a");
+        link.href=objectUrl;link.download=file.name;document.body.appendChild(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(objectUrl),60000);
+        setStatus("Videon sparas till enheten. Öppna den sedan i valfri app för att dela.");
+      }
+    }catch(error){if(error?.name!=="AbortError")setStatus(error.message||"Delningen kunde inte startas.",true);}
+  });
   const saveVideoButton=section.querySelector("[data-save-video]");
   const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;};
   enableSaveVideo();
@@ -630,8 +648,13 @@
       }
     }
     if(share){
-      const url=location.origin+location.pathname+"#video-"+share.dataset.share;
-      if(navigator.share){navigator.share({title:"BEGAVO Video",url}).catch(()=>{});}else if(navigator.clipboard){navigator.clipboard.writeText(url);setStatus("Videolänken är kopierad.");}
+      const id=encodeURIComponent(share.dataset.share);
+      const url=location.origin+location.pathname+"?video="+id+"#video-"+id;
+      try{
+        if(navigator.share){await navigator.share({title:"BEGAVO Video",text:"Se videon på BEGAVO – fordon och prylar. Ny ägare, nytt liv.",url});}
+        else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(url);setStatus("Videolänken är kopierad. Dela den där du vill.");}
+        else{window.prompt("Kopiera videolänken:",url);}
+      }catch(error){if(error?.name!=="AbortError")setStatus("Delningen kunde inte öppnas. Kopiera länken manuellt: "+url,true);}
     }
     if(report){
       const {data:{session}}=await client.auth.getSession();
