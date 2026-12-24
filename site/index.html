@@ -2135,6 +2135,12 @@ function render() {
     shortTitle.textContent = String(title).trim();
     shortTitle.title = String(title).trim();
     card.appendChild(shortTitle);
+    if (price) {
+      const listingPrice = document.createElement("div");
+      listingPrice.className = "listing-price";
+      listingPrice.textContent = formatAdPrice(price, a.country_code);
+      card.appendChild(listingPrice);
+    }
     if (place) {
       const city = document.createElement("div");
       city.className = "listing-city";
@@ -5602,6 +5608,14 @@ html body main .listings>.ad .listing-city{
   color:var(--muted)!important;
   font-size:11px!important;
   line-height:1.3!important;
+}
+html body main .listings>.ad .listing-price{
+  display:block!important;
+  margin:0 2px!important;
+  color:var(--accent)!important;
+  font-size:12px!important;
+  font-weight:800!important;
+  line-height:1.25!important;
 }
 </style>
 </body>
