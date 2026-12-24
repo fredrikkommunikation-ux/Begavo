@@ -442,7 +442,10 @@
     }finally{
       exportButton.disabled=false;
       preview.playbackRate=1;
-      if(studioPreviewSource&&audioDestination)studioPreviewSource.disconnect();
+      if(studioPreviewSource&&audioDestination){
+        studioPreviewSource.disconnect();
+        if(studioAudioContext)studioPreviewSource.connect(studioAudioContext.destination);
+      }
     }
   });
 
