@@ -1,3 +1,4 @@
+// BEGAVO Studio: direct mobile camera capture, upload and browser-side creative looks.
 (() => {
   const section = document.getElementById("begavo-video-hub");
   if (!section) return;
