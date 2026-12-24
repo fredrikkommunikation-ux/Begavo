@@ -4,3 +4,6 @@ Allow: /
 Sitemap: https://begavo.se/sitemap.xml
 
 Disallow: /forhandsvisning/
+# API endpoints are not public search pages
+Disallow: /functions/v1/begavo-translate-listing
+Disallow: /rest/v1/annonsbild_gillningar
