@@ -1122,9 +1122,10 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
  <div id="begavo-video-editor" data-video-editor hidden>
   <div class="begavo-video-head"><h2>BEGAVO Studio</h2><button type="button" data-close-editor>Stäng</button></div>
   <form>
+   <p class="begavo-video-sub"><strong>1. Välj eller spela in</strong> · <strong>2. Se ändringarna direkt</strong> · <strong>3. Publicera när du är nöjd</strong></p>
    <div class="begavo-video-source">
     <button type="button" data-start-camera>● Spela in direkt</button>
-    <label class="begavo-video-upload">＋ Välj video från mobilens galleri eller datorn<input id="begavoVideoFile" type="file" accept="video/*"></label>
+    <label class="begavo-video-upload">＋ Välj video från mobilen<input id="begavoVideoFile" type="file" accept="video/*"></label>
    </div>
    <div data-camera-panel hidden class="begavo-camera-panel">
     <video id="begavoCameraPreview" playsinline autoplay muted></video>
@@ -1134,7 +1135,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    <video id="begavoVideoPreview" playsinline controls hidden></video>
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Vad visar du?" required></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Berätta kort om videon…"></textarea></label>
-   <label>Text på videon (valfritt)<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
+   <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
    <div class="begavo-video-edit-grid">
     <label>Start (sekunder)<input id="begavoTrimStart" type="number" min="0" step="0.1" value="0"></label>
     <label>Slut (sekunder)<input id="begavoTrimEnd" type="number" min="0" step="0.1" placeholder="Videons slut"></label>
@@ -1142,11 +1143,11 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    <label>Bildfilter<select id="begavoVideoFilter"><option value="none">Original</option><option value="warm">Varm ton</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Ljus och färg</option></select></label>
    <label>Kreativa looks – AI-inspirerade<select id="begavoAIEffect"><option value="none">Ingen extra effekt</option><option value="portraitGlow">Glow – klarare motiv</option><option value="dream">Drömljus</option><option value="neon">Neonpop</option><option value="vintage">Retrofilm</option><option value="comic">Serietidning</option><option value="cyber">Cyberfärg</option><option value="sunset">Solnedgång</option><option value="frost">Frostig ton</option><option value="noir">Noir – dramatisk</option><option value="golden">Gyllene glow</option><option value="teal">Teal & orange</option><option value="pastel">Pastell</option><option value="vivid">Extra färg</option><option value="matte">Matt film</option><option value="retro80">80-tal</option><option value="horror">Skräckfilm</option><option value="underwater">Undervatten</option><option value="heat">Värmevåg</option><option value="moon">Månljus</option><option value="soft">Mjuk hudton</option></select></label>
    <p class="begavo-video-sub">Kreativa färglooks körs direkt i webbläsaren. De är AI-inspirerade bildstilar, inte molnbaserad AI-bildgenerering.</p>
-   <label>Övergång<select id="begavoTransition"><option value="none">Ingen</option><option value="fade">Mjuk toning in och ut</option></select></label>
+   <label>Övergång<select id="begavoTransition"><option value="none">Ingen</option><option value="fade">Mjuk toning in och ut</option></select></label></details>
    <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
-   <button type="button" data-preview-music>Förhandsvisa musik</button>
+   <button type="button" data-preview-music>▶ Förhandsvisa video med ljud och musik</button>
    <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
-   <div class="begavo-video-editor-actions"><button type="button" data-export-video>Skapa färdig video med musik</button><button type="submit">Publicera video</button></div>
+   <div class="begavo-video-editor-actions"><button type="button" data-export-video>Förbered färdig video</button><button type="submit">Publicera video</button></div>
    <p class="begavo-video-sub">Du kan välja video från mobilens galleri, även MOV där webbläsaren stöder formatet. iPhone-format som inte kan publiceras direkt måste först exporteras i BEGAVO Studio. Publicerade videor kan ses av alla besökare.</p>
   </form>
  </div>
@@ -1169,6 +1170,16 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 @media(max-width:520px){.begavo-video-source{grid-template-columns:1fr}}
 </style></section>
 
+<style id="begavo-studio-simple-style">
+#begavo-video-editor{padding:14px;border:1px solid rgba(190,151,82,.45);border-radius:16px;background:#101722}
+#begavo-video-editor form>label{display:block;margin:12px 0}
+#begavo-video-editor #begavoVideoPreview{display:block;width:100%;max-height:58vh;object-fit:contain;background:#05080d;border-radius:12px;margin:12px auto}
+#begavo-video-editor .begavo-video-sub{line-height:1.45}
+#begavo-video-editor .begavo-advanced{margin:12px 0;padding:12px;border:1px solid rgba(190,151,82,.35);border-radius:10px}
+#begavo-video-editor .begavo-advanced summary{font-weight:800;cursor:pointer}
+#begavo-video-editor select,#begavo-video-editor input,#begavo-video-editor textarea{width:100%;box-sizing:border-box}
+#begavo-video-editor [data-export-video],#begavo-video-editor [type=submit]{min-height:48px}
+</style>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
 <section class="category-section" aria-labelledby="categoryTitle">
   <div class="section-title" id="categoryTitle">Hitta det du söker</div>
