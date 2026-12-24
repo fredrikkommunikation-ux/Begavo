@@ -1102,6 +1102,9 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
  .cat{min-height:58px!important;padding:10px 8px!important;font-size:14px!important}
  .begavo-search{gap:8px!important}
 }
+.nav-videos{display:inline-flex!important;align-items:center;justify-content:center;text-decoration:none!important;background:linear-gradient(135deg,#f3dfb2,#d9b36b 55%,#b78a45)!important;color:#17191c!important;border:1px solid #e8c987!important;font-weight:900!important}
+.begavo-video-top-actions{display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.nav-videos{order:0}.begavo-video-top-actions{width:100%}.begavo-video-top-actions button{flex:1}}
 </style>
 
 </head>
@@ -1112,6 +1115,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
     <nav class="account-nav" aria-label="Kontomeny">
       <button class="nav-button nav-login" id="login" type="button" aria-label="Logga in">Logga in</button>
       <button class="nav-button nav-register" id="registerAccount" type="button">Ny användare</button>
+      <a class="nav-button nav-videos" href="#begavo-video-hub" aria-label="Öppna BEGAVO Video">▶ Videos</a>
       <button class="nav-button primary nav-sell" id="newAd" type="button" hidden>Skapa annons</button>
       <button class="nav-button" id="myAds" type="button" hidden>Mina annonser</button>
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
@@ -1195,7 +1199,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
  .begavo-video-hero-link{display:inline-flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 16px;padding:13px 20px;border:1px solid rgba(255,211,111,.8);border-radius:12px;background:linear-gradient(110deg,#ffd36f,#d5aa55 52%,#f3e2b8);color:#171717;text-decoration:none;font-weight:900;box-shadow:0 0 0 1px rgba(255,211,111,.12),0 8px 26px rgba(213,170,85,.22);transition:transform .18s ease,box-shadow .18s ease}.begavo-video-hero-link:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(213,170,85,.34)}.begavo-video-hero-link span{font-size:18px}
 </style>
 <section id="begavo-video-hub" aria-labelledby="begavoVideoHeading">
- <div class="begavo-video-head"><div><h2 id="begavoVideoHeading">BEGAVO Video</h2><p class="begavo-video-sub">Upptäck produkter, fordon och prylar i korta filmer från hela världen.</p></div><button type="button" data-open-editor>＋ Skapa video</button></div>
+ <div class="begavo-video-head"><div><h2 id="begavoVideoHeading">BEGAVO Video</h2><p class="begavo-video-sub">Upptäck produkter, fordon och prylar i korta filmer från hela världen.</p></div><div class="begavo-video-top-actions"><button type="button" data-refresh-feed>↻ Uppdatera videos</button><button type="button" data-open-editor>＋ Skapa video</button></div></div>
  <p class="begavo-video-sub" data-video-login hidden>Logga in eller skapa konto för att skapa och publicera egna videor.</p>
  <div id="begavo-video-editor" data-video-editor hidden>
   <div class="begavo-video-head"><h2>BEGAVO Studio</h2><button type="button" data-close-editor>Stäng</button></div>
