@@ -1127,6 +1127,12 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Vad visar du?" required></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Berätta kort om videon…"></textarea></label>
    <label>Text på videon (valfritt)<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
+   <div class="begavo-video-edit-grid">
+    <label>Start (sekunder)<input id="begavoTrimStart" type="number" min="0" step="0.1" value="0"></label>
+    <label>Slut (sekunder)<input id="begavoTrimEnd" type="number" min="0" step="0.1" placeholder="Videons slut"></label>
+   </div>
+   <label>Bildfilter<select id="begavoVideoFilter"><option value="none">Original</option><option value="warm">Varm ton</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Ljus och färg</option></select></label>
+   <label>Övergång<select id="begavoTransition"><option value="none">Ingen</option><option value="fade">Mjuk toning in och ut</option></select></label>
    <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
    <button type="button" data-preview-music>Förhandsvisa musik</button>
    <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
@@ -1136,7 +1142,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
  </div>
  <p data-video-status role="status" aria-live="polite"></p>
  <div data-video-feed aria-live="polite"><div class="begavo-video-empty">Laddar videor…</div></div>
-</section>
+<style id="begavo-video-editor-extra">
+#begavo-video-editor .begavo-video-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#begavo-video-editor #begavoVideoPreview{filter:none}
+.begavo-video-card{scroll-margin-top:16px}
+#begavo-video-hub [data-video-feed]{scroll-snap-type:y proximity}
+.begavo-video-card{scroll-snap-align:start}
+@media(max-width:600px){#begavo-video-hub [data-video-feed]{display:flex;flex-direction:column}#begavo-video-hub .begavo-video-card{width:100%}}
+</style></section>
 
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
 <section class="category-section" aria-labelledby="categoryTitle">
