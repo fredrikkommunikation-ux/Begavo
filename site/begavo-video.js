@@ -105,7 +105,7 @@
     selectedFile=fileInput.files?.[0]||null;
     selectedDuration=0;studioRendered=false;
     if(!selectedFile)return;
-    if(!["video/mp4","video/webm"].includes(selectedFile.type)){setStatus("Välj en MP4- eller WebM-video.",true);fileInput.value="";selectedFile=null;return;}
+    if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;return;}
     preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
     preview.onloadedmetadata=()=>{
@@ -377,7 +377,7 @@
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
-    const needsRender=preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
+    const needsRender=!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
     if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
