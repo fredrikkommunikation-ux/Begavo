@@ -1122,7 +1122,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
  <div id="begavo-video-editor" data-video-editor hidden>
   <div class="begavo-video-head"><h2>BEGAVO Studio</h2><button type="button" data-close-editor>Stäng</button></div>
   <form>
-   <p class="begavo-video-sub"><strong>1. Välj eller spela in</strong> · <strong>2. Se ändringarna direkt</strong> · <strong>3. Publicera när du är nöjd</strong></p>
+   <div data-studio-stage="capture"><p class="begavo-video-sub"><strong>1. Spela in &amp; spara</strong> – eller välj en video från mobilen. Inspelningen sparas automatiskt när du stoppar.</p>
    <div class="begavo-video-source">
     <button type="button" data-start-camera>● Spela in direkt</button>
     <label class="begavo-video-upload">＋ Välj video från mobilen<input id="begavoVideoFile" type="file" accept="video/*"></label>
@@ -1132,7 +1132,10 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <div class="begavo-video-editor-actions"><button type="button" data-record-start>Starta inspelning</button><button type="button" data-record-stop disabled>Stoppa inspelning</button><button type="button" data-camera-switch disabled>Byt till selfiekamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
     <p class="begavo-video-sub">Kameran används bara när du själv startar den. Max 60 sekunder och 20 MB.</p>
    </div>
+   </div>
+   <div data-studio-stage="edit" hidden>
    <video id="begavoVideoPreview" playsinline controls hidden></video>
+   <p class="begavo-video-sub"><strong>2. Redigera</strong> – ändra utseende, text och ljud. Se resultatet direkt.</p>
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Vad visar du?" required></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Berätta kort om videon…"></textarea></label>
    <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
@@ -1146,9 +1149,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    <label>Övergång<select id="begavoTransition"><option value="none">Ingen</option><option value="fade">Mjuk toning in och ut</option></select></label></details>
    <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
    <button type="button" data-preview-music>▶ Förhandsvisa video med ljud och musik</button>
+   <div class="begavo-video-editor-actions"><button type="button" data-export-video>Skapa färdig video</button></div>
+   </div>
+   <div data-studio-stage="finish" hidden>
+   <p class="begavo-video-sub"><strong>3. Spara</strong> – den färdiga videon sparas som utkast på enheten. Originalet finns kvar.</p>
    <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
-   <div class="begavo-video-editor-actions"><button type="button" data-export-video>Förbered färdig video</button><button type="button" data-save-video disabled>Spara video på mobilen</button><button type="submit">Publicera video</button></div>
-   <p class="begavo-video-sub">Du kan välja video från mobilens galleri, även MOV där webbläsaren stöder formatet. iPhone-format som inte kan publiceras direkt måste först exporteras i BEGAVO Studio. Publicerade videor kan ses av alla besökare.</p>
+   <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled>Spara video på mobilen</button><button type="submit">Publicera video</button></div>
+   </div>
+   <p class="begavo-video-sub">Du kan alltid gå tillbaka till originalet och redigera igen. Publicering är valfri och kräver inloggning.</p>
   </form>
  </div>
  <p data-video-status role="status" aria-live="polite"></p>
