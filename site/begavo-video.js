@@ -238,6 +238,17 @@
     if(end<=start){setStatus("Sluttiden måste vara efter starttiden.",true);return;}
     setStatus("Klipp markerat: "+start.toFixed(1)+"–"+end.toFixed(1)+" sekunder.");
   }));
+    function invalidateRenderedExport(){
+    if(!studioRendered)return;
+    studioRendered=false;selectedFile=null;selectedDuration=0;fileInput.value="";
+    preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
+    setStatus("Inställningarna ändrades efter export. Välj originalvideon igen och skapa om klippet.");
+  }
+  ["#begavoSoundtrack","#begavoOverlayText","#begavoVideoFilter","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
+    const control=section.querySelector(selector);
+    control.addEventListener("change",invalidateRenderedExport);
+    if(control.tagName==="INPUT"||control.tagName==="TEXTAREA")control.addEventListener("input",invalidateRenderedExport);
+  });
   section.querySelector("[data-preview-music]").addEventListener("click",()=>{
     const preset=section.querySelector("#begavoSoundtrack").value;
     if(preset==="none"){stopBeat();setStatus("Originalvideons ljud spelas utan extra musik.");return;}
