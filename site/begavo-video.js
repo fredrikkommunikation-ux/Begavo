@@ -44,6 +44,7 @@
       db.close();
       if(!values?.file)return;
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
+      if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
       ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
@@ -174,6 +175,7 @@
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
+    if(typeof enableSaveVideo==="function")enableSaveVideo();
     selectedDuration=0;studioRendered=false;
     if(!selectedFile)return;
     if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;return;}
@@ -285,6 +287,7 @@
         if(blob.size>maxBytes){setStatus("Inspelningen blev större än 20 MB. Spela in ett kortare klipp.",true);return;}
         if(!blob.size){setStatus("Ingen video spelades in. Försök igen.",true);return;}
         selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
+        if(typeof enableSaveVideo==="function")enableSaveVideo();
         selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
         preview.onloadedmetadata=()=>{
           selectedDuration=preview.duration;
