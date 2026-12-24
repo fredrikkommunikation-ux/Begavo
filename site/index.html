@@ -1083,11 +1083,60 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 .seller-start a{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;min-height:44px;padding:11px 16px;border-radius:9px;background:#d5aa55;color:#171717;text-decoration:none;font-weight:800}
 @media(max-width:600px){.seller-start{margin:14px 12px 18px;align-items:stretch;flex-direction:column;gap:12px}.seller-start a{width:100%}}
 </style>
-<section class="seller-start" aria-labelledby="sellerStartHeading">
-  <div><h2 id="sellerStartHeading">Har du något som förtjänar en ny ägare?</h2>
-  <p>Sälj bilen, mopeden, verktygen, elektroniken eller något annat du inte längre använder. Börja med knappen <strong>Skapa annons</strong> högst upp – vår guide hjälper dig hela vägen.</p></div>
-  <a href="/salja-begagnat.html">Så kommer du igång som säljare</a>
+<style id="begavo-video-styles">
+#begavo-video-hub{max-width:1120px;margin:22px auto;padding:18px;border:1px solid rgba(213,170,85,.35);border-radius:18px;background:linear-gradient(145deg,#111b29,#090d14);color:#f5f5f5}
+#begavo-video-hub .begavo-video-head{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+#begavo-video-hub h2{margin:0;color:#e8c477;font-size:23px}
+#begavo-video-hub .begavo-video-sub{color:#c3ccd7;margin:5px 0 0;font-size:13px}
+#begavo-video-hub button{border:1px solid #b88e42;border-radius:10px;padding:10px 14px;background:#d5aa55;color:#161616;font-weight:800;cursor:pointer}
+#begavo-video-hub button:disabled{opacity:.5;cursor:not-allowed}
+#begavo-video-hub [hidden]{display:none!important}
+#begavo-video-hub [data-video-feed]{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:18px}
+.begavo-video-card{min-width:0;overflow:hidden;border:1px solid #293648;border-radius:14px;background:#080d14}
+.begavo-video-card video{display:block;width:100%;aspect-ratio:9/16;max-height:520px;object-fit:contain;background:#000}
+.begavo-video-info{padding:12px}
+.begavo-video-title{font-weight:850;color:#f1ce86}
+.begavo-video-info p{color:#c5ced8;font-size:13px;overflow-wrap:anywhere}
+.begavo-video-actions{display:flex;gap:6px;flex-wrap:wrap}
+.begavo-video-actions button{font-size:11px;padding:7px 9px;background:#1a2636;color:#f3d89e;border-color:#53657c}
+.begavo-video-actions button[aria-pressed=true]{background:#5b2630;color:#fff}
+.begavo-video-empty{grid-column:1/-1;display:grid;gap:8px;padding:24px;text-align:center;border:1px dashed #59697e;border-radius:14px;color:#c5ced8}
+#begavo-video-editor{margin-top:16px;padding:16px;border:1px solid #6e5934;border-radius:14px;background:#101a27}
+#begavo-video-editor form{display:grid;gap:11px}
+#begavo-video-editor label{display:grid;gap:5px;color:#e4d3ae;font-size:13px}
+#begavo-video-editor input,#begavo-video-editor textarea,#begavo-video-editor select{width:100%;box-sizing:border-box;padding:11px;border:1px solid #566477;border-radius:9px;background:#080e17;color:#fff}
+#begavo-video-editor video{width:min(100%,300px);max-height:420px;aspect-ratio:9/16;object-fit:contain;background:#000}
+#begavo-video-editor .begavo-video-editor-actions{display:flex;gap:8px;flex-wrap:wrap}
+#begavo-video-editor .begavo-video-editor-actions button[data-close-editor]{background:#263344;color:#fff;border-color:#53657c}
+#begavo-video-hub [data-video-status]{min-height:20px;color:#e8c477;font-size:13px}
+#begavo-video-hub [data-video-status][data-error="1"]{color:#ffb5a8}
+.begavo-video-comments{margin-top:10px;padding-top:8px;border-top:1px solid #344256}
+.begavo-video-comments form{display:flex;gap:6px}
+.begavo-video-comments input{min-width:0;flex:1;padding:8px;border-radius:8px;background:#111b29;color:white;border:1px solid #53657c}
+.begavo-video-comments p{margin:6px 0}
+@media(max-width:600px){#begavo-video-hub{margin:14px 10px;padding:13px}#begavo-video-hub [data-video-feed]{grid-template-columns:1fr}.begavo-video-card video{max-height:70vh}.begavo-video-head button{width:100%}}
+</style>
+<section id="begavo-video-hub" aria-labelledby="begavoVideoHeading">
+ <div class="begavo-video-head"><div><h2 id="begavoVideoHeading">BEGAVO Video</h2><p class="begavo-video-sub">Upptäck produkter, fordon och prylar i korta filmer från hela världen.</p></div><button type="button" data-open-editor>＋ Skapa video</button></div>
+ <p class="begavo-video-sub" data-video-login hidden>Logga in eller skapa konto för att skapa och publicera egna videor.</p>
+ <div id="begavo-video-editor" data-video-editor hidden>
+  <div class="begavo-video-head"><h2>BEGAVO Studio</h2><button type="button" data-close-editor>Stäng</button></div>
+  <form>
+   <label>Välj video (MP4 eller WebM, max 20 MB och 60 sekunder)<input id="begavoVideoFile" type="file" accept="video/mp4,video/webm" required></label>
+   <video id="begavoVideoPreview" playsinline controls hidden></video>
+   <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Vad visar du?" required></label>
+   <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Berätta kort om videon…"></textarea></label>
+   <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
+   <button type="button" data-preview-music>Förhandsvisa musik</button>
+   <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
+   <div class="begavo-video-editor-actions"><button type="submit">Publicera video</button></div>
+   <p class="begavo-video-sub">Publicerade videor kan ses av alla besökare. Du ansvarar för rättigheterna till material du laddar upp.</p>
+  </form>
+ </div>
+ <p data-video-status role="status" aria-live="polite"></p>
+ <div data-video-feed aria-live="polite"><div class="begavo-video-empty">Laddar videor…</div></div>
 </section>
+<script src="/begavo-video.js"></script>
 <!-- BEGAVO homepage republish: dedicated Elsparkcyklar category button -->
 <section class="category-section" aria-labelledby="categoryTitle">
   <div class="section-title" id="categoryTitle">Hitta det du söker</div>
