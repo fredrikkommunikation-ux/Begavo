@@ -1136,7 +1136,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
     <label class="begavo-live-filter">Livefilter – ändra medan du filmar
      <select id="begavoLiveFilter"><option value="none">Original</option><option value="warm">Varm film</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Klar och ljus</option><option value="neon">Neon</option><option value="vintage">Retro</option></select>
     </label>
-    <div class="begavo-video-editor-actions"><button type="button" data-record-start hidden>Starta inspelning</button><button type="button" data-record-stop disabled>■ Stoppa och spara</button><button type="button" data-camera-switch disabled>Byt kamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
+    <div class="begavo-video-editor-actions"><button type="button" data-record-start>● Starta inspelning</button><button type="button" data-record-stop disabled>■ Stoppa och spara</button><button type="button" data-camera-switch disabled>Byt kamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
     <p class="begavo-video-sub">Max 60 sekunder. Klippet sparas automatiskt när du stoppar.</p>
    </div>
    </div>
@@ -1172,9 +1172,10 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Rubrik (behövs bara vid publicering)"></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Beskrivning (valfri)"></textarea></label>
    <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
-   <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled>Spara video på mobilen</button><button type="button" data-share-studio>Dela video</button><button type="submit">Publicera video</button></div>
+   <div class="begavo-video-editor-actions"><button type="button" data-share-studio>Dela video</button><button type="submit">Publicera video</button></div>
    </div>
-   <p class="begavo-video-sub">Du kan alltid gå tillbaka till originalet och redigera igen. Publicering är valfri och kräver inloggning.</p>
+   <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled hidden>Spara video på mobilen</button></div>
+   <p class="begavo-video-sub">Spara när som helst. Publicering är valfri och kräver inloggning.</p>
   </form>
  </div>
  <p data-video-status role="status" aria-live="polite"></p>
