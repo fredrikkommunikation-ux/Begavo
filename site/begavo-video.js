@@ -11,6 +11,7 @@
   const preview = section.querySelector("#begavoVideoPreview");
   const status = section.querySelector("[data-video-status]");
   const loginHint = section.querySelector("[data-video-login]");
+  const refreshFeedBtn = section.querySelector("[data-refresh-feed]");
   let selectedFile = null;
   let selectedDuration = 0;
   let studioRendered = false;
@@ -154,6 +155,13 @@
       feed.querySelectorAll("video").forEach(video=>observer.observe(video));
     }
   }
+  if(refreshFeedBtn) refreshFeedBtn.addEventListener("click",async()=>{
+    refreshFeedBtn.disabled=true;
+    refreshFeedBtn.textContent="↻ Hämtar videos…";
+    try{await loadFeed();refreshFeedBtn.textContent="✓ Videos uppdaterade";}
+    catch(error){console.warn("BEGAVO manual video refresh:",error);refreshFeedBtn.textContent="Kunde inte uppdatera";}
+    finally{setTimeout(()=>{refreshFeedBtn.disabled=false;refreshFeedBtn.textContent="↻ Uppdatera videos";},1400);}
+  });
   async function updateAuth(){
     const client=getClient();
     if(!client){loginHint.hidden=false;openBtn.disabled=false;return;}
@@ -781,5 +789,12 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
   updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"edit");saveVideoButton.disabled=false;}});
   const client=getClient();
-  if(client)client.auth.onAuthStateChange(()=>updateAuth());
+  if(client){
+    client.auth.onAuthStateChange(()=>updateAuth());
+    try{
+      client.channel("begavo-video-feed-live")
+        .on("postgres_changes",{event:"*",schema:"public",table:"begavo_videos"},()=>loadFeed())
+        .subscribe();
+    }catch(error){console.warn("BEGAVO video live sync unavailable:",error);}
+  }
 })();
