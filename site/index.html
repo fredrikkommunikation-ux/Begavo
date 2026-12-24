@@ -1122,25 +1122,25 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
  <div id="begavo-video-editor" data-video-editor hidden>
   <div class="begavo-video-head"><h2>BEGAVO Studio</h2><button type="button" data-close-editor>Stäng</button></div>
   <form>
-   <div data-studio-stage="capture"><p class="begavo-video-sub"><strong>1. Spela in &amp; spara</strong> – eller välj en video från mobilen. Inspelningen sparas automatiskt när du stoppar.</p>
+   <div data-studio-stage="capture">
+   <p class="begavo-studio-promise">Skapa en snygg video på några sekunder. Du behöver inte kunna redigera.</p>
    <div class="begavo-video-source">
     <button type="button" data-start-camera>● Spela in video</button>
-    <label class="begavo-video-upload">＋ Välj video från mobilen<input id="begavoVideoFile" type="file" accept="video/*"></label>
+    <label class="begavo-video-upload">＋ Välj från mobilen<input id="begavoVideoFile" type="file" accept="video/*"></label>
    </div>
+   <p class="begavo-video-sub">Välj ett sätt att börja. Inspelningen sparas automatiskt när du trycker på Stoppa och spara.</p>
    <div data-camera-panel hidden class="begavo-camera-panel">
     <div class="begavo-video-stage"><video id="begavoCameraPreview" playsinline autoplay muted></video><span class="begavo-face-overlay" id="begavoCameraFaceOverlay" aria-hidden="true"></span></div>
-    <label class="begavo-live-filter">Livefilter – se stilen direkt
+    <label class="begavo-live-filter">Livefilter – ändra medan du filmar
      <select id="begavoLiveFilter"><option value="none">Original</option><option value="warm">Varm film</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Klar och ljus</option><option value="neon">Neon</option><option value="vintage">Retro</option></select>
     </label>
-    <div class="begavo-video-editor-actions"><button type="button" data-record-start><button type="button" data-record-start hidden>Starta inspelning</button><button type="button" data-record-stop disabled>■ Stoppa och spara</button><button type="button" data-camera-switch disabled>Byt till selfiekamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
-    <p class="begavo-video-sub">Tryck på Spela in video och börja filma direkt. Stoppa när du är klar – klippet sparas automatiskt. Max 60 sekunder.</p>
+    <div class="begavo-video-editor-actions"><button type="button" data-record-start hidden>Starta inspelning</button><button type="button" data-record-stop disabled>■ Stoppa och spara</button><button type="button" data-camera-switch disabled>Byt kamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
+    <p class="begavo-video-sub">Max 60 sekunder. Klippet sparas automatiskt när du stoppar.</p>
    </div>
    </div>
    <div data-studio-stage="edit" hidden>
    <div class="begavo-video-stage"><video id="begavoVideoPreview" playsinline controls hidden></video><span class="begavo-face-overlay" id="begavoEditFaceOverlay" aria-hidden="true"></span></div>
-   <p class="begavo-video-sub"><strong>2. Redigera</strong> – ändra utseende, text och ljud. Se resultatet direkt.</p>
-   <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Vad visar du?" required></label>
-   <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Berätta kort om videon…"></textarea></label>
+   <p class="begavo-video-sub"><strong>Gör den till din</strong> – välj filter om du vill. Resten sköter Studio.</p>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Ansiktsspårning körs lokalt i webbläsaren när videon spelas. Filterdekorationen följer ansiktet i förhandsvisningen; exportspårning byggs vidare i nästa steg.</p>
    <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
@@ -1162,10 +1162,12 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
    </details>
    <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
    <button type="button" data-preview-music>▶ Förhandsvisa video med ljud och musik</button>
-   <div class="begavo-video-editor-actions"><button type="button" data-export-video>Skapa färdig video</button></div>
+   <div class="begavo-video-editor-actions"><button type="button" data-export-video>✨ Gör videon klar</button></div>
    </div>
    <div data-studio-stage="finish" hidden>
-   <p class="begavo-video-sub"><strong>3. Spara</strong> – den färdiga videon sparas som utkast på enheten. Originalet finns kvar.</p>
+   <p class="begavo-video-sub"><strong>Klart!</strong> Din video är färdig. Spara den på mobilen eller fyll i uppgifter om du vill publicera.</p>
+   <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Rubrik (behövs bara vid publicering)"></label>
+   <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Beskrivning (valfri)"></textarea></label>
    <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
    <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled>Spara video på mobilen</button><button type="submit">Publicera video</button></div>
    </div>
@@ -1175,6 +1177,14 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
  <p data-video-status role="status" aria-live="polite"></p>
  <div data-video-feed aria-live="polite"><div class="begavo-video-empty">Laddar videor…</div></div>
 <style id="begavo-video-editor-extra">
+#begavo-video-editor .begavo-studio-promise{font-size:18px;font-weight:800;line-height:1.4;color:#fff;margin:12px 0 16px}
+#begavo-video-editor .begavo-video-source{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#begavo-video-editor .begavo-video-source>[data-start-camera],#begavo-video-editor .begavo-video-upload{min-height:58px;display:flex;align-items:center;justify-content:center;text-align:center;padding:14px 12px;border-radius:12px;font-weight:900}
+#begavo-video-editor .begavo-video-source>[data-start-camera]{background:linear-gradient(135deg,#ffd36f,#ffb21c);color:#171717}
+#begavo-video-editor .begavo-video-upload{background:#1b2b40;border:1px solid rgba(255,178,28,.42);color:#fff;cursor:pointer}
+#begavo-video-editor .begavo-video-upload input{display:none}
+#begavo-video-editor .begavo-video-editor-actions button{min-height:48px}
+@media(max-width:420px){#begavo-video-editor .begavo-video-source{grid-template-columns:1fr}}
 #begavo-video-editor .begavo-video-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #begavo-video-editor .begavo-video-stage{position:relative;width:100%;max-width:100%;overflow:hidden;border-radius:12px;background:#05080d}#begavo-video-editor .begavo-video-stage video{display:block;width:100%;max-height:70vh;object-fit:contain}#begavo-video-editor .begavo-face-overlay{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:clamp(54px,15vw,112px);line-height:1;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.7));display:none}#begavo-video-editor .begavo-face-overlay.is-visible{display:block}#begavo-video-editor .begavo-camera-panel .begavo-video-stage{width:100%}
 #begavo-video-editor #begavoVideoPreview{filter:none}
