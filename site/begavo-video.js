@@ -326,6 +326,8 @@
     }catch(error){if(error?.name!=="AbortError")setStatus(error.message||"Delningen kunde inte startas.",true);}
   });
   const saveVideoButton=section.querySelector("[data-save-video]");
+  const openPublishButton=section.querySelector("[data-open-publish]");
+  if(openPublishButton)openPublishButton.addEventListener("click",()=>showStudioStage("finish"));
   const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;saveVideoButton.hidden=!selectedFile;};
   enableSaveVideo();
   saveVideoButton.addEventListener("click",async()=>{
