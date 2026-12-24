@@ -77,6 +77,16 @@ function categoryFor(sourceCategory: string, title: string, description: string)
   if (c.includes("trailers") || c.includes("caravans")) return "Släp";
   if (c.includes("electronics") || c.includes("cell phones") || c.includes("computers") || c.includes("technology") || c.includes("video gaming") || c.includes("electronica") || c.includes("électronique") ||
       /\b(nintendo|switch 2|playstation|xbox|headphones|earbuds|laptop|notebook|computer|desktop pc|tablet|ipad|iphone|smartphone|mobile phone|television|smart tv|monitor|camera|speaker|audio system|graphics card|gpu|video game console)\b/.test(all)) return "Elektronik";
+  if (c.includes("boats") || c.includes("boating") || c.includes("marine") || /\b(boat|boats|yacht|yachts|sailboat|motorboat|fishing boat|speedboat|ship|vessel|marine engine|outboard motor|boat parts|boat trailer)\b/.test(all)) {
+    if (/\b(ship|ships|cargo vessel|commercial vessel|superyacht)\b/.test(all)) return "Fartyg";
+    if (/\b(boat parts|marine engine|outboard motor|propeller|boat equipment)\b/.test(all)) return "Båtdelar";
+    return "Båt";
+  }
+  if (c.includes("aircraft") || c.includes("aviation") || c.includes("helicopter") || /\b(aircraft|airplane|airplanes|private jet|business jet|helicopter|helicopters|avionics|aircraft parts)\b/.test(all)) {
+    if (/\b(helicopter|helicopters)\b/.test(all)) return "Helikopter";
+    if (/\b(avionics|aircraft parts|airplane parts)\b/.test(all)) return "Flygplansdelar";
+    return "Flygplan";
+  }
   if (c.includes("photo") || c.includes("music instruments") || c.includes("cds") || c.includes("books")) return "Övrigt";
   if (c.includes("tools") || c.includes("tooling") || c.includes("heavy equipment") || c.includes("herramientas") || c.includes("outils") || c.includes("werkzeuge") ||
       /\b(power tool|drill|circular saw|chainsaw|wrench|tool set|compressor|welder|herramienta|taladro|sierra circular|motosierra|clé anglaise|perceuse|werkzeug|bohrmaschine|kettensäge)\b/.test(all)) return "Verktyg";
@@ -95,7 +105,8 @@ function categoryFor(sourceCategory: string, title: string, description: string)
       c.includes("barter") || c.includes("general") || c.includes("beauty") || c.includes("health") || c.includes("materials") ||
       /\b(antique|jewellery|jewelry|watch|collectible|vinyl record|musical instrument|garden equipment|boat|books?|artwork|craft|free stuff|barter)\b/.test(all)) return "Övrigt";
   if (c.includes("for sale") || c.includes("for-sale")) return "Övrigt";
-  return null;
+  // Unknown lawful sale categories stay discoverable in the general goods category.
+  return "Övrigt";
 }
 function currencyAndPrice(description: string, cc: string): {price:number|null,currency:string} {
   const currency = currencyByCountry[cc] ?? "USD";
