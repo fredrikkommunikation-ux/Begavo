@@ -92,11 +92,11 @@ Deno.serve(async (req: Request) => {
       "Beskrivning: " + beskrivning,
     ].join("\n");
 
-    // Riskvaror och möjliga regelbrott skickas alltid till mänsklig kontroll.
-        const riskPattern = /\b(vapen|pistol|gev[aä]r|ammunition|patroner|knogj[aä]rn|spr[aä]ngmedel|fyrverkeri|narkotika|cannabis|marijuana|kokain|heroin|fentanyl|metamfetamin|receptbelagd|l[aä]kemedel|alkohol|cigaretter|snus|vape|e[- ]cigarett|sexleksak|f[oö]rfalsk|kopior|stulen|st[oö]ldgods|bedr[aä]geri|bluff|pass|id[- ]kort|firearms?|handguns?|pistols?|rifles?|ammunition|explosives?|grenades?|cocaine|heroin|fentanyl|methamphetamine|prescription drugs?|controlled medication|counterfeit|fake goods|stolen goods|fraud|scam|identity theft|forged documents|fake passports?)\b/i
-    let reviewReasons: string[] = [];
-    if (riskPattern.test(textToCheck)) reviewReasons.push("Möjlig riskvara eller regelöverträdelse");
-    if (!openAiKey) reviewReasons.push("AI-granskningen är inte konfigurerad");
+    // Tydliga riskvaror stoppas automatiskt; inget skickas till manuell kö.
+    const riskPattern = /\b(vapen|pistol|gev[aä]r|ammunition|patroner|knogj[aä]rn|spr[aä]ngmedel|fyrverkeri|narkotika|cannabis|marijuana|kokain|heroin|fentanyl|metamfetamin|receptbelagd|l[aä]kemedel|alkohol|cigaretter|snus|vape|e[- ]cigarett|sexleksak|f[oö]rfalsk|kopior|stulen|st[oö]ldgods|bedr[aä]geri|bluff|pass|id[- ]kort|firearms?|handguns?|pistols?|rifles?|ammunition|explosives?|grenades?|cocaine|heroin|fentanyl|methamphetamine|prescription drugs?|controlled medication|counterfeit|fake goods|stolen goods|fraud|scam|identity theft|forged documents|fake passports?)\b/i
+    const blockedReasons: string[] = [];
+    if (riskPattern.test(textToCheck)) blockedReasons.push("Tydlig riskvara eller regelöverträdelse");
+    if (!openAiKey) return json({ error: "Automatisk säkerhetskontroll är tillfälligt otillgänglig. Annonsen har inte publicerats eller lagts i manuell kö." }, 503);
 
     let moderationFlagged = false;
     let flaggedCategories: string[] = [];
@@ -134,8 +134,7 @@ Deno.serve(async (req: Request) => {
         }
         flaggedCategories = [...allFlaggedCategories];
         console.log("BEGAVO moderation result:", JSON.stringify({ checkedInputs: moderationInputs.length, flagged: moderationFlagged, flaggedCategories }));
-        // Only high-risk moderation categories require a human hold.
-        // Lower-severity flags are logged but do not block ordinary lawful listings.
+        // Mildare policyflaggor loggas men stoppar inte vanliga lagliga annonser.
         const highRiskCategories = new Set([
           "sexual", "sexual/minors",
           "hate", "hate/threatening",
@@ -144,11 +143,11 @@ Deno.serve(async (req: Request) => {
           "violence", "violence/graphic",
           "harassment/threatening"
         ]);
-        const requiresHumanReview = flaggedCategories.some((category) => highRiskCategories.has(category));
-        if (requiresHumanReview) reviewReasons.push("AI har markerat innehåll med hög risk för manuell kontroll");
+        const hasHighRisk = flaggedCategories.some((category) => highRiskCategories.has(category));
+        if (hasHighRisk) blockedReasons.push("Automatisk kontroll identifierade innehåll med hög risk");
       } catch (moderationError) {
         console.error("BEGAVO moderation API error:", moderationError instanceof Error ? moderationError.message : "unknown");
-        reviewReasons.push("AI-tjänsten svarade inte – manuell kontroll krävs");
+        return json({ error: "Den automatiska säkerhetskontrollen misslyckades. Annonsen har inte publicerats eller lagts i manuell kö." }, 503);
       }
     }
 
@@ -168,7 +167,7 @@ Deno.serve(async (req: Request) => {
       bilder,
       bild_url: bildUrl,
       bild_path: bildPath || null,
-      status: "granskning",
+      status: blockedReasons.length ? "rejected" : "granskning",
       updated_at: new Date().toISOString(),
     };
 
@@ -189,8 +188,8 @@ Deno.serve(async (req: Request) => {
       saved = data;
     }
 
-    let finalStatus = "granskning";
-    if (reviewReasons.length === 0) {
+    let finalStatus = blockedReasons.length ? "rejected" : "granskning";
+    if (blockedReasons.length === 0) {
       const { data: approved, error: approvalError } = await admin.from("annonser")
         .update({ status: "approved", updated_at: new Date().toISOString() })
         .eq("id", saved.id).eq("user_id", user.id)
@@ -199,18 +198,17 @@ Deno.serve(async (req: Request) => {
         finalStatus = approved.status;
       } else {
         console.error("BEGAVO approval update failed:", approvalError?.message || "No approved row returned");
-        reviewReasons.push("Automatisk publicering kunde inte slutföras – manuell kontroll krävs");
+        await admin.from("annonser").update({ status: "rejected", updated_at: new Date().toISOString() }).eq("id", saved.id).eq("user_id", user.id);
+        finalStatus = "rejected";
       }
     }
 
-    console.log("BEGAVO moderation decision:", JSON.stringify({ adId: saved.id, finalStatus, reviewReasons, flaggedCategories }));
-    // Godkännandeavisering skapas av databastriggern vid statusbyte till approved,
-    // även när en administratör godkänner manuellt. Här skapas endast väntar-aviseringen.
-    if (finalStatus !== "approved") {
+    console.log("BEGAVO moderation decision:", JSON.stringify({ adId: saved.id, finalStatus, blockedReasons, flaggedCategories }));
+    if (finalStatus === "rejected") {
       const { error: notificationInsertError } = await admin.from("begavo_notifications_v2").insert({
         user_id: user.id,
-        notification_type: "ad_review",
-        content: 'Din annons "' + rubrik + '" är mottagen och väntar på manuell granskning.',
+        notification_type: "ad_rejected",
+        content: 'Din annons "' + rubrik + '" publicerades inte eftersom den automatiska säkerhetskontrollen identifierade innehåll som inte tillåts.',
         is_read: false,
       });
       if (notificationInsertError) console.error("BEGAVO notification insert failed:", notificationInsertError.message);
@@ -219,13 +217,13 @@ Deno.serve(async (req: Request) => {
       success: true,
       id: saved.id,
       status: finalStatus,
-      moderation: moderationFlagged ? "flagged" : reviewReasons.length ? "manual_review" : "passed",
-      reasons: reviewReasons,
+      moderation: finalStatus === "rejected" ? "blocked" : moderationFlagged ? "flagged_but_allowed" : "passed",
+      reasons: blockedReasons,
       flagged_categories: flaggedCategories,
       moderation_id: moderationId,
       message: finalStatus === "approved"
-        ? "Annonsen har AI-granskats och publicerats."
-        : "Annonsen är sparad och väntar på manuell kontroll.",
+        ? "Annonsen har automatiskt kontrollerats och publicerats."
+        : "Annonsen stoppades automatiskt av säkerhetskontrollen.",
     });
   } catch (error) {
     console.error("begavo-moderate-ad:", error);
