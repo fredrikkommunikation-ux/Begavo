@@ -62,6 +62,21 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const getClient = () => { try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; } catch (_) { return null; } };
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
+  const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
+  function showStudioStage(name){
+    studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
+    editor.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  async function saveFinalDraft(){
+    if(!selectedFile)return false;
+    try{
+      const db=await openDraftDb();
+      const values={file:selectedFile,savedAt:Date.now(),kind:"final"};
+      await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").put(values,"final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
+      db.close();
+      return true;
+    }catch(error){console.warn("BEGAVO final draft save:",error);return false;}
+  }
   function stopBeat(){ if(beatTimer){clearInterval(beatTimer);beatTimer=null;} if(audioContext){audioContext.close().catch(()=>{});audioContext=null;} }
   function playOriginalBeat(preset){
     stopBeat();
@@ -261,9 +276,9 @@
   const saveVideoButton=section.querySelector("[data-save-video]");
   const enableSaveVideo=()=>{saveVideoButton.disabled=!selectedFile;};
   enableSaveVideo();
-  saveVideoButton.addEventListener("click",()=>{
+  saveVideoButton.addEventListener("click",async()=>{
     if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
-    const url=URL.createObjectURL(selectedFile);
+    const finalSaved=await saveFinalDraft();\n    if(!finalSaved){setStatus("Kunde inte spara videon lokalt. Försök igen eller kontrollera ledigt utrymme.",true);return;}\n    const url=URL.createObjectURL(selectedFile);
     const link=document.createElement("a");
     link.href=url;
     link.download=selectedFile.name||"begavo-video.webm";
@@ -271,7 +286,7 @@
     link.click();
     link.remove();
     setTimeout(()=>URL.revokeObjectURL(url),60000);
-    setStatus("Videon har skickats till mobilens nedladdningar. Kontrollera Hämtade filer/Bilder.");
+    setStatus("Klart! Den färdiga videon är sparad i Hämtade filer och som utkast på den här enheten.");
   });
   const exportButton=section.querySelector("[data-export-video]");
 
@@ -388,7 +403,7 @@
       selectedFile=new File([blob],"begavo-studio."+ext,{type:blob.type});
       selectedDuration=trimEnd-trimStart;studioRendered=true;
       preview.onloadedmetadata=()=>setStatus("Färdig! Klippet är trimmat och har musik, filter och övergång. Du kan publicera den.");
-      preview.src=URL.createObjectURL(blob);preview.load();
+      preview.src=URL.createObjectURL(blob);preview.load();\n      const finalSaved=await saveFinalDraft();\n      if(!finalSaved)throw new Error("Den färdiga videon kunde inte sparas på enheten. Originalinspelningen finns kvar.");\n      saveVideoButton.disabled=false;\n      showStudioStage("finish");
     }catch(error){
       if(recorder&&recorder.state!=="inactive")recorder.stop();
       if(musicTimer)clearInterval(musicTimer);
@@ -428,7 +443,7 @@
     if(!studioRendered)return;
     studioRendered=false;selectedFile=null;selectedDuration=0;fileInput.value="";
     preview.pause();preview.removeAttribute("src");preview.load();preview.hidden=true;
-    setStatus("Inställningarna ändrades efter export. Välj originalvideon igen och skapa om klippet.");
+    setStatus("Inställningarna ändrades. Originalvideon finns kvar – skapa den färdiga versionen igen.");
   }
   ["#begavoSoundtrack","#begavoOverlayText","#begavoVideoFilter","#begavoAIEffect","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
     const control=section.querySelector(selector);
@@ -526,7 +541,7 @@
     if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
-  updateAuth();loadFeed();restoreDraft();
+  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"edit");saveVideoButton.disabled=false;}});
   const client=getClient();
   if(client)client.auth.onAuthStateChange(()=>updateAuth());
 })();
