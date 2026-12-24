@@ -190,6 +190,24 @@
           if(line)lines.push(line);
           lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,360,1115+i*54));
         }
+        // Permanent, discreet BEGAVO brand mark embedded in every exported video.
+        ctx2d.save();
+        ctx2d.globalAlpha=.88;
+        ctx2d.font="900 27px Arial,Helvetica,sans-serif";
+        ctx2d.textAlign="left";
+        ctx2d.textBaseline="middle";
+        const brandWidth=ctx2d.measureText("BEGAVO").width;
+        const brandX=720-brandWidth-42, brandY=1218;
+        ctx2d.fillStyle="rgba(4,7,11,.58)";
+        ctx2d.fillRect(brandX-12,brandY-21,brandWidth+24,42);
+        ctx2d.shadowColor="rgba(0,0,0,.7)";
+        ctx2d.shadowBlur=5;
+        ctx2d.fillStyle="#d2ad68";
+        ctx2d.fillText("BEGA",brandX,brandY);
+        const firstWidth=ctx2d.measureText("BEGA").width;
+        ctx2d.fillStyle="#d2d7dc";
+        ctx2d.fillText("VO",brandX+firstWidth,brandY);
+        ctx2d.restore();
         ctx2d.restore();
         if(!preview.paused&&!preview.ended&&preview.currentTime<trimEnd)raf=requestAnimationFrame(draw);
       };
