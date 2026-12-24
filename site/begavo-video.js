@@ -129,6 +129,11 @@
       const commentCount=(comments||[]).filter(x=>x.video_id===v.id).length;
       return '<article class="begavo-video-card" id="video-'+v.id+'" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
     }).join("");
+    const requestedVideo=new URLSearchParams(location.search).get("video");
+    if(requestedVideo){
+      const target=feed.querySelector('[data-video-id="'+CSS.escape(requestedVideo)+'"]');
+      if(target)setTimeout(()=>target.scrollIntoView({behavior:"smooth",block:"start"}),100);
+    }
     if("IntersectionObserver" in window){
       const observer=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
