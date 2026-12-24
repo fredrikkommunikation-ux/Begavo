@@ -145,7 +145,7 @@
     try{
       cameraFacingMode="environment";
       cameraStream=await requestCamera(cameraFacingMode);
-      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();
+      cameraPreview.srcObject=cameraStream;cameraPanel.hidden=false;await cameraPreview.play();cameraSwitch.disabled=false;
       setStatus("Bakkameran är redo. Du kan byta till selfiekameran när du vill.");
     }catch(error){closeCamera();setStatus("Kunde inte öppna kameran. Kontrollera webbläsarens kamera- och mikrofontillstånd.",true);}
     finally{cameraOpen.disabled=false;}
