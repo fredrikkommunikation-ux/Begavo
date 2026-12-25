@@ -3,7 +3,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "0.3.0";
+  const VERSION = "0.4.0";
   const MIME_PREFERENCES = [
     "video/webm;codecs=vp9,opus",
     "video/webm;codecs=vp8,opus",
@@ -194,6 +194,33 @@
     });
     next.updatedAt = new Date().toISOString();
     return next;
+  }
+
+
+  function formatSrtTime(seconds) {
+    const safe = Math.max(0, Number(seconds) || 0);
+    const totalMs = Math.round(safe * 1000);
+    const hours = Math.floor(totalMs / 3600000);
+    const minutes = Math.floor((totalMs % 3600000) / 60000);
+    const secs = Math.floor((totalMs % 60000) / 1000);
+    const millis = totalMs % 1000;
+    return String(hours).padStart(2, "0") + ":" +
+      String(minutes).padStart(2, "0") + ":" +
+      String(secs).padStart(2, "0") + "," +
+      String(millis).padStart(3, "0");
+  }
+
+  function exportSrt(project) {
+    assertProject(project);
+    const captions = project.overlays
+      .filter(item => item.type === "text" && String(item.text || "").trim() && Number(item.end) > Number(item.start))
+      .slice()
+      .sort((a, b) => Number(a.start) - Number(b.start));
+    return captions.map((item, index) =>
+      (index + 1) + "\\n" +
+      formatSrtTime(item.start) + " --> " + formatSrtTime(item.end) + "\\n" +
+      String(item.text).replace(/\\r\\n?/g, "\\n").trim()
+    ).join("\\n\\n") + (captions.length ? "\\n" : "");
   }
 
   // Only BEGAVO library tracks with documented sync + redistribution rights may be selected.
@@ -701,6 +728,7 @@
     removeClip,
     setClipTrim,
     addTextOverlay,
+    exportSrt,
     addAudioTrack,
     validateMusicLicense,
     removeAudioTrack,
