@@ -354,6 +354,14 @@
     removeClip,
     setClipTrim,
     addTextOverlay,
+    addAudioTrack,
+    removeAudioTrack,
+    saveProject,
+    loadProject,
+    deleteProject,
+    saveAsset,
+    loadAsset,
+    deleteAsset,
     serializeProject,
     parseProject
   });
