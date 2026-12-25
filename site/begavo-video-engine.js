@@ -180,12 +180,37 @@
     return next;
   }
 
+  // Only BEGAVO library tracks with documented sync + redistribution rights may be selected.
+  // User-uploaded audio remains available as a separate user responsibility.
+  function validateMusicLicense(license) {
+    if (!license || typeof license !== "object") return false;
+    const validUrl = value => {
+      try { return new URL(value).protocol === "https:"; }
+      catch (_) { return false; }
+    };
+    return license.verificationStatus === "verified" &&
+      license.commercialUse === true &&
+      license.synchronizationRights === true &&
+      license.redistributionRights === true &&
+      license.modificationAllowed === true &&
+      validUrl(license.licenseUrl) &&
+      validUrl(license.sourceUrl) &&
+      typeof license.verifiedAt === "string" &&
+      Number.isFinite(Date.parse(license.verifiedAt)) &&
+      typeof license.attribution === "string" &&
+      license.attribution.trim().length > 0;
+  }
+
   function addAudioTrack(project, input) {
     assertProject(project);
     const next = clone(project);
     const start = Math.max(0, Number(input?.start) || 0);
     const duration = Number(input?.duration);
     const volume = Number(input?.volume ?? 1);
+    const sourceType = input?.sourceType === "library" ? "library" : "user-upload";
+    if (sourceType === "library" && !validateMusicLicense(input?.license)) {
+      throw new Error("BEGAVO Musikbank: spåret saknar verifierade rättigheter för kommersiell synkronisering och distribution.");
+    }
     if (!input?.assetId || !Number.isFinite(duration) || duration <= 0 ||
         !Number.isFinite(volume) || volume < 0 || volume > 1) {
       throw new RangeError("BEGAVO Timeline: kontrollera ljudspårets källa, längd och volym.");
@@ -193,6 +218,8 @@
     next.audioTracks.push({
       id: input.id || makeId("audio"),
       assetId: String(input.assetId),
+      sourceType,
+      license: sourceType === "library" ? clone(input.license) : null,
       name: String(input.name || "Ljudspår").slice(0, 120),
       start,
       duration,
@@ -355,6 +382,7 @@
     setClipTrim,
     addTextOverlay,
     addAudioTrack,
+    validateMusicLicense,
     removeAudioTrack,
     saveProject,
     loadProject,
