@@ -54,7 +54,7 @@
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
-      preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+      preview.hidden=false;
       ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
         const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=(id==="begavoAIEffect"&&["portraitGlow","soft"].includes(values[key]))?"none":values[key];
@@ -65,6 +65,9 @@
         updateFaceStickerPreview();
         setStatus("Ditt videoutkast har återställts från den här enheten. Fortsätt redigera eller publicera.");
       };
+      preview.onerror=()=>setStatus("Utkastet finns kvar på enheten, men videon kan inte förhandsvisas i den här webbläsaren.",true);
+      preview.src=URL.createObjectURL(selectedFile);
+      preview.load();
     }catch(error){console.warn("BEGAVO local draft restore:",error);}
   }
   const bucket = "begavo-videos";
@@ -198,11 +201,11 @@
     if(!selectedFile){showStudioStage("capture");return;}
     if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
-    preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+    preview.hidden=false;
     showStudioStage("capture");
-    saveDraft().then(saved=>setStatus(saved?"Videon är sparad som utkast på den här enheten.":"Videon är vald."));
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
+      if(!Number.isFinite(selectedDuration)||selectedDuration<=0){setStatus("Videons längd kunde inte läsas. Välj en annan videofil.",true);return;}
       if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;enableSaveVideo();showStudioStage("capture");return;}
       section.querySelector("#begavoTrimStart").value="0";
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
@@ -210,7 +213,12 @@
       showStudioStage("edit");
       setStatus("Videon är redo. Lägg till ett filter om du vill, eller gör videon klar.");
     };
-    preview.onerror=()=>setStatus("Videon är vald och sparad, men mobilen kan inte visa en förhandsvisning av formatet här.",true);
+    preview.onerror=()=>setStatus("Utkastet är sparat på enheten, men videon kan inte läsas i den här webbläsaren. Prova ett MP4-klipp.",true);
+    preview.src=URL.createObjectURL(selectedFile);
+    preview.load();
+    saveDraft().then(saved=>{
+      if(!saved)setStatus("Videon är vald, men utkastet kunde inte sparas automatiskt.",true);
+    });
   });
   
   const cameraPanel=section.querySelector("[data-camera-panel]");
@@ -349,19 +357,22 @@
         if(!blob.size){setStatus("Ingen video spelades in. Försök igen.",true);return;}
         selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
         if(typeof enableSaveVideo==="function")enableSaveVideo();
-        selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+        selectedDuration=0;studioRendered=false;preview.hidden=false;
         showStudioStage("capture");
-        saveDraft().then(saved=>setStatus(saved?"Inspelningen är sparad som utkast på den här enheten.":"Inspelningen är klar."));
         preview.onloadedmetadata=()=>{
           selectedDuration=preview.duration;
-          if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();showStudioStage("capture");setStatus("Videon måste vara högst 60 sekunder.",true);return;}
+          if(!Number.isFinite(selectedDuration)||selectedDuration<=0){setStatus("Videons längd kunde inte läsas. Spela in ett nytt klipp.",true);return;}
+          if(selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();showStudioStage("capture");setStatus("Videon måste vara högst 60 sekunder.",true);return;}
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
           showStudioStage("edit");
           setStatus("Din video är redo. Lägg till ett filter om du vill, eller gör videon klar.");
         };
-        preview.onerror=()=>setStatus("Inspelningen är sparad. Förhandsvisningen stöds inte av mobilen, men du kan fortfarande spara filen.",true);
+        preview.onerror=()=>setStatus("Inspelningen finns sparad som utkast, men mobilen kan inte läsa videon. Försök med en annan inspelning.",true);
+        preview.src=URL.createObjectURL(selectedFile);
+        preview.load();
+        saveDraft().then(saved=>{if(!saved)setStatus("Inspelningen är klar, men utkastet kunde inte sparas automatiskt.",true);});
       };
       cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
       setStatus("Spelar in… Max 60 sekunder.");
