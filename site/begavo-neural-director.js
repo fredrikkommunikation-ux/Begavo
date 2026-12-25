@@ -450,18 +450,34 @@
     });
   }
 
+  function estimateFaceMotion(previous, next) {
+    const before = Array.isArray(previous) ? previous[0] : null;
+    const after = Array.isArray(next) ? next[0] : null;
+    if (!before || !after) return { available: false, horizontal: 0, vertical: 0, sizeChange: 0, intensity: 0 };
+    const previousX = before.x + before.width / 2;
+    const previousY = before.y + before.height / 2;
+    const nextX = after.x + after.width / 2;
+    const nextY = after.y + after.height / 2;
+    const horizontal = clamp(nextX - previousX, -1, 1);
+    const vertical = clamp(nextY - previousY, -1, 1);
+    const sizeChange = clamp((after.width * after.height - before.width * before.height) * 4, -1, 1);
+    const intensity = clamp(Math.hypot(horizontal, vertical) * 3 + Math.abs(sizeChange) * 0.35, 0, 1);
+    return { available: true, horizontal, vertical, sizeChange, intensity };
+  }
+
   function roundedRectPath(context, x, y, width, height, radius) {
     if (typeof context.roundRect === "function") context.roundRect(x, y, width, height, radius);
     else context.rect(x, y, width, height);
   }
 
-  function drawFaceDecoration(context, width, height, preset, boxes, elapsedSeconds = 0) {
+  function drawFaceDecoration(context, width, height, preset, boxes, elapsedSeconds = 0, motionLevel = 0) {
     const mode = normalizeFaceFilter(preset);
     if (mode === "none" || !Array.isArray(boxes)) return;
     boxes.slice(0, 3).forEach(box => {
       const x = box.x * width, y = box.y * height, w = box.width * width, h = box.height * height;
       const cx = x + w / 2, top = y + h * .08, eyeY = y + h * .42;
-      const bob = Math.sin(Math.max(0, finite(elapsedSeconds, 0)) * 5.2) * Math.min(h * .018, 3);
+      const reactive = clamp(finite(motionLevel, 0), 0, 1);
+      const bob = Math.sin(Math.max(0, finite(elapsedSeconds, 0)) * 5.2) * Math.min(h * (.012 + reactive * .018), 4);
       context.save();
       context.translate(0, bob);
       context.lineCap = "round"; context.lineJoin = "round";
@@ -626,7 +642,7 @@
     const motionFx = normalizeMotionFx(options.motionFx);
     const faceFilter = normalizeFaceFilter(options.faceFilter);
     let faceDetector = faceFilter === "none" ? null : createNativeFaceDetector();
-    let detectedFaceBoxes = [], faceDetectionPending = false, lastFaceDetectionAt = -Infinity;
+    let detectedFaceBoxes = [], faceDetectionPending = false, lastFaceDetectionAt = -Infinity, faceMotionLevel = 0;
     const overlayText = String(options.overlayText || "").trim().slice(0, 120);
     const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
     const soundtrack = String(options.soundtrack || "none");
@@ -788,7 +804,9 @@
           if (!faceDetectionPending && now - lastFaceDetectionAt >= 120) {
             faceDetectionPending = true; lastFaceDetectionAt = now;
             Promise.resolve(faceDetector.detect(video)).then(faces => {
-              detectedFaceBoxes = smoothFaceBoxes(detectedFaceBoxes, normalizeFaceBoxes(faces, video.videoWidth, video.videoHeight));
+              const nextFaceBoxes = normalizeFaceBoxes(faces, video.videoWidth, video.videoHeight);
+              faceMotionLevel = estimateFaceMotion(detectedFaceBoxes, nextFaceBoxes).intensity;
+              detectedFaceBoxes = smoothFaceBoxes(detectedFaceBoxes, nextFaceBoxes);
             }).catch(() => { faceDetector = null; detectedFaceBoxes = []; }).finally(() => { faceDetectionPending = false; });
           }
           drawFaceDecoration(paint, width, height, faceFilter, detectedFaceBoxes.map(box => ({
@@ -796,7 +814,7 @@
             y: (height - h) / 2 / height + box.y * h / height,
             width: box.width * w / width,
             height: box.height * h / height
-          })), elapsed);
+          })), elapsed, faceMotionLevel);
         }
         if (overlayText) {
           const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
@@ -1130,5 +1148,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, smoothFaceBoxes, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, smoothFaceBoxes, estimateFaceMotion, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
