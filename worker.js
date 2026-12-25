@@ -1,6 +1,9 @@
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+// Clef probabilities are estimates; 0.1% was too brittle for ordinary safe images.
+// Keep a conservative 1% ceiling and fail closed for uncertainty or malformed output.
+const MAX_UNSAFE_PROBABILITY = 0.01;
 
 function moderationProbability(answer) {
   if (typeof answer === "number") return answer;
@@ -32,7 +35,7 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
     const result = await env.AI.run("@cf/cloudflare/clef-2", input);
     const probability = moderationProbability(result?.answers?.unsafe);
     if (probability === null || probability < 0 || probability > 1) return { approved: false, unavailable: true };
-    return { approved: probability <= 0.001, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
+    return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
   } catch {
     return { approved: false, unavailable: true };
   }
