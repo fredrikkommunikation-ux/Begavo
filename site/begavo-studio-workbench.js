@@ -72,7 +72,9 @@
     <div class="bw-actions">
       <button class="bw-btn" type="button" data-apply-trim>Uppdatera klipp</button>
       <button class="bw-btn" type="button" data-split> Dela vid pauspunkt</button>
-      <button class="bw-btn" type="button" data-add-title>Lägg till text</button>
+      <button class="bw-btn" type="button" data-dictate>🎤 Diktera textning</button>
+      <button class="bw-btn" type="button" data-add-title>Lägg till textning</button>
+      <button class="bw-btn" type="button" data-export-srt>Hämta textning (.srt)</button>
       <button class="bw-btn primary" type="button" data-export>Rendera färdig video</button>
     </div>
     <div class="bw-progress" role="progressbar" aria-label="Exportförlopp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress><span></span></div>
@@ -89,6 +91,7 @@
   let voiceRecorder = null;
   let voiceStream = null;
   let voiceChunks = [];
+  let captionRecognition = null;
   const $ = selector => root.querySelector(selector);
   const status = (message, error = false) => {
     const node = $("[data-status]");
@@ -144,22 +147,41 @@
   async function loadPreview(clip) {
     if (!clip) return;
     const asset = await engine.loadAsset(clip.assetId);
-    if (!asset?.blob) { status("Videofilen saknas i det lokala utkastet.", true); return; }
+    if (!asset?.blob) { status("Mediefilen saknas i det lokala utkastet.", true); return; }
     if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
     activeVideoUrl = URL.createObjectURL(asset.blob);
     const video = $("[data-preview]");
-    video.src = activeVideoUrl;
+    const preview = $(".bw-preview");
+    const oldImage = preview.querySelector("[data-image-preview]");
+    if (oldImage) oldImage.remove();
+    const isImage = clip.mediaType === "image";
+    video.pause();
+    video.hidden = isImage;
+    video.controls = !isImage;
+    video.removeAttribute("src");
     video.load();
-    video.onloadedmetadata = () => {
-      video.currentTime = clip.inPoint;
-      $("[data-trim-in]").value = clip.inPoint;
-      $("[data-trim-out]").value = clip.outPoint;
-      $("[data-filter]").value = clip.filter || "none";
-      $("[data-motion]").value = clip.motion || "ken-burns";
-      $("[data-speed]").value = String(clip.playbackRate || 1);
-      $("[data-transition]").value = clip.transitionIn > 0 || clip.transitionOut > 0 ? "fade" : "cut";
-      $("[data-preview-note]").textContent = clip.name + " · " + video.duration.toFixed(1) + " sekunder";
-    };
+    if (isImage) {
+      const image = document.createElement("img");
+      image.dataset.imagePreview = "1";
+      image.src = activeVideoUrl;
+      image.alt = clip.name || "Förhandsvisning av stillbild";
+      image.style.cssText = "display:block;width:100%;max-height:58vh;object-fit:contain";
+      preview.appendChild(image);
+    } else {
+      video.src = activeVideoUrl;
+      video.load();
+      video.onloadedmetadata = () => {
+        video.currentTime = clip.inPoint;
+        $("[data-preview-note]").textContent = clip.name + " · " + video.duration.toFixed(1) + " sekunder";
+      };
+    }
+    $("[data-trim-in]").value = clip.inPoint;
+    $("[data-trim-out]").value = clip.outPoint;
+    $("[data-filter]").value = clip.filter || "none";
+    $("[data-motion]").value = clip.motion || "ken-burns";
+    $("[data-speed]").value = String(clip.playbackRate || 1);
+    $("[data-transition]").value = clip.transitionIn > 0 || clip.transitionOut > 0 ? "fade" : "cut";
+    if (isImage) $("[data-preview-note]").textContent = clip.name + " · stillbild · " + (clip.outPoint - clip.inPoint).toFixed(1) + " sekunder";
     status("Klippet är klart att redigera.");
   }
   $("[data-add-video]").addEventListener("click", () => $("[data-video-input]").click());
@@ -288,6 +310,54 @@
     } catch(error) { status(error.message,true); }
   });
   $("[data-ratio]").addEventListener("change",event => { project.aspectRatio = event.target.value; });
+  $("[data-dictate]").addEventListener("click", () => {
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      status("Röstinmatning stöds inte i den här webbläsaren. Skriv textningen i fältet i stället.", true);
+      return;
+    }
+    if (captionRecognition) {
+      captionRecognition.stop();
+      captionRecognition = null;
+      status("Röstinmatningen stoppades.");
+      return;
+    }
+    try {
+      captionRecognition = new Recognition();
+      captionRecognition.lang = document.documentElement.lang || "sv-SE";
+      captionRecognition.interimResults = false;
+      captionRecognition.continuous = false;
+      captionRecognition.onresult = event => {
+        const spoken = Array.from(event.results || []).map(result => result[0]?.transcript || "").join(" ").trim();
+        if (spoken) {
+          const field = $("[data-title]");
+          field.value = (field.value ? field.value.trim() + " " : "") + spoken;
+          field.focus();
+          status("Taltexten är införd. Kontrollera texten och välj när den ska visas.");
+        }
+      };
+      captionRecognition.onerror = event => status("Röstinmatningen kunde inte slutföras (" + event.error + "). Skriv textningen i fältet i stället.", true);
+      captionRecognition.onend = () => { captionRecognition = null; };
+      captionRecognition.start();
+      status("Lyssnar efter textning. Tala tydligt och kontrollera texten efteråt.");
+    } catch (error) {
+      captionRecognition = null;
+      status("Kunde inte starta röstinmatningen. Skriv textningen i fältet i stället.", true);
+    }
+  });
+  $("[data-export-srt]").addEventListener("click", () => {
+    try {
+      const content = engine.exportSrt(project);
+      if (!content) { status("Lägg till minst en textning innan du hämtar .srt-filen.", true); return; }
+      const blob = new Blob(["\\uFEFF", content], {type:"text/plain;charset=utf-8"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;link.download = "begavo-textning.srt";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status("Textningsfilen är skapad och hämtad.");
+    } catch (error) { status(error.message || "Textningsfilen kunde inte skapas.", true); }
+  });
   $("[data-add-title]").addEventListener("click", () => {
     const text = $("[data-title]").value.trim();
     if (!text || !project.duration) { status("Skriv en text och lägg till video först.",true);return; }
@@ -335,6 +405,7 @@
     finally { exportController=null;button.textContent="Rendera färdig video"; }
   });
   window.addEventListener("beforeunload", () => {
+    captionRecognition?.stop();
     voiceRecorder?.state === "recording" && voiceRecorder.stop();
     voiceStream?.getTracks().forEach(track => track.stop());
     if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
