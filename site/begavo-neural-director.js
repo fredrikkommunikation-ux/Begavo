@@ -423,6 +423,38 @@
     }).filter(Boolean);
   }
 
+
+  function smoothFaceBoxes(previous, next, amount = 0.38) {
+    const incoming = Array.isArray(next) ? next.slice(0, 3) : [];
+    const prior = Array.isArray(previous) ? previous.slice(0, 3) : [];
+    const blend = clamp(finite(amount, 0.38), 0.05, 1);
+    const used = new Set();
+    return incoming.map(box => {
+      let best = -1, bestDistance = Infinity;
+      const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+      prior.forEach((old, index) => {
+        if (used.has(index)) return;
+        const ox = old.x + old.width / 2, oy = old.y + old.height / 2;
+        const distance = Math.hypot(cx - ox, cy - oy);
+        if (distance < bestDistance) { bestDistance = distance; best = index; }
+      });
+      if (best < 0 || bestDistance > 0.22) return { x: box.x, y: box.y, width: box.width, height: box.height };
+      used.add(best);
+      const old = prior[best];
+      return {
+        x: old.x + (box.x - old.x) * blend,
+        y: old.y + (box.y - old.y) * blend,
+        width: old.width + (box.width - old.width) * blend,
+        height: old.height + (box.height - old.height) * blend
+      };
+    });
+  }
+
+  function roundedRectPath(context, x, y, width, height, radius) {
+    if (typeof context.roundRect === "function") context.roundRect(x, y, width, height, radius);
+    else context.rect(x, y, width, height);
+  }
+
   function drawFaceDecoration(context, width, height, preset, boxes) {
     const mode = normalizeFaceFilter(preset);
     if (mode === "none" || !Array.isArray(boxes)) return;
@@ -434,7 +466,7 @@
       if (mode === "glasses") {
         context.strokeStyle = "#151923"; context.lineWidth = Math.max(2, w * .035);
         context.fillStyle = "rgba(80,190,230,.24)";
-        [-1,1].forEach(side => { context.beginPath(); context.roundRect(cx + side*w*.22-w*.17, eyeY-h*.045, w*.34, h*.13, h*.04); context.fill(); context.stroke(); });
+        [-1,1].forEach(side => { context.beginPath(); roundedRectPath(context, cx + side*w*.22-w*.17, eyeY-h*.045, w*.34, h*.13, h*.04); context.fill(); context.stroke(); });
         context.beginPath(); context.moveTo(cx-w*.05,eyeY); context.lineTo(cx+w*.05,eyeY); context.stroke();
       } else if (mode === "crown" || mode === "devil") {
         context.fillStyle = mode === "crown" ? "#f2c65d" : "#c82d42";
@@ -754,7 +786,7 @@
           if (!faceDetectionPending && now - lastFaceDetectionAt >= 120) {
             faceDetectionPending = true; lastFaceDetectionAt = now;
             Promise.resolve(faceDetector.detect(video)).then(faces => {
-              detectedFaceBoxes = normalizeFaceBoxes(faces, video.videoWidth, video.videoHeight);
+              detectedFaceBoxes = smoothFaceBoxes(detectedFaceBoxes, normalizeFaceBoxes(faces, video.videoWidth, video.videoHeight));
             }).catch(() => { faceDetector = null; detectedFaceBoxes = []; }).finally(() => { faceDetectionPending = false; });
           }
           drawFaceDecoration(paint, width, height, faceFilter, detectedFaceBoxes.map(box => ({
@@ -1096,5 +1128,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, smoothFaceBoxes, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
