@@ -127,11 +127,24 @@
       signature
     };
   }
-  function frameDifference(a, b) {
-    if (!a || !b) return 0;
+  function frameChangeMetrics(a, b) {
+    if (!a || !b || !Array.isArray(a.signature) || !Array.isArray(b.signature)) {
+      return { difference: 0, coherence: 0 };
+    }
     const length = Math.min(a.signature.length, b.signature.length);
-    if (!length) return 0;
-    return a.signature.slice(0, length).reduce((sum, value, i) => sum + Math.abs(value - b.signature[i]), 0) / length;
+    if (!length) return { difference: 0, coherence: 0 };
+    const differences = [];
+    for (let i = 0; i < length; i++) differences.push(Math.abs(a.signature[i] - b.signature[i]));
+    const difference = differences.reduce((sum, value) => sum + value, 0) / length;
+    const variance = differences.reduce((sum, value) => sum + (value - difference) ** 2, 0) / length;
+    const spread = Math.sqrt(variance);
+    // Coherence describes how evenly luminance changed across the coarse grid.
+    // It is not camera tracking or object-motion recognition.
+    const coherence = difference < 0.015 ? 0 : clamp(1 - spread / (difference + 0.02), 0, 1);
+    return { difference, coherence };
+  }
+  function frameDifference(a, b) {
+    return frameChangeMetrics(a, b).difference;
   }
   function audioWindowEnergy(audioBuffer, time, windowSeconds = 0.2) {
     if (!audioBuffer || typeof audioBuffer.getChannelData !== "function") return 0;
@@ -646,6 +659,7 @@
     const sceneChangeStrength = clamp(finite(clip.sceneChangeStrength, 0), 0, 1);
     const colorfulness = clamp(finite(clip.colorfulness, 0), 0, 1);
     const detail = clamp(finite(clip.detail, 0), 0, 1);
+    const visualChangeCoherence = clamp(finite(clip.visualChangeCoherence, 0), 0, 1);
     const shadowClipping = clamp(finite(clip.shadowClipping, 0), 0, 1);
     const highlightClipping = clamp(finite(clip.highlightClipping, 0), 0, 1);
     const audioEnergy = clamp(finite(clip.audioEnergy, 0), 0, 1);
@@ -656,6 +670,7 @@
     if (colorfulness >= 0.35) evidence.push("Tydlig färgvariation");
     if (detail >= 0.35) evidence.push("Synliga bilddetaljer");
     if (detail > 0 && detail < 0.12) evidence.push("Få synliga bilddetaljer");
+    if (visualChangeCoherence >= 0.6) evidence.push("Bred visuell förändring över bildytan");
     if (shadowClipping >= 0.3) evidence.push("Många mycket mörka bildpartier");
     if (highlightClipping >= 0.15) evidence.push("Risk för utfrätta ljusa partier");
     if (visualConsistency >= 0.8) evidence.push("Jämn bildkvalitet");
@@ -679,7 +694,7 @@
     const candidates = frames.map(frame => {
       const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
       const end = Math.min(duration, start + shotWindow);
-      let qualitySum = 0, qualitySquareSum = 0, colorfulnessSum = 0, detailSum = 0, shadowClippingSum = 0, highlightClippingSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, signatureSum = null;
+      let qualitySum = 0, qualitySquareSum = 0, colorfulnessSum = 0, detailSum = 0, changeCoherenceSum = 0, shadowClippingSum = 0, highlightClippingSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, signatureSum = null;
       for (const sample of frames) {
         if (sample.time >= start && sample.time <= end) {
           const qualityValue = clamp(finite(sample.score, 0), 0, 1);
@@ -687,6 +702,7 @@
           qualitySum += qualityValue;
           colorfulnessSum += clamp(finite(sample.colorfulness, 0), 0, 1);
           detailSum += clamp(finite(sample.detail, 0), 0, 1);
+          changeCoherenceSum += clamp(finite(sample.visualChangeCoherence, 0), 0, 1);
           shadowClippingSum += clamp(finite(sample.shadowClipping, 0), 0, 1);
           highlightClippingSum += clamp(finite(sample.highlightClipping, 0), 0, 1);
           qualitySquareSum += qualityValue * qualityValue;
@@ -708,6 +724,7 @@
       const motion = motionSum / divisor;
       const colorfulness = colorfulnessSum / divisor;
       const detail = detailSum / divisor;
+      const visualChangeCoherence = changeCoherenceSum / divisor;
       const shadowClipping = shadowClippingSum / divisor;
       const highlightClipping = highlightClippingSum / divisor;
       const exposureClipping = clamp(shadowClipping + highlightClipping, 0, 1);
@@ -729,7 +746,7 @@
         sceneChangeStrength * 0.05 + (hasSceneChange ? 0.05 : 0) - exposureClipping * 0.08, 0, 1
       );
       const signature = signatureSum ? signatureSum.map(value => value / divisor) : null;
-      return { start, end, score, motion, colorfulness, detail, shadowClipping, highlightClipping, exposureClipping, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
+      return { start, end, score, motion, colorfulness, detail, visualChangeCoherence, shadowClipping, highlightClipping, exposureClipping, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -790,7 +807,8 @@
         const metrics = frameMetrics(ctx, canvas.width, canvas.height);
         const exposure = 1 - clamp(Math.abs(metrics.brightness - .48) / .48, 0, 1);
         const score = clamp(exposure * .45 + metrics.contrast * .2 + metrics.detail * .35, 0, 1);
-        const visualChange = frameDifference(frames.at(-1), metrics);
+        const changeMetrics = frameChangeMetrics(frames.at(-1), metrics);
+        const visualChange = changeMetrics.difference;
         const sceneChange = visualChange >= config.sceneCutThreshold;
         // Preserve cut magnitude as a separate signal so a barely-detected
         // change does not carry the same weight as a strong visual cut.
@@ -802,7 +820,7 @@
         const audioEnergy = audioEnergies ? clamp(finite(audioEnergies[i], 0), 0, 1) : 0;
         const audioTransient = audioEnergies ? clamp(audioEnergy - previousAudioEnergy, 0, 1) : 0;
         previousAudioEnergy = audioEnergy;
-        frames.push({ time, score, motion, colorfulness: metrics.colorfulness, detail: metrics.detail, shadowClipping: metrics.shadowClipping, highlightClipping: metrics.highlightClipping, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
+        frames.push({ time, score, motion, visualChangeCoherence: changeMetrics.coherence, colorfulness: metrics.colorfulness, detail: metrics.detail, shadowClipping: metrics.shadowClipping, highlightClipping: metrics.highlightClipping, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const ranked = selectCandidates(frames, video.duration, config);
@@ -822,6 +840,7 @@
         motion: Number(item.motion.toFixed(3)),
         colorfulness: Number(finite(item.colorfulness, 0).toFixed(3)),
         detail: Number(finite(item.detail, 0).toFixed(3)),
+        visualChangeCoherence: Number(finite(item.visualChangeCoherence, 0).toFixed(3)),
         shadowClipping: Number(finite(item.shadowClipping, 0).toFixed(3)),
         highlightClipping: Number(finite(item.highlightClipping, 0).toFixed(3)),
         exposureClipping: Number(finite(item.exposureClipping, 0).toFixed(3)),
@@ -838,7 +857,7 @@
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
-        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "colorfulness", "detail-consistency", "exposure-clipping", "visual-change", "temporal-consistency", "audio-energy", "audio-transient", "rhythm-estimate"] : ["exposure", "contrast", "detail", "colorfulness", "exposure-clipping", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), estimatedBpm: audioRhythm.bpm, rhythmConfidence: audioRhythm.confidence, videoUploaded: false, remoteInferenceUsed: false },
+        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "colorfulness", "detail-consistency", "spatial-change-coherence", "exposure-clipping", "visual-change", "temporal-consistency", "audio-energy", "audio-transient", "rhythm-estimate"] : ["exposure", "contrast", "detail", "colorfulness", "exposure-clipping", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), estimatedBpm: audioRhythm.bpm, rhythmConfidence: audioRhythm.confidence, videoUploaded: false, remoteInferenceUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
         note: audioEnergies ? "Förslag baserat på bildkvalitet, visuella förändringar, tidsmässig konsekvens och lokal ljudintensitet. Ljudtoppar och en försiktig rytmuppskattning är inte taligenkänning eller fullständig musikförståelse. Granska klippen före export." : "Förslag baserat på bildkvalitet, grova visuella förändringar och tidsmässig konsekvens. Ljudanalys kunde inte användas på den här enheten eller filen. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Granska klippen före export."
       };
@@ -851,5 +870,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ assessClipEvidence, frameMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
