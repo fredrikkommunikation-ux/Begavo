@@ -79,11 +79,12 @@ test("exposes the isolated multi-clip renderer", () => {
 });
 
 test("requests mobile audio playback permission before asynchronous metadata waits", () => {
-  const resumeAt = source.indexOf("const audioResumePromise = audioContext.resume()");
+  const resumeAt = source.indexOf("const audioResumePromise = resumeAudioContext(audioContext, signal)");
   const metadataWaitAt = source.indexOf('await waitFor(video, "loadedmetadata"');
   assert.ok(resumeAt >= 0);
   assert.ok(metadataWaitAt > resumeAt, "audio resume must be requested before metadata wait");
   assert.match(source, /await audioResumePromise/);
+  assert.match(source, /audioResumePromise\.catch\(\(\) => \{\}\)/);
 });
 
 test("waits for mobile audio context activation", async () => {
