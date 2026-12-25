@@ -40,6 +40,19 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <div class="status" id="imageStatus" aria-live="polite">Du kan också börja med att beskriva din idé direkt.</div>
 </section>
 
+<section class="panel" id="enginePanel">
+<label for="engineImage">Egen videomotor – animera en frilagd bild</label>
+<input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg">
+<p class="hint">För bästa resultat: använd en PNG där mopeden eller motivet har transparent bakgrund. Motorn simulerar ett gravitationsfall, skapar ett effektljud och exporterar en kort WebM-video direkt på mobilen. Detta är första lokala prototypen – inte ännu generativ AI-video.</p>
+<canvas id="engineCanvas" width="960" height="540" style="display:block;width:100%;border-radius:14px;background:#080b0f;margin-top:12px"></canvas>
+<div class="actions">
+<button id="enginePreview" type="button">▶ Förhandsvisa rörelsen</button>
+<button id="engineRender" class="primary" type="button">✦ Skapa video + ljud</button>
+</div>
+<div class="status" id="engineStatus" aria-live="polite">Ladda upp en frilagd bild för att testa den egna rörelsemotorn.</div>
+<a id="engineDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-neural-engine.webm">Ladda ner färdig video</a>
+</section>
+
 <section class="panel">
 <label for="idea">Vad vill du ska hända? (valfritt om du laddat upp en bild)</label>
 <textarea id="idea" maxlength="1600" placeholder="Exempel: Låt mopeden börja brinna och explodera filmiskt. Eller lämna tomt och låt AI-regissören föreslå en idé utifrån bilden."></textarea>
@@ -217,5 +230,6 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();
 </script>
+<script src="/neural-video-engine.js" defer></script>
 </body>
 </html>
