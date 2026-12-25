@@ -368,7 +368,7 @@
           paint.fillStyle = "#f1ce86";
           paint.font = "bold " + Math.round(height * .033) + "px Arial";
           paint.textAlign = "center";
-          const words = overlayText.split(/\\s+/);
+          const words = overlayText.split(/\s+/);
           let line = "", lines = [];
           for (const word of words) {
             const candidate = line ? line + " " + word : word;
