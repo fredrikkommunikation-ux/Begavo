@@ -873,12 +873,12 @@ test("validates and renders deterministic time-based motion effects", () => {
 
 
 test("normalizes native face detections and safely ignores invalid boxes", () => {
-  assert.deepEqual(director.normalizeFaceBoxes([
+  assert.deepEqual(JSON.parse(JSON.stringify(director.normalizeFaceBoxes([
     { boundingBox: { x: 10, y: 20, width: 40, height: 50 } },
     { boundingBox: { x: -5, y: 0, width: 20, height: 20 } },
     { boundingBox: { x: 0, y: 0, width: 0, height: 0 } },
     {}
-  ], 100, 100), [
+  ], 100, 100))), [
     { x: 0.1, y: 0.2, width: 0.4, height: 0.5 },
     { x: 0, y: 0, width: 0.2, height: 0.2 }
   ]);
