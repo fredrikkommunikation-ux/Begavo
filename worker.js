@@ -131,6 +131,44 @@ function extractText(result) {
     "";
 }
 
+function parseEditPlan(raw, durationSeconds) {
+  const cleaned = String(raw).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("AI returned no edit JSON");
+  const value = JSON.parse(cleaned.slice(start, end + 1));
+  const allowed = {
+    videoFilter: ["none", "warm", "mono", "cinema", "bright"],
+    creativeLook: ["none", "dream", "neon", "vintage", "comic", "cyber", "sunset", "frost", "noir", "golden", "teal", "pastel", "vivid", "matte", "retro80", "horror", "underwater", "heat", "moon"],
+    soundtrack: ["none", "pulse", "calm", "electro"],
+    transition: ["none", "fade"],
+    aspectRatio: ["portrait", "square", "landscape"],
+    exportQuality: ["720", "1080"],
+    textPosition: ["top", "center", "bottom"]
+  };
+  const pick = (key, fallback) => allowed[key].includes(value[key]) ? value[key] : fallback;
+  const trimStartSeconds = Number.isFinite(Number(value.trimStartSeconds))
+    ? Math.max(0, Math.min(durationSeconds - 0.1, Number(value.trimStartSeconds))) : 0;
+  const trimEndSeconds = Number.isFinite(Number(value.trimEndSeconds))
+    ? Math.max(trimStartSeconds + 0.1, Math.min(durationSeconds, Number(value.trimEndSeconds))) : durationSeconds;
+  return {
+    summary: String(value.summary || "AI:n har föreslagit en redigering.").slice(0, 500),
+    title: String(value.title || "").slice(0, 80),
+    caption: String(value.caption || "").slice(0, 400),
+    overlayText: String(value.overlayText || "").slice(0, 70),
+    trimStartSeconds,
+    trimEndSeconds,
+    playbackSpeed: [0.5, 0.75, 1, 1.25, 1.5, 2].includes(Number(value.playbackSpeed)) ? Number(value.playbackSpeed) : 1,
+    aspectRatio: pick("aspectRatio", "portrait"),
+    exportQuality: pick("exportQuality", "1080"),
+    textPosition: pick("textPosition", "bottom"),
+    videoFilter: pick("videoFilter", "none"),
+    creativeLook: pick("creativeLook", "none"),
+    soundtrack: pick("soundtrack", "none"),
+    transition: pick("transition", "none")
+  };
+}
+
 function parsePlan(raw) {
   const cleaned = String(raw).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
   const start = cleaned.indexOf("{");
@@ -351,6 +389,61 @@ export default {
         });
       } catch {
         return json({ error: "Videomotorn kunde inte svara på jobbstatus." }, 503);
+      }
+    }
+
+    if (url.pathname === "/api/neural-director/edit-plan") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
+      const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+      const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
+      const durationSeconds = Number(body?.durationSeconds);
+      if (!prompt || prompt.length > 1600) return json({ error: "Beskriv redigeringen med högst 1 600 tecken." }, 400);
+      if (!Number.isFinite(durationSeconds) || durationSeconds < 0.1 || durationSeconds > 60) {
+        return json({ error: "Videons längd måste vara mellan 0,1 och 60 sekunder." }, 400);
+      }
+      if (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 1_500_000) {
+        return json({ error: "En giltig videobildruta på högst 1 MB krävs." }, 413);
+      }
+      if (blocked(prompt)) return json({ error: "BEGAVO hjälper inte till med pornografiskt eller sexuellt explicit innehåll." }, 422);
+      try {
+        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        if (!verdict.approved) return json({
+          error: verdict.unavailable
+            ? "Säkerhetskontrollen är inte tillgänglig. AI-redigeringen stoppades."
+            : "Instruktionen eller videobildrutan kunde inte godkännas."
+        }, verdict.unavailable ? 503 : 422);
+      } catch {
+        return json({ error: "Säkerhetskontrollen misslyckades. AI-redigeringen stoppades." }, 503);
+      }
+      if (typeof env.AI?.run !== "function") return json({ error: "BEGAVO:s AI-regissör är inte tillgänglig just nu." }, 503);
+
+      const system = `Du är BEGAVO Studio AI-klippare. Översätt användarens instruktion till ett konkret redigeringsförslag för en befintlig video. Du får INTE påstå att du har sett eller analyserat hela videon: du får bara en representativ bildruta och videons längd. Föreslå därför bara klippning när användaren uttryckligen ber om det eller anger tider. Om tider inte anges ska trimStartSeconds vara 0 och trimEndSeconds vara videons exakta längd. Välj endast tillåtna värden: videoFilter none|warm|mono|cinema|bright; creativeLook none|dream|neon|vintage|comic|cyber|sunset|frost|noir|golden|teal|pastel|vivid|matte|retro80|horror|underwater|heat|moon; soundtrack none|pulse|calm|electro; transition none|fade; aspectRatio portrait|square|landscape; exportQuality 720|1080; textPosition top|center|bottom; playbackSpeed 0.5|0.75|1|1.25|1.5|2. Skriv overlayText endast om användaren ber om text. Sätt aldrig trimEndSeconds längre än ${durationSeconds}. Behåll originalinnehållet och hitta inte på vad som händer i klippet. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST JSON med fälten summary,title,caption,overlayText,trimStartSeconds,trimEndSeconds,playbackSpeed,aspectRatio,exportQuality,textPosition,videoFilter,creativeLook,soundtrack,transition.`;
+      const user = "Videons längd: " + durationSeconds + " sekunder. Användarens önskemål: " + prompt;
+      try {
+        const result = await env.AI.run(MODEL, {
+          messages: [
+            { role: "system", content: system },
+            { role: "user", content: [
+              { type: "text", text: user },
+              { type: "image_url", image_url: { url: imageDataUrl } }
+            ] }
+          ],
+          max_tokens: 1000,
+          temperature: 0.2,
+          chat_template_kwargs: { enable_thinking: false }
+        });
+        const raw = extractText(result);
+        if (!raw || blocked(raw)) return json({ error: "AI-förslaget saknades eller stoppades av innehållskontrollen." }, 422);
+        const editPlan = parseEditPlan(raw, durationSeconds);
+        if (blocked(JSON.stringify(editPlan))) return json({ error: "AI-förslaget stoppades av innehållskontrollen." }, 422);
+        const outputVerdict = await moderateText(JSON.stringify(editPlan), env);
+        if (!outputVerdict.approved) return json({ error: "AI-förslaget kunde inte godkännas av säkerhetskontrollen." }, outputVerdict.unavailable ? 503 : 422);
+        return json({ editPlan, model: MODEL });
+      } catch {
+        return json({ error: "AI-klipparen kunde inte skapa ett säkert redigeringsförslag. Försök igen." }, 502);
       }
     }
 

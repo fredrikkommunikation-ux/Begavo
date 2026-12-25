@@ -423,6 +423,217 @@
   });
   const exportButton=section.querySelector("[data-export-video]");
 
+  // AI-klipparen använder BEGAVO:s modererade Workers AI-planerare och befintliga exportkontroller.
+  const editStage=section.querySelector('[data-studio-stage="edit"]');
+  const aiEditPanel=document.createElement("section");
+  aiEditPanel.className="begavo-ai-edit-panel";
+  aiEditPanel.innerHTML=`
+    <div class="begavo-ai-edit-heading"><span>✦ BEGAVO AI-KLIPPARE</span><small>Gratis inom tillgänglig AI-kvot</small></div>
+    <p>Berätta hur du vill att filmen ska kännas. AI:n föreslår inställningar som du kan granska innan något ändras.</p>
+    <label for="begavoAIEditPrompt">Vad vill du ändra?</label>
+    <textarea id="begavoAIEditPrompt" maxlength="1600" rows="3" placeholder="Exempel: Gör filmen mer filmisk, klipp bort de första två sekunderna, använd lugn musik och lägg till texten Redo för nästa ägare."></textarea>
+    <div class="begavo-ai-edit-actions"><button type="button" data-ai-edit-voice>🎙️ Prata</button><button type="button" data-ai-edit-run>✦ Föreslå redigering</button></div>
+    <p class="begavo-ai-edit-status" data-ai-edit-status role="status" aria-live="polite">AI:n får en representativ bildruta och videons längd – inte hela videon.</p>
+    <div data-ai-edit-result hidden>
+      <p data-ai-edit-summary></p>
+      <button type="button" data-ai-edit-apply>✓ Använd förslaget</button>
+    </div>
+  `;
+  if(editStage)editStage.insertBefore(aiEditPanel,editStage.firstChild);
+  // AI-filmregi: skapa en modererad scenplan direkt från en stillbild och en enkel instruktion.
+  const storyPanel=document.createElement("section");
+  storyPanel.className="begavo-ai-edit-panel begavo-story-panel";
+  storyPanel.innerHTML=`
+    <div class="begavo-ai-edit-heading"><span>✦ SKAPA FILM FRÅN EN BILD</span><small>Planering inom gratis AI-kvot</small></div>
+    <p>Ladda upp en bild och berätta vad som ska hända. BEGAVO bygger en scen-för-scen-plan med rörelse, kamera, ljud och berättarröst.</p>
+    <label for="begavoStoryImage">Din bild</label>
+    <input id="begavoStoryImage" type="file" accept="image/jpeg,image/png,image/webp" />
+    <label for="begavoStoryPrompt">Vad ska hända?</label>
+    <textarea id="begavoStoryPrompt" maxlength="1600" rows="3" placeholder="Exempel: En fiskmås börjar tala med svensk berättarröst och flyger sedan ut över havet."></textarea>
+    <button type="button" data-story-run>✦ Skapa filmplan</button>
+    <p class="begavo-ai-edit-status" data-story-status role="status" aria-live="polite">Detta skapar en regiplan – själva genererade videon och rösten är ännu inte anslutna.</p>
+    <div data-story-result hidden><h3 data-story-title></h3><p data-story-logline></p><ol data-story-scenes></ol></div>
+  `;
+  section.insertBefore(storyPanel,editor||null);
+  const storyInput=storyPanel.querySelector("#begavoStoryImage");
+  const storyPrompt=storyPanel.querySelector("#begavoStoryPrompt");
+  const storyRun=storyPanel.querySelector("[data-story-run]");
+  const storyStatus=storyPanel.querySelector("[data-story-status]");
+  const storyResult=storyPanel.querySelector("[data-story-result]");
+  const storyStyle=document.createElement("style");
+  storyStyle.textContent=`
+    #begavo-video-hub .begavo-story-panel input[type=file]{display:block;width:100%;margin:8px 0 14px;color:#fff}
+    #begavo-video-hub .begavo-story-panel [data-story-run]{width:100%;min-height:48px;margin-top:10px;border:1px solid #b78a38;border-radius:10px;background:linear-gradient(120deg,#f1d49b,#c9974e);color:#17120a;font-weight:900;padding:10px}
+    #begavo-video-hub .begavo-story-panel [data-story-result]{margin-top:14px;color:#e5eaf0}
+    #begavo-video-hub .begavo-story-panel [data-story-scenes]{padding-left:22px}
+    #begavo-video-hub .begavo-story-panel [data-story-scenes] li{margin:12px 0;padding:10px;border:1px solid #43536a;border-radius:10px;background:#0d1622}
+    #begavo-video-hub .begavo-story-panel [data-story-scenes] p{margin:5px 0}
+  `;
+  document.head.appendChild(storyStyle);
+  storyRun.addEventListener("click",async()=>{
+    const file=storyInput.files?.[0],prompt=storyPrompt.value.trim();
+    if(!file){storyStatus.textContent="Välj en bild först.";return;}
+    if(!prompt){storyStatus.textContent="Skriv vad som ska hända i filmen.";return;}
+    if(file.size>4*1024*1024){storyStatus.textContent="Bilden får vara högst 4 MB.";return;}
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type)){storyStatus.textContent="Välj en JPG-, PNG- eller WebP-bild.";return;}
+    storyRun.disabled=true;storyResult.hidden=true;storyStatus.textContent="Läser bilden och kontrollerar instruktionen…";
+    try{
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1280/bitmap.width,1280/bitmap.height);
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      const imageDataUrl=canvas.toDataURL("image/jpeg",.84);
+      storyStatus.textContent="BEGAVO AI-regissör skapar scenerna…";
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
+      let response,payload;
+      try{
+        response=await fetch("/api/neural-director/plan",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,imageDataUrl}),signal:controller.signal,cache:"no-store"});
+        payload=await response.json().catch(()=>null);
+      }finally{clearTimeout(timeout);}
+      if(!response.ok||!payload?.plan?.scenes?.length)throw new Error(payload?.error||("Filmplanen kunde inte skapas (HTTP "+response.status+")."));
+      const plan=payload.plan;
+      storyPanel.querySelector("[data-story-title]").textContent=plan.title||"Din film";
+      storyPanel.querySelector("[data-story-logline]").textContent=plan.logline||"";
+      const list=storyPanel.querySelector("[data-story-scenes]");
+      list.replaceChildren();
+      plan.scenes.forEach((scene,index)=>{
+        const li=document.createElement("li"),heading=document.createElement("strong");
+        heading.textContent=(index+1)+". "+(scene.title||"Scen");
+        li.appendChild(heading);
+        for(const [label,value] of [["Händelse",scene.action],["Kamera",scene.camera],["Ljud/berättarröst",scene.sound],["Effekter",scene.effects]]){
+          if(!value)continue;const p=document.createElement("p");p.textContent=label+": "+value;li.appendChild(p);
+        }
+        list.appendChild(li);
+      });
+      storyResult.hidden=false;
+      storyStatus.textContent="Filmplan klar. Scenerna är planerade, men videorendering och röstgenerering är ännu inte kopplade.";
+    }catch(error){storyStatus.textContent=error.name==="AbortError"?"AI-regissören tog för lång tid. Försök igen.":(error.message||"Filmplanen kunde inte skapas.");}
+    finally{storyRun.disabled=false;}
+  });
+
+  const aiEditStyle=document.createElement("style");
+  aiEditStyle.textContent=`
+    #begavo-video-editor .begavo-ai-edit-panel{margin:12px 0 18px;padding:14px;border:1px solid rgba(220,184,112,.58);border-radius:14px;background:linear-gradient(145deg,#172231,#101722)}
+    #begavo-video-editor .begavo-ai-edit-heading{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:#f0d39a;font-weight:900;letter-spacing:.04em}
+    #begavo-video-editor .begavo-ai-edit-heading small{font-size:11px;color:#c4cbd4;font-weight:600;letter-spacing:0}
+    #begavo-video-editor .begavo-ai-edit-panel p{color:#d4dce6;font-size:14px;line-height:1.45}
+    #begavo-video-editor .begavo-ai-edit-panel textarea{width:100%;min-height:84px;box-sizing:border-box;padding:12px;border:1px solid #53657c;border-radius:10px;background:#080e15;color:#fff;font:inherit}
+    #begavo-video-editor .begavo-ai-edit-actions{display:flex;gap:8px;margin-top:10px}
+    #begavo-video-editor .begavo-ai-edit-actions button,#begavo-video-editor [data-ai-edit-apply]{flex:1;min-height:48px;border:1px solid #b78a38;border-radius:10px;background:#25364b;color:#fff;font-weight:800;padding:10px}
+    #begavo-video-editor [data-ai-edit-run],#begavo-video-editor [data-ai-edit-apply]{background:linear-gradient(120deg,#f1d49b,#c9974e);color:#17120a}
+    #begavo-video-editor .begavo-ai-edit-status{min-height:22px;margin-bottom:0}
+    #begavo-video-editor [data-ai-edit-result]{padding-top:8px}
+    #begavo-video-editor .begavo-ai-edit-panel button:disabled{opacity:.55}
+    @media(max-width:420px){#begavo-video-editor .begavo-ai-edit-actions{display:grid;grid-template-columns:1fr}}
+  `;
+  document.head.appendChild(aiEditStyle);
+  let pendingAIEditPlan=null,editRecognition=null;
+  const aiEditPrompt=aiEditPanel.querySelector("#begavoAIEditPrompt");
+  const aiEditStatus=aiEditPanel.querySelector("[data-ai-edit-status]");
+  const aiEditRun=aiEditPanel.querySelector("[data-ai-edit-run]");
+  const aiEditResult=aiEditPanel.querySelector("[data-ai-edit-result]");
+  const aiEditApply=aiEditPanel.querySelector("[data-ai-edit-apply]");
+
+  aiEditPanel.querySelector("[data-ai-edit-voice]").addEventListener("click",()=>{
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Speech){aiEditStatus.textContent="Talstyrning stöds inte i den här webbläsaren. Skriv din instruktion i stället.";return;}
+    if(editRecognition){editRecognition.stop();return;}
+    editRecognition=new Speech();editRecognition.lang="sv-SE";editRecognition.interimResults=false;
+    editRecognition.onresult=event=>{aiEditPrompt.value=(aiEditPrompt.value+" "+event.results[0][0].transcript).trim();};
+    editRecognition.onerror=()=>{aiEditStatus.textContent="Mikrofonen kunde inte starta. Kontrollera mikrofontillståndet.";};
+    editRecognition.onend=()=>{editRecognition=null;};
+    editRecognition.start();
+  });
+
+  aiEditRun.addEventListener("click",async()=>{
+    const prompt=aiEditPrompt.value.trim();
+    if(!selectedFile||!preview.src||!selectedDuration){aiEditStatus.textContent="Välj en video och vänta tills förhandsvisningen har laddats.";return;}
+    if(!prompt){aiEditStatus.textContent="Skriv eller prata in vad du vill ändra.";return;}
+    if(prompt.length>1600){aiEditStatus.textContent="Korta ned instruktionen till högst 1 600 tecken.";return;}
+    aiEditRun.disabled=true;aiEditResult.hidden=true;pendingAIEditPlan=null;
+    const wasPlaying=!preview.paused,oldTime=preview.currentTime;
+    try{
+      aiEditStatus.textContent="Förbereder en representativ bildruta…";
+      preview.pause();
+      const sampleTime=Math.min(Math.max(0,selectedDuration/2),Math.max(0,selectedDuration-.05));
+      if(Math.abs(preview.currentTime-sampleTime)>.05){
+        await new Promise(resolve=>{
+          let finished=false;
+          const done=()=>{if(finished)return;finished=true;preview.removeEventListener("seeked",done);resolve();};
+          preview.addEventListener("seeked",done,{once:true});
+          preview.currentTime=sampleTime;
+          setTimeout(done,1800);
+        });
+      }
+      if(preview.readyState<2||!preview.videoWidth)throw new Error("Videobilden kunde inte läsas. Spela upp klippet och försök igen.");
+      const thumb=document.createElement("canvas");
+      const scale=Math.min(1,640/preview.videoWidth,360/preview.videoHeight);
+      thumb.width=Math.max(1,Math.round(preview.videoWidth*scale));
+      thumb.height=Math.max(1,Math.round(preview.videoHeight*scale));
+      const thumbContext=thumb.getContext("2d");
+      thumbContext.drawImage(preview,0,0,thumb.width,thumb.height);
+      const imageDataUrl=thumb.toDataURL("image/jpeg",.76);
+      preview.currentTime=Math.min(oldTime,Math.max(0,selectedDuration-.05));
+      if(wasPlaying)await preview.play().catch(()=>{});
+      aiEditStatus.textContent="Kontrollerar instruktionen och bildrutan. AI-klipparen arbetar…";
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),90000);
+      let response,payload;
+      try{
+        response=await fetch("/api/neural-director/edit-plan",{
+          method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({prompt,imageDataUrl,durationSeconds:selectedDuration}),
+          signal:controller.signal,cache:"no-store"
+        });
+        payload=await response.json().catch(()=>null);
+      }finally{clearTimeout(timeout);}
+      if(!response.ok||!payload?.editPlan)throw new Error(payload?.error||("AI-klipparen svarade med HTTP "+response.status+"."));
+      pendingAIEditPlan=payload.editPlan;
+      aiEditPanel.querySelector("[data-ai-edit-summary]").textContent=pendingAIEditPlan.summary||"Redigeringsförslag klart.";
+      aiEditResult.hidden=false;
+      aiEditStatus.textContent="Förslaget är klart. Granska det och tryck på Använd förslaget när du vill.";
+    }catch(error){
+      if(preview.currentTime!==oldTime)preview.currentTime=Math.min(oldTime,Math.max(0,selectedDuration-.05));
+      if(wasPlaying)preview.play().catch(()=>{});
+      aiEditStatus.textContent=error.name==="AbortError"?"AI-klipparen tog för lång tid. Försök igen.":(error.message||"AI-redigeringen kunde inte skapas.");
+    }finally{aiEditRun.disabled=false;}
+  });
+
+  aiEditApply.addEventListener("click",()=>{
+    if(!pendingAIEditPlan)return;
+    const plan=pendingAIEditPlan;
+    const values={
+      begavoOverlayText:plan.overlayText,
+      begavoTrimStart:String(plan.trimStartSeconds),
+      begavoTrimEnd:String(plan.trimEndSeconds),
+      begavoPlaybackSpeed:String(plan.playbackSpeed),
+      begavoAspectRatio:plan.aspectRatio,
+      begavoExportQuality:plan.exportQuality,
+      begavoTextPosition:plan.textPosition,
+      begavoVideoFilter:plan.videoFilter,
+      begavoAIEffect:plan.creativeLook,
+      begavoSoundtrack:plan.soundtrack,
+      begavoTransition:plan.transition
+    };
+    Object.entries(values).forEach(([id,value])=>{
+      const control=section.querySelector("#"+id);
+      if(control&&value!==undefined&&value!==null)control.value=value;
+    });
+    if(plan.title){const title=section.querySelector("#begavoVideoTitle");if(title&&!title.value)title.value=plan.title;}
+    if(plan.caption){const caption=section.querySelector("#begavoVideoCaption");if(caption&&!caption.value)caption.value=plan.caption;}
+    section.querySelector("#begavoOriginalVolumeValue").textContent=section.querySelector("#begavoOriginalVolume").value+"%";
+    section.querySelector("#begavoMusicVolumeValue").textContent=section.querySelector("#begavoMusicVolume").value+"%";
+    preview.playbackRate=Number(plan.playbackSpeed)||1;
+    updateVisualPreview();
+    invalidateRenderedExport();
+    saveDraft();
+    aiEditStatus.textContent="AI-förslaget är infört. Förhandsvisa videon och tryck på Gör videon klar när du är nöjd.";
+    aiEditResult.hidden=true;
+    setStatus("AI-redigeringen har lagts in. Inget har exporterats eller publicerats ännu.");
+  });
+
+
   exportButton.addEventListener("click",async()=>{
     if(!selectedFile||!preview.src){setStatus("Välj en video först.",true);return;}
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus("Videoredigering med export stöds inte i den här webbläsaren ännu.",true);return;}
