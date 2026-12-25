@@ -9,6 +9,9 @@ on:
       - "site/begavo-video.js"
       - "neural-director-test.html"
       - "tests/begavo-neural-director.test.cjs"
+      - "tests/neural-director-benchmark-manifest.test.cjs"
+      - "tests/fixtures/neural-director-benchmark-manifest.json"
+      - "scripts/validate-neural-director-benchmark.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
@@ -16,6 +19,9 @@ on:
     paths:
       - "site/begavo-neural-director.js"
       - "tests/begavo-neural-director.test.cjs"
+      - "tests/neural-director-benchmark-manifest.test.cjs"
+      - "tests/fixtures/neural-director-benchmark-manifest.json"
+      - "scripts/validate-neural-director-benchmark.cjs"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
 
@@ -32,5 +38,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate rights-aware benchmark manifest
+        run: node scripts/validate-neural-director-benchmark.cjs
       - name: Run isolated Neural Director tests
-        run: node --test tests/begavo-neural-director.test.cjs
+        run: node --test tests/begavo-neural-director.test.cjs tests/neural-director-benchmark-manifest.test.cjs
