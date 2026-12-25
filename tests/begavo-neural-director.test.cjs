@@ -821,7 +821,7 @@ test("avoids selecting repeated clips with nearly identical average color compos
     for (let j = i + 1; j < clips.length; j++) {
       const a = clips[i].meanColorBalance, b = clips[j].meanColorBalance;
       const distance = a.reduce((sum, value, channel) => sum + Math.abs(value - b[channel]), 0) / 3;
-      assert.ok(distance >= 0.035 || clips[i].end <= clips[j].start || clips[j].end <= clips[i].start);
+      assert.ok(distance >= 0.035, "selected clips should not repeat near-identical color composition");
     }
   }
 });
