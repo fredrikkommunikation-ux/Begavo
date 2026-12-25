@@ -333,14 +333,14 @@ test("releases local preview and rendered object URLs when replacing files or le
 test("connects local Neural Director analysis to the BEGAVO Studio editor", () => {
   assert.match(studioSource, /window\.__BEGAVO_NEURAL_DIRECTOR_DEV__\s*=\s*true/);
   assert.match(studioSource, /new URL\("begavo-neural-director\.js",\s*studioScriptUrl\)/);
-  assert.match(studioSource, /director\.analyze\(selectedFile/);
+  assert.match(studioSource, /director\.analyze\(sourceAtStart/);
   assert.match(studioSource, /startControl\.value=String\(clip\.sourceStart\)/);
   assert.match(studioSource, /endControl\.value=String\(clip\.sourceEnd\)/);
   assert.match(studioSource, /dispatchEvent\(new Event\("change"/);
 });
 
 test("clears Neural Director suggestions when a new source video is selected", () => {
-  assert.match(studioSource, /fileInput\.addEventListener\("change",\(\)=>\{\s*neuralAnalysis=null;\s*neuralResults\.replaceChildren\(\)/);
+  assert.match(studioSource, /fileInput\.addEventListener\("change",\(\)=>\{\s*neuralAnalysisController\?\.abort\(\);\s*neuralRenderController\?\.abort\(\);\s*neuralAnalysis=null;\s*neuralResults\.replaceChildren\(\)/);
 });
 
 
