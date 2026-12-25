@@ -19,7 +19,7 @@ test("creates a sorted render plan with exact output duration", () => {
   assert.equal(plan.clips[0].id, "a");
   assert.equal(plan.clips[1].id, "b");
   assert.equal(plan.outputDuration, 7);
-  assert.equal(plan.renderer, "pending-integration");
+  assert.equal(plan.renderer, "canvas-mediarecorder");
 });
 
 test("rejects clips outside the source duration", () => {
