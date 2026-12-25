@@ -28,6 +28,7 @@ on:
       - "worker.js"
       - "gpu-worker/**"
       - "notebooks/begavo-free-gpu-engine.ipynb"
+      - "notebooks/begavo-neural-gpu-api.py"
       - "tests/neural-director-worker.test.mjs"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
