@@ -92,6 +92,7 @@
     let canvas, context;
     try {
       await waitFor(video, "loadedmetadata");
+      if (video.readyState < 2) await waitFor(video, "loadeddata");
       if (!Number.isFinite(video.duration) || video.duration <= 0) throw new Error("Videons längd kunde inte läsas.");
       const scale = Math.min(1, config.maxDimension / Math.max(video.videoWidth, video.videoHeight));
       canvas = document.createElement("canvas");
@@ -105,9 +106,11 @@
       const frames = [];
       for (let index = 0; index < totalSamples; index++) {
         const time = Math.min(Math.max(0, video.duration - 0.05), index * interval);
-        const seekReady = waitFor(video, "seeked");
-        video.currentTime = time;
-        await seekReady;
+        if (Math.abs(video.currentTime - time) > 0.01) {
+          const seekReady = waitFor(video, "seeked");
+          video.currentTime = time;
+          await seekReady;
+        }
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         const metrics = frameMetrics(context, canvas.width, canvas.height);
         const exposure = 1 - clamp(Math.abs(metrics.brightness - 0.48) / 0.48, 0, 1);
