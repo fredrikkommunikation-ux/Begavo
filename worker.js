@@ -375,7 +375,7 @@ export default {
       }
       try {
         const base = new URL(env.NEURAL_VIDEO_API_URL);
-        if (base.protocol !== "https:") return json({ error: "Videomotorn måste använda en säker HTTPS-anslutning." }, 503);
+        if (base.protocol !== "https:") { await directorQuotaRpc(directorUser, env, "neural_director_release_job", { p_job_id: publicJobId }).catch(() => null); return json({ error: "Videomotorn måste använda en säker HTTPS-anslutning." }, 503); }
         const response = await fetch(new URL("/v1/jobs", base), {
           method: "POST",
           headers: {
@@ -397,9 +397,8 @@ export default {
           await directorQuotaRpc(directorUser, env, "neural_director_release_job", { p_job_id: publicJobId }).catch(() => null);
           return json({ error: "Videomotorn kunde inte starta jobbet. Ingen reservtjänst aktiveras." }, 502);
         }
-        await directorQuotaRpc(directorUser, env, "neural_director_set_provider_job", {
-          p_job_id: publicJobId, p_provider_job_id: job.id
-        });
+        const stored = await directorQuotaRpc(directorUser, env, "neural_director_set_provider_job", { p_job_id: publicJobId, p_provider_job_id: job.id });
+        if (stored !== true) { await directorQuotaRpc(directorUser, env, "neural_director_release_job", { p_job_id: publicJobId }).catch(() => null); return json({ error: "Videokontot kunde inte spara jobbet säkert." }, 503); }
         return json({ jobId: publicJobId, status: job.status || "queued" }, 202);
       } catch {
         await directorQuotaRpc(directorUser, env, "neural_director_release_job", { p_job_id: publicJobId }).catch(() => null);
@@ -409,62 +408,37 @@ export default {
 
     if (url.pathname.startsWith("/api/neural-director/jobs/")) {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
-      const match = /^\\/api\\/neural-director\\/jobs\\/([A-Za-z0-9_-]{1,128})(\\/video)?$/.exec(url.pathname);
+      const match = /^\/api\/neural-director\/jobs\/([A-Za-z0-9_-]{1,128})(\/video)?$/.exec(url.pathname);
       if (!match) return json({ error: "Ogiltigt jobb-ID." }, 400);
       const directorUser = await directorAuthenticatedUser(request, env);
       if (!directorUser) return json({ error: "Logga in för att öppna dina videor." }, 401);
       if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "Kontoskyddet är inte konfigurerat." }, 503);
       if (!env.NEURAL_VIDEO_API_URL || !env.NEURAL_VIDEO_API_KEY) return json({ error: "Videomotorn är inte ansluten." }, 503);
       let providerJobId;
-      try {
-        providerJobId = await directorQuotaRpc(directorUser, env, "neural_director_get_provider_job", { p_job_id: match[1] });
-      } catch {
-        return json({ error: "Videokontrollen misslyckades." }, 503);
-      }
+      try { providerJobId = await directorQuotaRpc(directorUser, env, "neural_director_get_provider_job", { p_job_id: match[1] }); }
+      catch { return json({ error: "Videokontrollen misslyckades." }, 503); }
       if (typeof providerJobId !== "string" || !providerJobId) return json({ error: "Videon hittades inte på ditt konto." }, 404);
       try {
         const base = new URL(env.NEURAL_VIDEO_API_URL);
         if (base.protocol !== "https:") return json({ error: "Osäker motoradress." }, 503);
-        const jobResponse = await fetch(new URL("/v1/jobs/" + providerJobId, base), {
-          headers: { "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY },
-          cache: "no-store"
-        });
+        const jobResponse = await fetch(new URL("/v1/jobs/" + providerJobId, base), { headers: { authorization: "Bearer " + env.NEURAL_VIDEO_API_KEY }, cache: "no-store" });
         const job = await jobResponse.json().catch(() => null);
         if (!jobResponse.ok || !job) return json({ error: "Kunde inte läsa videokön." }, 502);
         if (!match[2]) {
           if (job.status === "failed") return json({ status: "failed", error: "Videogenereringen misslyckades." });
-          const safe = job.status === "completed" &&
-            job.moderation?.approved === true &&
-            job.moderation?.coverage === "all_frames" &&
-            Number.isInteger(job.moderation?.scannedFrames) &&
-            job.moderation.scannedFrames > 0;
+          const safe = job.status === "completed" && job.moderation?.approved === true && job.moderation?.coverage === "all_frames" && Number.isInteger(job.moderation?.scannedFrames) && job.moderation.scannedFrames > 0;
           return json({ status: safe ? "completed" : job.status === "completed" ? "blocked" : String(job.status || "processing") });
         }
-        const safe = job.status === "completed" &&
-          job.moderation?.approved === true &&
-          job.moderation?.coverage === "all_frames" &&
-          Number.isInteger(job.moderation?.scannedFrames) &&
-          job.moderation.scannedFrames > 0;
+        const safe = job.status === "completed" && job.moderation?.approved === true && job.moderation?.coverage === "all_frames" && Number.isInteger(job.moderation?.scannedFrames) && job.moderation.scannedFrames > 0;
         if (!safe || typeof job.videoUrl !== "string") return json({ error: "Videon har inte godkänts bildruta för bildruta." }, 403);
         const videoUrl = new URL(job.videoUrl);
         if (videoUrl.origin !== base.origin || videoUrl.protocol !== "https:") return json({ error: "Videoutdata kom från en otillåten adress." }, 403);
-        const videoResponse = await fetch(videoUrl, { headers: { "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY } });
+        const videoResponse = await fetch(videoUrl, { headers: { authorization: "Bearer " + env.NEURAL_VIDEO_API_KEY } });
         const type = videoResponse.headers.get("content-type") || "";
-        if (!videoResponse.ok || !/^video\\/(mp4|webm)$/.test(type)) return json({ error: "Videofilen kunde inte hämtas säkert." }, 502);
-        return new Response(videoResponse.body, {
-          status: 200,
-          headers: {
-            "content-type": type,
-            "cache-control": "private, no-store",
-            "x-content-type-options": "nosniff",
-            "content-disposition": 'inline; filename="begavo-ai-video.' + (type.includes("webm") ? "webm" : "mp4") + '"'
-          }
-        });
-      } catch {
-        return json({ error: "Videomotorn kunde inte svara på jobbstatus." }, 503);
-      }
+        if (!videoResponse.ok || !/^video\/(mp4|webm)$/.test(type)) return json({ error: "Videofilen kunde inte hämtas säkert." }, 502);
+        return new Response(videoResponse.body, { status: 200, headers: { "content-type": type, "cache-control": "private, no-store", "x-content-type-options": "nosniff", "content-disposition": 'inline; filename="begavo-ai-video.' + (type.includes("webm") ? "webm" : "mp4") + '"' } });
+      } catch { return json({ error: "Videomotorn kunde inte svara på jobbstatus." }, 503); }
     }
-
     if (url.pathname === "/api/neural-director/edit-plan") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
