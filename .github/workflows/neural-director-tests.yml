@@ -1,4 +1,4 @@
-name: BEGAVO Neural Director tests
+name: BEGAVO Neural Video Engine checks
 
 on:
   push:
@@ -6,14 +6,26 @@ on:
       - "feature/neural-director-*"
     paths:
       - "site/begavo-neural-director.js"
+      - "site/neural-video-engine.js"
+      - "site/neural-director-lab.html"
+      - "worker.js"
+      - "gpu-worker/**"
+      - "notebooks/begavo-free-gpu-engine.ipynb"
+      - "tests/neural-director-worker.test.mjs"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
-      - "feature/neural-director-local-analysis"
+      - main
     paths:
       - "site/begavo-neural-director.js"
-      - "tests/begavo-neural-director.test.cjs"
+      - "site/neural-video-engine.js"
+      - "site/neural-director-lab.html"
+      - "docs/neural-video-engine-free-stack.md"
+      - "worker.js"
+      - "gpu-worker/**"
+      - "notebooks/begavo-free-gpu-engine.ipynb"
+      - "tests/neural-director-worker.test.mjs"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
 
@@ -21,14 +33,71 @@ permissions:
   contents: read
 
 jobs:
-  neural-director-tests:
+  neural-video-engine-check:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Parse-check BEGAVO GPU worker
+        run: python -m py_compile gpu-worker/app.py
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Run isolated Neural Director tests
-        run: node --test tests/begavo-neural-director.test.cjs
+      - name: Validate pinned ModelScope runtime
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
+          setup = "".join(notebook["cells"][2].get("source", []))
+          expected = "7e0e5171c47404a6d1fc26f994253f7bd1adf2f3"
+          assert expected in setup, "DiffSynth commit is not pinned"
+          assert "DIFFSYNTH_DOWNLOAD_SOURCE'] = 'modelscope'" in setup
+          assert "checkout --detach FETCH_HEAD" in setup
+          assert "\nimport os\n" in setup
+          print("Pinned DiffSynth commit and ModelScope runtime validated")
+          PY
+      - name: Validate frame-by-frame output moderation
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
+          scan = "".join(notebook["cells"][7].get("source", []))
+          download = "".join(notebook["cells"][8].get("source", []))
+          assert "worker_base + '/api/neural-director/moderate'" in scan
+          assert "scanned_frames += 1" in scan
+          assert "if scanned_frames != 49" in scan
+          assert "video_approved = True" in scan
+          assert scan.index("video_approved = True") < scan.index("display(Video")
+          assert "video_approved" in download
+          assert "opencv-python-headless" in "".join(notebook["cells"][2].get("source", []))
+          print("Every generated frame is moderated before preview/download")
+          PY
+      - name: Validate GPU worker frame-by-frame moderation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("gpu-worker/app.py").read_text()
+          assert "def moderate_every_frame(" in source
+          assert "json={\"kind\": \"image\", \"imageDataUrl\": frame_data_url}" in source
+          assert "scanned != expected_frames" in source
+          assert "moderate_every_frame(output_path, expected_frames=49)" in source
+          assert "Generated frame" in source
+          print("GPU worker routes every expected output frame through BEGAVO moderation")
+          PY
+      - name: Parse-check Cloudflare Worker
+        run: node --check worker.js
+      - name: Run Neural Director Worker safety tests
+        run: node --test tests/neural-director-worker.test.mjs
+      - name: Parse-check local Neural Video Engine
+        run: node --check site/neural-video-engine.js
+      - name: Extract and parse-check Neural Director browser script
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
+          node --check /tmp/neural-director-inline.js

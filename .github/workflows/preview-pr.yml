@@ -96,6 +96,38 @@ jobs:
             [ -f "$file" ] && node --check "$file"
           done
 
+      - name: Parse-check isolated Neural Director test studio
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.parts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.active = True
+              def handle_data(self, data):
+                  if self.active:
+                      self.parts.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script":
+                      self.active = False
+          path = Path("site/neural-director-lab.html")
+          if not path.exists():
+              raise SystemExit("Neural Director test studio file is missing.")
+          parser = Scripts()
+          parser.feed(path.read_text(encoding="utf-8"))
+          source = "\\n".join(parser.parts)
+          if not source.strip():
+              raise SystemExit("Neural Director test studio has no inline JavaScript.")
+          Path("/tmp/neural-director-lab.js").write_text(source, encoding="utf-8")
+          print("Extracted Neural Director test-studio JavaScript.")
+          PY
+          node --check /tmp/neural-director-lab.js
+
 
       - name: Validate IndexNow configuration without sending notifications
         run: |

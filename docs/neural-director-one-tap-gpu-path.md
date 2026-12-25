@@ -1,0 +1,36 @@
+# BEGAVO Neural Director — one-tap GPU path
+
+## Product requirement
+The creator must be able to use BEGAVO from a phone without opening Colab, running notebook cells, entering server URLs, or handling model setup. The flow is: choose an image, describe the action (or use voice), tap **Skapa video**, then preview/download the result.
+
+## Current verified state
+- The Colab notebook is an experimental manual test, not a hosted engine.
+- The notebook's moderation step requires a working `POST /api/neural-director/moderate` endpoint and stops when either image or prompt is not explicitly approved.
+- The existing browser animation is a local 2.5D prototype and must never be labelled generative AI video.
+- No permanent GPU worker endpoint is configured. A Colab GPU session is temporary and cannot serve BEGAVO users.
+- The current notebook asks the user to type a Worker URL. This is not an acceptable end-user workflow and must be removed before the notebook is presented as a supported test.
+
+## Required implementation sequence
+1. **Moderation service first:** deploy and configure the BEGAVO moderation endpoint. It must reject on timeout, malformed response, unavailable provider, or any result other than explicit approval. It must check both prompt and source image before generation.
+2. **Generation adapter:** implement a server-side adapter for a verified image-to-video provider/model. Keep provider credentials server-side. Do not expose keys in browser code or notebooks. Do not claim ModelScope support until the exact model files and DiffSynth loading path have been verified end-to-end.
+3. **Whole-video moderation:** before preview, download, or publication, scan every generated frame. Require a complete scan attestation; fail closed if any frame is unscanned or rejected.
+4. **Job API:** add authenticated create/status/result endpoints, upload limits, job expiry, cancellation, rate limits, and cleanup. Return clear status messages to the mobile UI.
+5. **One-screen mobile UI:** one image picker, one description field, one primary button, one progress state, one preview, one download/share action. Hide provider, GPU, model, and moderation configuration from users.
+6. **Free-tier reality:** use only genuinely free compute where available; show queue/availability and duration limits. Never silently enable paid compute. Do not promise unlimited free video generation or storage.
+7. **Release gates:** automated tests for prompt/image moderation, unavailable moderation, incomplete frame scans, provider failures, oversized uploads, unauthorized jobs, and successful MP4 delivery. Keep this work in a draft PR until all gates pass.
+
+## Mobile prototype added
+A compact one-screen prototype now exists at `site/neural-director-mobile.html`. It provides image upload, a short prompt, optional speech input, one create button, progress polling, preview, and download. It calls the existing same-origin job API and intentionally displays the server's real blocker when moderation or GPU credentials are missing. It is not production-deployed and cannot generate until the server-side services are configured.
+
+## Immediate blocker
+The moderation endpoint and GPU generation endpoint are not confirmed deployed/configured. Therefore real video generation must remain disabled. Do not bypass moderation or point users at an assumed URL such as the public website origin.
+
+
+Notebook update: the Colab safety step now sends a supported combined `director-input` request, checks Worker readiness, and uses an FP16/CPU-offload profile intended for T4-class GPUs. This remains unverified until a complete render is run with moderation configured.
+
+
+## Frame-by-frame moderation gate
+The Colab test and native GPU worker now decode the generated MP4 and submit every frame individually to the existing strict image-moderation endpoint (`/v1/image?workflow=strict`). The run is accepted only when all 49 expected frames decode and each receives `status=success`, `summary.action=accept`, and `unchecked=[]`. A rejected frame, missing frame, decode failure, provider error, or incomplete scan deletes the generated MP4 and marks the job failed. Preview and download remain blocked until the complete frame count is approved. This avoids requiring a separate `/v1/video` moderation product, but it still requires the existing image-moderation service and credentials to be configured and live-tested. The older Worker `/moderate-video` endpoint remains fail-closed and is not used by this frame-by-frame test path.
+
+## Built-in Cloudflare AI moderation option
+The Wrangler configuration already declares the `AI` binding. The Worker can use Cloudflare Workers AI Clef 2 (`@cf/cloudflare/clef-2`) for prompt and image checks, using a strict unsafe-probability threshold and failing closed on errors or unstructured answers. Invocation is disabled unless `NEURAL_AI_FREE_TIER_CONFIRMED=true` is explicitly configured after confirming the Cloudflare account is on the Free plan. The GPU worker and Colab notebook send each decoded output frame to the same BEGAVO `/api/neural-director/moderate` endpoint; the job succeeds only after all 49 frames are individually accepted. This removes the requirement for a separately provisioned `/v1/image` or `/v1/video` moderation vendor. Cloudflare documents a 10,000-Neuron daily free allocation for Workers AI; keep the account on the Free plan and do not enable paid billing. The model's classification still requires real-world evaluation and a live Cloudflare deployment before production use.
