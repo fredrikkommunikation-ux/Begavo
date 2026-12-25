@@ -60,7 +60,7 @@ jobs:
           expected = "7e0e5171c47404a6d1fc26f994253f7bd1adf2f3"
           assert expected in setup, "DiffSynth commit is not pinned"
           assert "DIFFSYNTH_DOWNLOAD_SOURCE'] = 'modelscope'" in setup
-          assert "checkout --detach FETCH_HEAD" in setup
+          assert "'checkout', '--detach', 'FETCH_HEAD'" in setup
           assert "import os, importlib.util, subprocess" in setup
           assert "MODELSCOPE_CACHE" in setup and "DIFFSYNTH_MODEL_BASE_PATH" in setup
           print("Pinned DiffSynth commit and ModelScope runtime validated")
