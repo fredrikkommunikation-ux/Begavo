@@ -257,6 +257,11 @@
     const height = Math.round(clamp(finite(options.height, 1280), 240, 1920));
     const fps = Math.round(clamp(finite(options.fps, 30), 12, 60));
     const transitionSeconds = clamp(finite(options.transitionSeconds, 0.18), 0, 1);
+    const filterMap = { none:"none", warm:"sepia(.28) saturate(1.2) contrast(1.04)", mono:"grayscale(1) contrast(1.12)", cinema:"contrast(1.18) saturate(1.15) brightness(.94)", bright:"brightness(1.12) saturate(1.18)" };
+    const effectMap = { none:"", portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)", dream:"saturate(1.28) brightness(1.12)", neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)", vintage:"sepia(.48) contrast(1.12) saturate(.82)", comic:"contrast(1.55) saturate(1.65)", cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)", sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)", frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)", noir:"grayscale(1) contrast(1.55) brightness(.88)", golden:"sepia(.32) saturate(1.55) brightness(1.12)", teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)", pastel:"saturate(.72) brightness(1.12) contrast(.9)", vivid:"saturate(2.1) contrast(1.15)", matte:"contrast(.88) saturate(.82) brightness(1.06)", retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)", horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)", underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)", heat:"sepia(.42) saturate(2) hue-rotate(-24deg)", moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)", soft:"brightness(1.08) saturate(.88) blur(.08px)" };
+    const visualFilter = [filterMap[String(options.filter || "none")] || "none", effectMap[String(options.effect || "none")] || ""].filter(Boolean).join(" ");
+    const overlayText = String(options.overlayText || "").trim().slice(0, 120);
+    const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
     const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
     const validated = createRenderPlan(plan);
     if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
@@ -352,7 +357,41 @@
         paint.fillRect(0, 0, width, height);
         const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
         const w = video.videoWidth * scale, h = video.videoHeight * scale;
+        paint.save();
+        paint.filter = visualFilter;
         paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
+        paint.restore();
+        if (overlayText) {
+          const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
+          paint.fillStyle = "rgba(0,0,0,.52)";
+          paint.fillRect(width * .035, bandY, width * .93, height * .13);
+          paint.fillStyle = "#f1ce86";
+          paint.font = "bold " + Math.round(height * .033) + "px Arial";
+          paint.textAlign = "center";
+          const words = overlayText.split(/\\s+/);
+          let line = "", lines = [];
+          for (const word of words) {
+            const candidate = line ? line + " " + word : word;
+            if (paint.measureText(candidate).width > width * .86 && line) { lines.push(line); line = word; }
+            else line = candidate;
+          }
+          if (line) lines.push(line);
+          lines.slice(0, 2).forEach((value, index) => paint.fillText(value, width / 2, bandY + height * .055 + index * height * .045));
+        }
+        paint.save();
+        paint.globalAlpha = .88;
+        paint.font = "900 " + Math.round(Math.max(18, width * .025)) + "px Arial,Helvetica,sans-serif";
+        paint.textAlign = "left";
+        paint.textBaseline = "middle";
+        const brandWidth = paint.measureText("BEGAVO").width;
+        const brandX = width - brandWidth - Math.round(width * .04), brandY = height - Math.round(height * .055);
+        paint.fillStyle = "rgba(4,7,11,.58)";
+        paint.fillRect(brandX - 10, brandY - 18, brandWidth + 20, 36);
+        paint.fillStyle = "#d2ad68";
+        paint.fillText("BEGA", brandX, brandY);
+        paint.fillStyle = "#d2d7dc";
+        paint.fillText("VO", brandX + paint.measureText("BEGA").width, brandY);
+        paint.restore();
         const opacity = transitionOpacity(elapsed, remaining, clipIndex, validated.clips.length, transitionSeconds);
         if (opacity > 0) {
           paint.fillStyle = "rgba(0, 0, 0, " + opacity.toFixed(3) + ")";
