@@ -264,6 +264,7 @@
     const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
     const soundtrack = String(options.soundtrack || "none");
     const musicVolume = clamp(finite(options.musicVolume, 0.35), 0, 1);
+    const originalVolume = clamp(finite(options.originalVolume, 1), 0, 1);
     const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
     const validated = createRenderPlan(plan);
     if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
@@ -279,7 +280,7 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null, musicNodes = [], musicScheduled = false;
+    let sourceNode, originalGainNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null, musicNodes = [], musicScheduled = false;
     const onTrackEnded = () => controller.abort();
     const cleanup = () => {
       if (captureTracks) captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
@@ -298,6 +299,7 @@
       });
       musicNodes = [];
       try { sourceNode?.disconnect(); } catch (_) {}
+      try { originalGainNode?.disconnect(); } catch (_) {}
       try { video.pause(); video.removeAttribute("src"); video.load(); } catch (_) {}
       if (canvas) { canvas.width = 1; canvas.height = 1; }
       URL.revokeObjectURL(url);
@@ -324,7 +326,10 @@
       await audioResumePromise;
       audioDestination = audioContext.createMediaStreamDestination();
       sourceNode = audioContext.createMediaElementSource(video);
-      sourceNode.connect(audioDestination);
+      originalGainNode = audioContext.createGain();
+      originalGainNode.gain.value = originalVolume;
+      sourceNode.connect(originalGainNode);
+      originalGainNode.connect(audioDestination);
       const scheduleMusic = () => {
         if (musicScheduled) return;
         musicScheduled = true;
