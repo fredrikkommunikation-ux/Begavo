@@ -433,7 +433,7 @@
   const neuralTitle=document.createElement("strong");
   neuralTitle.textContent="🧠 Neural Director – smart klipphjälp";
   const neuralDescription=document.createElement("p");
-  neuralDescription.textContent="Analysera videon lokalt och få flera korta klippförslag. Du väljer själv vilket förslag som används i redigeringen.";
+  neuralDescription.textContent="Analysera videon lokalt. Välj ett klipp för vanlig redigering eller markera flera och skapa ett färdigt montage med filter, text och ljud.";
   neuralDescription.style.cssText="margin:8px 0;color:#c3ccd8;font-size:.92rem;line-height:1.45";
   const neuralAnalyze=document.createElement("button");
   neuralAnalyze.type="button";
