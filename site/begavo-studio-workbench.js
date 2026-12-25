@@ -41,11 +41,14 @@
   root.innerHTML = `
     <div class="bw-head"><div><h2>BEGAVO Studio</h2><div class="bw-muted">Skapa och redigera lokalt på din enhet.</div></div><span class="bw-muted">Privat utvecklingsläge</span></div>
     <div class="bw-actions">
-      <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>\n      <button class="bw-btn" type="button" data-add-image>▧ Lägg till bild</button>
+      <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>
+      <button class="bw-btn" type="button" data-add-image>▧ Lägg till bild</button>
       <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>
-      <button class="bw-btn" type="button" data-save>Spara utkast</button>\n      <button class="bw-btn" type="button" data-open-draft>Öppna senaste utkast</button>
+      <button class="bw-btn" type="button" data-save>Spara utkast</button>
+      <button class="bw-btn" type="button" data-open-draft>Öppna senaste utkast</button>
       <input type="file" accept="video/*" multiple hidden data-video-input>
-      <input type="file" accept="audio/*" hidden data-audio-input>\n      <input type="file" accept="image/*" multiple hidden data-image-input>
+      <input type="file" accept="audio/*" hidden data-audio-input>
+      <input type="file" accept="image/*" multiple hidden data-image-input>
     </div>
     <div class="bw-preview"><video playsinline controls data-preview></video></div>
     <div class="bw-muted" data-preview-note>Välj en video för att börja. Originalfilerna stannar på din enhet.</div>
@@ -53,7 +56,9 @@
     <div class="bw-grid">
       <div class="bw-field"><label for="bw-trim-in">Börja klippet (sekunder)</label><input id="bw-trim-in" type="number" min="0" step=".1" value="0" data-trim-in></div>
       <div class="bw-field"><label for="bw-trim-out">Sluta klippet (sekunder)</label><input id="bw-trim-out" type="number" min=".1" step=".1" data-trim-out></div>
-      <div class="bw-field"><label for="bw-speed">Uppspelningshastighet</label><select id="bw-speed" data-speed><option value="0.5">0,5× långsam</option><option value="0.75">0,75×</option><option value="1" selected>Normal</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2× snabb</option></select></div>\n      <div class="bw-field"><label for="bw-transition">Övergång</label><select id="bw-transition" data-transition><option value="fade">Mjuk toning</option><option value="cut">Direkt klipp</option></select></div>\n      <div class="bw-field"><label for="bw-filter">Bildstil</label><select id="bw-filter" data-filter><option value="none">Original</option><option value="vivid">Klar och färgstark</option><option value="warm">Varm</option><option value="mono">Svartvit</option><option value="cinematic">Filmisk</option></select></div>
+      <div class="bw-field"><label for="bw-speed">Uppspelningshastighet</label><select id="bw-speed" data-speed><option value="0.5">0,5× långsam</option><option value="0.75">0,75×</option><option value="1" selected>Normal</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2× snabb</option></select></div>
+      <div class="bw-field"><label for="bw-transition">Övergång</label><select id="bw-transition" data-transition><option value="fade">Mjuk toning</option><option value="cut">Direkt klipp</option></select></div>
+      <div class="bw-field"><label for="bw-filter">Bildstil</label><select id="bw-filter" data-filter><option value="none">Original</option><option value="vivid">Klar och färgstark</option><option value="warm">Varm</option><option value="mono">Svartvit</option><option value="cinematic">Filmisk</option></select></div>
       <div class="bw-field"><label for="bw-ratio">Videoformat</label><select id="bw-ratio" data-ratio><option value="portrait">Mobil 9:16</option><option value="landscape">Liggande 16:9</option><option value="square">Kvadrat 1:1</option></select></div>
       <div class="bw-field"><label for="bw-title">Text i filmen</label><input id="bw-title" maxlength="180" placeholder="Skriv en titel eller ett budskap" data-title></div>
       <div class="bw-field"><label for="bw-position">Textens placering</label><select id="bw-position" data-position><option value="bottom">Nederst</option><option value="center">Mitten</option><option value="top">Överst</option></select></div>
@@ -61,7 +66,8 @@
       <div class="bw-field"><label for="bw-original-volume">Originalljud (%)</label><input id="bw-original-volume" type="range" min="0" max="100" value="100" data-original-volume></div>
     </div>
     <div class="bw-actions">
-      <button class="bw-btn" type="button" data-apply-trim>Uppdatera klipp</button>\n      <button class="bw-btn" type="button" data-split> Dela vid pauspunkt</button>
+      <button class="bw-btn" type="button" data-apply-trim>Uppdatera klipp</button>
+      <button class="bw-btn" type="button" data-split> Dela vid pauspunkt</button>
       <button class="bw-btn" type="button" data-add-title>Lägg till text</button>
       <button class="bw-btn primary" type="button" data-export>Rendera färdig video</button>
     </div>
@@ -147,7 +153,8 @@
     status("Klippet är klart att redigera.");
   }
   $("[data-add-video]").addEventListener("click", () => $("[data-video-input]").click());
-  $("[data-add-audio]").addEventListener("click", () => $("[data-audio-input]").click());\n  $("[data-add-image]").addEventListener("click", () => $("[data-image-input]").click());
+  $("[data-add-audio]").addEventListener("click", () => $("[data-audio-input]").click());
+  $("[data-add-image]").addEventListener("click", () => $("[data-image-input]").click());
   $("[data-video-input]").addEventListener("change", async event => {
     const files = Array.from(event.target.files || []);
     for (const file of files) {
