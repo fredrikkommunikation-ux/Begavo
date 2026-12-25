@@ -59,6 +59,17 @@ test("validates and bounds local model observations", async () => {
   assert.equal(result.weightsVerified, false);
 });
 
+test("does not execute inference for an unqualified model adapter", async () => {
+  let inferenceStarted = false;
+  const result = await director.runLocalModel({
+    manifest: { id: "blocked-before-inference", version: "1.0", runtime: "local", capabilities: ["object"], weightsVerified: true },
+    infer: async () => { inferenceStarted = true; return [{ task: "object", label: "person", timestamp: 1, confidence: 1 }]; }
+  }, {}, 5);
+  assert.equal(result.status, "unverified");
+  assert.equal(inferenceStarted, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.observations)), []);
+});
+
 test("does not trust an adapter's self-declared verified-weight flag", async () => {
   const result = await director.runLocalModel({
     manifest: { id: "self-certified", version: "9.9", runtime: "local", capabilities: ["object"], weightsVerified: true, weightsSha256: "deadbeef", license: "Apache-2.0" },
