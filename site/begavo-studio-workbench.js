@@ -26,6 +26,8 @@
   .bw-field input,.bw-field select,.bw-field textarea{width:100%;min-width:0;border:1px solid #536781;border-radius:9px;padding:11px;background:#f8fafc;color:#101827;font:inherit}
   .bw-field textarea{min-height:76px;resize:vertical}
   .bw-clips{display:grid;gap:8px;margin:12px 0}
+  .bw-captions{display:grid;gap:7px;margin:10px 0}
+  .bw-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--bw-panel);border:1px solid var(--bw-line);border-radius:9px;font-size:13px}
   .bw-clip{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;background:var(--bw-panel);border:1px solid var(--bw-line);border-radius:10px}
   .bw-clip small{display:block;color:#b4c0d0;margin-top:4px}
   .bw-progress{height:9px;border-radius:99px;background:#29384f;overflow:hidden;margin:12px 0}
@@ -69,6 +71,7 @@
       <div class="bw-field"><label for="bw-quality">Exportkvalitet</label><select id="bw-quality" data-quality><option value="720">HD 720p – snabbare</option><option value="1080" selected>Full HD 1080p</option></select></div>
       <div class="bw-field"><label for="bw-original-volume">Originalljud (%)</label><input id="bw-original-volume" type="range" min="0" max="100" value="100" data-original-volume></div>
     </div>
+    <div class="bw-captions" data-captions></div>
     <div class="bw-actions">
       <button class="bw-btn" type="button" data-apply-trim>Uppdatera klipp</button>
       <button class="bw-btn" type="button" data-split> Dela vid pauspunkt</button>
@@ -143,6 +146,24 @@
       list.appendChild(row);
     });
     if (!project.clips.length) list.innerHTML = '<div class="bw-muted">Dina videoklipp visas här.</div>';
+    const captions = $("[data-captions]");
+    captions.innerHTML = "";
+    project.overlays.forEach((overlay, index) => {
+      const row = document.createElement("div");
+      row.className = "bw-caption";
+      const label = document.createElement("span");
+      label.textContent = (index + 1) + ". " + overlay.text + " · " + overlay.start.toFixed(1) + "–" + overlay.end.toFixed(1) + " s";
+      const remove = document.createElement("button");
+      remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
+      remove.addEventListener("click", () => {
+        project = engine.removeTextOverlay(project, overlay.id);
+        refresh();
+        status("Textningen har tagits bort.");
+      });
+      row.append(label, remove);
+      captions.appendChild(row);
+    });
+    if (!project.overlays.length) captions.innerHTML = '<div class="bw-muted">Dina textningar visas här när du lägger till dem.</div>';
   };
   async function loadPreview(clip) {
     if (!clip) return;
@@ -363,7 +384,7 @@
     if (!text || !project.duration) { status("Skriv en text och lägg till video först.",true);return; }
     try {
       project = engine.addTextOverlay(project,{text,start:Number($("[data-caption-start]").value),end:Number($("[data-caption-end]").value) || project.duration,position:$("[data-position]").value});
-      status("Texten har lagts till i filmen.");
+      refresh();status("Textningen har lagts till i filmen.");
     } catch(error) { status(error.message,true); }
   });
   $("[data-open-draft]").addEventListener("click", async () => {
