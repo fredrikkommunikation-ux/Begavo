@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e">
+<title>BEGAVO Neural Director – kreativ teststudio</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#14191f;--line:#29323c;--gold:#e7bd70;--muted:#aab4bf;--text:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26313b 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(900px,100%);margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}.brand{font-weight:900;letter-spacing:.13em}.brand span{color:var(--gold)}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+h1{font-size:clamp(28px,6vw,46px);line-height:1.05;margin:12px 0}.lead{color:var(--muted);max-width:650px;margin:0 0 24px}
+.panel{background:linear-gradient(145deg,#171e26,#10151a);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0;box-shadow:0 18px 50px #0005}
+label{display:block;font-weight:700;margin-bottom:9px}.hint{font-size:13px;color:var(--muted);margin:7px 0 0}
+textarea,input[type=file]{width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px}
+textarea{min-height:130px;resize:vertical}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button{border:1px solid #46515d;border-radius:13px;padding:12px 16px;font:700 15px system-ui;cursor:pointer;background:#202a34;color:var(--text)}
+button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}
+button:disabled{opacity:.5;cursor:not-allowed}
+.status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
+video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}
+#result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}
+.warning{display:none;border:1px solid #a34a4a;background:#351919;color:#ffdada;border-radius:12px;padding:12px;margin-top:12px}
+footer{font-size:12px;color:var(--muted);padding:10px 2px}
+@media(max-width:520px){main{padding:16px 12px 34px}.panel{padding:14px}.actions button{flex:1}}
+</style>
+</head>
+<body>
+<main>
+<header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO</div></header>
+<h1>Du beskriver.<br><span style="color:var(--gold)">Regissören planerar.</span></h1>
+<p class="lead">Skriv eller prata om vad som ska hända i filmen. Teststudion gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. Allt körs lokalt i webbläsaren.</p>
+
+<section class="panel">
+<label for="idea">Vad ska hända i filmen?</label>
+<textarea id="idea" maxlength="1600" placeholder="Exempel: En moped står ensam på en mörk väg. Motorn startar, kameran åker nära framhjulet och mopeden kör iväg medan gnistor flyger bakom den. Dramatiskt, realistiskt och filmiskt."></textarea>
+<div class="actions">
+<button id="mic" type="button">🎙️ Prata in</button>
+<button id="clear" type="button">Rensa</button>
+<button id="make" class="primary" type="button">✦ Skapa filmplan</button>
+</div>
+<div class="status" id="micStatus" aria-live="polite">Du kan skriva eller använda mikrofonen om webbläsaren stöder taligenkänning.</div>
+<div class="warning" id="blocked" role="alert">Den här instruktionen kan inte användas. BEGAVO Neural Director skapar inte pornografiskt eller sexuellt explicit innehåll. Ändra beskrivningen och försök igen.</div>
+</section>
+
+<section class="panel">
+<label for="videoFile">Lägg till en video att planera redigering för (valfritt)</label>
+<input id="videoFile" type="file" accept="video/*">
+<p class="hint">Videon öppnas lokalt på din enhet. Den laddas inte upp och publiceras inte.</p>
+<video id="preview" controls playsinline hidden></video>
+</section>
+
+<section class="panel" id="result" aria-live="polite">
+<h2 style="margin:0 0 8px">Din filmplan</h2>
+<p class="hint" id="summary"></p>
+<div id="shots"></div>
+<div class="actions"><button id="copy" type="button">Kopiera filmplan</button></div>
+<p class="hint">Detta är en lokal prototyp för planering – inte en generativ videomodell. Den renderar ännu inte nya visuella effekter.</p>
+</section>
+<footer>BEGAVO Neural Director · Kostnadsfri lokal prototyp · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
+</main>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
+let recognition = null, lastPlan = '';
+const forbidden = [
+  /\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,
+  /\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,
+  /\b(blowjob|oral sex|genital|genitals|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i
+];
+function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
+function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function makePlan(){
+ const prompt=idea.value.trim();
+ warning.style.display='none'; result.style.display='none';
+ if(!prompt){status.textContent='Skriv eller prata in vad som ska hända först.';return;}
+ if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före planering.';return;}
+ const p=prompt.toLowerCase();
+ const fire=/brand|brinna|eld|låga|flamma|explosion|explod|gnistor|burn|fire|flame|explode|spark/.test(p);
+ const action=/kör|jagar|spring|flyger|hoppar|sladd|krasch|faller|attack|rör sig|åker|drift|chase|run|drive|crash|jump|fall/.test(p);
+ const vehicle=/moped|motorcykel|motorbike|bil|car|lastbil|truck|fordon|vehicle|cykel/.test(p);
+ const water=/vatten|regn|hav|våg|storm|water|rain|ocean|wave/.test(p);
+ const night=/natt|mörker|dark|night|skymning/.test(p);
+ const sci=/rymd|framtid|robot|alien|fantasy|magisk|space|future|sci-fi/.test(p);
+ const effects=[];
+ if(fire) effects.push('Kontrollerad eld, glöd och gnistor som följer scenens ljus och perspektiv');
+ if(water) effects.push('Partiklar, regn eller vattenstänk med realistisk rörelse');
+ if(sci) effects.push('Atmosfäriska ljusfenomen och diskreta fantasy-/sci-fi-element');
+ if(!effects.length) effects.push('Djup, atmosfär och subtila ljusförändringar utan att överdriva scenen');
+ const shots=[
+  ['01 · ETABLERING','Bred, stabil öppningsbild som visar platsen och huvudmotivet. Långsam kamerainåkning.'],
+  ['02 · DETALJ','Närbild på den viktigaste detaljen. Kort skärpedjup och kontrollerad fokusförflyttning.'],
+  ['03 · HÄNDELSEN',action?'Följ rörelsen med mjuk tracking-kamera. Behåll motivet tydligt i bild och bygg upp tempot.':'Låt händelsen utvecklas gradvis med en tydlig kamerarörelse och ett visuellt fokus.'],
+  ['04 · EFFEKT OCH LJUD',effects.join('. ')+'. Lägg effektljud synkroniserat med händelsen och behåll begripligt originalljud.'],
+  ['05 · FINAL','Avsluta med en stark, lättläst komposition. Håll slutbilden en kort stund så att ögonblicket landar.']
+ ];
+ if(vehicle) shots[1][1]='Detalj på fordonets material, hjul, strålkastare eller motor. Kameran rör sig nära utan att tappa motivets form.';
+ if(night) shots[0][1]+=' Bevara detaljer i skuggorna och använd riktat kantljus.';
+ if(fire) shots[3][1]+=' Eld och explosioner ska vara visuella filmeffekter, inte instruktioner för verklig skadegörelse.';
+ $('summary').textContent='Regissörens tolkning: '+prompt+' · Föreslagen rytm: 5 scener, tydlig stegring och stark final.';
+ $('shots').innerHTML=shots.map(s=>'<div class="shot"><strong>'+safeText(s[0])+'</strong><p>'+safeText(s[1])+'</p></div>').join('')+'<div class="shot"><strong>VISUELL STIL</strong><p>Filmiskt ljus, konsekvent färggradering, naturlig rörelseoskärpa och stabil kontinuitet mellan klippen.</p><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">Effekter</span>';
+ lastPlan='BEGAVO NEURAL DIRECTOR\n'+prompt+'\n\n'+shots.map(s=>s[0]+'\n'+s[1]).join('\n\n')+'\n\nVISUELL STIL\nFilmiskt ljus, konsekvent färggradering, naturlig rörelseoskärpa och stabil kontinuitet.';
+ result.style.display='block';status.textContent='Filmplan skapad lokalt. Ingen video har laddats upp.';
+ result.scrollIntoView({behavior:'smooth',block:'start'});
+}
+$('make').addEventListener('click',makePlan);
+$('clear').addEventListener('click',()=>{idea.value='';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen är rensad.';});
+$('mic').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
+ if(recognition){recognition.stop();recognition=null;$('mic').textContent='🎙️ Prata in';return;}
+ recognition=new SR();recognition.lang='sv-SE';recognition.interimResults=true;recognition.continuous=true;
+ recognition.onstart=()=>{$('mic').textContent='⏹ Stoppa inspelning';status.textContent='Lyssnar… prata tydligt.';};
+ recognition.onresult=e=>{let text='';for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript+' ';idea.value=(idea.value+' '+text).trim();};
+ recognition.onerror=()=>{status.textContent='Mikrofonen kunde inte starta. Kontrollera webbläsarens mikrofontillstånd.';};
+ recognition.onend=()=>{$('mic').textContent='🎙️ Prata in';recognition=null;};
+ recognition.start();
+});
+$('videoFile').addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];const video=$('preview');
+ if(video.dataset.url)URL.revokeObjectURL(video.dataset.url);
+ if(!file){video.hidden=true;return;}
+ const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.hidden=false;status.textContent='Videon visas lokalt på enheten.';
+});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastPlan);status.textContent='Filmplanen kopierades.';}catch(e){status.textContent='Kopiering stöds inte här. Markera och kopiera texten manuellt.';}});
+window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
+})();
+</script>
+</body>
+</html>
