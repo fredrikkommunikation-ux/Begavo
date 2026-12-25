@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "project": "BEGAVO Neural Director",
+  "status": "empty-by-design",
+  "splits": ["train", "validation", "held-out-test"],
+  "requiredCaseFields": [
+    "caseId",
+    "mediaSha256",
+    "durationSeconds",
+    "width",
+    "height",
+    "hasSpeech",
+    "hasMusic",
+    "language",
+    "rightsReference",
+    "annotationVersion",
+    "split"
+  ],
+  "cases": []
+}
