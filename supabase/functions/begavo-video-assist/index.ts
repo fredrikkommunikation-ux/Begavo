@@ -1,0 +1,151 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+
+const PLAN_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    title: { type: "string" },
+    concept: { type: "string" },
+    summary: { type: "string" },
+    duration_seconds: { type: "integer" },
+    aspect_ratio: { type: "string", enum: ["9:16", "16:9", "1:1"] },
+    visual_style: { type: "string" },
+    music_mood: { type: "string" },
+    voiceover: { type: "string" },
+    shots: {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          seconds: { type: "integer" },
+          visual: { type: "string" },
+          camera: { type: "string" },
+          on_screen_text: { type: "string" },
+        },
+        required: ["seconds", "visual", "camera", "on_screen_text"],
+      },
+    },
+    edit_steps: { type: "array", items: { type: "string" } },
+    generation_prompt: { type: "string" },
+    questions: { type: "array", items: { type: "string" } },
+  },
+  required: ["title", "concept", "summary", "duration_seconds", "aspect_ratio", "visual_style", "music_mood", "voiceover", "shots", "edit_steps", "generation_prompt", "questions"],
+};
+
+const SYSTEM_PROMPT = [
+  "Du är BEGAVO Studio AI-regissör och klippassistent.",
+  "Svara alltid på svenska om inte användaren uttryckligen ber om annat.",
+  "Förvandla användarens naturliga instruktion till en tydlig, kreativ och praktiskt genomförbar videoplan.",
+  "Om läget är create: planera en ny video från textbeskrivningen. Om läget är edit: planera ändringar i användarens egen video. Påstå aldrig att du har sett eller analyserat själva videofilen om inga bildrutor eller videodata har skickats.",
+  "Gör planen konkret: tydlig början, mitt och slut; bildutsnitt, kamerarörelse, klipptempo, textskyltar, berättarröst och musikstämning när det passar.",
+  "Anpassa längd och format efter användarens avsikt. Standard för social mobilvideo är 9:16 och 15–30 sekunder; för längre presentationer kan 16:9 vara bättre.",
+  "För annonser: visa objektet tydligt, använd korrekta och sanningsenliga produktuppgifter, hitta inte på skick, pris, prestanda eller egenskaper.",
+  "Föreslå inte musik med upphovsrättsproblem. Ange bara en stämning eller typ av musik; själva musikvalet görs från BEGAVO:s licenskontrollerade bank.",
+  "Skriv en färdig generation_prompt som kan skickas vidare till en ansluten videogenerator. Hitta inte på att videon redan har genererats.",
+  "Om instruktionen är oklar, gör ändå ett användbart första förslag och lägg högst tre korta frågor i questions.",
+  "Håll allt begripligt för nybörjare och undvik onödig fackjargong."
+].join("\n");
+
+const recentRequests = new Map<string, { started: number; count: number }>();
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return json({ error: "POST required" }, 405);
+
+  try {
+    const authHeader = req.headers.get("Authorization") || "";
+    const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (!token) return json({ error: "Du måste vara inloggad för att använda AI-assistenten." }, 401);
+
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const openAiKey = Deno.env.get("OPENAI_API_KEY") || "";
+    if (!supabaseUrl || !anonKey) return json({ error: "BEGAVO:s inloggningstjänst är inte konfigurerad." }, 503);
+    if (!openAiKey) return json({ error: "AI-assistenten är inte aktiverad ännu. Försök igen senare." }, 503);
+
+    const authClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: authData, error: authError } = await authClient.auth.getUser(token);
+    const user = authData?.user;
+    if (authError || !user) return json({ error: "Din inloggning har gått ut. Logga in igen." }, 401);
+
+    const now = Date.now();
+    const previous = recentRequests.get(user.id);
+    if (previous && now - previous.started < 60_000 && previous.count >= 3) {
+      return json({ error: "Du har gjort flera AI-förfrågningar på kort tid. Vänta en minut och försök igen." }, 429);
+    }
+    if (!previous || now - previous.started >= 60_000) recentRequests.set(user.id, { started: now, count: 1 });
+    else recentRequests.set(user.id, { started: previous.started, count: previous.count + 1 });
+
+    const body = await req.json();
+    const prompt = typeof body?.prompt === "string" ? body.prompt.trim().slice(0, 2000) : "";
+    const mode = body?.mode === "edit" ? "edit" : "create";
+    const videoDuration = Number(body?.video?.duration_seconds);
+    if (prompt.length < 4) return json({ error: "Skriv eller prata in lite mer om videon du vill skapa." }, 400);
+
+    const userInput = [
+      "Arbetsläge: " + (mode === "edit" ? "Ändra användarens egen video" : "Skapa en ny video från en idé"),
+      mode === "edit" ? "En egen video är vald. Du har inte fått videobilder och får därför inte beskriva dess innehåll som om du sett den." : "Ingen befintlig video behöver användas.",
+      Number.isFinite(videoDuration) && videoDuration > 0 ? "Videons längd: " + Math.round(videoDuration) + " sekunder." : "",
+      "Användarens instruktion: " + prompt,
+    ].filter(Boolean).join("\n");
+
+    const model = Deno.env.get("BEGAVO_VIDEO_ASSIST_MODEL") || "gpt-6.2-sol";
+    const response = await fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + openAiKey, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        instructions: SYSTEM_PROMPT,
+        input: userInput,
+        max_output_tokens: 1600,
+        text: {
+          format: {
+            type: "json_schema",
+            name: "begavo_video_plan",
+            strict: true,
+            schema: PLAN_SCHEMA,
+          },
+        },
+      }),
+    });
+
+    const result = await response.json();
+    if (!response.ok) {
+      console.error("BEGAVO video AI provider error:", response.status, result?.error?.type || "unknown");
+      return json({ error: "AI-assistenten kunde inte skapa en plan just nu. Försök igen om en liten stund." }, 502);
+    }
+
+    const outputText = typeof result.output_text === "string" ? result.output_text :
+      (result.output || []).flatMap((item: any) => item.content || [])
+        .filter((part: any) => part.type === "output_text" && typeof part.text === "string")
+        .map((part: any) => part.text).join("");
+    if (!outputText) return json({ error: "AI:n gav inget färdigt planförslag. Försök med en tydligare beskrivning." }, 502);
+
+    let plan: any;
+    try { plan = JSON.parse(outputText); }
+    catch { return json({ error: "AI:ns plan kunde inte läsas. Försök igen." }, 502); }
+
+    return json({
+      success: true,
+      plan,
+      model,
+      mode,
+      video_generation_available: false,
+      message: "AI-planen är klar. Videon har inte genererats ännu.",
+    });
+  } catch (error) {
+    console.error("begavo-video-assist:", error instanceof Error ? error.message : "unknown");
+    return json({ error: "Något gick fel när AI-planen skapades. Försök igen." }, 500);
+  }
+});
