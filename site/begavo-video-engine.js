@@ -102,7 +102,9 @@
       inPoint,
       outPoint: Math.min(duration, outPoint),
       playbackRate: Math.max(0.25, Math.min(4, Number(input.playbackRate) || 1)),
-      filter: String(input.filter || "none"),\n      transitionIn: Math.max(0, Math.min(2, Number(input.transitionIn ?? 0.25))),\n      transitionOut: Math.max(0, Math.min(2, Number(input.transitionOut ?? 0.25)))
+      filter: String(input.filter || "none"),
+      transitionIn: Math.max(0, Math.min(2, Number(input.transitionIn ?? 0.25))),
+      transitionOut: Math.max(0, Math.min(2, Number(input.transitionOut ?? 0.25)))
     };
     const index = Number.isInteger(input.index) ? Math.max(0, Math.min(next.clips.length, input.index)) : next.clips.length;
     next.clips.splice(index, 0, clip);
@@ -460,7 +462,8 @@
           video.addEventListener("error", fail, { once: true });
           if (Math.abs(video.currentTime - clip.inPoint) < 0.02) ready();
         });
-        if (index === 0) {\n      const audioNodes = [];
+        if (index === 0) {
+      const audioNodes = [];
       if (audioContext && audioDestination) {
         for (const track of project.audioTracks) {
           const asset = await loadAsset(track.assetId);
@@ -489,7 +492,8 @@
         }
       }
 
-        }\n        await video.play();
+        }
+        await video.play();
         const clipDuration = (clip.outPoint - clip.inPoint) / video.playbackRate;
         const clipStart = performance.now();
         await new Promise((resolve, reject) => {
