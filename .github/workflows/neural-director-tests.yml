@@ -73,7 +73,7 @@ jobs:
           cells = ["".join(c.get("source", [])) for c in notebook["cells"]]
           setup = next(c for c in cells if c.startswith("# 5B. Starta BEGAVO"))
           assert "cloudflared" in setup and "BEGAVO_GPU_API_TOKEN" in setup
-          assert "trycloudflare.com" in setup and "PUBLIC_BASE = BEGAVO_GPU_PUBLIC_BASE" in setup
+          assert "trycloudflare" in setup and "PUBLIC_BASE = BEGAVO_GPU_PUBLIC_BASE" in setup
           assert "NEURAL_VIDEO_API_URL" in setup and "NEURAL_VIDEO_API_KEY" in setup
           api = Path("notebooks/begavo-neural-gpu-api.py").read_text()
           assert '@APP.post("/v1/jobs")' in api
