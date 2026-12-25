@@ -2,11 +2,11 @@
  * Analysis and rendering run in the browser after this script is loaded.
  * The source video is never uploaded; no remote model or inference API is used.
  * Heuristic image scoring, NOT an AI model. Produces a reviewable EDL only.
- * Dormant unless window.__BEGAVO_NEURAL_DIRECTOR_DEV__ === true.
+ * Dormant unless window.__BEGAVO_NEURAL_DIRECTOR_ENABLED__ === true.
  */
 (() => {
   "use strict";
-  if (typeof window === "undefined" || window.__BEGAVO_NEURAL_DIRECTOR_DEV__ !== true) return;
+  if (typeof window === "undefined" || window.__BEGAVO_NEURAL_DIRECTOR_ENABLED__ !== true) return;
   if (window.BEGAVO_NeuralDirector) return;
 
   const DEFAULTS = Object.freeze({
