@@ -18,7 +18,13 @@ const PLAN_SCHEMA = {
     duration_seconds: { type: "integer" },
     aspect_ratio: { type: "string", enum: ["9:16", "16:9", "1:1"] },
     visual_style: { type: "string" },
+    color_grade: { type: "string" },
+    editing_rhythm: { type: "string" },
+    transition_style: { type: "string" },
     music_mood: { type: "string" },
+    sound_design: { type: "string" },
+    hook: { type: "string" },
+    call_to_action: { type: "string" },
     voiceover: { type: "string" },
     shots: {
       type: "array",
@@ -38,7 +44,7 @@ const PLAN_SCHEMA = {
     generation_prompt: { type: "string" },
     questions: { type: "array", items: { type: "string" } },
   },
-  required: ["title", "concept", "summary", "duration_seconds", "aspect_ratio", "visual_style", "music_mood", "voiceover", "shots", "edit_steps", "generation_prompt", "questions"],
+  required: ["title", "concept", "summary", "duration_seconds", "aspect_ratio", "visual_style", "color_grade", "editing_rhythm", "transition_style", "music_mood", "sound_design", "hook", "call_to_action", "voiceover", "shots", "edit_steps", "generation_prompt", "questions"],
 };
 
 const SYSTEM_PROMPT = [
@@ -46,6 +52,10 @@ const SYSTEM_PROMPT = [
   "Svara alltid på svenska om inte användaren uttryckligen ber om annat.",
   "Förvandla användarens naturliga instruktion till en tydlig, kreativ och praktiskt genomförbar videoplan.",
   "Om läget är create: planera en ny video från textbeskrivningen. Om läget är edit: planera ändringar i användarens egen video. Om stillbilder bifogas ska du analysera just dessa bilder, men inte dra slutsatser om delar av videon som inte syns. Påstå aldrig att du har sett eller analyserat videon om inga bildrutor eller videodata har skickats.",
+  "Arbeta som en erfaren filmregissör, reklamklippare och ljuddesigner. Gör en tydlig dramaturgisk båge med en stark öppning under de första 1–2 sekunderna, en mitt som bygger intresse och ett avslut med tydlig payoff.",
+  "Planera normalt 4–8 distinkta scener med realistisk tidsfördelning. Varje scen ska ha konkret motiv, bildutsnitt, kamerarörelse och eventuell kort text. Undvik upprepade generiska scener.",
+  "Beskriv en sammanhängande färggradering, klipprytm och övergångsstil. Ange ljuddesign med diskreta ljudeffekter och hur musikens energi ska byggas. Håll dialog och berättarröst korta och naturliga.",
+  "Skriv hook som en kort öppningsrad och call_to_action som ett passande avslut när formatet behöver det. Lämna fält tomma om de inte passar. Hitta inte på produktfakta eller visuellt innehåll som inte syns i de inskickade stillbilderna.",
   "Gör planen konkret: tydlig början, mitt och slut; bildutsnitt, kamerarörelse, klipptempo, textskyltar, berättarröst och musikstämning när det passar.",
   "Anpassa längd och format efter användarens avsikt. Standard för social mobilvideo är 9:16 och 15–30 sekunder; för längre presentationer kan 16:9 vara bättre.",
   "För annonser: visa objektet tydligt, använd korrekta och sanningsenliga produktuppgifter, hitta inte på skick, pris, prestanda eller egenskaper.",
