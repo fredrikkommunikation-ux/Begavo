@@ -27,8 +27,11 @@ Free Google Colab is temporary, quota-limited and interactive. It is suitable fo
 On a CUDA GPU runtime, install DiffSynth-Studio and this worker's dependencies:
 
 ```bash
-git clone --depth 1 https://github.com/modelscope/DiffSynth-Studio.git
+git init DiffSynth-Studio
 cd DiffSynth-Studio
+git remote add origin https://github.com/modelscope/DiffSynth-Studio.git
+git fetch --depth 1 origin 7e0e5171c47404a6d1fc26f994253f7bd1adf2f3
+git checkout --detach FETCH_HEAD
 pip install -e .
 cd -
 pip install -r gpu-worker/requirements.txt
