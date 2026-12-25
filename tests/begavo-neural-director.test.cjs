@@ -77,6 +77,25 @@ test("exposes the isolated multi-clip renderer", () => {
   assert.equal(typeof director.renderPlanToBlob, "function");
 });
 
+test("requires both live video and audio tracks for export", () => {
+  const track = () => ({ readyState: "live" });
+  const stream = {
+    getVideoTracks: () => [track()],
+    getAudioTracks: () => [track()]
+  };
+  const result = director.validateCaptureTracks(stream);
+  assert.equal(result.videoTracks.length, 1);
+  assert.equal(result.audioTracks.length, 1);
+  assert.throws(() => director.validateCaptureTracks({
+    getVideoTracks: () => [track()],
+    getAudioTracks: () => []
+  }), /ljudspår/);
+  assert.throws(() => director.validateCaptureTracks({
+    getVideoTracks: () => [{ readyState: "ended" }],
+    getAudioTracks: () => [track()]
+  }), /avslutades/);
+});
+
 test("renderer refuses an empty edit plan before accessing browser media APIs", async () => {
   const file = new Blob(["video"], { type: "video/webm" });
   await assert.rejects(
