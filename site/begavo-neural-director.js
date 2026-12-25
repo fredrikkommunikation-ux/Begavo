@@ -105,8 +105,9 @@
       const frames = [];
       for (let index = 0; index < totalSamples; index++) {
         const time = Math.min(Math.max(0, video.duration - 0.05), index * interval);
+        const seekReady = waitFor(video, "seeked");
         video.currentTime = time;
-        await waitFor(video, "seeked");
+        await seekReady;
         context.drawImage(video, 0, 0, canvas.width, canvas.height);
         const metrics = frameMetrics(context, canvas.width, canvas.height);
         const exposure = 1 - clamp(Math.abs(metrics.brightness - 0.48) / 0.48, 0, 1);
