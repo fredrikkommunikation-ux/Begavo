@@ -213,7 +213,7 @@ async function directorAuthenticatedUser(request, env) {
   const token = directorAccessToken(request);
   if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
   try {
-    const response = await fetch(String(env.SUPABASE_URL).replace(/\\/+$/, "") + "/auth/v1/user", {
+    const response = await fetch(String(env.SUPABASE_URL).replace(/\/+$/, "") + "/auth/v1/user", {
       headers: { apikey: env.SUPABASE_ANON_KEY, authorization: "Bearer " + token },
       cache: "no-store"
     });
@@ -226,7 +226,7 @@ async function directorAuthenticatedUser(request, env) {
 }
 
 async function directorQuotaRpc(user, env, name, args) {
-  const base = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  const base = String(env.SUPABASE_URL || "").replace(/\/+$/, "");
   if (!base || !env.SUPABASE_ANON_KEY || !user?.token) throw new Error("Kontotjänsten är inte konfigurerad.");
   const response = await fetch(base + "/rest/v1/rpc/" + name, {
     method: "POST",
