@@ -76,13 +76,21 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
-      if (!prompt) return json({ error: "Beskriv filmen först." }, 400);
+      const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
+      if (imageDataUrl && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5_600_000)) {
+        return json({ error: "Bilden måste vara PNG, JPEG eller WebP och högst 4 MB." }, 413);
+      }
+      if (!prompt && !imageDataUrl) return json({ error: "Ladda upp en bild eller beskriv filmen först." }, 400);
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång. Korta ned den och försök igen." }, 413);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Beskriv en annan typ av film." }, 400);
       if (!env.AI) return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
       const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Bestäm själv det antal scener som berättelsen behöver: aldrig ett fast standardantal och slå inte ihop separata viktiga händelser. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, realistisk fysik och exakt VFX-utseende. Skriv en negativ prompt i negativePrompt som motverkar flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Undvik att lägga till händelser som användaren inte bett om. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
-      const user = `Skapa en komplett scen-för-scen-regiplan för följande idé. Välj antal scener efter berättelsens verkliga händelser och dramaturgi.\n\n${prompt}`;
+      const userText = `Skapa en komplett scen-för-scen-regiplan för följande idé och/eller visuella referens. Om en bild bifogas ska du först beskriva motivet korrekt och bevara dess synliga kännetecken i filmplanen. Föreslå en passande filmisk berättelse om användaren inte har skrivit någon instruktion. Välj antal scener efter berättelsens verkliga händelser och dramaturgi.\n\n${prompt}`;
+      const user = imageDataUrl ? [
+        { type: "text", text: userText },
+        { type: "image_url", image_url: { url: imageDataUrl } }
+      ] : userText;
 
       try {
         const result = await env.AI.run(MODEL, {
