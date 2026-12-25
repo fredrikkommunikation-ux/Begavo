@@ -59,10 +59,10 @@
       <div class="bw-field"><label for="bw-trim-out">Sluta klippet (sekunder)</label><input id="bw-trim-out" type="number" min=".1" step=".1" data-trim-out></div>
       <div class="bw-field"><label for="bw-speed">Uppspelningshastighet</label><select id="bw-speed" data-speed><option value="0.5">0,5× långsam</option><option value="0.75">0,75×</option><option value="1" selected>Normal</option><option value="1.25">1,25×</option><option value="1.5">1,5×</option><option value="2">2× snabb</option></select></div>
       <div class="bw-field"><label for="bw-transition">Övergång</label><select id="bw-transition" data-transition><option value="fade">Mjuk toning</option><option value="cut">Direkt klipp</option></select></div>
-      <div class="bw-field"><label for="bw-filter">Bildstil</label><select id="bw-filter" data-filter><option value="none">Original</option><option value="vivid">Klar och färgstark</option><option value="warm">Varm</option><option value="mono">Svartvit</option><option value="cinematic">Filmisk</option></select></div>
+      <div class="bw-field"><label for="bw-filter">Bildstil</label><select id="bw-filter" data-filter><option value="none">Original</option><option value="vivid">Klar och färgstark</option><option value="warm">Varm</option><option value="mono">Svartvit</option><option value="cinematic">Filmisk</option></select></div>\n      <div class="bw-field"><label for="bw-motion">Rörelse på stillbilder</label><select id="bw-motion" data-motion><option value="ken-burns">Mjuk filmisk zoom</option><option value="none">Ingen rörelse</option></select></div>
       <div class="bw-field"><label for="bw-ratio">Videoformat</label><select id="bw-ratio" data-ratio><option value="portrait">Mobil 9:16</option><option value="landscape">Liggande 16:9</option><option value="square">Kvadrat 1:1</option></select></div>
       <div class="bw-field"><label for="bw-title">Text i filmen</label><input id="bw-title" maxlength="180" placeholder="Skriv en titel eller ett budskap" data-title></div>
-      <div class="bw-field"><label for="bw-position">Textens placering</label><select id="bw-position" data-position><option value="bottom">Nederst</option><option value="center">Mitten</option><option value="top">Överst</option></select></div>
+      <div class="bw-field"><label for="bw-position">Textens placering</label><select id="bw-position" data-position><option value="bottom">Nederst</option><option value="center">Mitten</option><option value="top">Överst</option></select></div>\n      <div class="bw-field"><label for="bw-caption-start">Text börjar (sekunder)</label><input id="bw-caption-start" type="number" min="0" step=".1" value="0" data-caption-start></div>\n      <div class="bw-field"><label for="bw-caption-end">Text slutar (sekunder)</label><input id="bw-caption-end" type="number" min=".1" step=".1" data-caption-end></div>
       <div class="bw-field"><label for="bw-quality">Exportkvalitet</label><select id="bw-quality" data-quality><option value="720">HD 720p – snabbare</option><option value="1080" selected>Full HD 1080p</option></select></div>
       <div class="bw-field"><label for="bw-original-volume">Originalljud (%)</label><input id="bw-original-volume" type="range" min="0" max="100" value="100" data-original-volume></div>
     </div>
@@ -264,7 +264,7 @@
     const clip = activeClip();if(!clip){status("Lägg till en video först.",true);return;}
     try {
       project = engine.setClipTrim(project,clip.id,Number($("[data-trim-in]").value),Number($("[data-trim-out]").value));
-      const next = {...clip,filter:$("[data-filter]").value};
+      const next = {...clip,filter:$("[data-filter]").value,motion:$("[data-motion]").value};
       project.clips = project.clips.map(item => item.id === clip.id ? next : item);
       project = engine.parseProject(engine.serializeProject(project));
       refresh();status("Klippet har uppdaterats.");
@@ -285,7 +285,7 @@
     const text = $("[data-title]").value.trim();
     if (!text || !project.duration) { status("Skriv en text och lägg till video först.",true);return; }
     try {
-      project = engine.addTextOverlay(project,{text,start:0,end:project.duration,position:$("[data-position]").value});
+      project = engine.addTextOverlay(project,{text,start:Number($("[data-caption-start]").value),end:Number($("[data-caption-end]").value) || project.duration,position:$("[data-position]").value});
       status("Texten har lagts till i filmen.");
     } catch(error) { status(error.message,true); }
   });
