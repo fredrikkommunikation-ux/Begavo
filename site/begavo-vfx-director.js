@@ -10,9 +10,44 @@
   const clampText = (value, max = 500) => String(value || "").trim().slice(0, max);
   const includes = (text, patterns) => patterns.some(pattern => pattern.test(text));
 
+  // Absolute product boundary: block pornography and sexually explicit
+  // generation requests before any scene/effect plan can be produced.
+  const DISALLOWED_CONTENT = [
+    /\b(?:porn|porno|pornography|pornographic|xxx)\b/i,
+    /\b(?:porr|pornografi|porrfilm|porrigt)\b/i,
+    /\b(?:explicit sexual|sexually explicit|graphic sex|sex act|sexual act|sexual intercourse)\b/i,
+    /\b(?:sexuellt explicit|grafiskt sex|sexhandling|samlag|sexscen)\b/i,
+    /\b(?:blowjob|handjob|orgasm|masturbat\w*|fetish|hardcore sex)\b/i,
+    /\b(?:oral sex|anal sex|genitalia|genitals)\b/i,
+    /\b(?:oralsex|analsex|könsorgan|könsdelar)\b/i
+  ];
+
+  function checkContentPolicy(prompt) {
+    const brief = clampText(prompt);
+    const blocked = includes(brief, DISALLOWED_CONTENT);
+    return Object.freeze({
+      allowed: !blocked,
+      status: blocked ? "blocked" : "allowed",
+      reason: blocked
+        ? "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll."
+        : null
+    });
+  }
+
   function plan(prompt, context = {}) {
     const brief = clampText(prompt);
     const normalized = brief.toLocaleLowerCase("sv-SE");
+    const policy = checkContentPolicy(brief);
+    if (!policy.allowed) {
+      return Object.freeze({
+        schemaVersion: 1, prompt: brief, effect: "blocked",
+        label: "Innehåll stoppat", status: "blocked",
+        generationAvailable: false, requiresQualifiedGenerativeModel: true,
+        targetConfirmationRequired: false, layers: Object.freeze([]),
+        requirements: Object.freeze([]), limitations: Object.freeze([policy.reason]),
+        policy
+      });
+    }
     const duration = Number(context.duration);
     const sourceDuration = Number.isFinite(duration) && duration > 0 ? duration : null;
 
@@ -116,5 +151,5 @@
     });
   }
 
-  window.BEGAVO_VFXDirector = Object.freeze({ plan });
+  window.BEGAVO_VFXDirector = Object.freeze({ plan, checkContentPolicy });
 })();
