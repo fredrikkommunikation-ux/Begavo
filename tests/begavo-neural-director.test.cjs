@@ -906,7 +906,7 @@ test("smooths matching face boxes without carrying stale unmatched faces", () =>
   const next = [{ x: .2, y: .3, width: .4, height: .5 }];
   const smoothed = JSON.parse(JSON.stringify(director.smoothFaceBoxes(prior, next, .5)));
   assert.deepEqual(smoothed, [{ x: .15000000000000002, y: .25, width: .35, height: .45 }]);
-  assert.deepEqual(director.smoothFaceBoxes(prior, [], .5), []);
+  assert.deepEqual(JSON.parse(JSON.stringify(director.smoothFaceBoxes(prior, [], .5))), []);
 });
 
 test("supports glasses decoration on canvas contexts without roundRect", () => {
