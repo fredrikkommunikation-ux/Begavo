@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const source = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-neural-director.js"), "utf8");
-const windowStub = { __BEGAVO_NEURAL_DIRECTOR_DEV__: true };
+const windowStub = { __BEGAVO_NEURAL_DIRECTOR_ENABLED__: true };
 vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array, setTimeout, clearTimeout });
 const director = windowStub.BEGAVO_NeuralDirector;
 const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
@@ -331,7 +331,7 @@ test("releases local preview and rendered object URLs when replacing files or le
 
 
 test("connects local Neural Director analysis to the BEGAVO Studio editor", () => {
-  assert.match(studioSource, /window\.__BEGAVO_NEURAL_DIRECTOR_DEV__\s*=\s*true/);
+  assert.match(studioSource, /window\.__BEGAVO_NEURAL_DIRECTOR_ENABLED__\s*=\s*true/);
   assert.match(studioSource, /new URL\("begavo-neural-director\.js",\s*studioScriptUrl\)/);
   assert.match(studioSource, /director\.analyze\(sourceAtStart/);
   assert.match(studioSource, /startControl\.value=String\(clip\.sourceStart\)/);
