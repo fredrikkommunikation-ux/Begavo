@@ -103,3 +103,38 @@ test("adds text overlays and round-trips project JSON", () => {
   assert.equal(restored.overlays[0].position, "top");
   assert.equal(restored.duration, 8);
 });
+
+test("requires documented verified synchronization and redistribution rights for library music", () => {
+  const validLicense = {
+    verificationStatus: "verified",
+    commercialUse: true,
+    synchronizationRights: true,
+    redistributionRights: true,
+    modificationAllowed: true,
+    licenseUrl: "https://licenses.example/track-1",
+    sourceUrl: "https://audio.example/track-1",
+    verifiedAt: "2026-12-25T10:00:00.000Z",
+    attribution: "Composer — Track title"
+  };
+  assert.equal(engine.validateMusicLicense(validLicense), true);
+  assert.equal(engine.validateMusicLicense({ ...validLicense, redistributionRights: false }), false);
+  assert.equal(engine.validateMusicLicense({ ...validLicense, licenseUrl: "http://licenses.example/track-1" }), false);
+  assert.throws(() => engine.addAudioTrack(engine.createProject(), {
+    id: "unverified-library-track", assetId: "music-1", duration: 30,
+    sourceType: "library", license: { ...validLicense, verificationStatus: "pending" }
+  }), /saknar verifierade rättigheter/);
+  const project = engine.addAudioTrack(engine.createProject(), {
+    id: "verified-library-track", assetId: "music-2", duration: 30,
+    sourceType: "library", license: validLicense
+  });
+  assert.equal(project.audioTracks[0].sourceType, "library");
+  assert.equal(project.audioTracks[0].license.redistributionRights, true);
+});
+
+test("keeps personal audio uploads separate from the BEGAVO licensed library", () => {
+  const project = engine.addAudioTrack(engine.createProject(), {
+    id: "personal-audio", assetId: "my-audio", duration: 12
+  });
+  assert.equal(project.audioTracks[0].sourceType, "user-upload");
+  assert.equal(project.audioTracks[0].license, null);
+});
