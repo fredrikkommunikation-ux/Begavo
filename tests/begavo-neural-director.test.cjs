@@ -591,3 +591,27 @@ test("uses bounded resolution-aware bitrate for montage export", () => {
   assert.match(source, /videoBitsPerSecond: width >= 1000 \? 2400000 : 1400000/);
   assert.match(source, /audioBitsPerSecond: 128000/);
 });
+
+
+test("assigns transparent evidence levels and explanations to clip candidates", () => {
+  const assess = director.assessClipEvidence;
+  const strong = assess({ score: 0.82, visualConsistency: 0.9, motionConsistency: 0.9, motion: 0.5, sceneChangeStrength: 0.5, audioTransient: 0.4, rhythmAlignment: 0.8 });
+  assert.equal(strong.evidenceLevel, "strong");
+  assert.equal(strong.evidenceLabel, "Starkt underlag");
+  assert.ok(strong.evidence.includes("Högt samlat bildbetyg"));
+  assert.ok(strong.evidence.includes("Synlig rörelse"));
+  const moderate = assess({ score: 0.58, visualConsistency: 0.7, motionConsistency: 0.8 });
+  assert.equal(moderate.evidenceLevel, "moderate");
+  assert.equal(moderate.evidenceLabel, "Visst underlag");
+  const weak = assess({ score: 0.2, visualConsistency: 0.4, motionConsistency: 0.3 });
+  assert.equal(weak.evidenceLevel, "weak");
+  assert.ok(weak.evidence.includes("Ojämn bildkvalitet"));
+  assert.ok(weak.evidence.includes("Ojämn rörelse"));
+});
+
+test("clamps evidence metrics and never describes heuristic evidence as AI certainty", () => {
+  const result = director.assessClipEvidence({ score: 4, visualConsistency: -1, motionConsistency: 3, motion: 2 });
+  assert.equal(result.evidenceLevel, "strong");
+  assert.ok(Array.isArray(result.evidence));
+  assert.doesNotMatch(JSON.stringify(result), /AI|säker|garanterad/i);
+});
