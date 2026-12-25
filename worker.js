@@ -1,5 +1,59 @@
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_PROMPT_CHARS = 8000;
+const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+
+async function moderateText(text, env) {
+  if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) return { approved: false, unavailable: true };
+  const base = String(env.MODERATION_API_URL).replace(/\\/+$/, "");
+  const response = await fetch(base + "/v1/text", {
+    method: "POST",
+    headers: {
+      "authorization": "Bearer " + env.MODERATION_API_KEY,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({ text, workflow: env.MODERATION_TEXT_WORKFLOW || "strict" })
+  });
+  if (!response.ok) return { approved: false, unavailable: true };
+  const result = await response.json().catch(() => null);
+  const unchecked = Array.isArray(result?.unchecked) ? result.unchecked : [];
+  return { approved: result?.status === "success" && result?.summary?.action === "accept" && unchecked.length === 0 };
+}
+
+async function moderateImageDataUrl(dataUrl, env) {
+  if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) return { approved: false, unavailable: true };
+  const match = /^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!match) return { approved: false };
+  let binary;
+  try { binary = atob(match[2]); } catch { return { approved: false }; }
+  if (!binary.length || binary.length > MAX_IMAGE_BYTES) return { approved: false };
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  const base = String(env.MODERATION_API_URL).replace(/\\/+$/, "");
+  const response = await fetch(base + "/v1/image?workflow=" + encodeURIComponent(env.MODERATION_IMAGE_WORKFLOW || "strict"), {
+    method: "POST",
+    headers: {
+      "authorization": "Bearer " + env.MODERATION_API_KEY,
+      "content-type": "image/" + match[1]
+    },
+    body: bytes
+  });
+  if (!response.ok) return { approved: false, unavailable: true };
+  const result = await response.json().catch(() => null);
+  const unchecked = Array.isArray(result?.unchecked) ? result.unchecked : [];
+  return { approved: result?.status === "success" && result?.summary?.action === "accept" && unchecked.length === 0 };
+}
+
+async function moderateDirectorInput(prompt, imageDataUrl, env) {
+  if (prompt) {
+    const textResult = await moderateText(prompt, env);
+    if (!textResult.approved) return textResult;
+  }
+  if (imageDataUrl) {
+    const imageResult = await moderateImageDataUrl(imageDataUrl, env);
+    if (!imageResult.approved) return imageResult;
+  }
+  return { approved: Boolean(prompt || imageDataUrl) };
+}
 
 const blockedPatterns = [
   /porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit/i,
@@ -59,6 +113,48 @@ function parsePlan(raw) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/neural-director/moderate") {
+      if (request.method !== "POST") return json({ error: "Method not allowed", approved: false }, 405);
+      const origin = request.headers.get("Origin");
+      if (origin) {
+        try {
+          const host = new URL(origin).hostname;
+          if (host !== "begavo.se" && host !== "www.begavo.se" && !host.endsWith(".workers.dev") && host !== "localhost") {
+            return json({ error: "Origin not allowed", approved: false }, 403);
+          }
+        } catch {
+          return json({ error: "Invalid origin", approved: false }, 403);
+        }
+      }
+      if (request.headers.get("content-type")?.includes("multipart/form-data")) {
+        return json({ error: "Full-video moderation is not connected yet. Export is blocked until every video frame can be checked.", approved: false }, 503);
+      }
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan.", approved: false }, 400); }
+      const kind = String(body?.kind || "");
+      const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+      const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
+      if (!["image", "director-input"].includes(kind)) return json({ error: "Unsupported moderation request.", approved: false }, 400);
+      if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång.", approved: false }, 413);
+      if (imageDataUrl && imageDataUrl.length > 5_600_000) return json({ error: "Bilden är för stor.", approved: false }, 413);
+      if (!prompt && !imageDataUrl) return json({ error: "Inget innehåll att kontrollera.", approved: false }, 400);
+      if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.", approved: false }, 422);
+      try {
+        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        if (!verdict.approved) {
+          return json({
+            error: verdict.unavailable
+              ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
+              : "Materialet kunde inte godkännas av säkerhetskontrollen.",
+            approved: false
+          }, verdict.unavailable ? 503 : 422);
+        }
+        return json({ approved: true, coverage: imageDataUrl ? "single_image" : "text", scannedFrames: imageDataUrl ? 1 : 0 });
+      } catch {
+        return json({ error: "Säkerhetskontrollen misslyckades. Försök igen senare.", approved: false }, 503);
+      }
+    }
+
     if (url.pathname === "/api/neural-director/plan") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       const origin = request.headers.get("Origin");
@@ -83,6 +179,18 @@ export default {
       if (!prompt && !imageDataUrl) return json({ error: "Ladda upp en bild eller beskriv filmen först." }, 400);
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång. Korta ned den och försök igen." }, 413);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Beskriv en annan typ av film." }, 400);
+      try {
+        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        if (!verdict.approved) {
+          return json({
+            error: verdict.unavailable
+              ? "Säkerhetskontrollen är inte ansluten eller svarade inte. AI-anropet stoppades."
+              : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen."
+          }, verdict.unavailable ? 503 : 422);
+        }
+      } catch {
+        return json({ error: "Säkerhetskontrollen misslyckades. AI-anropet stoppades." }, 503);
+      }
       if (!env.AI) return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
       const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Bestäm själv det antal scener som berättelsen behöver: aldrig ett fast standardantal och slå inte ihop separata viktiga händelser. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, realistisk fysik och exakt VFX-utseende. Skriv en negativ prompt i negativePrompt som motverkar flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Undvik att lägga till händelser som användaren inte bett om. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
@@ -107,6 +215,8 @@ export default {
         if (blocked(raw)) return json({ error: "AI-resultatet stoppades av innehållskontrollen. Ändra beskrivningen och försök igen." }, 422);
         const plan = parsePlan(raw);
         if (blocked(JSON.stringify(plan))) return json({ error: "AI-resultatet stoppades av innehållskontrollen." }, 422);
+        const planVerdict = await moderateText(JSON.stringify(plan), env);
+        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
         return json({ plan, model: MODEL });
       } catch (error) {
         return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
