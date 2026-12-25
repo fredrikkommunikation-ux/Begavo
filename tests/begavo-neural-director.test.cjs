@@ -615,3 +615,10 @@ test("clamps evidence metrics and never describes heuristic evidence as AI certa
   assert.ok(Array.isArray(result.evidence));
   assert.doesNotMatch(JSON.stringify(result), /AI|säker|garanterad/i);
 });
+
+
+test("shows evidence level and supporting signals beside each suggested Studio clip", () => {
+  assert.match(studioSource, /clip\.evidenceLabel\|\|"Underlag ej bedömt"/);
+  assert.match(studioSource, /clip\.evidence\.join\(" · "\)/);
+  assert.match(studioSource, /details\.append\(heading,reason,evidence\)/);
+});
