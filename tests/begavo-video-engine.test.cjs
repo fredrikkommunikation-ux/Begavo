@@ -33,7 +33,7 @@ vm.runInNewContext(
   sandbox,
   { filename: "begavo-video-engine.js" }
 );
-const engine = sandbox.window.BEGAVOVideoEngine;
+const engine = sandbox.window.BEGAVOVideoEngine;\nassert.equal(typeof engine.exportProject, "function");
 
 test("creates a clean local-first project with a versioned schema", () => {
   const project = engine.createProject({ id: "p1", title: "Testfilm" });
