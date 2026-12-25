@@ -260,3 +260,45 @@ test("AI edit-plan endpoint rejects invalid duration, image and origin", async (
   }), env);
   assert.equal(invalidOrigin.status, 403);
 });
+
+
+test("AI edit-plan endpoint fails closed when the generated edit plan is not approved", async () => {
+  let moderationCalls = 0;
+  const edit = {
+    summary: "Ett säkert redigeringsförslag.",
+    trimStartSeconds: 0,
+    trimEndSeconds: 10,
+    playbackSpeed: 1,
+    aspectRatio: "portrait",
+    exportQuality: "720",
+    textPosition: "bottom",
+    videoFilter: "none",
+    creativeLook: "none",
+    soundtrack: "none",
+    transition: "none"
+  };
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: {
+      async run(model) {
+        if (model === "@cf/google/gemma-4-26b-a4b-it") {
+          return { choices: [{ message: { content: JSON.stringify(edit) } }] };
+        }
+        moderationCalls++;
+        return { answers: { unsafe: moderationCalls === 3 ? 0.2 : 0.0001 } };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Gör videon mer professionell.",
+      imageDataUrl: "data:image/jpeg;base64,AAAA",
+      durationSeconds: 10
+    })
+  }), env);
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error, /säkerhetskontrollen/i);
+  assert.equal(moderationCalls, 3);
+});
