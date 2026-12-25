@@ -498,11 +498,28 @@
     const musicVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100));
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
     const originalFile=selectedFile;
-    exportButton.disabled=true;setStatus("Förbereder videoexporten…");
+    const storyBrief=storyBriefInput.value.trim();
+    const durationMatch=storyBrief.match(/(\d+(?:[.,]\d+)?)\s*(?:sek|sekunder)/i);
+    const imageSeconds=selectedImages.length?Math.max(1,Math.min(8,Number((durationMatch?.[1]||"2.5").replace(",",".")))):0;
+    const imageTotalSeconds=selectedImages.length*imageSeconds;
+    if(trimEnd-trimStart+imageTotalSeconds>maxDuration){setStatus("Videon och bildsekvensen får tillsammans vara högst 60 sekunder. Korta videon eller välj färre bilder.",true);return;}
+    exportButton.disabled=true;setStatus("Förbereder video och bilder…");
+    let storyBitmaps=[];let imageSlideStartedAt=null;
     let recorder, canvasStream, musicTimer, raf, audioDestination, faceTracker=null;
     try{
       if(faceSticker){setStatus("Laddar ansiktsspårning…");faceTracker=await ensureFaceTracker();}
-      setStatus("Skapar din färdiga video med ljud och musik…");
+      if(selectedImages.length){
+        setStatus("Förbereder "+selectedImages.length+" bilder…");
+        for(const file of selectedImages){
+          if(typeof createImageBitmap==="function")storyBitmaps.push(await createImageBitmap(file));
+          else{
+            const image=new Image(),url=URL.createObjectURL(file);
+            await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url;});
+            storyBitmaps.push(image);
+          }
+        }
+      }
+      setStatus("Skapar din färdiga video med ljud, text och bildsekvens…");
       const Ctx=window.AudioContext||window.webkitAudioContext;
       if(!Ctx)throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
       if(!studioAudioContext)studioAudioContext=new Ctx();
@@ -555,10 +572,18 @@
         const looks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)"};
         const lookName=section.querySelector("#begavoAIEffect").value;
         ctx2d.filter=[filters[filterName]||"none",looks[lookName]||""].filter(Boolean).join(" ");
-        const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
         const cw=canvas.width,ch=canvas.height;
-        const scale=Math.min(cw/vw,ch/vh),w=vw*scale,h=vh*scale;
-        ctx2d.drawImage(preview,(cw-w)/2,(ch-h)/2,w,h);
+        if(imageSlideStartedAt!==null&&storyBitmaps.length){
+          const elapsed=(performance.now()-imageSlideStartedAt)/1000;
+          const imageIndex=Math.min(storyBitmaps.length-1,Math.floor(elapsed/imageSeconds));
+          const still=storyBitmaps[imageIndex],iw=still.width||still.naturalWidth||720,ih=still.height||still.naturalHeight||1280;
+          const scale=Math.max(cw/iw,ch/ih),w=iw*scale,h=ih*scale;
+          ctx2d.drawImage(still,(cw-w)/2,(ch-h)/2,w,h);
+        }else{
+          const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
+          const scale=Math.min(cw/vw,ch/vh),w=vw*scale,h=vh*scale;
+          ctx2d.drawImage(preview,(cw-w)/2,(ch-h)/2,w,h);
+        }
         ctx2d.filter="none";
         if(faceTracker&&faceSticker){
           const now=performance.now();
