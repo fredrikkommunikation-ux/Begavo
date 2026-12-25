@@ -213,6 +213,110 @@
     return next;
   }
 
+  function openLocalDatabase() {
+    if (typeof indexedDB === "undefined") {
+      return Promise.reject(new Error("Lokal projektlagring stöds inte i den här webbläsaren."));
+    }
+    return new Promise((resolve, reject) => {
+      const request = indexedDB.open("begavo-video-engine", 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("projects")) db.createObjectStore("projects");
+        if (!db.objectStoreNames.contains("assets")) db.createObjectStore("assets");
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Kunde inte öppna BEGAVO:s lokala lagring."));
+    });
+  }
+
+  async function saveProject(project) {
+    assertProject(project);
+    const db = await openLocalDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("projects", "readwrite");
+        tx.objectStore("projects").put(clone(project), project.id);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Projektet kunde inte sparas."));
+        tx.onabort = () => reject(tx.error || new Error("Projektsparningen avbröts."));
+      });
+      return project.id;
+    } finally { db.close(); }
+  }
+
+  async function loadProject(projectId) {
+    const db = await openLocalDatabase();
+    try {
+      const value = await new Promise((resolve, reject) => {
+        const tx = db.transaction("projects", "readonly");
+        const request = tx.objectStore("projects").get(projectId);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error("Projektet kunde inte läsas."));
+      });
+      return value ? parseProject(JSON.stringify(value)) : null;
+    } finally { db.close(); }
+  }
+
+  async function deleteProject(projectId) {
+    const db = await openLocalDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("projects", "readwrite");
+        tx.objectStore("projects").delete(projectId);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Projektet kunde inte tas bort."));
+      });
+    } finally { db.close(); }
+  }
+
+  async function saveAsset(file, assetId = makeId("asset")) {
+    if (!file || typeof file.size !== "number" || file.size <= 0) {
+      throw new TypeError("BEGAVO Engine: välj en giltig video- eller ljudfil.");
+    }
+    const db = await openLocalDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("assets", "readwrite");
+        tx.objectStore("assets").put({
+          id: assetId,
+          blob: file,
+          name: String(file.name || "mediafil").slice(0, 180),
+          type: String(file.type || "application/octet-stream"),
+          size: file.size,
+          savedAt: new Date().toISOString()
+        }, assetId);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Mediefilen kunde inte sparas lokalt."));
+        tx.onabort = () => reject(tx.error || new Error("Lagringen av mediefilen avbröts."));
+      });
+      return assetId;
+    } finally { db.close(); }
+  }
+
+  async function loadAsset(assetId) {
+    const db = await openLocalDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction("assets", "readonly");
+        const request = tx.objectStore("assets").get(assetId);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => reject(request.error || new Error("Mediefilen kunde inte läsas."));
+      });
+    } finally { db.close(); }
+  }
+
+  async function deleteAsset(assetId) {
+    const db = await openLocalDatabase();
+    try {
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("assets", "readwrite");
+        tx.objectStore("assets").delete(assetId);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error || new Error("Mediefilen kunde inte tas bort."));
+      });
+    } finally { db.close(); }
+  }
+
   function serializeProject(project) {
     assertProject(project);
     return JSON.stringify(project);
