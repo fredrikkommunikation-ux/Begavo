@@ -4,7 +4,7 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 async function moderateText(text, env) {
   if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) return { approved: false, unavailable: true };
-  const base = String(env.MODERATION_API_URL).replace(/\\/+$/, "");
+  const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
   const response = await fetch(base + "/v1/text", {
     method: "POST",
     headers: {
@@ -21,14 +21,14 @@ async function moderateText(text, env) {
 
 async function moderateImageDataUrl(dataUrl, env) {
   if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) return { approved: false, unavailable: true };
-  const match = /^data:image\\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
   if (!match) return { approved: false };
   let binary;
   try { binary = atob(match[2]); } catch { return { approved: false }; }
   if (!binary.length || binary.length > MAX_IMAGE_BYTES) return { approved: false };
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const base = String(env.MODERATION_API_URL).replace(/\\/+$/, "");
+  const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
   const response = await fetch(base + "/v1/image?workflow=" + encodeURIComponent(env.MODERATION_IMAGE_WORKFLOW || "strict"), {
     method: "POST",
     headers: {
