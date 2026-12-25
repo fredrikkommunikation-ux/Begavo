@@ -396,3 +396,12 @@ test("starts montage soundtrack at the first clip instead of during source seeki
   assert.match(source, /await playWithAbort\(video, signal\);\s*if \(index === 0\) scheduleMusic\(\)/);
   assert.match(source, /const musicStartAt = audioContext\.currentTime \+ \.05/);
 });
+
+
+test("retains the original source for montage revisions and restores the previous final on save failure", () => {
+  assert.match(studioSource, /let neuralSourceFile=null/);
+  assert.match(studioSource, /const sourceFile=neuralSourceFile\|\|selectedFile/);
+  assert.match(studioSource, /if\(previousSelectedFile===sourceFile\)await saveDraft\(\)/);
+  assert.match(studioSource, /fileInput\.disabled=true/);
+  assert.match(studioSource, /selectedFile=previousSelectedFile;\s*selectedDuration=previousDuration;\s*studioRendered=previousStudioRendered/);
+});
