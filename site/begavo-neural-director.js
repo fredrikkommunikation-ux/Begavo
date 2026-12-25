@@ -109,10 +109,12 @@
   }
 
   function createRenderPlan(edl) {
-    if (!edl || !Number.isFinite(edl.source?.duration) || edl.source.duration <= 0 || !Array.isArray(edl.clips)) {
+    // Accept both the analysis EDL (source.duration) and the already-built
+    // render plan (sourceDuration). renderPlanToBlob receives the latter.
+    const sourceDuration = Number(edl?.source?.duration ?? edl?.sourceDuration);
+    if (!edl || !Number.isFinite(sourceDuration) || sourceDuration <= 0 || !Array.isArray(edl.clips)) {
       throw new TypeError("Redigeringsunderlaget är ogiltigt.");
     }
-    const sourceDuration = edl.source.duration;
     const clips = edl.clips.map((clip, index) => {
       const start = Number(clip.sourceStart), end = Number(clip.sourceEnd);
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > sourceDuration + .001) {
@@ -132,7 +134,7 @@
       version: 1, sourceDuration,
       outputDuration: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
       clips: Object.freeze(clips.map(Object.freeze)),
-      renderer: "pending-integration"
+      renderer: "local-mediarecorder"
     });
   }
 
