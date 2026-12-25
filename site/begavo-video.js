@@ -81,10 +81,48 @@
   const voicePromptButton=section.querySelector("[data-voice-prompt]");
   const aiPlanButton=section.querySelector("[data-ai-plan]");
   const aiPlanResult=section.querySelector("[data-ai-plan-result]");
+  const aiAnalyzeVideo=section.querySelector("[data-ai-analyze-video]");
   const promptStorageKey="begavo-studio-ai-prompt";
   try{const savedPrompt=localStorage.getItem(promptStorageKey);if(promptDescription&&savedPrompt)promptDescription.value=savedPrompt;}catch(_){}
   const persistPrompt=()=>{try{localStorage.setItem(promptStorageKey,promptDescription?.value||"");}catch(_){};saveDraft();};
   if(promptDescription){promptDescription.addEventListener("input",persistPrompt);promptDescription.addEventListener("change",persistPrompt);}
+  async function captureAiVideoFrames(file){
+    if(!file)return [];
+    const objectUrl=URL.createObjectURL(file);
+    const video=document.createElement("video");
+    video.muted=true;video.preload="auto";video.playsInline=true;video.src=objectUrl;
+    try{
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(new Error("Videon hann inte läsas in för AI-analys.")),12000);
+        video.onloadedmetadata=()=>{clearTimeout(timeout);resolve();};
+        video.onerror=()=>{clearTimeout(timeout);reject(new Error("Videon kunde inte läsas för AI-analys."));};
+        video.load();
+      });
+      const duration=Number.isFinite(video.duration)?video.duration:0;
+      if(!duration)return [];
+      const times=[.12,.38,.64,.88].map(part=>Math.max(0,Math.min(duration-.05,duration*part)));
+      const canvas=document.createElement("canvas");
+      const context=canvas.getContext("2d");
+      if(!context)return [];
+      const frames=[];
+      for(const time of [...new Set(times.map(t=>Math.round(t*10)/10))]){
+        await new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(new Error("En videobild kunde inte läsas.")),6000);
+          video.onseeked=()=>{clearTimeout(timeout);resolve();};
+          video.onerror=()=>{clearTimeout(timeout);reject(new Error("Videobilden kunde inte läsas."));};
+          video.currentTime=time;
+        });
+        const scale=Math.min(1,512/Math.max(video.videoWidth,video.videoHeight));
+        canvas.width=Math.max(2,Math.round(video.videoWidth*scale));
+        canvas.height=Math.max(2,Math.round(video.videoHeight*scale));
+        context.drawImage(video,0,0,canvas.width,canvas.height);
+        frames.push(canvas.toDataURL("image/jpeg",.55));
+      }
+      return frames;
+    }finally{
+      video.pause();video.removeAttribute("src");video.load();URL.revokeObjectURL(objectUrl);
+    }
+  }
   if(aiPlanButton)aiPlanButton.addEventListener("click",async()=>{
     const prompt=promptDescription?.value.trim()||"";
     if(prompt.length<4){setStatus("Skriv eller prata in vad du vill skapa först.",true);promptDescription?.focus();return;}
@@ -97,8 +135,13 @@
     try{
       const {data:{session}}=await client.auth.getSession();
       if(!session){throw new Error("Logga in för att använda AI-regissören.");}
+      let frames=[];
+      if(selectedFile&&aiAnalyzeVideo?.checked){
+        setStatus("Förbereder några stillbilder för AI-analys…");
+        frames=await captureAiVideoFrames(selectedFile);
+      }
       const {data,error}=await client.functions.invoke("begavo-video-assist",{
-        body:{prompt,mode:selectedFile?"edit":aiIntent,video:{duration_seconds:selectedDuration}}
+        body:{prompt,mode:selectedFile?"edit":aiIntent,video:{duration_seconds:selectedDuration},frames}
       });
       if(error)throw error;
       if(!data?.success||!data?.plan)throw new Error(data?.error||"AI-planen kunde inte skapas.");
@@ -110,7 +153,7 @@
       aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar, men själva videon har ännu inte renderats.</p><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button>";
       aiPlanResult.dataset.generationPrompt=plan.generation_prompt||"";
       if(Array.isArray(plan.questions)&&plan.questions.length)aiPlanResult.insertAdjacentHTML("beforeend","<p><strong>För ännu bättre resultat:</strong> "+plan.questions.map(esc).join(" · ")+"</p>");
-      setStatus("Din AI-filmplan är klar. Du kan finslipa instruktionen och fortsätta.");
+      setStatus("Din AI-filmplan är klar"+(frames.length?" efter analys av "+frames.length+" stillbilder":"")+". Du kan finslipa instruktionen och fortsätta.");
       saveDraft();
     }catch(error){
       if(aiPlanResult){aiPlanResult.textContent=error?.message||"AI-assistenten är inte tillgänglig just nu.";}
@@ -166,6 +209,7 @@
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
     const exportActions=section.querySelector(".begavo-primary-finish");
     if(exportActions)exportActions.hidden=name==="edit"&&!selectedFile;
+    const aiConsentLabel=aiAnalyzeVideo?.closest("label");if(aiConsentLabel)aiConsentLabel.hidden=!selectedFile;
     if(typeof enableSaveVideo==="function")enableSaveVideo();
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
     editor.scrollIntoView({behavior:"smooth",block:"start"});
