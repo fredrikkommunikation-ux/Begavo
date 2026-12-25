@@ -1,0 +1,31 @@
+name: Validate BEGAVO Video AI
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/begavo-video-assist/**"
+      - ".github/workflows/validate-begavo-video-ai.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/begavo-video-assist/**"
+      - ".github/workflows/validate-begavo-video-ai.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  typecheck-video-assist:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check BEGAVO Video AI function
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/begavo-video-assist/index.ts
