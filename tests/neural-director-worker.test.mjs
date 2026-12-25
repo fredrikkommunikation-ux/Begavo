@@ -385,17 +385,23 @@ test("video generation blocks sexual prompts before contacting GPU", async () =>
 test("video generation never starts a paid or fallback engine when free GPU secrets are absent", async () => {
   const originalFetch = globalThis.fetch;
   let gpuCalled = false;
-  globalThis.fetch = async () => { gpuCalled = true; throw new Error("No GPU should be called"); };
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
+    gpuCalled = true;
+    throw new Error("No GPU should be called");
+  };
   try {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
       method: "POST",
-      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
       body: JSON.stringify({
         prompt: "En fiskmås talar och flyger sedan iväg.",
         imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128)
       })
     }), {
       NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "public-test-key",
       AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
     });
     assert.equal(response.status, 503);
