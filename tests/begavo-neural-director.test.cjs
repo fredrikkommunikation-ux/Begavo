@@ -886,6 +886,19 @@ test("normalizes native face detections and safely ignores invalid boxes", () =>
   assert.equal(director.normalizeFaceFilter("unknown"), "none");
 });
 
+test("estimates bounded screen-space face movement without claiming facial expression recognition", () => {
+  const before = [{ x: .2, y: .2, width: .3, height: .4 }];
+  const after = [{ x: .25, y: .24, width: .32, height: .4 }];
+  const motion = director.estimateFaceMotion(before, after);
+  assert.equal(motion.available, true);
+  assert.ok(motion.horizontal > 0);
+  assert.ok(motion.vertical > 0);
+  assert.ok(motion.intensity >= 0 && motion.intensity <= 1);
+  assert.equal(director.estimateFaceMotion(before, []).available, false);
+  assert.equal(director.estimateFaceMotion([], after).intensity, 0);
+  assert.doesNotMatch(JSON.stringify(motion), /smile|happy|sad|expression/i);
+});
+
 test("draws face decorations only for supported filter names and detected boxes", () => {
   const calls = [];
   const ctx = {
