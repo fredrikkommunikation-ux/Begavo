@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-neural-director.js"), "utf8");
 const windowStub = { __BEGAVO_NEURAL_DIRECTOR_DEV__: true };
-vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array });
+vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array, setTimeout, clearTimeout });
 const director = windowStub.BEGAVO_NeuralDirector;
 const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
 
@@ -84,6 +84,37 @@ test("requests mobile audio playback permission before asynchronous metadata wai
   assert.ok(resumeAt >= 0);
   assert.ok(metadataWaitAt > resumeAt, "audio resume must be requested before metadata wait");
   assert.match(source, /await audioResumePromise/);
+});
+
+test("waits for mobile audio context activation", async () => {
+  const listeners = new Set();
+  const context = {
+    state: "suspended",
+    addEventListener: (name, fn) => { if (name === "statechange") listeners.add(fn); },
+    removeEventListener: (name, fn) => { if (name === "statechange") listeners.delete(fn); },
+    resume: async () => {
+      context.state = "running";
+      for (const listener of [...listeners]) listener();
+    }
+  };
+  await director.resumeAudioContext(context, undefined, 100);
+  assert.equal(context.state, "running");
+  assert.equal(listeners.size, 0);
+});
+
+test("cancels a pending mobile audio unlock promptly", async () => {
+  const listeners = new Set();
+  const context = {
+    state: "suspended",
+    addEventListener: (name, fn) => { if (name === "statechange") listeners.add(fn); },
+    removeEventListener: (name, fn) => { if (name === "statechange") listeners.delete(fn); },
+    resume: () => new Promise(() => {})
+  };
+  const controller = new AbortController();
+  const pending = director.resumeAudioContext(context, controller.signal, 1000);
+  controller.abort();
+  await assert.rejects(pending, error => error.name === "AbortError");
+  assert.equal(listeners.size, 0);
 });
 
 test("checks browser media recording capabilities before rendering", () => {
