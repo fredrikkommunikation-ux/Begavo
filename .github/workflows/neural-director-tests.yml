@@ -6,6 +6,7 @@ on:
       - "feature/neural-director-*"
     paths:
       - "site/begavo-neural-director.js"
+      - "site/begavo-video.js"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
