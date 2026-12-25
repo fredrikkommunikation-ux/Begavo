@@ -2,6 +2,10 @@
 
 This branch is private development work and is not wired into the public BEGAVO page.
 
+### Editable timed captions
+- Captions can be reopened from the caption list and edited in place: text, start/end time, and screen position.
+- Updates are validated and saved to the local project; deleting a caption cancels its active edit state.
+
 ### Audio fade controls
 - Each personal audio track can now set independent fade-in and fade-out durations in seconds.
 - Values are validated, clamped to the track duration, saved with the local project, and applied by the existing audio renderer.
