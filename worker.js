@@ -216,7 +216,7 @@ export default {
             prompt,
             imageDataUrl,
             durationSeconds: 5,
-            resolution: "720p",
+            resolution: "480p",
             outputModeration: "all-frames-required"
           })
         });
