@@ -213,23 +213,28 @@
     if (!beats.length) return clips.map(clip => ({ ...clip, rhythmSnapped: false }));
     const tolerance = clamp(finite(toleranceSeconds, 0.18), 0, 0.35);
     const ordered = clips.map(clip => ({ ...clip })).sort((a, b) => a.start - b.start);
-    return ordered.map((clip, index) => {
-      const length = clip.end - clip.start;
+    const result = [];
+    for (let index = 0; index < ordered.length; index++) {
+      const clip = ordered[index], length = clip.end - clip.start;
       let nearest = null, distance = Infinity;
       for (const beat of beats) {
         const delta = Math.abs(beat - clip.start);
         if (delta < distance) { nearest = beat; distance = delta; }
       }
-      if (nearest === null || distance > tolerance) return { ...clip, rhythmSnapped: false };
-      const shift = nearest - clip.start;
-      const start = nearest, end = start + length;
-      const previousEnd = index > 0 ? ordered[index - 1].end : 0;
-      const nextStart = index < ordered.length - 1 ? ordered[index + 1].start : duration;
-      if (start < 0 || end > duration + 0.001 || start < previousEnd - 0.001 || end > nextStart + 0.001) {
-        return { ...clip, rhythmSnapped: false };
+      if (nearest === null || distance > tolerance) {
+        result.push({ ...clip, rhythmSnapped: false });
+        continue;
       }
-      return { ...clip, start: Number(start.toFixed(3)), end: Number(end.toFixed(3)), rhythmSnapped: Math.abs(shift) > 0.001 };
-    });
+      const start = nearest, end = start + length;
+      const previousEnd = result.length ? result[result.length - 1].end : 0;
+      const nextStart = index < ordered.length - 1 ? ordered[index + 1].start : duration;
+      if (start < previousEnd - 0.001 || end > duration + 0.001 || end > nextStart + 0.001) {
+        result.push({ ...clip, rhythmSnapped: false });
+        continue;
+      }
+      result.push({ ...clip, start: Number(start.toFixed(3)), end: Number(end.toFixed(3)), rhythmSnapped: Math.abs(start - clip.start) > 0.001 });
+    }
+    return result;
   }
 
   function normalizeOptions(options) {
