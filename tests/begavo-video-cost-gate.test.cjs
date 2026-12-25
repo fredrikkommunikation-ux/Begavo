@@ -47,3 +47,12 @@ test("scene durations add up exactly to the requested runtime", () => {
   assert.match(source, /const remainder = seconds % count/);
   assert.match(source, /baseSeconds \+ \(i < remainder \? 1 : 0\)/);
 });
+
+test("selected video analysis stays on-device and sends only aggregate measurements", () => {
+  const frontend = fs.readFileSync("site/begavo-video.js", "utf8");
+  assert.match(frontend, /getImageData\(0,0,24,24\)/);
+  assert.match(frontend, /visual_analysis:visualAnalysis/);
+  assert.doesNotMatch(frontend, /toDataURL\(|captureAiVideoFrames|frames\}/);
+  assert.match(source, /rawAnalysis = body\?\.visual_analysis/);
+  assert.match(source, /Ingen bild skickades till extern AI/);
+});
