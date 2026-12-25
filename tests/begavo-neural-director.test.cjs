@@ -5,7 +5,7 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-neural-director.js"), "utf8");
 const windowStub = { __BEGAVO_NEURAL_DIRECTOR_DEV__: true };
-vm.runInNewContext(source, { window: windowStub, Blob, DOMException, Object, Number, Math, String, Float32Array });
+vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array });
 const director = windowStub.BEGAVO_NeuralDirector;
 
 test("creates a sorted render plan with exact output duration", () => {
@@ -60,4 +60,16 @@ test("rejects duplicate clip identifiers", () => {
       { id: "same", sourceStart: 5, sourceEnd: 7 }
     ]
   }), /unika/);
+});
+
+test("exposes the isolated multi-clip renderer", () => {
+  assert.equal(typeof director.renderPlanToBlob, "function");
+});
+
+test("renderer refuses an empty edit plan before accessing browser media APIs", async () => {
+  const file = new Blob(["video"], { type: "video/webm" });
+  await assert.rejects(
+    director.renderPlanToBlob(file, { source: { duration: 5 }, clips: [] }),
+    /inga klipp/
+  );
 });
