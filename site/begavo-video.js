@@ -2,6 +2,7 @@
 (() => {
   const section = document.getElementById("begavo-video-hub");
   if (!section) return;
+  const studioScriptUrl = document.currentScript?.src || window.location.href;
   // Gör genvägen till videoflödet tydlig på både mobil och desktop.
   if (!document.getElementById("begavo-video-browse-visibility")) {
     const style = document.createElement("style");
@@ -422,6 +423,113 @@
     });
   });
   const exportButton=section.querySelector("[data-export-video]");
+
+  // Neural Director is the local analysis "brain" for Studio. It only receives
+  // the selected File object; the source video is never uploaded for analysis.
+  const neuralPanel=document.createElement("section");
+  neuralPanel.className="begavo-neural-studio-panel";
+  neuralPanel.setAttribute("aria-label","BEGAVO automatisk klippanalys");
+  neuralPanel.style.cssText="margin:14px 0;padding:14px;border:1px solid #465366;border-radius:14px;background:#111a25;color:#f5f7fa";
+  const neuralTitle=document.createElement("strong");
+  neuralTitle.textContent="🧠 Neural Director – smart klipphjälp";
+  const neuralDescription=document.createElement("p");
+  neuralDescription.textContent="Analysera videon lokalt och få flera korta klippförslag. Du väljer själv vilket förslag som används i redigeringen.";
+  neuralDescription.style.cssText="margin:8px 0;color:#c3ccd8;font-size:.92rem;line-height:1.45";
+  const neuralAnalyze=document.createElement("button");
+  neuralAnalyze.type="button";
+  neuralAnalyze.textContent="Analysera videon";
+  neuralAnalyze.style.cssText="min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:#d9b45b;color:#171717;font-weight:800";
+  const neuralStatus=document.createElement("p");
+  neuralStatus.setAttribute("role","status");
+  neuralStatus.setAttribute("aria-live","polite");
+  neuralStatus.textContent="Redo när du har valt en video.";
+  neuralStatus.style.cssText="margin:8px 0;color:#c3ccd8;font-size:.9rem";
+  const neuralResults=document.createElement("div");
+  neuralResults.setAttribute("aria-live","polite");
+  neuralPanel.append(neuralTitle,neuralDescription,neuralAnalyze,neuralStatus,neuralResults);
+  exportButton.parentNode.insertBefore(neuralPanel,exportButton);
+
+  let neuralEnginePromise=null;
+  let neuralAnalysis=null;
+  function loadNeuralDirector(){
+    if(window.BEGAVO_NeuralDirector)return Promise.resolve(window.BEGAVO_NeuralDirector);
+    if(neuralEnginePromise)return neuralEnginePromise;
+    neuralEnginePromise=new Promise((resolve,reject)=>{
+      window.__BEGAVO_NEURAL_DIRECTOR_DEV__=true;
+      const script=document.createElement("script");
+      script.src=new URL("begavo-neural-director.js",studioScriptUrl).href;
+      script.onload=()=>{
+        if(window.BEGAVO_NeuralDirector)resolve(window.BEGAVO_NeuralDirector);
+        else reject(new Error("Neural Director kunde inte starta."));
+      };
+      script.onerror=()=>reject(new Error("Kunde inte ladda Neural Director. Kontrollera anslutningen och försök igen."));
+      document.head.appendChild(script);
+    }).catch(error=>{neuralEnginePromise=null;throw error;});
+    return neuralEnginePromise;
+  }
+  function showNeuralClips(result){
+    neuralResults.replaceChildren();
+    result.clips.forEach((clip,index)=>{
+      const card=document.createElement("div");
+      card.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #354354";
+      const details=document.createElement("div");
+      const heading=document.createElement("strong");
+      heading.textContent="Klipp "+(index+1)+" · "+clip.sourceStart.toFixed(1)+"–"+clip.sourceEnd.toFixed(1)+" s";
+      const reason=document.createElement("p");
+      reason.textContent=clip.reason+" · "+clip.duration.toFixed(1)+" sek";
+      reason.style.cssText="margin:4px 0 0;color:#b8c2d0;font-size:.85rem";
+      details.append(heading,reason);
+      const apply=document.createElement("button");
+      apply.type="button";
+      apply.textContent="Använd klippet";
+      apply.style.cssText="min-height:40px;padding:8px 12px;border:1px solid #d9b45b;border-radius:9px;background:#202b39;color:#fff;font-weight:700";
+      apply.addEventListener("click",()=>{
+        const startControl=section.querySelector("#begavoTrimStart");
+        const endControl=section.querySelector("#begavoTrimEnd");
+        startControl.value=String(clip.sourceStart);
+        endControl.value=String(clip.sourceEnd);
+        [startControl,endControl].forEach(control=>{
+          control.dispatchEvent(new Event("input",{bubbles:true}));
+          control.dispatchEvent(new Event("change",{bubbles:true}));
+        });
+        if(typeof updateVisualPreview==="function")updateVisualPreview();
+        saveDraft();
+        setStatus("Neural Director valde klippet "+clip.sourceStart.toFixed(1)+"–"+clip.sourceEnd.toFixed(1)+" sekunder. Du kan fortsätta redigera innan export.");
+        neuralStatus.textContent="Klippet är överfört till Studio. Granska förhandsvisningen innan export.";
+      });
+      card.append(details,apply);
+      neuralResults.appendChild(card);
+    });
+    if(!result.clips.length){
+      const empty=document.createElement("p");
+      empty.textContent="Hittade inga säkra klippförslag. Du kan fortsätta redigera videon manuellt.";
+      neuralResults.appendChild(empty);
+    }
+  }
+  neuralAnalyze.addEventListener("click",async()=>{
+    if(!selectedFile){neuralStatus.textContent="Välj en video först.";return;}
+    neuralAnalyze.disabled=true;
+    neuralResults.replaceChildren();
+    neuralStatus.textContent="Startar lokal analys…";
+    try{
+      const director=await loadNeuralDirector();
+      neuralAnalysis=await director.analyze(selectedFile,{onProgress:progress=>{
+        if(progress.phase==="analyzing")neuralStatus.textContent="Analyserar bildruta "+progress.completed+" av "+progress.total+"…";
+      }});
+      showNeuralClips(neuralAnalysis);
+      neuralStatus.textContent="Analysen är klar. "+neuralAnalysis.clips.length+" klippförslag skapades lokalt.";
+    }catch(error){
+      console.error("BEGAVO Neural Director:",error);
+      neuralStatus.textContent=error.message||"Analysen kunde inte genomföras.";
+    }finally{
+      neuralAnalyze.disabled=false;
+    }
+  });
+  fileInput.addEventListener("change",()=>{
+    neuralAnalysis=null;
+    neuralResults.replaceChildren();
+    neuralStatus.textContent=selectedFile?"Redo att analysera den valda videon lokalt.":"Redo när du har valt en video.";
+  });
 
   exportButton.addEventListener("click",async()=>{
     if(!selectedFile||!preview.src){setStatus("Välj en video först.",true);return;}

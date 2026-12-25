@@ -5,8 +5,10 @@ const vm = require("node:vm");
 
 const source = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-neural-director.js"), "utf8");
 const windowStub = { __BEGAVO_NEURAL_DIRECTOR_DEV__: true };
-vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array });
+vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array, setTimeout, clearTimeout });
 const director = windowStub.BEGAVO_NeuralDirector;
+const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
+const studioSource = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-video.js"), "utf8");
 
 test("creates a sorted render plan with exact output duration", () => {
   const plan = director.createRenderPlan({
@@ -19,7 +21,18 @@ test("creates a sorted render plan with exact output duration", () => {
   assert.equal(plan.clips[0].id, "a");
   assert.equal(plan.clips[1].id, "b");
   assert.equal(plan.outputDuration, 7);
-  assert.equal(plan.renderer, "pending-integration");
+  assert.equal(plan.renderer, "canvas-mediarecorder");
+});
+
+test("accepts its own render plan as renderer input", () => {
+  const edit = director.createRenderPlan({
+    source: { duration: 12 },
+    clips: [{ id: "opening", sourceStart: 2, sourceEnd: 5 }]
+  });
+  const validated = director.createRenderPlan(edit);
+  assert.equal(validated.sourceDuration, 12);
+  assert.equal(validated.outputDuration, 3);
+  assert.equal(validated.clips[0].id, "opening");
 });
 
 test("rejects clips outside the source duration", () => {
@@ -66,10 +79,266 @@ test("exposes the isolated multi-clip renderer", () => {
   assert.equal(typeof director.renderPlanToBlob, "function");
 });
 
+test("requests mobile audio playback permission before asynchronous metadata waits", () => {
+  const resumeAt = source.indexOf("const audioResumePromise = resumeAudioContext(audioContext, signal)");
+  const metadataWaitAt = source.indexOf('await waitFor(video, "loadedmetadata"');
+  assert.ok(resumeAt >= 0);
+  assert.ok(metadataWaitAt > resumeAt, "audio resume must be requested before metadata wait");
+  assert.match(source, /await audioResumePromise/);
+  assert.match(source, /audioResumePromise\.catch\(\(\) => \{\}\)/);
+});
+
+test("waits for mobile audio context activation", async () => {
+  const listeners = new Set();
+  const context = {
+    state: "suspended",
+    addEventListener: (name, fn) => { if (name === "statechange") listeners.add(fn); },
+    removeEventListener: (name, fn) => { if (name === "statechange") listeners.delete(fn); },
+    resume: async () => {
+      context.state = "running";
+      for (const listener of [...listeners]) listener();
+    }
+  };
+  await director.resumeAudioContext(context, undefined, 100);
+  assert.equal(context.state, "running");
+  assert.equal(listeners.size, 0);
+});
+
+test("cancels a pending mobile audio unlock promptly", async () => {
+  const listeners = new Set();
+  const context = {
+    state: "suspended",
+    addEventListener: (name, fn) => { if (name === "statechange") listeners.add(fn); },
+    removeEventListener: (name, fn) => { if (name === "statechange") listeners.delete(fn); },
+    resume: () => new Promise(() => {})
+  };
+  const controller = new AbortController();
+  const pending = director.resumeAudioContext(context, controller.signal, 1000);
+  controller.abort();
+  await assert.rejects(pending, error => error.name === "AbortError");
+  assert.equal(listeners.size, 0);
+});
+
+test("falls back to the next supported recorder format when construction fails", () => {
+  const attempts = [];
+  class Recorder {
+    static isTypeSupported(type) { return type.startsWith("video/webm"); }
+    constructor(stream, options) {
+      attempts.push(options.mimeType);
+      if (options.mimeType.includes("vp9")) throw new Error("VP9 unavailable at runtime");
+      this.stream = stream;
+    }
+  }
+  const result = director.createCompatibleRecorder({}, { MediaRecorder: Recorder });
+  assert.equal(result.mimeType, "video/webm;codecs=vp8,opus");
+  assert.deepEqual(attempts, ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus"]);
+});
+
+test("reports a clear error when no recorder format can be constructed", () => {
+  class Recorder {
+    static isTypeSupported() { return true; }
+    constructor() { throw new Error("encoder unavailable"); }
+  }
+  assert.throws(
+    () => director.createCompatibleRecorder({}, { MediaRecorder: Recorder }),
+    /kompatibelt inspelningsformat.*encoder unavailable/
+  );
+});
+
+test("skips recorder formats that the browser reports as unsupported", () => {
+  const attempts = [];
+  class Recorder {
+    static isTypeSupported(type) { return type === "video/webm"; }
+    constructor(stream, options) { attempts.push(options.mimeType); }
+  }
+  const result = director.createCompatibleRecorder({}, { MediaRecorder: Recorder });
+  assert.equal(result.mimeType, "video/webm");
+  assert.deepEqual(attempts, ["video/webm"]);
+});
+
+test("falls back to the browser default recorder when MIME options are rejected", () => {
+  let optionAttempts = 0;
+  let defaultAttempts = 0;
+  class Recorder {
+    static isTypeSupported() { return false; }
+    constructor(stream, options) {
+      if (options) {
+        optionAttempts++;
+        throw new Error("MIME options rejected");
+      }
+      defaultAttempts++;
+      this.mimeType = "video/webm";
+    }
+  }
+  const result = director.createCompatibleRecorder({}, { MediaRecorder: Recorder });
+  assert.equal(result.mimeType, "video/webm");
+  assert.equal(optionAttempts, 0);
+  assert.equal(defaultAttempts, 1);
+});
+
+test("checks browser media recording capabilities before rendering", () => {
+  const supported = {
+    MediaRecorder: Object.assign(function MediaRecorder() {}, { isTypeSupported: () => true }),
+    HTMLCanvasElement: { prototype: { captureStream() {} } },
+    MediaStream: function MediaStream() {}
+  };
+  assert.equal(director.supportsMediaRendering(supported), true);
+  assert.equal(director.supportsMediaRendering({ ...supported, MediaStream: undefined }), false);
+  assert.equal(director.supportsMediaRendering({
+    ...supported,
+    MediaRecorder: function MediaRecorder() {}
+  }), false);
+  assert.equal(director.supportsMediaRendering({
+    ...supported,
+    HTMLCanvasElement: { prototype: {} }
+  }), false);
+});
+
+test("aborts rendering immediately when MediaRecorder reports an error", () => {
+  assert.match(source, /recorder\.onerror = \(\) => \{\s*recorderFailure = new Error\("Videofilen kunde inte skapas\."\);\s*controller\.abort\(\);\s*reject\(recorderFailure\);\s*\};/);
+  assert.match(source, /if \(recorderFailure\) throw recorderFailure;/);
+});
+
+test("revalidates capture tracks after ended listeners are attached and before recording", () => {
+  const listenerAt = source.indexOf('track.addEventListener("ended", onTrackEnded');
+  const revalidateAt = source.indexOf("captureTracks = validateCaptureTracks(stream)", listenerAt);
+  const abortCheckAt = source.indexOf("checkAbort(signal)", revalidateAt);
+  const startAt = source.indexOf("recorder.start(250)", abortCheckAt);
+  assert.ok(listenerAt >= 0);
+  assert.ok(revalidateAt > listenerAt, "tracks must be checked again after listeners are attached");
+  assert.ok(abortCheckAt > revalidateAt, "an abort must be checked before recording");
+  assert.ok(startAt > abortCheckAt, "recording must not start before the final checks");
+});
+
+test("requires both live video and audio tracks for export", () => {
+  const track = () => ({ readyState: "live" });
+  const stream = {
+    getVideoTracks: () => [track()],
+    getAudioTracks: () => [track()]
+  };
+  const result = director.validateCaptureTracks(stream);
+  assert.equal(result.videoTracks.length, 1);
+  assert.equal(result.audioTracks.length, 1);
+  assert.throws(() => director.validateCaptureTracks({
+    getVideoTracks: () => [track()],
+    getAudioTracks: () => []
+  }), /ljudspår/);
+  assert.throws(() => director.validateCaptureTracks({
+    getVideoTracks: () => [{ readyState: "ended" }],
+    getAudioTracks: () => [track()]
+  }), /inte aktivt/);
+  assert.throws(() => director.validateCaptureTracks({
+    getVideoTracks: () => [{ readyState: "unknown" }],
+    getAudioTracks: () => [track()]
+  }), /inte aktivt/);
+  assert.throws(() => director.validateCaptureTracks({}), /ogiltig/);
+});
+
 test("renderer refuses an empty edit plan before accessing browser media APIs", async () => {
   const file = new Blob(["video"], { type: "video/webm" });
   await assert.rejects(
     director.renderPlanToBlob(file, { source: { duration: 5 }, clips: [] }),
     /inga klipp/
   );
+});
+
+test("selects multiple non-overlapping moments from a 10-second source", () => {
+  const frames = [
+    { time: 0, score: 0.2, sceneChange: false },
+    { time: 1.5, score: 0.9, sceneChange: false },
+    { time: 3, score: 0.3, sceneChange: false },
+    { time: 4.5, score: 0.2, sceneChange: true },
+    { time: 6, score: 0.8, sceneChange: false },
+    { time: 7.5, score: 0.2, sceneChange: false },
+    { time: 9, score: 0.1, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 10, {
+    minShotSeconds: 1.5, maxShotSeconds: 6, targetSeconds: 30
+  });
+  assert.ok(clips.length >= 2);
+  assert.ok(clips.every(clip => clip.end - clip.start >= 1.5));
+  assert.ok(clips.every((clip, index) => index === 0 || clip.start >= clips[index - 1].end));
+  const total = clips.reduce((sum, clip) => sum + clip.end - clip.start, 0);
+  assert.ok(total <= 7.001);
+});
+
+test("uses motion hints to rank moments and keeps scene changes separate", () => {
+  const frames = [
+    { time: 0, score: 0.5, motion: 0, sceneChange: false },
+    { time: 1.5, score: 0.5, motion: 0, sceneChange: false },
+    { time: 3, score: 0.5, motion: 0, sceneChange: false },
+    { time: 4.5, score: 0.5, motion: 0, sceneChange: false },
+    { time: 6, score: 0.5, motion: 0, sceneChange: false },
+    { time: 7.5, score: 0.5, motion: 0.9, sceneChange: false },
+    { time: 9, score: 0.5, motion: 0, sceneChange: true },
+    { time: 10.5, score: 0.5, motion: 0, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 30
+  });
+  assert.ok(clips.some(clip => clip.motion > 0.2), "a moving moment should retain its motion score");
+  assert.ok(clips.some(clip => clip.sceneChange), "scene changes should be tracked independently");
+});
+
+test("keeps a short source as a single short edit rather than inventing extra shots", () => {
+  const frames = [
+    { time: 0, score: 0.7, sceneChange: false },
+    { time: 1, score: 0.9, sceneChange: false },
+    { time: 2, score: 0.8, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 2.57, {
+    minShotSeconds: 1.5, maxShotSeconds: 6, targetSeconds: 30
+  });
+  assert.equal(clips.length, 1);
+  assert.ok(clips[0].end <= 2.57);
+});
+
+test("respects a shorter requested montage target", () => {
+  const frames = [
+    { time: 0, score: 0.2, sceneChange: false },
+    { time: 1.5, score: 0.9, sceneChange: false },
+    { time: 3, score: 0.3, sceneChange: false },
+    { time: 4.5, score: 0.2, sceneChange: true },
+    { time: 6, score: 0.8, sceneChange: false },
+    { time: 7.5, score: 0.2, sceneChange: false },
+    { time: 9, score: 0.1, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 10, {
+    minShotSeconds: 1, maxShotSeconds: 3, targetSeconds: 3
+  });
+  const total = clips.reduce((sum, clip) => sum + clip.end - clip.start, 0);
+  assert.ok(total <= 3.001);
+});
+
+test("plans subtle fades only at internal montage boundaries", () => {
+  const opacity = director.transitionOpacity;
+  assert.equal(opacity(0, 2, 0, 3, 0.2), 0);
+  assert.equal(opacity(0.1, 2, 1, 3, 0.2), 0.5);
+  assert.equal(opacity(2, 0.1, 1, 3, 0.2), 0.5);
+  assert.equal(opacity(0, 2, 2, 3, 0.2), 1);
+  assert.equal(opacity(2, 0, 2, 3, 0.2), 0);
+  assert.equal(opacity(0, 0, 1, 2, 0), 0);
+});
+
+
+test("releases local preview and rendered object URLs when replacing files or leaving the page", () => {
+  assert.match(testPage, /if\s*\(sourceUrl\)\s*\{\s*URL\.revokeObjectURL\(sourceUrl\)/);
+  assert.match(testPage, /source\.pause\(\);source\.removeAttribute\("src"\);source\.load\(\)/);
+  assert.match(testPage, /window\.addEventListener\("pagehide"/);
+  assert.match(testPage, /URL\.revokeObjectURL\(sourceUrl\)/);
+  assert.match(testPage, /URL\.revokeObjectURL\(outputUrl\)/);
+});
+
+
+test("connects local Neural Director analysis to the BEGAVO Studio editor", () => {
+  assert.match(studioSource, /window\.__BEGAVO_NEURAL_DIRECTOR_DEV__\s*=\s*true/);
+  assert.match(studioSource, /new URL\("begavo-neural-director\.js",\s*studioScriptUrl\)/);
+  assert.match(studioSource, /director\.analyze\(selectedFile/);
+  assert.match(studioSource, /startControl\.value=String\(clip\.sourceStart\)/);
+  assert.match(studioSource, /endControl\.value=String\(clip\.sourceEnd\)/);
+  assert.match(studioSource, /dispatchEvent\(new Event\("change"/);
+});
+
+test("clears Neural Director suggestions when a new source video is selected", () => {
+  assert.match(studioSource, /fileInput\.addEventListener\("change",\(\)=>\{\s*neuralAnalysis=null;\s*neuralResults\.replaceChildren\(\)/);
 });
