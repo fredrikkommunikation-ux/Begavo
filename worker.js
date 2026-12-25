@@ -49,7 +49,9 @@ function parsePlan(raw) {
       camera: String(scene.camera || "").slice(0, 700),
       sound: String(scene.sound || "").slice(0, 700),
       effects: String(scene.effects || "").slice(0, 700),
-      transition: String(scene.transition || "").slice(0, 500)
+      transition: String(scene.transition || "").slice(0, 500),
+      renderPrompt: String(scene.renderPrompt || "").slice(0, 2400),
+      negativePrompt: String(scene.negativePrompt || "").slice(0, 900)
     }))
   };
 }
@@ -79,7 +81,7 @@ export default {
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Beskriv en annan typ av film." }, 400);
       if (!env.AI) return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
-      const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Bestäm själv det antal scener som berättelsen behöver: aldrig ett fast standardantal och slå inte ihop separata viktiga händelser. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
+      const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Bestäm själv det antal scener som berättelsen behöver: aldrig ett fast standardantal och slå inte ihop separata viktiga händelser. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, realistisk fysik och exakt VFX-utseende. Skriv en negativ prompt i negativePrompt som motverkar flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Undvik att lägga till händelser som användaren inte bett om. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
       const user = `Skapa en komplett scen-för-scen-regiplan för följande idé. Välj antal scener efter berättelsens verkliga händelser och dramaturgi.\n\n${prompt}`;
 
       try {
