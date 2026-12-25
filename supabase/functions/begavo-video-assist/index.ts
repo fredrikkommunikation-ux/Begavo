@@ -66,6 +66,15 @@ const SYSTEM_PROMPT = [
 ].join("\n");
 
 const recentRequests = new Map<string, { started: number; count: number }>();
+const MAX_REQUEST_BYTES = 2_500_000;
+const MAX_PROMPT_CHARS = 2_000;
+const MAX_FRAME_CHARS = 550_000;
+
+function isJpegDataUrl(value: unknown): value is string {
+  return typeof value === "string" &&
+    value.length <= MAX_FRAME_CHARS &&
+    /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -97,14 +106,28 @@ Deno.serve(async (req: Request) => {
     if (!previous || now - previous.started >= 60_000) recentRequests.set(user.id, { started: now, count: 1 });
     else recentRequests.set(user.id, { started: previous.started, count: previous.count + 1 });
 
-    const body = await req.json();
-    const prompt = typeof body?.prompt === "string" ? body.prompt.trim().slice(0, 2000) : "";
+    const contentLength = Number(req.headers.get("content-length") || 0);
+    if (contentLength > MAX_REQUEST_BYTES) return json({ error: "Förfrågan är för stor. Välj högst fyra mindre bildrutor." }, 413);
+    const rawBody = await req.text();
+    if (new TextEncoder().encode(rawBody).byteLength > MAX_REQUEST_BYTES) {
+      return json({ error: "Förfrågan är för stor. Välj högst fyra mindre bildrutor." }, 413);
+    }
+    let body: any;
+    try { body = JSON.parse(rawBody); }
+    catch { return json({ error: "Förfrågan kunde inte läsas. Försök igen." }, 400); }
+    const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
     const mode = body?.mode === "edit" ? "edit" : "create";
     const videoDuration = Number(body?.video?.duration_seconds);
-    const frames: string[] = Array.isArray(body?.frames)
-      ? body.frames.filter((value: unknown): value is string => typeof value === "string" && value.startsWith("data:image/jpeg;base64,") && value.length <= 550_000).slice(0, 4)
-      : [];
     if (prompt.length < 4) return json({ error: "Skriv eller prata in lite mer om videon du vill skapa." }, 400);
+    if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång. Korta ned den till högst 2 000 tecken." }, 400);
+    if (body?.frames !== undefined && (!Array.isArray(body.frames) || body.frames.length > 4 || !body.frames.every(isJpegDataUrl))) {
+      return json({ error: "Bildanalysen kunde inte läsas. Välj högst fyra giltiga JPEG-bilder och försök igen." }, 400);
+    }
+    const frames: string[] = Array.isArray(body?.frames) ? body.frames : [];
+    if (body?.video?.duration_seconds !== undefined &&
+      (!Number.isFinite(videoDuration) || videoDuration < 0 || videoDuration > 86_400)) {
+      return json({ error: "Videons längd verkar inte vara giltig." }, 400);
+    }
 
     const userInput = [
       "Arbetsläge: " + (mode === "edit" ? "Ändra användarens egen video" : "Skapa en ny video från en idé"),
@@ -114,7 +137,12 @@ Deno.serve(async (req: Request) => {
     ].filter(Boolean).join("\n");
 
     const model = Deno.env.get("BEGAVO_VIDEO_ASSIST_MODEL") || "gpt-6.2-sol";
-    const response = await fetch("https://api.openai.com/v1/responses", {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45_000);
+    let response: Response;
+    try {
+      response = await fetch("https://api.openai.com/v1/responses", {
+      signal: controller.signal,
       method: "POST",
       headers: { Authorization: "Bearer " + openAiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -137,7 +165,15 @@ Deno.serve(async (req: Request) => {
           },
         },
       }),
-    });
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "AbortError") {
+        return json({ error: "AI-assistenten tog för lång tid på sig. Försök igen." }, 504);
+      }
+      throw error;
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     const result = await response.json();
     if (!response.ok) {
