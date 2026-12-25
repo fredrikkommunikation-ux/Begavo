@@ -414,3 +414,12 @@ test("respects the selected original-audio volume while mixing the soundtrack", 
   assert.match(source, /sourceNode\.connect\(originalGainNode\)/);
   assert.match(studioSource, /originalVolume:Math\.max\(0,Math\.min\(1,Number\(section\.querySelector\("#begavoOriginalVolume"\)\.value\)\/100\)\)/);
 });
+
+
+test("respects Studio playback speed and validates final montage duration", () => {
+  assert.match(source, /const playbackSpeed = clamp\(finite\(options\.playbackSpeed, 1\), \.5, 2\)/);
+  assert.match(source, /const renderedDuration = validated\.outputDuration \/ playbackSpeed/);
+  assert.match(source, /video\.playbackRate = playbackSpeed/);
+  assert.match(studioSource, /const renderedDuration=plan\.outputDuration\/playbackSpeed/);
+  assert.match(studioSource, /playbackSpeed,/);
+});
