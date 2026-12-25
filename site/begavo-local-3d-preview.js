@@ -1,87 +1,21 @@
-/* BEGAVO Neural Director — deterministic local 3D preview.
- * Lightweight Canvas 2D projection of real 3D cube geometry.
- * No external libraries, network calls, uploads, or generated VFX.
- * This is a preview foundation, not a production renderer.
- */
-(() => {
-  "use strict";
-  if (typeof window === "undefined" || window.BEGAVO_Local3DPreview) return;
-  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  const vertices=[
-    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
-    [-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]
-  ];
-  const faces=[
-    {v:[0,1,2,3],c:[55,75,105],n:[0,0,-1]},
-    {v:[4,7,6,5],c:[205,155,75],n:[0,0,1]},
-    {v:[0,4,5,1],c:[115,135,165],n:[0,-1,0]},
-    {v:[3,2,6,7],c:[175,125,65],n:[0,1,0]},
-    {v:[0,3,7,4],c:[75,95,125],n:[-1,0,0]},
-    {v:[1,5,6,2],c:[145,165,190],n:[1,0,0]}
-  ];
-  const rotate=(p,rx,ry)=>{
-    const cy=Math.cos(ry),sy=Math.sin(ry),cx=Math.cos(rx),sx=Math.sin(rx);
-    const x=p[0]*cy-p[2]*sy,z=p[0]*sy+p[2]*cy;
-    return [x,p[1]*cx-z*sx,p[1]*sx+z*cx];
-  };
-  function mount(){
-    const host=document.getElementById("nd3d-preview");
-    if(!host || host.dataset.ready) return;
-    host.dataset.ready="1";
-    host.innerHTML='<div class="nd3d-head"><strong>3D-scen – lokal förhandsvisning</strong><span>Ingen uppladdning</span></div><canvas class="nd3d-canvas" aria-label="Interaktiv 3D-förhandsvisning av en testkub"></canvas><div class="nd3d-controls"><button type="button" data-rotate="-1" aria-label="Rotera vänster">↶</button><button type="button" data-rotate="1" aria-label="Rotera höger">↷</button><button type="button" data-reset="1">Återställ kamera</button><button type="button" data-auto="1" aria-pressed="false">Automatisk rotation: av</button></div><p class="nd3d-help">Dra för att rotera · nyp/scrolla för zoom. Testobjektet är en geometrisk kub – ännu ingen AI-genererad modell.</p>';
-    const canvas=host.querySelector("canvas"),ctx=canvas.getContext("2d");
-    if(!ctx){host.querySelector(".nd3d-help").textContent="Canvas stöds inte i den här webbläsaren.";return;}
-    let rx=-.42,ry=.72,zoom=1,drag=null,auto=false,last=0,raf=0;
-    const resize=()=>{
-      const rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
-      canvas.width=Math.max(1,Math.round(rect.width*dpr));canvas.height=Math.max(1,Math.round(rect.height*dpr));
-      ctx.setTransform(dpr,0,0,dpr,0,0);draw();
-    };
-    function draw(time=0){
-      const w=canvas.clientWidth,h=canvas.clientHeight,cx=w/2,cy=h/2;
-      ctx.clearRect(0,0,w,h);
-      const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#111923");bg.addColorStop(1,"#202a35");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
-      const scale=Math.min(w,h)*.29*zoom;
-      const transformed=vertices.map(p=>rotate(p,rx,ry));
-      const project=p=>{const z=p[2]+5.2,f=3.8/z;return [cx+p[0]*scale*f,cy-p[1]*scale*f,p[2]];};
-      // Ground grid.
-      ctx.strokeStyle="rgba(170,190,215,.12)";ctx.lineWidth=1;
-      for(let i=-5;i<=5;i++){
-        const a=project(rotate([i*.48,-1.18,-2.5],rx,ry)),b=project(rotate([i*.48,-1.18,2.5],rx,ry));
-        const c=project(rotate([-2.5,-1.18,i*.48],rx,ry)),d=project(rotate([2.5,-1.18,i*.48],rx,ry));
-        ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke();
-      }
-      const ordered=faces.map(face=>{
-        const pts=face.v.map(i=>project(transformed[i]));
-        const depth=pts.reduce((s,p)=>s+p[2],0)/pts.length;
-        const normal=rotate(face.n,rx,ry),light=clamp(.42+Math.max(0,normal[0]*-.45+normal[1]*.72+normal[2]*.55)*.7,.28,1);
-        return {pts,depth,color:face.c.map(v=>Math.round(v*light))};
-      }).sort((a,b)=>a.depth-b.depth);
-      for(const face of ordered){
-        ctx.beginPath();ctx.moveTo(face.pts[0][0],face.pts[0][1]);face.pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();
-        ctx.fillStyle="rgb("+face.color.join(",")+")";ctx.fill();
-        ctx.strokeStyle="rgba(245,248,255,.82)";ctx.lineWidth=1.5;ctx.stroke();
-      }
-      ctx.fillStyle="rgba(230,237,247,.8)";ctx.font="12px system-ui";ctx.fillText("BEGAVO · SCENE PREVIEW",14,22);
-      if(auto){const dt=Math.min(.05,(time-last)/1000||0);ry+=dt*.42;}
-      last=time;
-      if(auto)raf=requestAnimationFrame(draw);
-    }
-    const startAuto=()=>{cancelAnimationFrame(raf);auto=true;last=0;host.querySelector("[data-auto]").textContent="Automatisk rotation: på";host.querySelector("[data-auto]").setAttribute("aria-pressed","true");raf=requestAnimationFrame(draw);};
-    const stopAuto=()=>{auto=false;cancelAnimationFrame(raf);host.querySelector("[data-auto]").textContent="Automatisk rotation: av";host.querySelector("[data-auto]").setAttribute("aria-pressed","false");draw();};
-    host.addEventListener("click",e=>{
-      const b=e.target.closest("button");if(!b)return;
-      if(b.dataset.rotate){ry+=Number(b.dataset.rotate)*.22;draw();}
-      if(b.dataset.reset){rx=-.42;ry=.72;zoom=1;draw();}
-      if(b.dataset.auto){auto?stopAuto():startAuto();}
-    });
-    canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);stopAuto();});
-    canvas.addEventListener("pointermove",e=>{if(!drag)return;ry+=(e.clientX-drag.x)*.009;rx=clamp(rx+(e.clientY-drag.y)*.009,-1.45,1.45);drag={x:e.clientX,y:e.clientY};draw();});
-    canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);
-    canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.55,2.4);draw();},{passive:false});
-    if("ResizeObserver" in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener("resize",resize);
-    resize();
-  }
-  window.BEGAVO_Local3DPreview=Object.freeze({mount});
-  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount();
-})();
+/* Local mesh and lighting preview; deterministic Canvas 2D projection, no network/upload. */
+(()=>{"use strict";if(typeof window==="undefined"||window.BEGAVO_Local3DPreview)return;
+const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)),sub=(a,b)=>a.map((v,i)=>v-b[i]),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=v=>{let m=Math.hypot(...v)||1;return v.map(x=>x/m)};
+const rot=(p,x,y)=>{let c=Math.cos(y),s=Math.sin(y),a=Math.cos(x),b=Math.sin(x),u=p[0]*c-p[2]*s,z=p[0]*s+p[2]*c;return[u,p[1]*a-z*b,p[1]*b+z*a]};
+function mesh(k){let v=[],f=[];if(k==="sphere"){let lat=12,lon=18;for(let y=0;y<=lat;y++)for(let x=0;x<=lon;x++){let p=Math.PI*y/lat,t=2*Math.PI*x/lon;v.push([Math.sin(p)*Math.cos(t),Math.cos(p),Math.sin(p)*Math.sin(t)])}for(let y=0;y<lat;y++)for(let x=0;x<lon;x++){let a=y*(lon+1)+x,b=a+lon+1;f.push([a,b,b+1,a+1])}}else if(k==="pyramid"){v=[[-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],[0,1.35,0]];f=[[0,3,2,1],[0,1,4],[1,2,4],[2,3,4],[3,0,4]]}else{v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];f=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[3,2,6,7],[0,3,7,4],[1,5,6,2]]}return{v,f}}
+function mount(){let host=document.getElementById("nd3d-preview");if(!host||host.dataset.ready)return;host.dataset.ready="1";
+host.innerHTML='<div class="nd3d-head"><strong>3D-scen – lokal förhandsvisning</strong><span>Ingen uppladdning</span></div><canvas class="nd3d-canvas" aria-label="Interaktiv 3D-scen"></canvas><div class="nd3d-controls"><label>Objekt <select data-shape><option value="cube">Kub</option><option value="sphere">Sfär</option><option value="pyramid">Pyramid</option></select></label><label>Miljö <select data-env><option value="studio">Studio</option><option value="sunset">Solnedgång</option><option value="night">Natt</option></select></label><label class="nd3d-range">Ljusstyrka <input data-light type="range" min="10" max="150" value="85"></label><button data-rotate="-1" type="button">↶</button><button data-rotate="1" type="button">↷</button><button data-reset="1" type="button">Återställ</button><button data-auto="1" type="button" aria-pressed="false">Automatisk rotation: av</button></div><p class="nd3d-help">Dra för att rotera · nyp/scrolla för zoom. Välj objekt, miljö och ljusstyrka. Detta är en testvy, inte en färdig filmrenderare.</p>';
+let canvas=host.querySelector("canvas"),ctx=canvas.getContext("2d");if(!ctx)return;
+let rx=-.42,ry=.72,zoom=1,drag=null,auto=false,last=0,raf=0,shape="cube",env="studio",light=.85;
+let envs={studio:["#111923","#202a35","rgba(170,190,215,.15)",[-.45,.72,.55]],sunset:["#3b2630","#b56d45","rgba(255,220,185,.2)",[-.55,.42,.72]],night:["#080e20","#182844","rgba(110,155,220,.2)",[-.3,.85,.4]]};
+function draw(t=0){let w=canvas.clientWidth,h=canvas.clientHeight,cx=w/2,cy=h/2,e=envs[env];ctx.clearRect(0,0,w,h);let bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,e[0]);bg.addColorStop(1,e[1]);ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);let scale=Math.min(w,h)*.29*zoom,project=p=>{let z=p[2]+5.2,q=3.8/z;return[cx+p[0]*scale*q,cy-p[1]*scale*q,p[2]]};
+ctx.strokeStyle=e[2];for(let i=-5;i<=5;i++){let a=project(rot([i*.48,-1.18,-2.5],rx,ry)),b=project(rot([i*.48,-1.18,2.5],rx,ry)),c=project(rot([-2.5,-1.18,i*.48],rx,ry)),d=project(rot([2.5,-1.18,i*.48],rx,ry));ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.moveTo(c[0],c[1]);ctx.lineTo(d[0],d[1]);ctx.stroke()}
+let m=mesh(shape),v=m.v.map(p=>rot(p,rx,ry)),key=norm(rot(e[3],rx,ry)),faces=m.f.map(ids=>{let pts=ids.map(i=>project(v[i])),depth=pts.reduce((s,p)=>s+p[2],0)/pts.length,n=norm(cross(sub(v[ids[1]],v[ids[0]]),sub(v[ids[2]],v[ids[0]]))),d=Math.max(0,n.reduce((s,x,i)=>s+x*key[i],0));return{pts,depth,shade:clamp((.22+d*.92)*light,.12,1.35)}}).sort((a,b)=>a.depth-b.depth);
+for(let f of faces){ctx.beginPath();ctx.moveTo(f.pts[0][0],f.pts[0][1]);f.pts.slice(1).forEach(p=>ctx.lineTo(p[0],p[1]));ctx.closePath();let base=shape==="sphere"?[105,165,205]:shape==="pyramid"?[202,145,78]:[115,145,180];ctx.fillStyle="rgb("+base.map(x=>Math.round(clamp(x*f.shade,0,255))).join(",")+")";ctx.fill();ctx.strokeStyle="rgba(245,248,255,.7)";ctx.stroke()}
+ctx.fillStyle="rgba(230,237,247,.86)";ctx.font="12px system-ui";ctx.fillText("BEGAVO · "+env.toUpperCase()+" · "+shape.toUpperCase(),14,22);if(auto)ry+=Math.min(.05,(t-last)/1000||0)*.42;last=t;if(auto)raf=requestAnimationFrame(draw)}
+let autoBtn=host.querySelector("[data-auto]");function stop(){auto=false;cancelAnimationFrame(raf);autoBtn.textContent="Automatisk rotation: av";autoBtn.setAttribute("aria-pressed","false");draw()}
+host.addEventListener("click",e=>{let b=e.target.closest("button");if(!b)return;if(b.dataset.rotate){ry+=Number(b.dataset.rotate)*.22;draw()}if(b.dataset.reset){rx=-.42;ry=.72;zoom=1;draw()}if(b.dataset.auto){if(auto)stop();else{auto=true;last=0;autoBtn.textContent="Automatisk rotation: på";autoBtn.setAttribute("aria-pressed","true");raf=requestAnimationFrame(draw)}}});
+host.querySelector("[data-shape]").addEventListener("change",e=>{shape=e.target.value;draw()});host.querySelector("[data-env]").addEventListener("change",e=>{env=e.target.value;draw()});host.querySelector("[data-light]").addEventListener("input",e=>{light=Number(e.target.value)/100;draw()});
+canvas.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);stop()});canvas.addEventListener("pointermove",e=>{if(!drag)return;ry+=(e.clientX-drag.x)*.009;rx=clamp(rx+(e.clientY-drag.y)*.009,-1.45,1.45);drag={x:e.clientX,y:e.clientY};draw()});canvas.addEventListener("pointerup",()=>drag=null);canvas.addEventListener("pointercancel",()=>drag=null);canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.55,2.4);draw()},{passive:false});
+let resize=()=>{let r=canvas.getBoundingClientRect(),d=Math.min(2,window.devicePixelRatio||1);canvas.width=Math.max(1,Math.round(r.width*d));canvas.height=Math.max(1,Math.round(r.height*d));ctx.setTransform(d,0,0,d,0,0);draw()};if("ResizeObserver"in window)new ResizeObserver(resize).observe(canvas);else window.addEventListener("resize",resize);resize()}
+window.BEGAVO_Local3DPreview=Object.freeze({mount});if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mount,{once:true});else mount()})();
