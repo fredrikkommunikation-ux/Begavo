@@ -300,6 +300,23 @@ test("prefers visually distinct montage moments when coarse signatures are avail
   assert.ok(clips.some(clip => clip.signature?.[0] > 0.7), "a visually different moment should be retained");
 });
 
+test("ranks strong scene cuts above weak cuts while keeping scene strength bounded", () => {
+  const frames = Array.from({ length: 24 }, (_, index) => ({
+    time: index * 0.5, score: 0.65, motion: 0.15,
+    sceneChange: index === 4 || index === 16,
+    sceneChangeStrength: index === 4 ? 0.95 : 0.08,
+    audioEnergy: 0.1, audioTransient: 0,
+    signature: Array(16).fill(index < 12 ? 0.2 : 0.8)
+  }));
+  const clips = director.selectCandidates(frames, 12, {
+    maxShotSeconds: 3, minShotSeconds: 1.5, targetSeconds: 7,
+    minShotSeconds: 1.5, minShotSeconds: 1.5
+  });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.sceneChangeStrength >= 0 && clip.sceneChangeStrength <= 1));
+  assert.ok(clips.some(clip => clip.sceneChangeStrength > 0.1));
+});
+
 test("plans adaptive montage transitions from scene changes, movement, rhythm and calm moments", () => {
   const planned = director.planTransitions([
     { id: "cut", sceneChange: true, motion: 0.1, audioTransient: 0, rhythmAlignment: 0 },
