@@ -92,7 +92,7 @@ test("video moderation rejects incomplete scans even when provider says accept",
 
 test("Cloudflare AI Clef 2 approves only a clearly safe text and image", async () => {
   const calls = [];
-  const env = { AI: { async run(model, input) { calls.push({ model, input }); return { answers: { unsafe: 0.0001 } }; } } };
+  const env = { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run(model, input) { calls.push({ model, input }); return { answers: { unsafe: 0.0001 } }; } } };
   const imageDataUrl = "data:image/jpeg;base64," + "A".repeat(128);
   const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
     method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
@@ -112,7 +112,7 @@ test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", 
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
       method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
       body: JSON.stringify({ kind: "director-input", prompt: "Create a cinematic clip." })
-    }), { AI: { async run() { return { answers: { unsafe: answer } }; } } });
+    }), { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run() { return { answers: { unsafe: answer } }; } } });
     assert.ok([422, 503].includes(response.status));
     assert.equal((await response.json()).approved, false);
   }
@@ -120,6 +120,7 @@ test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", 
 
 test("readiness recognizes the existing Cloudflare AI binding as moderation capability", async () => {
   const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
     AI: { async run() { return { answers: { unsafe: 0 } }; } }
   });
   const body = await response.json();
@@ -133,7 +134,19 @@ test("Cloudflare AI runtime errors never approve content", async () => {
     method: "POST",
     headers: { Origin: "https://begavo.se", "content-type": "application/json" },
     body: JSON.stringify({ kind: "director-input", prompt: "A harmless cinematic moped scene." })
-  }), { AI: { async run() { throw new Error("quota exhausted"); } } });
+  }), { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run() { throw new Error("quota exhausted"); } } });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).approved, false);
+});
+
+test("Cloudflare AI stays disabled until free-tier status is explicitly confirmed", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A normal car driving down a road." })
+  }), { AI: { async run() { called = true; return { answers: { unsafe: 0 } }; } } });
+  assert.equal(called, false);
   assert.equal(response.status, 503);
   assert.equal((await response.json()).approved, false);
 });
