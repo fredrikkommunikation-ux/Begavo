@@ -404,13 +404,16 @@
     return ["none","dust","sparkle","lightSweep"].includes(String(value)) ? String(value) : "none";
   }
 
-  function drawMotionFx(context, width, height, preset, elapsedSeconds) {
+  function drawMotionFx(context, width, height, preset, elapsedSeconds, motionLevel = 0, audioTransient = 0) {
     const mode = normalizeMotionFx(preset);
     if (mode === "none") return;
     const time = Math.max(0, Number(elapsedSeconds) || 0);
+    const motion = clamp(finite(motionLevel, 0), 0, 1);
+    const audio = clamp(finite(audioTransient, 0), 0, 1);
+    const energy = Math.max(motion, audio);
     context.save();
     if (mode === "lightSweep") {
-      const travel = (time * .22) % 1.6 - .3;
+      const travel = (time * (.22 + motion * .18)) % 1.6 - .3;
       const x = travel * width;
       const beam = context.createLinearGradient(x - width * .22, height * .8, x + width * .22, height * .2);
       beam.addColorStop(0, "rgba(255,220,160,0)");
@@ -422,11 +425,11 @@
       const count = mode === "dust" ? 22 : 14;
       for (let i = 0; i < count; i++) {
         const seed = i * 2.399963229728653;
-        const x = ((i * .61803398875 + time * (mode === "dust" ? .018 : .009)) % 1) * width;
-        const y = ((i * .38196601125 - time * (mode === "dust" ? .026 : .012) + 2) % 1) * height;
-        const twinkle = .35 + .65 * Math.abs(Math.sin(time * (mode === "dust" ? 1.7 : 3.2) + seed));
+        const x = ((i * .61803398875 + time * (mode === "dust" ? .018 : .009) * (1 + motion * .8)) % 1) * width;
+        const y = ((i * .38196601125 - time * (mode === "dust" ? .026 : .012) * (1 + motion * .8) + 2) % 1) * height;
+        const twinkle = .35 + .65 * Math.abs(Math.sin(time * (mode === "dust" ? 1.7 : 3.2) * (1 + audio * .9) + seed));
         const radius = mode === "dust" ? 1.2 + (i % 3) * .55 : 1.5 + (i % 2);
-        context.globalAlpha = (mode === "dust" ? .28 : .68) * twinkle;
+        context.globalAlpha = (mode === "dust" ? .28 : .68) * twinkle * (1 + audio * .25);
         context.fillStyle = mode === "dust" ? "#ffe8bd" : "#fff4d2";
         context.beginPath();
         context.arc(x, y, radius, 0, Math.PI * 2);
@@ -676,7 +679,7 @@
         paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
         paint.restore();
         if (fxOverlay) paint.drawImage(fxOverlay, 0, 0, width, height);
-        drawMotionFx(paint, width, height, motionFx, elapsed);
+        drawMotionFx(paint, width, height, motionFx, elapsed, validated.clips[clipIndex]?.motion, validated.clips[clipIndex]?.audioTransient);
         if (overlayText) {
           const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
           paint.fillStyle = "rgba(0,0,0,.52)";
