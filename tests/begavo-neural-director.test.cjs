@@ -8,6 +8,7 @@ const windowStub = { __BEGAVO_NEURAL_DIRECTOR_DEV__: true };
 vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array, setTimeout, clearTimeout });
 const director = windowStub.BEGAVO_NeuralDirector;
 const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
+const studioSource = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-video.js"), "utf8");
 
 test("creates a sorted render plan with exact output duration", () => {
   const plan = director.createRenderPlan({
@@ -326,4 +327,18 @@ test("releases local preview and rendered object URLs when replacing files or le
   assert.match(testPage, /window\.addEventListener\("pagehide"/);
   assert.match(testPage, /URL\.revokeObjectURL\(sourceUrl\)/);
   assert.match(testPage, /URL\.revokeObjectURL\(outputUrl\)/);
+});
+
+
+test("connects local Neural Director analysis to the BEGAVO Studio editor", () => {
+  assert.match(studioSource, /window\.__BEGAVO_NEURAL_DIRECTOR_DEV__\s*=\s*true/);
+  assert.match(studioSource, /new URL\("begavo-neural-director\.js",\s*studioScriptUrl\)/);
+  assert.match(studioSource, /director\.analyze\(selectedFile/);
+  assert.match(studioSource, /startControl\.value=String\(clip\.sourceStart\)/);
+  assert.match(studioSource, /endControl\.value=String\(clip\.sourceEnd\)/);
+  assert.match(studioSource, /dispatchEvent\(new Event\("change"/);
+});
+
+test("clears Neural Director suggestions when a new source video is selected", () => {
+  assert.match(studioSource, /fileInput\.addEventListener\("change",\(\)=>\{\s*neuralAnalysis=null;\s*neuralResults\.replaceChildren\(\)/);
 });
