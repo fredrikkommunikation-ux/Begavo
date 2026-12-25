@@ -6,8 +6,6 @@ on:
       - "supabase/functions/begavo-video-assist/**"
       - "supabase/functions/_shared/video-provider.ts"
       - "supabase/functions/_shared/video-provider.test.ts"
-      - "supabase/functions/_shared/video-provider.ts"
-      - "supabase/functions/_shared/video-provider.test.ts"
       - "site/begavo-video.js"
       - "site/begavo-video-engine.js"
       - "site/index.html"
@@ -18,6 +16,8 @@ on:
       - main
     paths:
       - "supabase/functions/begavo-video-assist/**"
+      - "supabase/functions/_shared/video-provider.ts"
+      - "supabase/functions/_shared/video-provider.test.ts"
       - "site/begavo-video.js"
       - "site/begavo-video-engine.js"
       - "site/index.html"
