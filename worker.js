@@ -409,9 +409,19 @@ export default {
 
     if (url.pathname.startsWith("/api/neural-director/jobs/")) {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
-      const match = /^\/api\/neural-director\/jobs\/([A-Za-z0-9_-]{1,128})(\/video)?$/.exec(url.pathname);
+      const match = /^\\/api\\/neural-director\\/jobs\\/([A-Za-z0-9_-]{1,128})(\\/video)?$/.exec(url.pathname);
       if (!match) return json({ error: "Ogiltigt jobb-ID." }, 400);
+      const directorUser = await directorAuthenticatedUser(request, env);
+      if (!directorUser) return json({ error: "Logga in för att öppna dina videor." }, 401);
+      if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "Kontoskyddet är inte konfigurerat." }, 503);
       if (!env.NEURAL_VIDEO_API_URL || !env.NEURAL_VIDEO_API_KEY) return json({ error: "Videomotorn är inte ansluten." }, 503);
+      let providerJobId;
+      try {
+        providerJobId = await directorQuotaRpc(directorUser, env, "neural_director_get_provider_job", { p_job_id: match[1] });
+      } catch {
+        return json({ error: "Videokontrollen misslyckades." }, 503);
+      }
+      if (typeof providerJobId !== "string" || !providerJobId) return json({ error: "Videon hittades inte på ditt konto." }, 404);
       try {
         const base = new URL(env.NEURAL_VIDEO_API_URL);
         if (base.protocol !== "https:") return json({ error: "Osäker motoradress." }, 503);
@@ -440,7 +450,7 @@ export default {
         if (videoUrl.origin !== base.origin || videoUrl.protocol !== "https:") return json({ error: "Videoutdata kom från en otillåten adress." }, 403);
         const videoResponse = await fetch(videoUrl, { headers: { "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY } });
         const type = videoResponse.headers.get("content-type") || "";
-        if (!videoResponse.ok || !/^video\/(mp4|webm)$/.test(type)) return json({ error: "Videofilen kunde inte hämtas säkert." }, 502);
+        if (!videoResponse.ok || !/^video\\/(mp4|webm)$/.test(type)) return json({ error: "Videofilen kunde inte hämtas säkert." }, 502);
         return new Response(videoResponse.body, {
           status: 200,
           headers: {
