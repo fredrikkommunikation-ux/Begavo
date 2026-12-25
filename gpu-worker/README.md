@@ -6,7 +6,7 @@ This API now runs the same DiffSynth-Studio Wan 2.2 TI2V-5B pipeline used by the
 
 - `POST /v1/jobs`: accepts an authenticated image-to-video job.
 - `GET /v1/jobs/{id}`: reports queued/loading/processing/completed/failed.
-- `GET /v1/jobs/{id}/video`: serves an MP4 only after a separate full-video moderation service has accepted the complete frame set.
+- `GET /v1/jobs/{id}/video`: serves an MP4 only after BEGAVO frame-moderation endpoint has accepted the complete frame set.
 - `GET /health`: reports GPU/model/moderation readiness without exposing secrets.
 
 The Cloudflare Worker in `worker.js` already speaks this job API using `NEURAL_VIDEO_API_URL` and `NEURAL_VIDEO_API_KEY`.
@@ -18,7 +18,7 @@ The Cloudflare Worker in `worker.js` already speaks this job API using `NEURAL_V
 - DiffSynth-Studio installed from its official repository.
 - Model weights retrieved via ModelScope; this adapter does not use Hugging Face.
 - A secure HTTPS endpoint in front of this API. Never expose the API directly without TLS and the bearer token.
-- A separate moderation service implementing `POST /v1/video`, returning `status=success`, `summary.action=accept`, no unchecked frames, and a positive integer `scannedFrames`.
+- A BEGAVO moderation endpoint URL, for example `https://begavo.se/api/neural-director/moderate`. The Worker can use its existing Cloudflare Workers AI `AI` binding with Clef 2 to inspect prompt text and each frame. The binding has a daily free allocation; keep the account on the Free plan and do not enable paid billing.
 
 Free Google Colab is temporary, quota-limited and interactive. It is suitable for experiments, not a persistent public GPU endpoint. No paid compute is configured or activated by this project.
 
@@ -45,7 +45,7 @@ Set these as environment variables or protected runtime secrets:
 
 - `BEGAVO_GPU_TOKEN`: long random bearer token shared with Cloudflare Worker secret `NEURAL_VIDEO_API_KEY`.
 - `PUBLIC_BASE_URL`: public HTTPS base URL for this worker; used to form the video URL.
-- `MODERATION_API_URL` and `MODERATION_API_KEY`: separately provisioned full-video moderation service.
+- `MODERATION_API_URL`: exact BEGAVO moderation endpoint URL (`https://begavo.se/api/neural-director/moderate`). `MODERATION_API_KEY` is not required for this route.
 - Optional: `MODELSCOPE_CACHE`, `OUTPUT_DIR`, `MAX_UPLOAD_BYTES`, `JOB_TIMEOUT_SECONDS`, `PORT`.
 
 Start with:
