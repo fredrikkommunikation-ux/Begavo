@@ -43,7 +43,7 @@
     <div class="bw-actions">
       <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>\n      <button class="bw-btn" type="button" data-add-image>▧ Lägg till bild</button>
       <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>
-      <button class="bw-btn" type="button" data-save> spara utkast</button>
+      <button class="bw-btn" type="button" data-save>Spara utkast</button>\n      <button class="bw-btn" type="button" data-open-draft>Öppna senaste utkast</button>
       <input type="file" accept="video/*" multiple hidden data-video-input>
       <input type="file" accept="audio/*" hidden data-audio-input>\n      <input type="file" accept="image/*" multiple hidden data-image-input>
     </div>
@@ -217,6 +217,17 @@
       project = engine.addTextOverlay(project,{text,start:0,end:project.duration,position:$("[data-position]").value});
       status("Texten har lagts till i filmen.");
     } catch(error) { status(error.message,true); }
+  });
+  $("[data-open-draft]").addEventListener("click", async () => {
+    try {
+      const projects = await engine.listProjects();
+      if (!projects.length) { status("Det finns inga sparade Studio-utkast ännu."); return; }
+      project = await engine.loadProject(projects[0].id);
+      activeClipId = project.clips[0]?.id || null;
+      if (activeClipId) await loadPreview(activeClip());
+      $("[data-ratio]").value = project.aspectRatio;
+      refresh();status("Utkastet är öppnat på den här enheten.");
+    } catch (error) { status(error.message || "Utkastet kunde inte öppnas.",true); }
   });
   $("[data-save]").addEventListener("click", async () => {
     try { await engine.saveProject(project);status("Utkastet är sparat på den här enheten."); }
