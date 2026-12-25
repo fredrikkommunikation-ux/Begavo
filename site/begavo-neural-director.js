@@ -117,6 +117,14 @@
     checkAbort(signal);
   }
 
+  function transitionOpacity(elapsed, remaining, clipIndex, clipCount, transitionSeconds) {
+    const fade = clamp(finite(transitionSeconds, 0), 0, 1);
+    if (!fade) return 0;
+    const fadeIn = clipIndex > 0 ? clamp(1 - elapsed / fade, 0, 1) : 0;
+    const fadeOut = clipIndex < clipCount - 1 ? clamp(1 - remaining / fade, 0, 1) : 0;
+    return Math.max(fadeIn, fadeOut);
+  }
+
   function createRenderPlan(edl) {
     if (!edl || !Number.isFinite(edl.source?.duration) || edl.source.duration <= 0 || !Array.isArray(edl.clips)) {
       throw new TypeError("Redigeringsunderlaget är ogiltigt.");
@@ -159,6 +167,7 @@
     const width = Math.round(clamp(finite(options.width, 720), 240, 1920));
     const height = Math.round(clamp(finite(options.height, 1280), 240, 1920));
     const fps = Math.round(clamp(finite(options.fps, 30), 12, 60));
+    const transitionSeconds = clamp(finite(options.transitionSeconds, 0.18), 0, 1);
     const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
     const validated = createRenderPlan(plan);
     if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
@@ -228,7 +237,7 @@
       finishedPromise.catch(() => {});
       timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       recorder.start(250);
-      const drawFrame = () => {
+      const drawFrame = (clipIndex, elapsed, remaining) => {
         paint.fillStyle = "#05080d";
         paint.fillRect(0, 0, width, height);
         const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
@@ -247,7 +256,7 @@
           const tick = () => {
             if (signal?.aborted) { reject(abortError()); return; }
             if (video.currentTime >= clip.sourceEnd - 0.015 || video.ended) {
-              video.pause(); drawFrame(); resolve(); return;
+              video.pause(); drawFrame(index, video.currentTime - clip.sourceStart, clip.sourceEnd - video.currentTime); resolve(); return;
             }
             if (video.currentTime > lastTime + 0.001) {
               lastTime = video.currentTime; stalledAt = performance.now();
@@ -386,5 +395,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, defaults: DEFAULTS });
 })();
