@@ -65,11 +65,17 @@ The current browser engine uses deterministic visual/audio heuristics and option
 - Keep a deterministic fallback when model download, inference or device acceleration is unavailable.
 
 ## First engineering milestones
-1. Add a model-adapter interface so heuristic signals and trained models can be compared without rewriting the editor.
-2. Define a versioned inference result schema with timestamps, confidence, provenance and capability flags.
+1. ~~Add a model-adapter interface~~ — implemented on the feature branch; optional local model evidence can refine candidate ranking with a strict score cap.
+2. ~~Define a versioned inference result schema~~ — implemented with timestamps, confidence, task allowlist, local-runtime manifest and cancellation.
 3. Add benchmark fixtures and a gold-set manifest (metadata only; no copyrighted media committed).
 4. Build a model qualification report for local vision, tracking, speech and audio candidates.
 5. Only then select and integrate model weights.
+
+## Runtime evaluation notes
+- **Transformers.js / ONNX Runtime Web** is the leading browser prototype candidate: the Transformers.js project is Apache-2.0 and supports browser inference for vision, audio and text tasks, with WASM CPU fallback and optional WebGPU acceleration. Quantized formats such as q8/q4 can reduce resource requirements; WebGPU remains experimental and must not be assumed available on Android.
+- **ONNX Runtime Web directly** remains an alternative when we need a custom ONNX export or finer control over sessions and preprocessing.
+- Do not add a remote CDN import or download model weights silently. First vendor/pin and audit the runtime, then offer a clear optional model download with size, license, storage and privacy details. Each model's own license and redistribution terms must be reviewed independently of the runtime license.
+- Initial adapter integration now accepts a local adapter and gives bounded semantic evidence to candidate ranking. This is infrastructure only: no actual model weights are bundled, no pretrained model is loaded, and no training has occurred.
 
 ## Definition of “world-class”
 The system must outperform or match strong reference editors on blinded human preference tests for representative tasks, while meeting documented on-device latency, memory, battery, privacy and reliability targets. “World-class” is a goal to prove with evidence, not a marketing label.
