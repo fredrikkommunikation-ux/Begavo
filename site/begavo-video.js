@@ -77,6 +77,26 @@
   const getClient = () => { try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; } catch (_) { return null; } };
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
+  const captureStage=section.querySelector('[data-studio-stage="capture"]');
+  const thumbnailButton=document.createElement("button");
+  thumbnailButton.type="button";
+  thumbnailButton.className="begavo-video-thumbnail";
+  thumbnailButton.hidden=true;
+  thumbnailButton.setAttribute("aria-label","Öppna videon för förhandsgranskning och redigering");
+  thumbnailButton.innerHTML='<video muted playsinline preload="metadata"></video><span>▶ Öppna videon · Förhandsgranska och redigera</span>';
+  const sourcePicker=captureStage?.querySelector(".begavo-video-source");
+  if(sourcePicker)sourcePicker.insertAdjacentElement("afterend",thumbnailButton);
+  const thumbnailVideo=thumbnailButton.querySelector("video");
+  let thumbnailUrl=null;
+  function showVideoThumbnail(file){
+    if(!file||!thumbnailVideo)return;
+    if(thumbnailUrl)URL.revokeObjectURL(thumbnailUrl);
+    thumbnailUrl=URL.createObjectURL(file);
+    thumbnailVideo.src=thumbnailUrl;
+    thumbnailVideo.load();
+    thumbnailButton.hidden=false;
+  }
+  thumbnailButton.addEventListener("click",()=>{if(selectedFile)showStudioStage("edit");});
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
     if(typeof enableSaveVideo==="function")enableSaveVideo();
@@ -210,7 +230,7 @@
       section.querySelector("#begavoTrimStart").value="0";
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
       updateVisualPreview();
-      showStudioStage("edit");
+      showVideoThumbnail(selectedFile);
       setStatus("Videon är redo. Lägg till ett filter om du vill, eller gör videon klar.");
     };
     preview.onerror=()=>setStatus("Utkastet är sparat på enheten, men videon kan inte läsas i den här webbläsaren. Prova ett MP4-klipp.",true);
@@ -370,7 +390,7 @@
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
-          showStudioStage("edit");
+          showVideoThumbnail(selectedFile);
           setStatus("Din video är redo. Lägg till ett filter om du vill, eller gör videon klar.");
         };
         preview.onerror=()=>setStatus("Inspelningen finns sparad som utkast, men mobilen kan inte läsa videon. Försök med en annan inspelning.",true);
@@ -832,7 +852,7 @@
     if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
-  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"edit");if(saveOriginalButton)saveOriginalButton.hidden=true;}});
+  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showVideoThumbnail(selectedFile);showStudioStage("capture");if(saveOriginalButton)saveOriginalButton.hidden=true;}});
   const client=getClient();
   if(client){
     client.auth.onAuthStateChange(()=>updateAuth());
