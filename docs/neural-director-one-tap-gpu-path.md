@@ -43,3 +43,14 @@ The Wrangler configuration declares the `AI` binding. Clef 2 is enabled only whe
 - The free Colab runtime is temporary. It is not a permanent public GPU service. Worker secrets `NEURAL_VIDEO_API_URL` and `NEURAL_VIDEO_API_KEY` still need secure configuration before the Worker can reach the adapter.
 - The two-videos-per-user-per-day limit and authenticated per-user identity enforcement must be implemented and tested before public release.
 - Keep the PR in draft. Do not merge or claim production readiness until a real MP4, moderation, access control, quota, and audio/video checks pass.
+
+
+## ModelScope xGPU investigation (25 Dec 2026)
+ModelScope's own free-resources announcement describes xGPU hosting as free, but explicitly says access requires an application and approval to join its organization. It also describes a separate ModelScope Notebook GPU allowance of 36 hours; that is an interactive notebook allowance, not a permanent public inference endpoint. Its separate Inference API allowance is up to 2,000 calls per account per day with dynamic per-model quotas; this must not be assumed to include Wan video generation or sufficient video throughput. Civision's browser video generation is a separate product and its credit/API terms must be verified before any BEGAVO integration.
+
+Official references checked:
+- https://modelscope.ai/posts/434366 — free resources and xGPU approval condition.
+- https://modelscope.ai/posts/434362 — inference API quotas and dynamic per-model limits.
+- https://modelscope.ai/aigc — Civision image/video generation entry point.
+
+Decision: keep ModelScope xGPU as a candidate only. Do not configure it as BEGAVO's production GPU until personal-account eligibility, approval, persistent endpoint availability, Wan 2.2 TI2V-5B support, commercial/public-service terms, concurrency, storage, and restart behavior are confirmed in writing and a real MP4 passes BEGAVO's all-frame moderation. No credentials or paid billing should be requested or enabled for this investigation.
