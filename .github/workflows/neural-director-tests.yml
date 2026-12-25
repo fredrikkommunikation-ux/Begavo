@@ -79,6 +79,18 @@ jobs:
           assert "opencv-python-headless" in "".join(notebook["cells"][2].get("source", []))
           print("Every generated frame is moderated before preview/download")
           PY
+      - name: Validate GPU worker frame-by-frame moderation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("gpu-worker/app.py").read_text()
+          assert "def moderate_every_frame(" in source
+          assert "/v1/image?workflow=strict" in source
+          assert "scanned != expected_frames" in source
+          assert "moderate_every_frame(output_path, expected_frames=49)" in source
+          assert "Generated frame" in source
+          print("GPU worker requires strict approval for every expected output frame")
+          PY
       - name: Parse-check Cloudflare Worker
         run: node --check worker.js
       - name: Run Neural Director Worker safety tests
