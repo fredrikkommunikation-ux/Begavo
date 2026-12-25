@@ -73,6 +73,24 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const getClient = () => { try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; } catch (_) { return null; } };
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
+  const viewKeyName = "begavo-video-viewer-id";
+  function getViewKey(){
+    try{
+      let key=localStorage.getItem(viewKeyName);
+      if(!key){key=crypto.randomUUID();localStorage.setItem(viewKeyName,key);}
+      return key;
+    }catch(_){return null;}
+  }
+  async function recordVideoView(videoId){
+    const client=getClient(), viewerKey=getViewKey();
+    if(!client||!viewerKey||!videoId)return;
+    const seenKey="begavo-video-seen:"+videoId;
+    try{if(localStorage.getItem(seenKey))return;}catch(_){}
+    const {error}=await client.from("begavo_video_views").insert({video_id:videoId,viewer_key:viewerKey});
+    if(!error||error.code==="23505"){
+      try{localStorage.setItem(seenKey,"1");}catch(_){}
+    }else console.warn("BEGAVO video view count:",error.message);
+  }
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
@@ -131,7 +149,7 @@
   async function loadFeed(){
     const client=getClient();
     if(!client){feed.innerHTML='<p class="begavo-video-empty">Videoflödet kunde inte ansluta just nu.</p>';return;}
-    const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,duration_seconds,soundtrack_preset,created_at").eq("published",true).order("created_at",{ascending:false}).limit(18);
+    const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,duration_seconds,soundtrack_preset,view_count,created_at").eq("published",true).order("created_at",{ascending:false}).limit(18);
     if(error){feed.innerHTML='<p class="begavo-video-empty">Videoflödet kunde inte laddas just nu.</p>';console.warn("BEGAVO video feed:",error.message);return;}
     if(!data?.length){feed.innerHTML='<div class="begavo-video-empty"><strong>Här börjar BEGAVO Video.</strong><span>Publicera den första korta annonsfilmen och visa vad som förtjänar en ny ägare.</span></div>';return;}
     const ids=data.map(v=>v.id);
@@ -146,7 +164,7 @@
       const count=(likes||[]).filter(x=>x.video_id===v.id).length;
       const liked=!!session&&(likes||[]).some(x=>x.video_id===v.id&&x.user_id===session.user.id);
       const commentCount=(comments||[]).filter(x=>x.video_id===v.id).length;
-      return '<article class="begavo-video-card" id="video-'+v.id+'" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
+      return '<article class="begavo-video-card" id="video-'+v.id+'" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><span class="begavo-video-views" aria-label="Visningar">👁 '+Number(v.view_count||0).toLocaleString("sv-SE")+'</span><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
     }).join("");
     const requestedVideo=new URLSearchParams(location.search).get("video");
     if(requestedVideo){
@@ -157,8 +175,18 @@
       const observer=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
           const video=entry.target;
-          if(entry.isIntersecting&&entry.intersectionRatio>=.65){video.muted=true;video.play().catch(()=>{});}
-          else video.pause();
+          if(entry.isIntersecting&&entry.intersectionRatio>=.65){
+            video.muted=true;video.play().catch(()=>{});
+            if(!video._begavoViewTimer&&!video.dataset.viewCounted){
+              video._begavoViewTimer=setTimeout(()=>{
+                video._begavoViewTimer=null;
+                if(!video.paused&&!video.ended){video.dataset.viewCounted="1";recordVideoView(video.closest("[data-video-id]")?.dataset.videoId);}
+              },2000);
+            }
+          }else{
+            video.pause();
+            if(video._begavoViewTimer){clearTimeout(video._begavoViewTimer);video._begavoViewTimer=null;}
+          }
         });
       },{threshold:[0,.65,1]});
       feed.querySelectorAll("video").forEach(video=>observer.observe(video));
