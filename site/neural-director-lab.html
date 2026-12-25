@@ -51,6 +51,23 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <video id="preview" controls playsinline hidden></video>
 </section>
 
+<section class="panel">
+<label for="look">Gratis lokal filmlook</label>
+<select id="look" style="width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px">
+<option value="cinema">Hollywood-känsla · filmisk kontrast</option>
+<option value="warm">Varm blockbuster · gyllene ljus</option>
+<option value="noir">Noir · svartvit dramatik</option>
+<option value="neon">Neon · natt och cyberpunk</option>
+<option value="vintage">Vintage · mjuk analog film</option>
+<option value="clean">Naturlig · oförändrad</option>
+</select>
+<div class="actions"><button id="applyLook" type="button">Förhandsvisa look</button><button id="renderLocal" class="primary" type="button">Rendera gratis på mobilen</button></div>
+<p class="hint">Bearbetningen sker lokalt i webbläsaren. Ingen video skickas till en AI-tjänst. Exporten använder WebM när webbläsaren stöder MediaRecorder.</p>
+<div class="render-status" id="renderStatus" aria-live="polite">Välj en filmlook och lägg till en video ovan för att börja.</div>
+<a id="downloadRender" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-neural-director.webm">Ladda ner färdig video</a>
+<canvas id="renderCanvas"></canvas>
+</section>
+
 <section class="panel" id="result" aria-live="polite">
 <h2 style="margin:0 0 8px">Din filmplan</h2>
 <p class="hint" id="summary"></p>
