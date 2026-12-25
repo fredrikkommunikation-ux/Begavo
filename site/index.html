@@ -5909,5 +5909,46 @@ html body main .listings>.ad .listing-price{
 }
 </style>
 <script src="/begavo-video.js"></script>
+
+<style id="begavo-mobile-layout-and-simple-video">
+/* Stabil mobilbredd: inga förstorade sektioner eller horisontell sidscrollning. */
+html{width:100%;max-width:100%;min-width:0;font-size:16px!important;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{width:100%;max-width:100%;min-width:0;margin:0!important;overflow-x:hidden!important;font-size:16px!important;line-height:1.45!important}
+body *{min-width:0}
+img,video,iframe,canvas{max-width:100%}
+.site-header,.site-header .wrap,main,.wrap,.hero,.seller-start,#begavo-video-hub,.business-intro,.seo-copy{max-width:100%;min-width:0}
+main{width:100%;box-sizing:border-box}
+@media(max-width:600px){
+ html,body{width:100%!important;max-width:100%!important;overflow-x:hidden!important}
+ .site-header{width:100%!important;padding:10px 12px!important}
+ .site-header .wrap{width:100%!important;gap:8px!important}
+ .site-header .brand{width:100%!important;min-width:0!important}
+ .site-header .brand-copy{min-width:0!important}
+ main{padding:14px 12px 32px!important}
+ main h1{font-size:clamp(23px,6.2vw,30px)!important;line-height:1.2!important}
+ main p{overflow-wrap:anywhere}
+ .account-nav{width:100%!important;max-width:100%!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .account-nav .nav-button{min-width:0!important;white-space:normal!important;font-size:13px!important}
+ .search,.filter-toolbar,.saved-search-bar{width:100%!important;min-width:0!important}
+ .categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .listings{grid-template-columns:minmax(0,1fr)!important}
+ #begavo-video-hub{width:100%!important;margin:14px 0!important;padding:12px!important;box-sizing:border-box!important}
+ #begavo-video-hub .begavo-video-head{align-items:stretch!important;gap:10px!important}
+ #begavo-video-hub .begavo-video-top-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+ #begavo-video-hub .begavo-video-top-actions button{width:100%!important;min-height:48px!important;font-size:16px!important}
+ #begavo-video-hub [data-video-feed]{width:100%!important;height:70svh!important;min-height:360px!important;max-height:680px!important}
+ #begavo-video-hub .begavo-video-card{min-height:100%!important}
+ #begavo-video-hub .begavo-video-card video{width:100%!important;height:auto!important;max-height:calc(70svh - 115px)!important;min-height:220px!important;aspect-ratio:9/16!important;object-fit:contain!important}
+ #begavo-video-editor{width:100%!important;max-width:100%!important;padding:12px!important;box-sizing:border-box!important}
+ #begavo-video-editor .begavo-video-source{grid-template-columns:minmax(0,1fr)!important}
+ #begavo-video-editor .begavo-video-source>*{width:100%!important;min-height:52px!important}
+ #begavo-video-editor .begavo-pro-controls{display:none!important}
+ #begavo-video-editor .begavo-advanced{padding:10px!important}
+ #begavo-video-editor .begavo-video-edit-grid{grid-template-columns:minmax(0,1fr)!important}
+ #begavo-video-editor .begavo-video-editor-actions{display:grid!important;grid-template-columns:minmax(0,1fr)!important}
+ #begavo-video-editor .begavo-video-editor-actions button{width:100%!important;min-height:50px!important}
+}
+</style>
+
 </body>
 </html>
