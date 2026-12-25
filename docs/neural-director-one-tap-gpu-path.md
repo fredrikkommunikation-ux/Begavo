@@ -54,3 +54,10 @@ Official references checked:
 - https://modelscope.ai/aigc — Civision image/video generation entry point.
 
 Decision: keep ModelScope xGPU as a candidate only. Do not configure it as BEGAVO's production GPU until personal-account eligibility, approval, persistent endpoint availability, Wan 2.2 TI2V-5B support, commercial/public-service terms, concurrency, storage, and restart behavior are confirmed in writing and a real MP4 passes BEGAVO's all-frame moderation. No credentials or paid billing should be requested or enabled for this investigation.
+
+
+## Cloudflare Free cost lock (26 Dec 2026)
+- The checked-in Wrangler default sets `NEURAL_AI_FREE_TIER_CONFIRMED=false`. This intentionally disables all Workers AI calls until the account owner has verified in the Cloudflare dashboard that the account is on the Free plan and explicitly changes the flag.
+- Both storyboard planning and AI edit-plan generation return 503 while the flag is not explicitly true. Clef 2 moderation also remains fail-closed while disabled.
+- Do not enable this flag on a paid Workers plan or enable paid AI billing. On the Free plan, the documented daily allocation is finite; when exhausted, requests must fail closed.
+- This is a code-side cost lock, not a deployment. No Cloudflare settings, billing, secrets, or Worker deployments were changed by this commit.
