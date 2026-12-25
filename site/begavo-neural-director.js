@@ -272,7 +272,7 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null;
+    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null;
     const onTrackEnded = () => controller.abort();
     const cleanup = () => {
       if (captureTracks) captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
@@ -331,7 +331,11 @@
       checkAbort(signal);
       finishedPromise = new Promise((resolve, reject) => {
         recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
-        recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
+        recorder.onerror = () => {
+          recorderFailure = new Error("Videofilen kunde inte skapas.");
+          controller.abort();
+          reject(recorderFailure);
+        };
         recorder.onstop = () => {
           const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
           if (blob.size) resolve(blob);
@@ -392,6 +396,7 @@
       return blob;
     } catch (error) {
       if (recorder && recorder.state !== "inactive") recorder.stop();
+      if (recorderFailure) throw recorderFailure;
       if (signal.aborted) throw abortError();
       throw error;
     } finally {
