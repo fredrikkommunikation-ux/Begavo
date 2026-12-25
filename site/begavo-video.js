@@ -599,6 +599,7 @@
       studioRendered=true;
       const nextUrl=URL.createObjectURL(blob);
       const previousOutputUrl=neuralOutputUrl;
+      const previousPreviewSrc=preview.src;
       neuralOutputUrl=nextUrl;
       preview.src=nextUrl;
       preview.load();
@@ -606,6 +607,8 @@
       if(!saved){
         selectedFile=sourceFile;
         studioRendered=false;
+        preview.src=previousPreviewSrc;
+        preview.load();
         URL.revokeObjectURL(nextUrl);
         neuralOutputUrl=previousOutputUrl;
         throw new Error("Montaget skapades men kunde inte sparas i utkastet. Originalvideon är kvar.");
