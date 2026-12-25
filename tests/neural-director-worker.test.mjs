@@ -396,7 +396,7 @@ test("video generation remains blocked without a verified Cloudflare-native vide
       AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
     });
     assert.equal(response.status, 503);
-    assert.match((await response.json()).error, /kostnadsfria GPU-motor/i);
+    assert.match((await response.json()).error, /ingen verifierad kostnadsfri videogenereringsmodell/i);
     assert.equal(gpuCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
