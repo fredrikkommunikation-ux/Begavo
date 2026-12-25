@@ -44,8 +44,9 @@
     const ratio = image ? image.width / image.height : 16 / 9;
     let w = maxW, h = w / ratio;
     if (h > maxH) { h = maxH; w = h * ratio; }
-    canvas.width = Math.round(w);
-    canvas.height = Math.round(h);
+    const nextW = Math.round(w), nextH = Math.round(h);
+    if (canvas.width !== nextW) canvas.width = nextW;
+    if (canvas.height !== nextH) canvas.height = nextH;
   }
 
   function drawFrame(t) {
