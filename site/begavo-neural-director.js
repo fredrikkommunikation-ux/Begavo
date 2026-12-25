@@ -227,6 +227,10 @@
       if (audioContext && audioContext.state !== "closed") audioContext.close().catch(() => {});
     };
     try {
+      // Request audio playback permission synchronously from the user's export tap,
+      // before waiting for media metadata and potentially losing mobile user activation.
+      audioContext = new AudioCtx();
+      const audioResumePromise = audioContext.resume();
       await waitFor(video, "loadedmetadata", () => video.readyState >= 1, 15000, signal);
       if (video.readyState < 2) await waitFor(video, "loadeddata", () => video.readyState >= 2, 15000, signal);
       if (!Number.isFinite(video.duration) || Math.abs(video.duration - validated.sourceDuration) > 0.25) {
@@ -237,8 +241,10 @@
       canvas.width = width; canvas.height = height;
       const paint = canvas.getContext("2d");
       if (!paint) throw new Error("Canvas-rendering stöds inte.");
-      audioContext = new AudioCtx();
-      await audioContext.resume();
+      await audioResumePromise;
+      if (audioContext.state !== "running") {
+        throw new Error("Ljudmotorn kunde inte starta. Tryck på Rendera igen och kontrollera webbläsarens ljudbehörighet.");
+      }
       audioDestination = audioContext.createMediaStreamDestination();
       sourceNode = audioContext.createMediaElementSource(video);
       sourceNode.connect(audioDestination);
