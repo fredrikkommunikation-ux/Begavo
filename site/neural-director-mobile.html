@@ -50,6 +50,17 @@ a{color:var(--gold)}.small{font-size:13px}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);let recognition=null,objectUrl='';
+(async()=>{
+ try{
+  const r=await fetch('/api/neural-director/status',{cache:'no-store'});
+  const s=await r.json();
+  if(!r.ok)throw new Error();
+  if(s.ready){$('status').textContent='Motorn är ansluten. Välj bild och beskriv din film.';}
+  else if(!s.moderationConfigured){$('status').textContent='Väntar på att BEGAVO:s automatiska säkerhetskontroll ansluts. Generering är låst tills dess.';}
+  else if(!s.videoEngineConfigured){$('status').textContent='Säkerhetskontrollen är ansluten. Gratis GPU-motor saknas ännu – ingen betald reservmotor används.';}
+  else{$('status').textContent='Motorn är inte redo ännu. Generering är låst.';}
+ }catch{$('status').textContent='Kunde inte kontrollera motorstatus. Försök igen senare.';}
+})();
 const blocked=[/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,/\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,/\b(blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i];
 const isBlocked=s=>blocked.some(r=>r.test(s));
 $('image').addEventListener('change',()=>{
