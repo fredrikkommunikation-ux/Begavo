@@ -90,8 +90,9 @@ export default {
             { role: "system", content: system },
             { role: "user", content: user }
           ],
-          max_tokens: 4200,
-          temperature: 0.55
+          max_tokens: 2400,
+          temperature: 0.45,
+          chat_template_kwargs: { enable_thinking: false }
         });
         const raw = extractText(result);
         if (!raw) throw new Error("Empty AI response");
