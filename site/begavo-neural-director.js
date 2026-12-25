@@ -18,6 +18,35 @@
   const abortError = () => new DOMException("Analysen avbröts.", "AbortError");
   function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
 
+  function resumeAudioContext(context, signal, timeoutMs = 10000) {
+    checkAbort(signal);
+    if (context.state === "running") return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      let timer;
+      const cleanup = () => {
+        clearTimeout(timer);
+        context.removeEventListener("statechange", onStateChange);
+        signal?.removeEventListener("abort", onAbort);
+      };
+      const fail = error => { cleanup(); reject(error); };
+      const succeed = () => { cleanup(); resolve(); };
+      const onStateChange = () => {
+        if (context.state === "running") succeed();
+        else if (context.state === "closed") fail(new Error("Ljudmotorn stängdes innan exporten startade."));
+      };
+      const onAbort = () => fail(abortError());
+      context.addEventListener("statechange", onStateChange);
+      signal?.addEventListener("abort", onAbort, { once: true });
+      timer = setTimeout(() => fail(new Error("Ljudmotorn svarade inte. Tryck på Rendera igen och kontrollera webbläsarens ljudbehörighet.")), timeoutMs);
+      let resume;
+      try { resume = context.resume(); }
+      catch (error) { fail(error); return; }
+      Promise.resolve(resume).then(onStateChange, fail);
+      if (signal?.aborted) onAbort();
+      else onStateChange();
+    });
+  }
+
   function playWithAbort(video, signal) {
     checkAbort(signal);
     return new Promise((resolve, reject) => {
@@ -230,7 +259,10 @@
       // Request audio playback permission synchronously from the user's export tap,
       // before waiting for media metadata and potentially losing mobile user activation.
       audioContext = new AudioCtx();
-      const audioResumePromise = audioContext.resume();
+      const audioResumePromise = resumeAudioContext(audioContext, signal);
+      // The audio unlock can fail while metadata is loading; attach a handler now
+      // and await the same promise below so failures are still reported to the user.
+      audioResumePromise.catch(() => {});
       await waitFor(video, "loadedmetadata", () => video.readyState >= 1, 15000, signal);
       if (video.readyState < 2) await waitFor(video, "loadeddata", () => video.readyState >= 2, 15000, signal);
       if (!Number.isFinite(video.duration) || Math.abs(video.duration - validated.sourceDuration) > 0.25) {
@@ -242,9 +274,6 @@
       const paint = canvas.getContext("2d");
       if (!paint) throw new Error("Canvas-rendering stöds inte.");
       await audioResumePromise;
-      if (audioContext.state !== "running") {
-        throw new Error("Ljudmotorn kunde inte starta. Tryck på Rendera igen och kontrollera webbläsarens ljudbehörighet.");
-      }
       audioDestination = audioContext.createMediaStreamDestination();
       sourceNode = audioContext.createMediaElementSource(video);
       sourceNode.connect(audioDestination);
