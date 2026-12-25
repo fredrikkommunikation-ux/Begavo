@@ -134,7 +134,7 @@ def moderate_every_frame(video_path: Path, expected_frames: int) -> int:
                     "Content-Type": "image/jpeg",
                 },
                 data=buffer.getvalue(),
-                timeout=90,
+                timeout=30,
             )
             response.raise_for_status()
             verdict = response.json()
