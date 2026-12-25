@@ -126,10 +126,10 @@
   }
 
   function createRenderPlan(edl) {
-    if (!edl || !Number.isFinite(edl.source?.duration) || edl.source.duration <= 0 || !Array.isArray(edl.clips)) {
+    const sourceDuration = Number(edl?.source?.duration ?? edl?.sourceDuration);
+    if (!edl || !Number.isFinite(sourceDuration) || sourceDuration <= 0 || !Array.isArray(edl.clips)) {
       throw new TypeError("Redigeringsunderlaget är ogiltigt.");
     }
-    const sourceDuration = edl.source.duration;
     const clips = edl.clips.map((clip, index) => {
       const start = Number(clip.sourceStart), end = Number(clip.sourceEnd);
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > sourceDuration + .001) {
