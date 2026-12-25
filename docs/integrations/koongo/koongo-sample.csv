@@ -1,0 +1,2 @@
+id,title,description,price,currency,category,condition,country,language,url,image_url,additional_image_urls,city,brand,model,year,mileage_km,fuel_type,transmission,body_type,seller_type,availability,published_at,updated_at
+EXAMPLE-001,"EXEMPEL – begagnad vara","Illustrativ testpost – inte en riktig annons.",100,SEK,Elektronik,used,SE,sv,https://begavo.se/,https://begavo.se/,,"Göteborg",,,,,,,,private,active,2026-12-23T12:00:00Z,2026-12-23T12:00:00Z
