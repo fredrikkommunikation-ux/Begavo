@@ -193,7 +193,7 @@
     );
   }
 
-  function createCompatibleRecorder(stream, environment = window) {
+  function createCompatibleRecorder(stream, environment = window, recordingOptions = {}) {
     const Recorder = environment.MediaRecorder;
     if (typeof Recorder !== "function" || typeof Recorder.isTypeSupported !== "function") {
       throw new Error("Webbläsaren saknar stöd för videoinspelning.");
@@ -210,7 +210,7 @@
       catch (error) { failures.push(error); }
       if (!supported) continue;
       try {
-        return { recorder: new Recorder(stream, { mimeType }), mimeType };
+        return { recorder: new Recorder(stream, { ...recordingOptions, mimeType }), mimeType };
       } catch (error) {
         failures.push(error);
       }
@@ -374,7 +374,10 @@
         ...audioDestination.stream.getAudioTracks()
       ]);
       captureTracks = validateCaptureTracks(stream);
-      const recording = createCompatibleRecorder(stream, window);
+      const recording = createCompatibleRecorder(stream, window, {
+        videoBitsPerSecond: width >= 1000 ? 2400000 : 1400000,
+        audioBitsPerSecond: 128000
+      });
       recorder = recording.recorder;
       const mimeType = recording.mimeType;
       captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
