@@ -228,7 +228,7 @@
   const recordStop=section.querySelector("[data-record-stop]");
   const cameraClose=section.querySelector("[data-camera-close]");
   const cameraSwitch=section.querySelector("[data-camera-switch]");
-  let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
+  let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null, cameraElapsedTimer=null, cameraRecordingStartedAt=0, recordedDurationSeconds=0;
   let cameraRecordingStream=null, cameraRenderCanvas=null, cameraRenderFrame=0;
   let cameraFacingMode="user";
   function stopCameraRender(){
@@ -292,6 +292,7 @@
   }
   function closeCamera(){
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
+    if(cameraElapsedTimer){clearInterval(cameraElapsedTimer);cameraElapsedTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
     stopCameraRender();
@@ -351,6 +352,8 @@
       cameraRecorder.ondataavailable=event=>{if(event.data?.size)cameraChunks.push(event.data);};
       cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
       cameraRecorder.onstop=()=>{
+        if(cameraElapsedTimer){clearInterval(cameraElapsedTimer);cameraElapsedTimer=null;}
+        recordedDurationSeconds=Math.min(60,Math.max(recordedDurationSeconds,(performance.now()-cameraRecordingStartedAt)/1000));
         const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||"video/webm"});
         closeCamera();
         if(blob.size>maxBytes){setStatus("Inspelningen blev större än 20 MB. Spela in ett kortare klipp.",true);return;}
@@ -360,8 +363,9 @@
         selectedDuration=0;studioRendered=false;preview.hidden=false;
         showStudioStage("capture");
         preview.onloadedmetadata=()=>{
-          selectedDuration=preview.duration;
-          if(!Number.isFinite(selectedDuration)||selectedDuration<=0){setStatus("Videons längd kunde inte läsas. Spela in ett nytt klipp.",true);return;}
+          selectedDuration=Number.isFinite(preview.duration)&&preview.duration>0?preview.duration:recordedDurationSeconds;
+          if(!Number.isFinite(selectedDuration)||selectedDuration<=0){setStatus("Videon kunde inte läsas. Prova att spela in igen.",true);return;}
+          selectedDuration=Math.min(60,selectedDuration);
           if(selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();showStudioStage("capture");setStatus("Videon måste vara högst 60 sekunder.",true);return;}
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
@@ -374,8 +378,12 @@
         preview.load();
         saveDraft().then(saved=>{if(!saved)setStatus("Inspelningen är klar, men utkastet kunde inte sparas automatiskt.",true);});
       };
+      cameraRecordingStartedAt=performance.now();recordedDurationSeconds=0;
+      const timerLabel=section.querySelector("[data-record-timer]");
+      if(timerLabel)timerLabel.textContent="00:00 / 01:00";
       cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
-      setStatus("Spelar in… Max 60 sekunder.");
+      cameraElapsedTimer=setInterval(()=>{recordedDurationSeconds=Math.min(60,(performance.now()-cameraRecordingStartedAt)/1000);if(timerLabel){const seconds=Math.floor(recordedDurationSeconds);timerLabel.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" / 01:00";}},200);
+      setStatus("Spelar in…");
       cameraTimer=setTimeout(()=>{if(cameraRecorder?.state==="recording"){setStatus("60 sekunder uppnådda. Sparar inspelningen.");cameraRecorder.stop();}},60000);
     }catch(error){stopCameraRender();setStatus("Kunde inte starta inspelningen med livefilter på den här enheten. Välj en videofil i stället eller försök igen.",true);}
   });
