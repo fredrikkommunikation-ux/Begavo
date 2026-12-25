@@ -781,7 +781,7 @@ test("measures frame color balance and distinguishes neutral from tinted images"
 test("penalizes unstable color balance and keeps stability bounded", () => {
   const frames = Array.from({ length: 8 }, (_, index) => ({
     time: index * 1.5, score: 0.7, motion: 0.2,
-    colorBalance: index < 4 ? [1.5,0.8,0.5] : [0.7,1.0,1.4],
+    colorBalance: index % 2 === 0 ? [1.5,0.8,0.5] : [0.7,1.0,1.4],
     sceneChange: false
   }));
   const clips = director.selectCandidates(frames, 12, { minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8 });
