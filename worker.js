@@ -176,6 +176,46 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/neural-director/moderate-video") {
+      if (request.method !== "POST") return json({ error: "Method not allowed", approved: false }, 405);
+      if (!allowedOrigin(request)) return json({ error: "Origin not allowed", approved: false }, 403);
+      if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) {
+        return json({ error: "Videogranskningen är inte konfigurerad. Förhandsvisning och nedladdning stoppas.", approved: false }, 503);
+      }
+      const contentType = request.headers.get("content-type") || "";
+      if (!contentType.toLowerCase().includes("multipart/form-data")) {
+        return json({ error: "En MP4-fil måste skickas för granskning.", approved: false }, 400);
+      }
+      try {
+        const form = await request.formData();
+        const video = form.get("video");
+        if (!(video instanceof File) || video.size < 1024 || video.size > 40 * 1024 * 1024 || (video.type && video.type !== "video/mp4")) {
+          return json({ error: "Videon måste vara en MP4-fil på högst 40 MB.", approved: false }, 413);
+        }
+        const outgoing = new FormData();
+        outgoing.append("video", video, video.name || "begavo-review.mp4");
+        outgoing.append("workflow", "strict");
+        const base = String(env.MODERATION_API_URL).replace(/\\/+$/, "");
+        const response = await fetch(base + "/v1/video", {
+          method: "POST",
+          headers: { "authorization": "Bearer " + env.MODERATION_API_KEY },
+          body: outgoing
+        });
+        if (!response.ok) return json({ error: "Videogranskningen kunde inte slutföras.", approved: false }, 503);
+        const result = await response.json().catch(() => null);
+        const scannedFrames = result?.scannedFrames;
+        const unchecked = result?.unchecked;
+        const approved = result?.status === "success" &&
+          result?.summary?.action === "accept" &&
+          Array.isArray(unchecked) && unchecked.length === 0 &&
+          Number.isInteger(scannedFrames) && scannedFrames > 0;
+        if (!approved) return json({ error: "Videon godkändes inte eller alla bildrutor kunde inte kontrolleras.", approved: false }, 422);
+        return json({ approved: true, coverage: "all_frames", scannedFrames });
+      } catch {
+        return json({ error: "Videogranskningen misslyckades. Videon hålls blockerad.", approved: false }, 503);
+      }
+    }
+
     if (url.pathname === "/api/neural-director/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
