@@ -639,7 +639,7 @@
     const candidates = frames.map(frame => {
       const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
       const end = Math.min(duration, start + shotWindow);
-      let qualitySum = 0, qualitySquareSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, count = 0, signatureSum = null;
+      let qualitySum = 0, qualitySquareSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, signatureSum = null;
       for (const sample of frames) {
         if (sample.time >= start && sample.time <= end) {
           const qualityValue = clamp(finite(sample.score, 0), 0, 1);
@@ -649,6 +649,9 @@
           motionSum += motionValue;
           motionSquareSum += motionValue * motionValue;
           if (sample.sceneChange) sceneChanges++;
+          const cutStrength = clamp(finite(sample.sceneChangeStrength, sample.sceneChange ? 0.5 : 0), 0, 1);
+          sceneChangeStrengthSum += cutStrength;
+          sceneChangeStrengthMax = Math.max(sceneChangeStrengthMax, cutStrength);
           if (Array.isArray(sample.signature) && sample.signature.length) {
             if (!signatureSum) signatureSum = Array(sample.signature.length).fill(0);
             sample.signature.forEach((value, index) => { if (index < signatureSum.length) signatureSum[index] += clamp(finite(value, 0), 0, 1); });
@@ -666,17 +669,18 @@
       const visualConsistency = clamp(1 - Math.sqrt(qualityVariance) * 2, 0, 1);
       const motionConsistency = clamp(1 - Math.sqrt(motionVariance), 0, 1);
       const hasSceneChange = sceneChanges > 0;
+      const sceneChangeStrength = clamp(sceneChangeStrengthSum / divisor * 0.65 + sceneChangeStrengthMax * 0.35, 0, 1);
       const audioEnergy = frames.filter(sample => sample.time >= start && sample.time <= end)
         .reduce((sum, sample) => sum + clamp(finite(sample.audioEnergy, 0), 0, 1), 0) / divisor;
       const audioTransient = frames.filter(sample => sample.time >= start && sample.time <= end)
         .reduce((sum, sample) => sum + clamp(finite(sample.audioTransient, 0), 0, 1), 0) / divisor;
       const score = clamp(
-        quality * 0.66 + motion * 0.13 + visualConsistency * 0.10 +
+        quality * 0.62 + motion * 0.13 + visualConsistency * 0.10 +
         motionConsistency * 0.01 + audioEnergy * 0.05 + audioTransient * 0.05 +
-        (hasSceneChange ? 0.05 : 0), 0, 1
+        sceneChangeStrength * 0.05 + (hasSceneChange ? 0.05 : 0), 0, 1
       );
       const signature = signatureSum ? signatureSum.map(value => value / divisor) : null;
-      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, signature, sceneChange: hasSceneChange };
+      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -739,12 +743,17 @@
         const score = clamp(exposure * .45 + metrics.contrast * .2 + metrics.detail * .35, 0, 1);
         const visualChange = frameDifference(frames.at(-1), metrics);
         const sceneChange = visualChange >= config.sceneCutThreshold;
+        // Preserve cut magnitude as a separate signal so a barely-detected
+        // change does not carry the same weight as a strong visual cut.
+        const sceneChangeStrength = sceneChange
+          ? clamp((visualChange - config.sceneCutThreshold) / (config.sceneCutThreshold * 2), 0, 1)
+          : 0;
         // Treat large discontinuities as cuts, not as ordinary movement.
         const motion = sceneChange ? 0 : clamp(visualChange / config.sceneCutThreshold, 0, 1);
         const audioEnergy = audioEnergies ? clamp(finite(audioEnergies[i], 0), 0, 1) : 0;
         const audioTransient = audioEnergies ? clamp(audioEnergy - previousAudioEnergy, 0, 1) : 0;
         previousAudioEnergy = audioEnergy;
-        frames.push({ time, score, motion, audioEnergy, audioTransient, signature: metrics.signature, sceneChange });
+        frames.push({ time, score, motion, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const ranked = selectCandidates(frames, video.duration, config);
@@ -766,6 +775,7 @@
         motionConsistency: Number(item.motionConsistency.toFixed(3)),
         audioEnergy: Number(item.audioEnergy.toFixed(3)),
         audioTransient: Number(item.audioTransient.toFixed(3)),
+        sceneChangeStrength: Number(finite(item.sceneChangeStrength, 0).toFixed(3)),
         rhythmAlignment: Number(item.rhythmAlignment.toFixed(3)), rhythmSnapped: Boolean(item.rhythmSnapped),
         reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
