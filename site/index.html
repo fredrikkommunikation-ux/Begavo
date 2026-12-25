@@ -1107,6 +1107,8 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 @media(max-width:600px){.nav-videos{order:0}.begavo-video-top-actions{width:100%}.begavo-video-top-actions button{flex:1}}
 </style>
 
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=DM+Sans:wght@400;700&family=Inter:wght@400;700;900&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700;900&family=Nunito:wght@400;700;900&family=Open+Sans:wght@400;700&family=Oswald:wght@400;700&family=Pacifico&family=Playfair+Display:wght@400;700;900&family=Poppins:wght@400;700;900&family=Raleway:wght@400;700;900&family=Roboto:wght@400;700;900&family=Space+Mono:wght@400;700&family=Ubuntu:wght@400;700&display=swap" rel="stylesheet">
+<style id="begavo-image-story-style">.begavo-image-story{display:grid;gap:8px;margin:14px 0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(255,255,255,.035)}.begavo-image-story input[type=file]{width:100%;max-width:100%;padding:10px;border:1px dashed rgba(255,255,255,.25);border-radius:9px;color:inherit}.begavo-image-story textarea{width:100%;min-height:82px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:#111;font:inherit;resize:vertical}</style>
 </head>
 <body>
 <header class="site-header">
@@ -1296,6 +1298,19 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
  <div id="begavo-video-editor" data-video-editor hidden>
   <div class="begavo-video-head"><h2>BEGAVO Studio</h2><button type="button" data-close-editor>Stäng</button></div>
   <form>
+   <div class="begavo-studio-frame">
+    <div class="begavo-studio-framebar">
+     <div class="begavo-studio-brand"><span class="begavo-studio-mark">B</span><div><strong>BEGAVO <span>STUDIO</span></strong><small>CREATIVE WORKSPACE</small></div></div>
+     <div class="begavo-studio-frame-meta"><span class="begavo-studio-live-dot"></span><span>Utkast sparas automatiskt</span></div>
+    </div>
+    <div class="begavo-studio-steprail" aria-label="Arbetsflöde">
+     <div class="begavo-studio-step"><span>01</span><div><strong>Börja</strong><small>Video eller kamera</small></div></div>
+     <i aria-hidden="true"></i>
+     <div class="begavo-studio-step"><span>02</span><div><strong>Skapa</strong><small>Regi och redigering</small></div></div>
+     <i aria-hidden="true"></i>
+     <div class="begavo-studio-step"><span>03</span><div><strong>Färdigställ</strong><small>Spara eller publicera</small></div></div>
+    </div>
+    <div class="begavo-studio-canvas"> 
    <div data-studio-stage="capture">
    <p class="begavo-studio-promise">Skapa en snygg video på några sekunder. Du behöver inte kunna redigera.</p>
    <div class="begavo-video-source">
@@ -1320,7 +1335,24 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <p class="begavo-video-sub"><strong>Gör den till din</strong> – välj filter om du vill. Resten sköter Studio.</p>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Ansiktsspårning körs lokalt i webbläsaren när videon spelas. Filterdekorationen följer ansiktet i förhandsvisningen; exportspårning byggs vidare i nästa steg.</p>
-   <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
+   <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary>
+   <label>Exakt text på videon<input id="begavoOverlayText" maxlength="120" placeholder="Skriv exakt text som ska synas"></label>
+   <section class="begavo-image-story">
+    <label for="begavoStoryImages">Lägg till flera bilder som filmen ska använda</label>
+    <input id="begavoStoryImages" type="file" accept="image/*" multiple>
+    <p class="begavo-video-sub">Välj upp till 8 bilder. De visas efter videoklippet i vald ordning och helskärm. Ange visningstid i instruktionen, till exempel 3 sekunder per bild. Fri AI-styrning av placering, rörelse och övergångar byggs vidare.</p>
+    <div id="begavoStoryImageStatus" class="begavo-video-sub" aria-live="polite">Inga bilder valda.</div>
+    <label for="begavoStoryBrief">Beskriv vad Studio ska göra med bilderna</label>
+    <textarea id="begavoStoryBrief" rows="3" maxlength="600" placeholder="Exempel: Visa bilderna i helskärm efter filmen, 3 sekunder per bild, med mjuk toning mellan bilderna."></textarea>
+   </section>
+   <label>Typsnitt<select id="begavoTextFont">
+    <option value="Inter">Inter – modern och tydlig</option><option value="Roboto">Roboto</option><option value="Open Sans">Open Sans</option><option value="Montserrat">Montserrat – kraftfull</option><option value="Poppins">Poppins – rund och modern</option><option value="Oswald">Oswald – smal rubrik</option><option value="Bebas Neue">Bebas Neue – filmisk rubrik</option><option value="Playfair Display">Playfair Display – elegant serif</option><option value="Merriweather">Merriweather – klassisk serif</option><option value="Lora">Lora</option><option value="DM Sans">DM Sans</option><option value="Nunito">Nunito</option><option value="Raleway">Raleway</option><option value="Ubuntu">Ubuntu</option><option value="Archivo Black">Archivo Black – extra fet</option><option value="Anton">Anton – affisch</option><option value="Dancing Script">Dancing Script – handskriven</option><option value="Pacifico">Pacifico – lekfull</option><option value="Caveat">Caveat – handstil</option><option value="Space Mono">Space Mono – monospace</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Impact">Impact</option><option value="Courier New">Courier New</option>
+   </select></label>
+   <div class="begavo-video-edit-grid">
+    <label>Textstorlek<select id="begavoTextSize"><option value="small">Liten</option><option value="medium" selected>Normal</option><option value="large">Stor</option><option value="xlarge">Extra stor</option></select></label>
+    <label>Textfärg<input id="begavoTextColor" type="color" value="#ffffff" aria-label="Textfärg"></label>
+    <label>Textjustering<select id="begavoTextAlign"><option value="center">Centrerad</option><option value="left">Vänster</option><option value="right">Höger</option></select></label>
+   </div>
    <div class="begavo-video-edit-grid">
     <label>Start (sekunder)<input id="begavoTrimStart" type="number" min="0" step="0.1" value="0"></label>
     <label>Slut (sekunder)<input id="begavoTrimEnd" type="number" min="0" step="0.1" placeholder="Videons slut"></label>
@@ -1351,6 +1383,8 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    </div>
    <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled hidden>Spara färdig video på mobilen</button></div>
    <p class="begavo-video-sub">Spara när som helst. Publicering är valfri och kräver inloggning.</p>
+    </div>
+   </div>
   </form>
  </div>
  <p data-video-status role="status" aria-live="polite"></p>
@@ -1389,6 +1423,46 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 
 </style></section>
 
+<style id="begavo-studio-frame">
+/* BEGAVO Studio: sammanhållen arbetsram runt den befintliga redigeraren. */
+#begavo-video-editor{padding:10px!important;border:1px solid rgba(211,174,105,.48)!important;border-radius:22px!important;background:radial-gradient(ellipse at 50% -18%,rgba(196,154,78,.18),transparent 52%),linear-gradient(145deg,#111923,#080d14 78%)!important;box-shadow:0 22px 65px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.06)!important}
+#begavo-video-editor>.begavo-video-head{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;padding:8px 8px 14px!important}
+#begavo-video-editor>.begavo-video-head h2{margin:0!important;letter-spacing:.02em!important}
+#begavo-video-editor>.begavo-video-head button{min-height:40px!important;padding:8px 14px!important;border:1px solid #536174!important;border-radius:10px!important;background:#202b39!important;color:#fff!important}
+#begavo-video-editor .begavo-studio-frame{overflow:hidden;border:1px solid rgba(220,190,130,.26);border-radius:17px;background:#0b1119;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+#begavo-video-editor .begavo-studio-framebar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid rgba(255,255,255,.08);background:linear-gradient(110deg,#1c2735,#101721)}
+#begavo-video-editor .begavo-studio-brand{display:flex;align-items:center;gap:10px;min-width:0}
+#begavo-video-editor .begavo-studio-mark{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:linear-gradient(145deg,#fff0c6,#c69c53);color:#18202a;font-size:20px;font-weight:950;box-shadow:0 3px 12px rgba(0,0,0,.25)}
+#begavo-video-editor .begavo-studio-brand strong{display:block;color:#fff;font-size:13px;letter-spacing:.12em}
+#begavo-video-editor .begavo-studio-brand strong span{color:#d8b66f}
+#begavo-video-editor .begavo-studio-brand small{display:block;margin-top:2px;color:#8f9bab;font-size:8px;letter-spacing:.2em}
+#begavo-video-editor .begavo-studio-frame-meta{display:flex;align-items:center;gap:7px;color:#b9c3cf;font-size:10px;text-align:right}
+#begavo-video-editor .begavo-studio-live-dot{width:7px;height:7px;flex:none;border-radius:50%;background:#76c99b;box-shadow:0 0 10px rgba(118,201,155,.6)}
+#begavo-video-editor .begavo-studio-steprail{display:grid;grid-template-columns:1fr 18px 1fr 18px 1fr;align-items:center;gap:5px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.07);background:#111a25}
+#begavo-video-editor .begavo-studio-step{display:flex;align-items:center;gap:8px;min-width:0}
+#begavo-video-editor .begavo-studio-step>span{display:grid;place-items:center;width:27px;height:27px;flex:none;border:1px solid rgba(214,180,111,.55);border-radius:50%;color:#e5c783;font-size:9px;font-weight:900}
+#begavo-video-editor .begavo-studio-step strong{display:block;color:#f5f7fa;font-size:10px;line-height:1.2}
+#begavo-video-editor .begavo-studio-step small{display:block;margin-top:3px;color:#8e9aaa;font-size:8px;line-height:1.2}
+#begavo-video-editor .begavo-studio-steprail>i{height:1px;background:linear-gradient(90deg,rgba(214,180,111,.55),rgba(214,180,111,.12))}
+#begavo-video-editor .begavo-studio-canvas{padding:14px;background:linear-gradient(180deg,rgba(28,39,53,.42),rgba(8,13,20,.1))}
+#begavo-video-editor .begavo-studio-canvas>[data-studio-stage]{min-width:0}
+#begavo-video-editor .begavo-video-stage{border:1px solid rgba(214,180,111,.25);box-shadow:0 12px 28px rgba(0,0,0,.28)}
+#begavo-video-editor .begavo-advanced{background:rgba(22,32,45,.72)!important;border-color:rgba(214,180,111,.28)!important}
+#begavo-video-editor .begavo-pro-controls{background:rgba(22,32,45,.72)!important}
+#begavo-video-editor .begavo-studio-canvas button,
+#begavo-video-editor .begavo-studio-canvas .begavo-video-upload{border-radius:11px}
+@media(max-width:480px){
+ #begavo-video-editor{padding:8px!important;border-radius:18px!important}
+ #begavo-video-editor .begavo-studio-framebar{padding:11px 10px}
+ #begavo-video-editor .begavo-studio-frame-meta{max-width:118px;font-size:9px}
+ #begavo-video-editor .begavo-studio-steprail{padding:10px 8px;grid-template-columns:1fr 8px 1fr 8px 1fr;gap:3px}
+ #begavo-video-editor .begavo-studio-step{gap:5px}
+ #begavo-video-editor .begavo-studio-step>span{width:23px;height:23px;font-size:8px}
+ #begavo-video-editor .begavo-studio-step strong{font-size:9px}
+ #begavo-video-editor .begavo-studio-step small{font-size:7px}
+ #begavo-video-editor .begavo-studio-canvas{padding:10px}
+}
+</style>
 <style id="begavo-studio-simple-style">
 /* Studio i tydliga steg: spara originalet, redigera, spara färdig video. */
 #begavo-video-editor{padding:14px;border:1px solid rgba(190,151,82,.35);border-radius:16px;background:#101722}

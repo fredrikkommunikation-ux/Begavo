@@ -15,11 +15,15 @@
   const closeBtn = section.querySelector("[data-close-editor]");
   const form = section.querySelector("form");
   const fileInput = section.querySelector("#begavoVideoFile");
+  const storyImageInput = section.querySelector("#begavoStoryImages");
+  const storyBriefInput = section.querySelector("#begavoStoryBrief");
+  const storyImageStatus = section.querySelector("#begavoStoryImageStatus");
   const preview = section.querySelector("#begavoVideoPreview");
   const status = section.querySelector("[data-video-status]");
   const loginHint = section.querySelector("[data-video-login]");
   const refreshFeedBtn = section.querySelector("[data-refresh-feed]");
   let selectedFile = null;
+  let selectedImages = [];
   let selectedDuration = 0;
   let studioRendered = false;
   let audioContext = null;
@@ -39,7 +43,7 @@
     if(!selectedFile)return;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
+      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,textFont:form.querySelector("#begavoTextFont").value,textSize:form.querySelector("#begavoTextSize").value,textColor:form.querySelector("#begavoTextColor").value,textAlign:form.querySelector("#begavoTextAlign").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,storyImages:selectedImages,storyBrief:storyBriefInput.value,savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");const store=tx.objectStore("drafts");store.put({...values,kind:"original"},"original");store.delete("final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       return true;
@@ -51,12 +55,15 @@
       const values=await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readonly");const store=tx.objectStore("drafts");const req=store.get("final");req.onsuccess=()=>{if(req.result){resolve(req.result);return;}const original=store.get("original");original.onsuccess=()=>{if(original.result){resolve(original.result);return;}const legacy=store.get("current");legacy.onsuccess=()=>resolve(legacy.result);legacy.onerror=()=>reject(legacy.error);};original.onerror=()=>reject(original.error);};req.onerror=()=>reject(req.error);});
       db.close();
       if(!values?.file)return;
+      selectedImages=Array.isArray(values.storyImages)?values.storyImages:[];
+      storyBriefInput.value=values.storyBrief||"";
+      storyImageStatus.textContent=selectedImages.length?selectedImages.length+" bilder återställda från utkastet.":"Inga bilder valda.";
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
-        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
+      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoTextFont","begavoTextSize","begavoTextColor","begavoTextAlign","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
+        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoTextFont:"textFont",begavoTextSize:"textSize",begavoTextColor:"textColor",begavoTextAlign:"textAlign",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=(id==="begavoAIEffect"&&["portraitGlow","soft"].includes(values[key]))?"none":values[key];
       });
       preview.onloadedmetadata=()=>{
@@ -73,6 +80,27 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const getClient = () => { try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; } catch (_) { return null; } };
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
+  const viewKeyName = "begavo-video-viewer-id";
+  function getViewKey(){
+    try{
+      let key=localStorage.getItem(viewKeyName);
+      if(!key){key=crypto.randomUUID();localStorage.setItem(viewKeyName,key);}
+      return key;
+    }catch(_){return null;}
+  }
+  async function recordVideoView(videoId){
+    const client=getClient(), viewerKey=getViewKey();
+    if(!client||!viewerKey||!videoId)return false;
+    const seenKey="begavo-video-seen:"+videoId;
+    try{if(localStorage.getItem(seenKey))return true;}catch(_){}
+    const {error}=await client.from("begavo_video_views").insert({video_id:videoId,viewer_key:viewerKey});
+    if(!error||error.code==="23505"){
+      try{localStorage.setItem(seenKey,"1");}catch(_){}
+      return true;
+    }
+    console.warn("BEGAVO video view count:",error.message);
+    return false;
+  }
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
@@ -131,7 +159,7 @@
   async function loadFeed(){
     const client=getClient();
     if(!client){feed.innerHTML='<p class="begavo-video-empty">Videoflödet kunde inte ansluta just nu.</p>';return;}
-    const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,duration_seconds,soundtrack_preset,created_at").eq("published",true).order("created_at",{ascending:false}).limit(18);
+    const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,duration_seconds,soundtrack_preset,view_count,created_at").eq("published",true).order("created_at",{ascending:false}).limit(18);
     if(error){feed.innerHTML='<p class="begavo-video-empty">Videoflödet kunde inte laddas just nu.</p>';console.warn("BEGAVO video feed:",error.message);return;}
     if(!data?.length){feed.innerHTML='<div class="begavo-video-empty"><strong>Här börjar BEGAVO Video.</strong><span>Publicera den första korta annonsfilmen och visa vad som förtjänar en ny ägare.</span></div>';return;}
     const ids=data.map(v=>v.id);
@@ -146,7 +174,7 @@
       const count=(likes||[]).filter(x=>x.video_id===v.id).length;
       const liked=!!session&&(likes||[]).some(x=>x.video_id===v.id&&x.user_id===session.user.id);
       const commentCount=(comments||[]).filter(x=>x.video_id===v.id).length;
-      return '<article class="begavo-video-card" id="video-'+v.id+'" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
+      return '<article class="begavo-video-card" id="video-'+v.id+'" data-video-id="'+v.id+'" data-soundtrack="'+esc(v.soundtrack_preset)+'"><video src="'+esc(url)+'" playsinline controls preload="metadata"></video><div class="begavo-video-info"><div class="begavo-video-title">'+esc(v.title)+'</div><p>'+esc(v.caption)+'</p><div class="begavo-video-actions"><span class="begavo-video-views" aria-label="Visningar">👁 '+Number(v.view_count||0).toLocaleString("sv-SE")+'</span><button type="button" data-like="'+v.id+'" aria-pressed="'+liked+'">♥ <span>'+count+'</span></button><button type="button" data-comments="'+v.id+'">Kommentarer · '+commentCount+'</button><button type="button" data-share="'+v.id+'">Dela</button><button type="button" data-report="'+v.id+'">Anmäl</button></div><div class="begavo-video-comments" data-comments-box="'+v.id+'" hidden><div class="begavo-video-comment-list"></div><form data-comment-form="'+v.id+'"><input maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form></div></div></article>';
     }).join("");
     const requestedVideo=new URLSearchParams(location.search).get("video");
     if(requestedVideo){
@@ -157,8 +185,18 @@
       const observer=new IntersectionObserver(entries=>{
         entries.forEach(entry=>{
           const video=entry.target;
-          if(entry.isIntersecting&&entry.intersectionRatio>=.65){video.muted=true;video.play().catch(()=>{});}
-          else video.pause();
+          if(entry.isIntersecting&&entry.intersectionRatio>=.65){
+            video.muted=true;video.play().catch(()=>{});
+            if(!video._begavoViewTimer&&!video.dataset.viewCounted){
+              video._begavoViewTimer=setTimeout(()=>{
+                video._begavoViewTimer=null;
+                if(!video.paused&&!video.ended){recordVideoView(video.closest("[data-video-id]")?.dataset.videoId).then(recorded=>{if(recorded)video.dataset.viewCounted="1";});}
+              },2000);
+            }
+          }else{
+            video.pause();
+            if(video._begavoViewTimer){clearTimeout(video._begavoViewTimer);video._begavoViewTimer=null;}
+          }
         });
       },{threshold:[0,.65,1]});
       feed.querySelectorAll("video").forEach(video=>observer.observe(video));
@@ -190,6 +228,19 @@
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   });
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
+
+  storyImageInput.addEventListener("change",async()=>{
+    const files=[...(storyImageInput.files||[])];
+    if(files.length>8){storyImageInput.value="";setStatus("Du kan lägga till högst 8 bilder åt gången.",true);return;}
+    if(files.some(file=>!file.type.startsWith("image/"))){storyImageInput.value="";setStatus("Välj endast bildfiler.",true);return;}
+    if(files.some(file=>file.size>8*1024*1024)){storyImageInput.value="";setStatus("Varje bild får vara högst 8 MB.",true);return;}
+    selectedImages=files;
+    storyImageStatus.textContent=files.length?files.length+" bilder valda – visas efter videoklippet i vald ordning.":"Inga bilder valda.";
+    studioRendered=false;
+    await saveDraft();
+    setStatus(files.length?"Bilderna är tillagda. Beskriv hur de ska visas och skapa sedan den färdiga videon.":"Bildvalet är rensat.");
+  });
+  storyBriefInput.addEventListener("input",()=>{studioRendered=false;saveDraft();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
@@ -439,15 +490,36 @@
     const exportQuality=section.querySelector("#begavoExportQuality").value==="720"?"720":"1080";
     const playbackSpeed=Math.max(.5,Math.min(2,Number(section.querySelector("#begavoPlaybackSpeed").value)||1));
     const textPosition=section.querySelector("#begavoTextPosition").value;
+    const textFont=section.querySelector("#begavoTextFont").value;
+    const textSize=section.querySelector("#begavoTextSize").value;
+    const textColor=section.querySelector("#begavoTextColor").value;
+    const textAlign=section.querySelector("#begavoTextAlign").value;
     const originalVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100));
     const musicVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100));
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
     const originalFile=selectedFile;
-    exportButton.disabled=true;setStatus("Förbereder videoexporten…");
+    const storyBrief=storyBriefInput.value.trim();
+    const durationMatch=storyBrief.match(/(\d+(?:[.,]\d+)?)\s*(?:sek|sekunder)/i);
+    const imageSeconds=selectedImages.length?Math.max(1,Math.min(8,Number((durationMatch?.[1]||"2.5").replace(",",".")))):0;
+    const imageTotalSeconds=selectedImages.length*imageSeconds;
+    if(trimEnd-trimStart+imageTotalSeconds>maxDuration){setStatus("Videon och bildsekvensen får tillsammans vara högst 60 sekunder. Korta videon eller välj färre bilder.",true);return;}
+    exportButton.disabled=true;setStatus("Förbereder video och bilder…");
+    let storyBitmaps=[];let imageSlideStartedAt=null;
     let recorder, canvasStream, musicTimer, raf, audioDestination, faceTracker=null;
     try{
       if(faceSticker){setStatus("Laddar ansiktsspårning…");faceTracker=await ensureFaceTracker();}
-      setStatus("Skapar din färdiga video med ljud och musik…");
+      if(selectedImages.length){
+        setStatus("Förbereder "+selectedImages.length+" bilder…");
+        for(const file of selectedImages){
+          if(typeof createImageBitmap==="function")storyBitmaps.push(await createImageBitmap(file));
+          else{
+            const image=new Image(),url=URL.createObjectURL(file);
+            await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=url;});
+            storyBitmaps.push(image);
+          }
+        }
+      }
+      setStatus("Skapar din färdiga video med ljud, text och bildsekvens…");
       const Ctx=window.AudioContext||window.webkitAudioContext;
       if(!Ctx)throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
       if(!studioAudioContext)studioAudioContext=new Ctx();
@@ -492,18 +564,26 @@
       const draw=()=>{
         ctx2d.fillStyle="#05080d";ctx2d.fillRect(0,0,canvas.width,canvas.height);
         ctx2d.imageSmoothingEnabled=true;ctx2d.imageSmoothingQuality="high";
-        const elapsed=Math.max(0,preview.currentTime-trimStart);
-        const remaining=Math.max(0,trimEnd-preview.currentTime);
+        const elapsed=imageSlideStartedAt!==null?Math.max(0,(performance.now()-imageSlideStartedAt)/1000):Math.max(0,preview.currentTime-trimStart);
+        const remaining=imageSlideStartedAt!==null?Math.max(0,imageTotalSeconds-elapsed):Math.max(0,trimEnd-preview.currentTime);
         const fadeAlpha=fade?Math.min(1,elapsed/.55,remaining/.55):1;
         ctx2d.save();ctx2d.globalAlpha=Math.max(0,fadeAlpha);
         const filters={none:"none",warm:"sepia(0.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
         const looks={none:"",portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)",dream:"saturate(1.28) brightness(1.12) blur(.15px)",neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)",vintage:"sepia(.48) contrast(1.12) saturate(.82)",comic:"contrast(1.55) saturate(1.65)",cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)",sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)",frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)",noir:"grayscale(1) contrast(1.55) brightness(.88)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",golden:"sepia(.32) saturate(1.55) brightness(1.12)",teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)",pastel:"saturate(.72) brightness(1.12) contrast(.9)",vivid:"saturate(2.1) contrast(1.15)",matte:"contrast(.88) saturate(.82) brightness(1.06)",retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)",horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)",underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)",heat:"sepia(.42) saturate(2) hue-rotate(-24deg)",moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)",soft:"brightness(1.08) saturate(.88) blur(.08px)"};
         const lookName=section.querySelector("#begavoAIEffect").value;
         ctx2d.filter=[filters[filterName]||"none",looks[lookName]||""].filter(Boolean).join(" ");
-        const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
         const cw=canvas.width,ch=canvas.height;
-        const scale=Math.min(cw/vw,ch/vh),w=vw*scale,h=vh*scale;
-        ctx2d.drawImage(preview,(cw-w)/2,(ch-h)/2,w,h);
+        if(imageSlideStartedAt!==null&&storyBitmaps.length){
+          const elapsed=(performance.now()-imageSlideStartedAt)/1000;
+          const imageIndex=Math.min(storyBitmaps.length-1,Math.floor(elapsed/imageSeconds));
+          const still=storyBitmaps[imageIndex],iw=still.width||still.naturalWidth||720,ih=still.height||still.naturalHeight||1280;
+          const scale=Math.max(cw/iw,ch/ih),w=iw*scale,h=ih*scale;
+          ctx2d.drawImage(still,(cw-w)/2,(ch-h)/2,w,h);
+        }else{
+          const vw=preview.videoWidth||720,vh=preview.videoHeight||1280;
+          const scale=Math.min(cw/vw,ch/vh),w=vw*scale,h=vh*scale;
+          ctx2d.drawImage(preview,(cw-w)/2,(ch-h)/2,w,h);
+        }
         ctx2d.filter="none";
         if(faceTracker&&faceSticker){
           const now=performance.now();
@@ -526,13 +606,16 @@
           }
         }
         if(overlay){
+          const sizeScale={small:.024,medium:.033,large:.045,xlarge:.058}[textSize]||.033;
+          const fontWeight=["Anton","Archivo Black","Bebas Neue","Impact"].includes(textFont)?"400":"700";
           ctx2d.fillStyle="rgba(0,0,0,.52)";const bandY=textPosition==="top"?Math.round(ch*.07):textPosition==="center"?Math.round(ch*.42):Math.round(ch*.82);
           ctx2d.fillRect(cw*.035,bandY,cw*.93,ch*.13);
-          ctx2d.fillStyle="#f1ce86";ctx2d.font=`bold ${Math.round(ch*.033)}px Arial`;ctx2d.textAlign="center";
-          const words=overlay.split(/\s+/);let line="",lines=[];
+          ctx2d.fillStyle=textColor;ctx2d.font=`${fontWeight} ${Math.round(ch*sizeScale)}px "${textFont}", sans-serif`;ctx2d.textAlign=textAlign;
+          const words=overlay.split(/\\s+/);let line="",lines=[];
           for(const word of words){const test=line?line+" "+word:word;if(ctx2d.measureText(test).width>cw*.86&&line){lines.push(line);line=word;}else line=test;}
           if(line)lines.push(line);
-          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,cw/2,bandY+ch*.055+i*ch*.045));
+          const x=textAlign==="left"?cw*.075:textAlign==="right"?cw*.925:cw/2;
+          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,x,bandY+ch*.055+i*ch*.045));
         }
         // Permanent, discreet BEGAVO brand mark embedded in every exported video.
         ctx2d.save();
@@ -553,7 +636,11 @@
         ctx2d.fillText("VO",brandX+firstWidth,brandY);
         ctx2d.restore();
         ctx2d.restore();
-        if(!preview.paused&&!preview.ended&&preview.currentTime<trimEnd)raf=requestAnimationFrame(draw);
+        if(imageSlideStartedAt!==null){
+          const elapsed=(performance.now()-imageSlideStartedAt)/1000;
+          if(elapsed>=imageTotalSeconds){if(recorder.state!=="inactive")recorder.stop();}
+          else raf=requestAnimationFrame(draw);
+        }else if(!preview.paused&&!preview.ended&&preview.currentTime<trimEnd)raf=requestAnimationFrame(draw);
       };
       preview.pause();
       preview.currentTime=trimStart;
@@ -562,17 +649,26 @@
       recorder.start(250);
       await preview.play();
       draw();
-      const stopAtTrim=()=>{if(preview.currentTime>=trimEnd&&recorder.state!=="inactive"){preview.pause();recorder.stop();}};
+      const beginImageSequence=()=>{
+        if(recorder.state==="inactive")return;
+        if(storyBitmaps.length){
+          preview.pause();
+          if(imageSlideStartedAt===null){imageSlideStartedAt=performance.now();cancelAnimationFrame(raf);draw();}
+        }else recorder.stop();
+      };
+      const stopAtTrim=()=>{if(preview.currentTime>=trimEnd)beginImageSequence();};
       preview.addEventListener("timeupdate",stopAtTrim);
-      preview.onended=()=>{if(recorder.state!=="inactive")recorder.stop();};
+      preview.onended=beginImageSequence;
       const blob=await done;
       clearInterval(musicTimer);cancelAnimationFrame(raf);
       preview.removeEventListener("timeupdate",stopAtTrim);
+      preview.onended=null;
       stream.getTracks().forEach(track=>track.stop());
+      storyBitmaps.forEach(bitmap=>{if(typeof bitmap.close==="function")bitmap.close();});
       if(blob.size>maxBytes){selectedFile=originalFile;throw new Error("Den färdiga videon blev större än 20 MB. Välj kortare video eller exportera utan musik.");}
       const ext=blob.type==="video/mp4"?"mp4":"webm";
       selectedFile=new File([blob],"begavo-studio."+ext,{type:blob.type});
-      selectedDuration=trimEnd-trimStart;studioRendered=true;
+      selectedDuration=trimEnd-trimStart+imageTotalSeconds;studioRendered=true;
       preview.onloadedmetadata=()=>setStatus("Färdig i "+exportQuality+"p och 30 bilder/sekund! Klippet är trimmat och har ljud, filter och övergång. Du kan spara eller publicera.");
       preview.src=URL.createObjectURL(blob);preview.load();
       const finalSaved=await saveFinalDraft();
@@ -583,6 +679,7 @@
       if(recorder&&recorder.state!=="inactive")recorder.stop();
       if(musicTimer)clearInterval(musicTimer);
       if(canvasStream)canvasStream.getTracks().forEach(track=>track.stop());
+      storyBitmaps.forEach(bitmap=>{if(typeof bitmap.close==="function")bitmap.close();});
       selectedFile=originalFile;
       console.error("BEGAVO video export:",error);
       setStatus(error.message||"Exporten misslyckades.",true);
@@ -684,7 +781,7 @@
   faceFilterControl.addEventListener("input",()=>{updateFaceStickerPreview();saveDraft();});
   faceFilterControl.addEventListener("change",updateFaceStickerPreview);
   updateFaceStickerPreview();
-  ["#begavoVideoTitle","#begavoVideoCaption","#begavoOverlayText","#begavoVideoFilter","#begavoAIEffect","#begavoSoundtrack","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
+  ["#begavoVideoTitle","#begavoVideoCaption","#begavoOverlayText","#begavoTextFont","#begavoTextSize","#begavoTextColor","#begavoTextAlign","#begavoVideoFilter","#begavoAIEffect","#begavoSoundtrack","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
     const control=section.querySelector(selector);
     control.addEventListener("input",()=>{updateVisualPreview();saveDraft();});
     control.addEventListener("change",saveDraft);
@@ -726,8 +823,8 @@
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
-    const needsRender=!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoFaceFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
-    if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
+    const needsRender=selectedImages.length>0||!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoFaceFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
+    if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att bilder, musik, text och redigering verkligen bakas in i filmen.",true);return;}
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;setStatus("Laddar upp videon…");
