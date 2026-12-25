@@ -7,14 +7,17 @@ const source = fs.readFileSync(
   "utf8"
 );
 
-test("external video-assist requests fail closed unless both paid gates are explicit", () => {
-  const ownerGate = source.indexOf('Deno.env.get("BEGAVO_VIDEO_ASSIST_OWNER_APPROVED") === "true"');
-  const paidGate = source.indexOf('Deno.env.get("BEGAVO_VIDEO_ASSIST_PAID_ALLOWED") === "true"');
-  const denyGate = source.indexOf("if (!ownerApproved || !paidUsageAllowed)");
-  const providerCall = source.indexOf('fetch("https://api.openai.com/v1/responses")');
+test("video director creates plans without a metered AI provider", () => {
+  assert.match(source, /function makeLocalPlan\(/);
+  assert.match(source, /engine: "begavo-local-rules-v1"/);
+  assert.match(source, /external_ai_calls: false/);
+  assert.doesNotMatch(source, /OPENAI_API_KEY|api\.openai\.com|BEGAVO_VIDEO_ASSIST_PAID_ALLOWED/);
+  assert.doesNotMatch(source, /fetch\(["']https:\/\//);
+});
 
-  assert.notEqual(ownerGate, -1, "owner approval must default to false");
-  assert.notEqual(paidGate, -1, "paid usage must default to false");
-  assert.ok(denyGate > ownerGate && denyGate > paidGate, "both flags must be checked");
-  assert.ok(providerCall > denyGate, "the provider call must occur after the fail-closed gate");
+test("video director validates prompt size and requires a signed-in user", () => {
+  assert.match(source, /MAX_PROMPT_CHARS = 2_000/);
+  assert.match(source, /authClient\.auth\.getUser\(token\)/);
+  assert.match(source, /prompt\.length < 4/);
+  assert.match(source, /prompt\.length > MAX_PROMPT_CHARS/);
 });
