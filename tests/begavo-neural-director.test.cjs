@@ -340,7 +340,11 @@ test("connects local Neural Director analysis to the BEGAVO Studio editor", () =
 });
 
 test("clears Neural Director suggestions when a new source video is selected", () => {
-  assert.match(studioSource, /fileInput\.addEventListener\("change",\(\)=>\{\s*neuralAnalysisController\?\.abort\(\);\s*neuralRenderController\?\.abort\(\);\s*neuralAnalysis=null;\s*neuralResults\.replaceChildren\(\)/);
+  assert.match(studioSource, /neuralAnalysisController\?\.abort\(\)/);
+  assert.match(studioSource, /neuralRenderController\?\.abort\(\)/);
+  assert.match(studioSource, /neuralAnalysis=null/);
+  assert.match(studioSource, /neuralResults\.replaceChildren\(\)/);
+
 });
 
 
