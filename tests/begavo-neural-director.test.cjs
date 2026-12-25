@@ -406,3 +406,11 @@ test("retains the original source for montage revisions and restores the previou
   assert.match(studioSource, /fileInput\.disabled=true/);
   assert.match(studioSource, /selectedFile=previousSelectedFile;\s*selectedDuration=previousDuration;\s*studioRendered=previousStudioRendered/);
 });
+
+
+test("respects the selected original-audio volume while mixing the soundtrack", () => {
+  assert.match(source, /const originalVolume = clamp\(finite\(options\.originalVolume, 1\), 0, 1\)/);
+  assert.match(source, /originalGainNode\.gain\.value = originalVolume/);
+  assert.match(source, /sourceNode\.connect\(originalGainNode\)/);
+  assert.match(studioSource, /originalVolume:Math\.max\(0,Math\.min\(1,Number\(section\.querySelector\("#begavoOriginalVolume"\)\.value\)\/100\)\)/);
+});
