@@ -501,13 +501,13 @@
         const li=document.createElement("li"),heading=document.createElement("strong");
         heading.textContent=(index+1)+". "+(scene.title||"Scen");
         li.appendChild(heading);
-        for(const [label,value] of [["Händelse",scene.action],["Kamera",scene.camera],["Ljud/berättarröst",scene.sound],["Effekter",scene.effects]]){
+        for(const [label,value] of [["Längd",Number.isFinite(Number(scene.durationSeconds))?Number(scene.durationSeconds)+" sekunder":""],["Händelse",scene.action],["Kamera",scene.camera],["Ljud",scene.sound],["Berättarröst",scene.voiceover],["Dialog",scene.dialogue],["Effekter",scene.effects]]){
           if(!value)continue;const p=document.createElement("p");p.textContent=label+": "+value;li.appendChild(p);
         }
         list.appendChild(li);
       });
       storyResult.hidden=false;
-      storyStatus.textContent="Filmplan klar. Scenerna är planerade, men videorendering och röstgenerering är ännu inte kopplade.";
+      storyStatus.textContent="Filmplan klar med scenlängder, kontinuitet och separat berättarröst/dialog. Själva videorenderingen och ljudsyntesen är ännu inte anslutna.";
     }catch(error){storyStatus.textContent=error.name==="AbortError"?"AI-regissören tog för lång tid. Försök igen.":(error.message||"Filmplanen kunde inte skapas.");}
     finally{storyRun.disabled=false;}
   });
