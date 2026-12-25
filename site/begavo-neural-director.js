@@ -71,11 +71,18 @@
     }
     const count = width * height, mean = sum / count;
     const variance = Math.max(0, sum2 / count - mean * mean);
-    const signature = [0, 1, 2].map(channel => {
+    // A 4x4 luminance map preserves rough screen position. This is a
+    // lightweight visual-change signal, not optical-flow motion tracking.
+    const signature = [];
+    for (let gy = 0; gy < 4; gy++) for (let gx = 0; gx < 4; gx++) {
+      const x0 = Math.floor(gx * width / 4), x1 = Math.max(x0 + 1, Math.floor((gx + 1) * width / 4));
+      const y0 = Math.floor(gy * height / 4), y1 = Math.max(y0 + 1, Math.floor((gy + 1) * height / 4));
       let total = 0, n = 0;
-      for (let i = channel; i < pixels.length; i += 4) { total += pixels[i]; n++; }
-      return total / Math.max(1, n) / 255;
-    });
+      for (let y = y0; y < Math.min(height, y1); y++) for (let x = x0; x < Math.min(width, x1); x++) {
+        total += gray[y * width + x]; n++;
+      }
+      signature.push(total / Math.max(1, n) / 255);
+    }
     return {
       brightness: mean / 255,
       contrast: Math.sqrt(variance) / 128,
@@ -85,7 +92,9 @@
   }
   function frameDifference(a, b) {
     if (!a || !b) return 0;
-    return a.signature.reduce((sum, value, i) => sum + Math.abs(value - b.signature[i]), 0) / 3;
+    const length = Math.min(a.signature.length, b.signature.length);
+    if (!length) return 0;
+    return a.signature.slice(0, length).reduce((sum, value, i) => sum + Math.abs(value - b.signature[i]), 0) / length;
   }
   function normalizeOptions(options) {
     const c = { ...DEFAULTS, ...options };
@@ -279,11 +288,22 @@
     const candidates = frames.map(frame => {
       const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
       const end = Math.min(duration, start + shotWindow);
-      let sum = 0, count = 0;
+      let qualitySum = 0, motionSum = 0, sceneChanges = 0, count = 0;
       for (const sample of frames) {
-        if (sample.time >= start && sample.time <= end) { sum += sample.score; count++; }
+        if (sample.time >= start && sample.time <= end) {
+          qualitySum += sample.score;
+          motionSum += clamp(finite(sample.motion, 0), 0, 1);
+          if (sample.sceneChange) sceneChanges++;
+          count++;
+        }
       }
-      return { start, end, score: sum / Math.max(1, count), sceneChange: frame.sceneChange };
+      const quality = qualitySum / Math.max(1, count);
+      const motion = motionSum / Math.max(1, count);
+      const hasSceneChange = sceneChanges > 0;
+      // Image quality remains the main signal; movement and scene changes
+      // gently help distinguish otherwise similar moments.
+      const score = clamp(quality * 0.78 + motion * 0.17 + (hasSceneChange ? 0.05 : 0), 0, 1);
+      return { start, end, score, motion, sceneChange: hasSceneChange };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -335,7 +355,12 @@
         const metrics = frameMetrics(ctx, canvas.width, canvas.height);
         const exposure = 1 - clamp(Math.abs(metrics.brightness - .48) / .48, 0, 1);
         const score = clamp(exposure * .45 + metrics.contrast * .2 + metrics.detail * .35, 0, 1);
-        frames.push({ time, score, signature: metrics.signature, sceneChange: frameDifference(frames.at(-1), metrics) >= config.sceneCutThreshold });
+        const visualChange = frameDifference(frames.at(-1), metrics);
+        const motion = clamp(visualChange / 0.18, 0, 1);
+        frames.push({
+          time, score, motion, signature: metrics.signature,
+          sceneChange: visualChange >= config.sceneCutThreshold
+        });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const chosen = selectCandidates(frames, video.duration, config);
@@ -343,14 +368,15 @@
         id: "shot-" + (index + 1), sourceStart: Number(item.start.toFixed(3)),
         sourceEnd: Number(item.end.toFixed(3)), duration: Number((item.end - item.start).toFixed(3)),
         score: Number(item.score.toFixed(3)),
-        reason: item.sceneChange ? "Visuellt scenbyte nära klippet" : "Relativt tydlig och balanserad bild"
+        motion: Number(item.motion.toFixed(3)),
+        reason: item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
         analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, uploaded: false, networkUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
-        note: "Förslag baserat på bildkvalitet och visuella skillnader. Tal, musik och berättelse tolkas inte. Granska klippen före export."
+        note: "Förslag baserat på bildkvalitet, grova visuella förändringar mellan bildrutor och möjliga scenbyten. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Tal, musik och berättelse tolkas inte. Granska klippen före export."
       };
       edl.renderPlan = createRenderPlan(edl);
       if (onProgress) { try { onProgress({ phase: "complete", completed: total, total, ratio: 1 }); } catch (_) {} }
