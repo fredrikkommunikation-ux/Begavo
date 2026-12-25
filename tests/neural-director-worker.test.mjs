@@ -165,3 +165,98 @@ test("Cloudflare AI stays disabled until free-tier status is explicitly confirme
   assert.equal(response.status, 503);
   assert.equal((await response.json()).approved, false);
 });
+
+
+test("AI edit-plan endpoint moderates inputs and returns only supported editor settings", async () => {
+  const calls = [];
+  const edit = {
+    summary: "Filmisk reklamlook med lugnare tempo.",
+    title: "Min film",
+    caption: "En kort presentation.",
+    overlayText: "Redo för nästa ägare",
+    trimStartSeconds: 2,
+    trimEndSeconds: 22,
+    playbackSpeed: 1.25,
+    aspectRatio: "landscape",
+    exportQuality: "1080",
+    textPosition: "bottom",
+    videoFilter: "cinema",
+    creativeLook: "teal",
+    soundtrack: "calm",
+    transition: "fade"
+  };
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: {
+      async run(model, input) {
+        calls.push({ model, input });
+        if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+        return { choices: [{ message: { content: JSON.stringify(edit) } }] };
+      }
+    }
+  };
+  const imageDataUrl = "data:image/jpeg;base64," + "A".repeat(128);
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Gör videon mer filmisk och lägg till en kort rubrik.",
+      imageDataUrl,
+      durationSeconds: 24
+    })
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.editPlan.videoFilter, "cinema");
+  assert.equal(body.editPlan.trimStartSeconds, 2);
+  assert.equal(body.editPlan.trimEndSeconds, 22);
+  assert.equal(body.editPlan.aspectRatio, "landscape");
+  assert.equal(body.editPlan.soundtrack, "calm");
+  assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 3);
+  assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
+});
+
+test("AI edit-plan endpoint blocks sexual prompts before calling AI", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Skapa pornografi",
+      imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128),
+      durationSeconds: 12
+    })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { called = true; return { answers: { unsafe: 0 } }; } }
+  });
+  assert.equal(response.status, 422);
+  assert.equal(called, false);
+});
+
+test("AI edit-plan endpoint rejects invalid duration, image and origin", async () => {
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { return { answers: { unsafe: 0 } }; } }
+  };
+  const invalidDuration = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Gör filmen filmisk", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 90 })
+  }), env);
+  assert.equal(invalidDuration.status, 400);
+
+  const invalidImage = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Gör filmen filmisk", imageDataUrl: "https://bad.example/image.jpg", durationSeconds: 10 })
+  }), env);
+  assert.equal(invalidImage.status, 413);
+
+  const invalidOrigin = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { Origin: "https://evil.example", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Gör filmen filmisk", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 10 })
+  }), env);
+  assert.equal(invalidOrigin.status, 403);
+});
