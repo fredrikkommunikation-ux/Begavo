@@ -153,6 +153,20 @@
     });
   }
 
+  function validateCaptureTracks(stream) {
+    if (!stream || typeof stream.getVideoTracks !== "function" || typeof stream.getAudioTracks !== "function") {
+      throw new TypeError("Renderingsströmmen är ogiltig.");
+    }
+    const videoTracks = stream.getVideoTracks();
+    const audioTracks = stream.getAudioTracks();
+    if (!videoTracks.length) throw new Error("Renderingen saknar bildspår.");
+    if (!audioTracks.length) throw new Error("Renderingen saknar ljudspår.");
+    if ([...videoTracks, ...audioTracks].some(track => track.readyState === "ended")) {
+      throw new Error("Ett bild- eller ljudspår avslutades före inspelningen.");
+    }
+    return { videoTracks, audioTracks };
+  }
+
   async function renderPlanToBlob(file, plan, options = {}) {
     if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) {
       throw new TypeError("Välj en videofil först.");
@@ -183,8 +197,12 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [], finishedPromise = null;
+    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null;
+    const onTrackEnded = () => controller.abort();
     const cleanup = () => {
+      if (captureTracks) captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
+        track.removeEventListener("ended", onTrackEnded);
+      });
       if (rafId) cancelAnimationFrame(rafId);
       if (timeoutId) clearTimeout(timeoutId);
       if (recorder && recorder.state !== "inactive") {
@@ -219,10 +237,14 @@
         ...canvasStream.getVideoTracks(),
         ...audioDestination.stream.getAudioTracks()
       ]);
+      captureTracks = validateCaptureTracks(stream);
       const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
       const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
       if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat.");
       recorder = new MediaRecorder(stream, { mimeType });
+      captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
+        track.addEventListener("ended", onTrackEnded, { once: true });
+      });
       finishedPromise = new Promise((resolve, reject) => {
         recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
         recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
@@ -400,5 +422,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, defaults: DEFAULTS });
 })();
