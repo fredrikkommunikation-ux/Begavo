@@ -300,6 +300,17 @@ test("prefers visually distinct montage moments when coarse signatures are avail
   assert.ok(clips.some(clip => clip.signature?.[0] > 0.7), "a visually different moment should be retained");
 });
 
+test("plans adaptive montage transitions from scene changes, movement, rhythm and calm moments", () => {
+  const planned = director.planTransitions([
+    { id: "cut", sceneChange: true, motion: 0.1, audioTransient: 0, rhythmAlignment: 0 },
+    { id: "beat", sceneChange: false, motion: 0.3, audioTransient: 0.1, rhythmAlignment: 0.9 },
+    { id: "calm", sceneChange: false, motion: 0.1, audioTransient: 0.05, rhythmAlignment: 0 },
+    { id: "last", sceneChange: false, motion: 0.9, audioTransient: 0.8, rhythmAlignment: 0.9 }
+  ]);
+  assert.deepEqual(planned.map(clip => clip.transitionSeconds), [0.08, 0.12, 0.28, 0]);
+  assert.equal(planned[0].id, "cut");
+});
+
 test("estimates a steady local audio beat grid", () => {
   const energies = Array(140).fill(0.08);
   for (let i = 5; i < energies.length; i += 5) energies[i] = 0.95;
