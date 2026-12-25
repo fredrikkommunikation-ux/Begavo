@@ -77,7 +77,24 @@ jobs:
           assert scan.index("video_approved = True") < scan.index("display(Video")
           assert "video_approved" in download
           assert "opencv-python-headless" in "".join(notebook["cells"][3].get("source", []))
-          print("Every generated frame is moderated before preview/download")
+          assert "input_image.save(image_buffer, format='JPEG'" in "".join(notebook["cells"][6].get("source", []))
+          assert "check_input('Instruktionen'" in "".join(notebook["cells"][6].get("source", []))
+          assert "check_input('Bilden'" in "".join(notebook["cells"][6].get("source", []))
+          assert "torch.float16" in "".join(notebook["cells"][7].get("source", []))
+          assert "LOCAL_VIDEO = Path('/content/begavo-gpu-test-unmoderated.mp4')" in scan
+          assert "approved_temp.replace(OUTPUT_VIDEO)" in scan
+          print("Image input, FP16 GPU path and full-frame moderation validated")
+          PY
+      - name: Syntax-check executable notebook Python cells
+        run: |
+          python - <<'PY'
+          import ast, json
+          from pathlib import Path
+          notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
+          for index in (1, 2, 5, 6, 7, 8, 9):
+              source = "".join(notebook["cells"][index].get("source", []))
+              ast.parse(source, filename=f"notebook-cell-{index}")
+          print("Executable Python cells parse successfully")
           PY
       - name: Validate GPU worker frame-by-frame moderation
         run: |
