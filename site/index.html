@@ -1315,6 +1315,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
     <label class="begavo-live-filter">Livefilter – ändra medan du filmar
      <select id="begavoLiveFilter"><option value="none">Original</option><option value="warm">Varm film</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Klar och ljus</option><option value="neon">Neon</option><option value="vintage">Retro</option></select>
     </label>
+    <p class="begavo-record-timer" data-record-timer aria-live="off">00:00 / 01:00</p>
     <div class="begavo-video-editor-actions"><button type="button" data-record-start>● Starta inspelning</button><button type="button" data-record-stop disabled>■ Stoppa och spara</button><button type="button" data-camera-switch disabled>Byt kamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
     <p class="begavo-video-sub">Max 60 sekunder. Tryck på Stoppa och spara när du är klar.</p>
    </div>
@@ -1366,7 +1367,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 #begavo-video-editor .begavo-video-source>[data-start-camera]{background:linear-gradient(135deg,#ffd36f,#ffb21c);color:#171717}
 #begavo-video-editor .begavo-video-upload{background:#1b2b40;border:1px solid rgba(255,178,28,.42);color:#fff;cursor:pointer}
 #begavo-video-editor .begavo-video-upload input{display:none}
-#begavo-video-editor .begavo-video-editor-actions button{min-height:48px}
+#begavo-video-editor .begavo-video-editor-actions button{min-height:48px}#begavo-video-editor .begavo-record-timer{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.04em;margin:12px 0;color:#fff}
 @media(max-width:420px){#begavo-video-editor .begavo-video-source{grid-template-columns:1fr}}
 #begavo-video-editor .begavo-video-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #begavo-video-editor .begavo-video-stage{position:relative;width:100%;max-width:100%;overflow:hidden;border-radius:12px;background:#05080d}#begavo-video-editor .begavo-video-stage video{display:block;width:100%;max-height:70vh;object-fit:contain}#begavo-video-editor .begavo-face-overlay{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:clamp(54px,15vw,112px);line-height:1;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.7));display:none}#begavo-video-editor .begavo-face-overlay.is-visible{display:block}#begavo-video-editor .begavo-camera-panel .begavo-video-stage{width:100%}
