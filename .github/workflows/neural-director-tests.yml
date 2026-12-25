@@ -85,11 +85,11 @@ jobs:
           from pathlib import Path
           source = Path("gpu-worker/app.py").read_text()
           assert "def moderate_every_frame(" in source
-          assert "/v1/image?workflow=strict" in source
+          assert "json={\"kind\": \"image\", \"imageDataUrl\": frame_data_url}" in source
           assert "scanned != expected_frames" in source
           assert "moderate_every_frame(output_path, expected_frames=49)" in source
           assert "Generated frame" in source
-          print("GPU worker requires strict approval for every expected output frame")
+          print("GPU worker routes every expected output frame through BEGAVO moderation")
           PY
       - name: Parse-check Cloudflare Worker
         run: node --check worker.js
