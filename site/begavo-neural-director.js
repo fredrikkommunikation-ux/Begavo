@@ -327,6 +327,8 @@
       audioDestination = audioContext.createMediaStreamDestination();
       sourceNode = audioContext.createMediaElementSource(video);
       originalGainNode = audioContext.createGain();
+      // Keep original camera audio on its own gain stage so Studio can mix
+      // its selected soundtrack without overriding the user's source-volume choice.
       originalGainNode.gain.value = originalVolume;
       sourceNode.connect(originalGainNode);
       originalGainNode.connect(audioDestination);
