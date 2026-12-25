@@ -28,6 +28,13 @@ a{color:var(--gold)}.small{font-size:13px}
 <div class="brand">BEGA<span>VO</span> / NEURAL DIRECTOR</div>
 <h1>Din idé.<br><span style="color:var(--gold)">Din film.</span></h1>
 <p class="muted">Ladda upp en bild, berätta vad som ska hända och låt regissören ta hand om resten.</p>
+<section class="panel" id="accountPanel">
+<label for="accountEmail">Logga in på BEGAVO</label>
+<input id="accountEmail" type="email" autocomplete="username" placeholder="E-postadress">
+<input id="accountPassword" type="password" autocomplete="current-password" placeholder="Lösenord" style="margin-top:8px">
+<button id="accountLogin" type="button" style="margin-top:8px;width:100%">Logga in</button>
+<p id="accountStatus" class="small muted">Logga in för att använda dina två gratis videor per dygn.</p>
+</section>
 <section class="panel">
 <label for="image">1. Välj bild</label>
 <input id="image" type="file" accept="image/png,image/jpeg,image/webp">
@@ -47,9 +54,15 @@ a{color:var(--gold)}.small{font-size:13px}
 </section>
 <p class="small muted">Gratis GPU-kapacitet kan ha kö och begränsningar. Ingen betald tjänst aktiveras automatiskt. Om säkerhetskontrollen eller GPU-motorn saknas stoppas jobbet.</p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $=id=>document.getElementById(id);let recognition=null,objectUrl='';
+const supabase=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
+async function accessToken(){const {data}=await supabase.auth.getSession();return data?.session?.access_token||"";}
+async function refreshAccount(){const token=await accessToken();$("accountStatus").textContent=token?"Du är inloggad. Två videor per dygn ingår.":"Logga in för att använda dina två gratis videor per dygn.";return token;}
+$("accountLogin").addEventListener("click",async()=>{const b=$("accountLogin");b.disabled=true;$("accountStatus").textContent="Loggar in…";const {error}=await supabase.auth.signInWithPassword({email:$("accountEmail").value.trim(),password:$("accountPassword").value});b.disabled=false;$("accountStatus").textContent=error?error.message:"Inloggad. Du kan skapa två videor per dygn.";});
+supabase.auth.onAuthStateChange(()=>refreshAccount());refreshAccount();
 (async()=>{
  try{
   const r=await fetch('/api/neural-director/status',{cache:'no-store'});
@@ -90,19 +103,21 @@ $('create').addEventListener('click',async()=>{
  button.disabled=true;status.textContent='Kontrollerar bild och instruktion…';
  try{
   const imageDataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));r.readAsDataURL(file);});
-  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
+  const token=await accessToken();if(!token)throw new Error("Logga in på ditt BEGAVO-konto först.");
+  const authHeaders={'content-type':'application/json','authorization':'Bearer '+token};
+  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:authHeaders,body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data||!data.jobId)throw new Error(data?.error||'Videomotorn kunde inte starta.');
   const deadline=Date.now()+10*60*1000;
   while(Date.now()<deadline){
    await new Promise(r=>setTimeout(r,3000));
-   const poll=await fetch('/api/neural-director/jobs/'+encodeURIComponent(data.jobId),{cache:'no-store'});
+   const poll=await fetch('/api/neural-director/jobs/'+encodeURIComponent(data.jobId),{headers:{authorization:'Bearer '+token},cache:'no-store'});
    const state=await poll.json().catch(()=>null);
    if(!poll.ok||!state)throw new Error(state?.error||'Kunde inte läsa jobbstatus.');
    if(state.status==='failed'||state.status==='blocked')throw new Error(state.error||'Videon stoppades av säkerhetskontrollen.');
    if(state.status==='completed'){
     const url='/api/neural-director/jobs/'+encodeURIComponent(data.jobId)+'/video';
-    const fileResponse=await fetch(url,{cache:'no-store'});if(!fileResponse.ok)throw new Error('Videon saknar godkänd fullständig bildrutekontroll.');
+    const fileResponse=await fetch(url,{headers:{authorization:'Bearer '+token},cache:'no-store'});if(!fileResponse.ok)throw new Error('Videon saknar godkänd fullständig bildrutekontroll.');
     const blob=await fileResponse.blob();objectUrl=URL.createObjectURL(blob);video.src=objectUrl;video.hidden=false;
     const ext=blob.type.includes('webm')?'webm':'mp4';download.href=objectUrl;download.download='begavo-ai-video.'+ext;download.textContent='Hämta färdig video';download.hidden=false;
     status.textContent='Klart! Videon har godkänts av bildrutekontrollen.';return;
