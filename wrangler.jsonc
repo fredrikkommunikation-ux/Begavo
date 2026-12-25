@@ -5,15 +5,22 @@
   "account_id": "1e2d202ec882a869603d8ccda93d9cf6",
   "compatibility_date": "2026-12-04",
   "previews": {
-    "ai": { "binding": "AI" }
+    "ai": {
+      "binding": "AI"
+    }
   },
   "build": {
     "command": "cp global-marketplace.html site/global-marketplace.html && cp begavo-indexnow-key.txt site/begavo-indexnow-key.txt && node .github/scripts/generate-international-category-pages.mjs && cd site && node ../.github/scripts/generate-ad-seo-pages.mjs"
   },
-  "ai": { "binding": "AI" },
+  "ai": {
+    "binding": "AI"
+  },
   "assets": {
     "binding": "ASSETS",
     "directory": "./site",
     "not_found_handling": "404-page"
+  },
+  "vars": {
+    "NEURAL_AI_FREE_TIER_CONFIRMED": "true"
   }
 }
