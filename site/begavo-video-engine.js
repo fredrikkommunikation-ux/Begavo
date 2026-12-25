@@ -345,21 +345,43 @@
   function drawOverlays(ctx, project, time, width, height) {
     const active = project.overlays.filter(item => time >= item.start && time <= item.end);
     active.forEach(item => {
-      const fontSize = Math.round(width * 0.065);
+      const fontSize = Math.round(width * 0.058);
+      const maxTextWidth = width * 0.84;
       ctx.save();
       ctx.font = "800 " + fontSize + "px Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const lines = String(item.text).split(String.fromCharCode(10)).slice(0, 3);
-      const y = item.position === "top" ? height * 0.13 :
-        item.position === "center" ? height * 0.5 : height * 0.86;
-      lines.forEach((line, index) => {
-        const yy = y + (index - (lines.length - 1) / 2) * fontSize * 1.2;
-        ctx.lineWidth = Math.max(3, fontSize * 0.12);
-        ctx.strokeStyle = "rgba(0,0,0,.78)";
+      const words = String(item.text).replace(/\r\n?/g, "\n").split(/\s+/);
+      const lines = [];
+      let line = "";
+      words.forEach(word => {
+        const candidate = line ? line + " " + word : word;
+        if (line && ctx.measureText(candidate).width > maxTextWidth && lines.length < 2) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = candidate;
+        }
+      });
+      if (line) lines.push(line);
+      const visibleLines = lines.slice(0, 3);
+      if (lines.length > 3 && visibleLines[2]) visibleLines[2] += "…";
+      const lineHeight = fontSize * 1.24;
+      const blockHeight = visibleLines.length * lineHeight;
+      const y = item.position === "top" ? height * 0.14 :
+        item.position === "center" ? height * 0.5 : height * 0.84;
+      const top = y - blockHeight / 2 - fontSize * 0.42;
+      const maxLine = Math.max(...visibleLines.map(value => ctx.measureText(value).width), 0);
+      const plateWidth = Math.min(width * 0.94, maxLine + fontSize * 1.15);
+      ctx.fillStyle = "rgba(0,0,0,.62)";
+      ctx.fillRect((width - plateWidth) / 2, top, plateWidth, blockHeight + fontSize * 0.84);
+      visibleLines.forEach((value, index) => {
+        const yy = y + (index - (visibleLines.length - 1) / 2) * lineHeight;
+        ctx.lineWidth = Math.max(2, fontSize * 0.09);
+        ctx.strokeStyle = "rgba(0,0,0,.9)";
         ctx.fillStyle = "#fff";
-        ctx.strokeText(line, width / 2, yy, width * 0.88);
-        ctx.fillText(line, width / 2, yy, width * 0.88);
+        ctx.strokeText(value, width / 2, yy, maxTextWidth);
+        ctx.fillText(value, width / 2, yy, maxTextWidth);
       });
       ctx.restore();
     });
