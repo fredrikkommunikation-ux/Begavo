@@ -600,7 +600,7 @@
 
   async function saveAsset(file, assetId = makeId("asset")) {
     if (!file || typeof file.size !== "number" || file.size <= 0 ||
-        !/^(video|audio|image)\\//.test(String(file.type || ""))) {
+        !["video/","audio/","image/"].some(prefix => String(file.type || "").startsWith(prefix))) {
       throw new TypeError("BEGAVO Engine: välj en giltig video-, ljud- eller bildfil.");
     }
     if (typeof navigator !== "undefined" && navigator.storage?.estimate) {
