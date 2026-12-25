@@ -124,7 +124,12 @@
     if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) {
       throw new TypeError("Välj en videofil först.");
     }
-    const signal = options.signal;
+    const externalSignal = options.signal;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const forwardAbort = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener("abort", forwardAbort, { once: true });
     const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
     const width = Math.round(clamp(finite(options.width, 720), 240, 1920));
     const height = Math.round(clamp(finite(options.height, 1280), 240, 1920));
@@ -193,11 +198,7 @@
           else reject(new Error("Renderingen skapade en tom videofil."));
         };
       });
-      const abort = () => {
-        if (recorder && recorder.state !== "inactive") recorder.stop();
-      };
-      signal?.addEventListener("abort", abort, { once: true });
-      timeoutId = setTimeout(() => abort(), timeoutMs);
+      timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       recorder.start(250);
       const drawFrame = () => {
         paint.fillStyle = "#05080d";
@@ -237,14 +238,14 @@
       checkAbort(signal);
       recorder.stop();
       const blob = await finished;
-      signal?.removeEventListener("abort", abort);
       if (onProgress) { try { onProgress({ phase: "complete", ratio: 1, blobBytes: blob.size }); } catch (_) {} }
       return blob;
     } catch (error) {
       if (recorder && recorder.state !== "inactive") recorder.stop();
-      if (signal?.aborted) throw abortError();
+      if (signal.aborted) throw abortError();
       throw error;
     } finally {
+      externalSignal?.removeEventListener("abort", forwardAbort);
       cleanup();
     }
   }
