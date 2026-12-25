@@ -12,7 +12,7 @@ function moderationProbability(answer) {
 }
 
 async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
-  if (typeof env.AI?.run !== "function") return null;
+  if (typeof env.AI?.run !== "function" || env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return null;
   try {
     const input = {
       model: "clef-2",
@@ -160,9 +160,9 @@ export default {
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({
-        moderationConfigured: Boolean(typeof env.AI?.run === "function" || (env.MODERATION_API_URL && env.MODERATION_API_KEY)),
+        moderationConfigured: Boolean((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)),
         videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
-        ready: Boolean((typeof env.AI?.run === "function" || (env.MODERATION_API_URL && env.MODERATION_API_KEY)) && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
+        ready: Boolean(((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)) && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
         freeOnly: true
       });
     }
