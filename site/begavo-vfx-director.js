@@ -26,7 +26,7 @@
       "Bevara originalkamerans rörelse och scenens kontinuitet."
     ];
 
-    if (includes(normalized, [/brinn|brinna|eld|lågor|brand|flamma/])) {
+    if (includes(normalized, [/brinn|brinna|eld|lågor|brand|flamma|fire|flames?|burn(?:ing)?/])) {
       effect = "fire";
       label = "Realistisk eld";
       layers = ["subject-isolation", "motion-tracking", "flame-simulation", "smoke-volume", "embers-and-sparks", "heat-distortion", "light-wrap", "dynamic-shadows", "reflection-pass", "temporal-consistency"];
@@ -38,7 +38,7 @@
         "Lägg brandljus på närliggande ytor, skuggor och realistiska reflexer.",
         "Hantera ocklusioner så att eld hamnar bakom och framför rätt delar."
       ];
-    } else if (includes(normalized, [/explos|detoner|spräng|smäll/])) {
+    } else if (includes(normalized, [/explos|detoner|spräng|smäll|blast/])) {
       effect = "explosion";
       label = "Filmiskt explosionsförlopp";
       layers = ["subject-isolation", "motion-tracking", "flash", "debris-simulation", "smoke-volume", "shockwave-distortion", "dynamic-lighting", "shadow-pass", "temporal-consistency"];
@@ -57,7 +57,7 @@
         "Spåra geometri och skapa en sammanhängande övergång.",
         "Matcha material, reflektioner, skuggor och kontakt med omgivningen."
       ];
-    } else if (includes(normalized, [/blixt|elektr|energifält|laser|portal|magi/])) {
+    } else if (includes(normalized, [/blixt|elektr|energifält|laser|portal|magi|lightning|electricity|energy/])) {
       effect = "energy";
       label = "Energi- och ljuseffekt";
       layers = ["subject-isolation", "motion-tracking", "energy-core", "light-emission", "volumetric-rays", "environment-light-wrap", "temporal-consistency"];
