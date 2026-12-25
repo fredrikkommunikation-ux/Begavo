@@ -424,6 +424,32 @@
   }
 
 
+  function matchFaceBoxes(previous, next, maxDistance = 0.22) {
+    const prior = Array.isArray(previous) ? previous.slice(0, 3) : [];
+    const incoming = Array.isArray(next) ? next.slice(0, 3) : [];
+    const limit = clamp(finite(maxDistance, 0.22), 0.01, 1);
+    const used = new Set();
+    const matches = [];
+    prior.forEach(old => {
+      let best = -1, bestDistance = Infinity;
+      const ox = old.x + old.width / 2, oy = old.y + old.height / 2;
+      incoming.forEach((box, index) => {
+        if (used.has(index)) return;
+        const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+        const distance = Math.hypot(cx - ox, cy - oy);
+        if (distance < bestDistance) { bestDistance = distance; best = index; }
+      });
+      if (best >= 0 && bestDistance <= limit) {
+        used.add(best);
+        matches.push({ ...incoming[best], trackingMatch: true });
+      }
+    });
+    incoming.forEach((box, index) => {
+      if (!used.has(index)) matches.push({ ...box, trackingMatch: false });
+    });
+    return matches.slice(0, 3);
+  }
+
   function smoothFaceBoxes(previous, next, amount = 0.38) {
     const incoming = Array.isArray(next) ? next.slice(0, 3) : [];
     const prior = Array.isArray(previous) ? previous.slice(0, 3) : [];
