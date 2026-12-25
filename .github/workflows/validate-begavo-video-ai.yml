@@ -4,6 +4,10 @@ on:
   pull_request:
     paths:
       - "supabase/functions/begavo-video-assist/**"
+      - "supabase/functions/_shared/video-provider.ts"
+      - "supabase/functions/_shared/video-provider.test.ts"
+      - "supabase/functions/_shared/video-provider.ts"
+      - "supabase/functions/_shared/video-provider.test.ts"
       - "site/begavo-video.js"
       - "site/begavo-video-engine.js"
       - "site/index.html"
@@ -37,6 +41,12 @@ jobs:
 
       - name: Type-check BEGAVO Video AI function
         run: deno check --no-lock --node-modules-dir=auto supabase/functions/begavo-video-assist/index.ts
+
+      - name: Type-check provider contract and tests
+        run: deno check --no-lock --node-modules-dir=auto supabase/functions/_shared/video-provider.ts supabase/functions/_shared/video-provider.test.ts
+
+      - name: Test provider approval and cost gates
+        run: deno test --no-lock --node-modules-dir=auto supabase/functions/_shared/video-provider.test.ts
 
       - name: Syntax-check browser video engine
         run: node --check site/begavo-video-engine.js && node --check site/begavo-video.js
