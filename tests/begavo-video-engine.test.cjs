@@ -188,6 +188,19 @@ test("removes a caption overlay without changing the source project", () => {
   assert.equal(project.overlays.length, 1);
 });
 
+test("sets bounded fade-in and fade-out values on one audio track", () => {
+  let project = engine.addAudioTrack(engine.createProject(), {
+    id: "music-fade", assetId: "music-file", duration: 12, volume: 0.7
+  });
+  const changed = engine.setAudioTrackFades(project, "music-fade", 2.5, 3);
+  assert.equal(changed.audioTracks[0].fadeIn, 2.5);
+  assert.equal(changed.audioTracks[0].fadeOut, 3);
+  assert.equal(project.audioTracks[0].fadeIn, 0);
+  assert.equal(engine.setAudioTrackFades(project, "music-fade", 20, 20).audioTracks[0].fadeIn, 12);
+  assert.throws(() => engine.setAudioTrackFades(project, "music-fade", -1, 0), RangeError);
+  assert.throws(() => engine.setAudioTrackFades(project, "missing", 1, 1), /hittades inte/);
+});
+
 test("updates one audio track volume without changing other project data", () => {
   let project = engine.addAudioTrack(engine.createProject(), {
     id: "voice", assetId: "voice-file", duration: 9, volume: 0.8
