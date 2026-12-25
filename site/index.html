@@ -1304,6 +1304,8 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   <form>
    <div data-studio-stage="capture">
    <p class="begavo-studio-promise">Skapa en snygg video på några sekunder. Du behöver inte kunna redigera.</p>
+   <button type="button" class="begavo-ai-start" data-start-ai-prompt>✨ Skapa video från en idé med AI</button>
+   <p class="begavo-video-sub">Skriv eller prata om filmen du vill skapa – du kan också välja en egen video och beskriva ändringarna.</p>
    <div class="begavo-video-source">
     <button type="button" data-start-camera>● Spela in video</button>
     <label class="begavo-video-upload">＋ Välj från mobilen<input id="begavoVideoFile" type="file" accept="video/*"></label>
@@ -1322,12 +1324,16 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    </div>
    <div data-studio-stage="edit" hidden>
    <div class="begavo-video-stage"><video id="begavoVideoPreview" playsinline controls hidden></video><span class="begavo-face-overlay" id="begavoEditFaceOverlay" aria-hidden="true"></span></div>
-   <p class="begavo-video-sub"><strong>Din video är redo.</strong> Titta igenom den. Vill du kan du lägga till en effekt – annars trycker du på Gör videon klar.</p>
+   <p class="begavo-video-sub"><strong>Vad vill du skapa eller ändra?</strong> Skriv en idé för en ny video eller välj en egen video och beskriv vad AI:n ska hjälpa dig med.</p>
    <div class="begavo-prompt-studio">
     <label for="begavoPromptDescription">Beskriv videon eller ändringen du vill göra</label>
-    <textarea id="begavoPromptDescription" maxlength="1200" rows="3" placeholder="Exempel: Gör filmen mer filmisk, lägg till en mjuk övergång och skapa en varm solnedgångskänsla."></textarea>
-    <button type="button" data-voice-prompt>🎙️ Prata in instruktion</button>
-    <p class="begavo-video-sub">Du kan skriva eller prata. Instruktionen sparas i ditt utkast. Automatisk AI-generering/redigering kräver att en riktig AI-videotjänst kopplas in – BEGAVO låtsas inte att en ändring är utförd.</p>
+    <textarea id="begavoPromptDescription" maxlength="1200" rows="3" placeholder="Exempel: Skapa en filmisk reklamvideo med snygga närbilder, mjuka kamerarörelser och inspirerande musik."></textarea>
+    <div class="begavo-ai-prompt-actions">
+     <button type="button" data-voice-prompt>🎙️ Prata in instruktion</button>
+     <button type="button" data-ai-plan>✨ Låt AI skapa en filmplan</button>
+    </div>
+    <div data-ai-plan-result class="begavo-ai-plan-result" aria-live="polite" hidden></div>
+    <p class="begavo-video-sub">AI-regissören gör en konkret filmplan och en färdig instruktion för videogeneratorn. Själva videorenderingen kopplas in separat – inget låtsas vara färdig film.</p>
    </div>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Filtren är frivilliga och ändrar inte ditt ansikte eller din kropp.</p>
@@ -1389,7 +1395,14 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 #begavo-video-editor .begavo-video-source>[data-start-camera]{background:linear-gradient(135deg,#ffd36f,#ffb21c);color:#171717}
 #begavo-video-editor .begavo-video-upload{background:#1b2b40;border:1px solid rgba(255,178,28,.42);color:#fff;cursor:pointer}
 #begavo-video-editor .begavo-video-upload input{display:none}
+#begavo-video-editor .begavo-ai-start{display:block;width:100%;min-height:54px;margin:12px 0;padding:12px 16px;border:1px solid #8292a8;border-radius:12px;background:#1b2b40;color:#fff;font-size:16px;font-weight:900}
 #begavo-video-editor .begavo-prompt-studio{display:grid;gap:8px;padding:12px;margin:12px 0;border:1px solid #53657c;border-radius:12px;background:#0b1420}
+#begavo-video-editor .begavo-ai-prompt-actions{display:grid;grid-template-columns:1fr;gap:8px}
+#begavo-video-editor .begavo-ai-plan-result{padding:12px;border:1px solid #53657c;border-radius:10px;background:#111e2c;color:#fff}
+#begavo-video-editor .begavo-ai-plan-result h3{margin:0 0 8px;font-size:16px}
+#begavo-video-editor .begavo-ai-plan-result ol{padding-left:22px}
+#begavo-video-editor .begavo-ai-plan-result li{margin:6px 0}
+#begavo-video-editor .begavo-ai-plan-result button{min-height:44px;background:#253d57;color:#fff;border:1px solid #8292a8;border-radius:10px;padding:8px 12px;font-weight:800}
 #begavo-video-editor .begavo-prompt-studio>label{font-weight:850;color:#fff}
 #begavo-video-editor .begavo-prompt-studio textarea{min-height:88px;resize:vertical}
 #begavo-video-editor .begavo-prompt-studio button{min-height:48px;border:1px solid #8292a8;border-radius:10px;background:#1b2b40;color:#fff;font-weight:850}
