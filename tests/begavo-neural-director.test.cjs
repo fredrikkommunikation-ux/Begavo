@@ -54,11 +54,19 @@ test("validates and bounds local model observations", async () => {
       ] };
     }
   }, { frame: "test" }, 10);
-  assert.equal(result.status, "complete");
-  assert.equal(result.observations.length, 1);
-  assert.equal(result.observations[0].timestamp, 2.123);
-  assert.equal(result.observations[0].trackId, "track-1");
-  assert.equal(result.weightsVerified, true);
+  assert.equal(result.status, "unverified");
+  assert.equal(result.observations.length, 0);
+  assert.equal(result.weightsVerified, false);
+});
+
+test("does not trust an adapter's self-declared verified-weight flag", async () => {
+  const result = await director.runLocalModel({
+    manifest: { id: "self-certified", version: "9.9", runtime: "local", capabilities: ["object"], weightsVerified: true, weightsSha256: "deadbeef", license: "Apache-2.0" },
+    infer: async () => [{ task: "object", label: "person", timestamp: 1, confidence: 0.99 }]
+  }, {}, 5);
+  assert.equal(result.status, "unverified");
+  assert.equal(result.weightsVerified, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.observations)), []);
 });
 
 test("does not activate unverified model weights for ranking", async () => {
