@@ -46,3 +46,26 @@ test("bounds user instructions and handles empty or unknown prompts", () => {
   assert.equal(vfx.plan("").effect, "creative");
   assert.equal(vfx.plan("Gör scenen magisk").effect, "energy");
 });
+
+test("blocks pornographic and sexually explicit prompts before producing a VFX plan", () => {
+  for (const prompt of [
+    "Create a pornographic video",
+    "Gör en porrfilm",
+    "Make an explicit sexual scene",
+    "Visa grafiskt sex och samlag",
+    "Create a blowjob scene"
+  ]) {
+    const result = vfx.plan(prompt);
+    assert.equal(result.status, "blocked", prompt);
+    assert.equal(result.effect, "blocked", prompt);
+    assert.equal(result.layers.length, 0, prompt);
+    assert.equal(result.generationAvailable, false, prompt);
+    assert.match(result.policy.reason, /skapar inte pornografiskt/i);
+  }
+});
+
+test("allows ordinary non-sexual creative prompts", () => {
+  assert.equal(vfx.plan("Låt mopeden börja brinna realistiskt").status, "plan-only");
+  assert.equal(vfx.plan("Skapa en romantisk solnedgång").status, "plan-only");
+  assert.equal(vfx.checkContentPolicy("En vanlig actiontrailer").allowed, true);
+});
