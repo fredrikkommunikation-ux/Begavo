@@ -78,6 +78,24 @@ test("exposes the isolated multi-clip renderer", () => {
   assert.equal(typeof director.renderPlanToBlob, "function");
 });
 
+test("checks browser media recording capabilities before rendering", () => {
+  const supported = {
+    MediaRecorder: Object.assign(function MediaRecorder() {}, { isTypeSupported: () => true }),
+    HTMLCanvasElement: { prototype: { captureStream() {} } },
+    MediaStream: function MediaStream() {}
+  };
+  assert.equal(director.supportsMediaRendering(supported), true);
+  assert.equal(director.supportsMediaRendering({ ...supported, MediaStream: undefined }), false);
+  assert.equal(director.supportsMediaRendering({
+    ...supported,
+    MediaRecorder: function MediaRecorder() {}
+  }), false);
+  assert.equal(director.supportsMediaRendering({
+    ...supported,
+    HTMLCanvasElement: { prototype: {} }
+  }), false);
+});
+
 test("requires both live video and audio tracks for export", () => {
   const track = () => ({ readyState: "live" });
   const stream = {
