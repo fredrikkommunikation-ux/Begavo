@@ -849,3 +849,24 @@ test("whitelists supported baked-in visual effect layers and safely defaults unk
     assert.match(testPage + studioSource + source, new RegExp(preset));
   }
 });
+
+
+test("validates and renders deterministic time-based motion effects", () => {
+  for (const preset of ["none","dust","sparkle","lightSweep"]) assert.equal(director.normalizeMotionFx(preset), preset);
+  for (const invalid of ["script","url(x)",null,{}]) assert.equal(director.normalizeMotionFx(invalid), "none");
+  const calls = [];
+  const gradient = { addColorStop() {} };
+  const ctx = {
+    save(){}, restore(){}, createLinearGradient(){return gradient;}, fillRect(){calls.push("fillRect");},
+    beginPath(){}, arc(){calls.push("arc");}, fill(){calls.push("fill");}, moveTo(){}, lineTo(){}, stroke(){},
+    set globalAlpha(v){}, set fillStyle(v){}, set strokeStyle(v){}, set lineWidth(v){}
+  };
+  director.drawMotionFx(ctx, 720, 1280, "dust", 1.25);
+  assert.ok(calls.includes("arc"));
+  calls.length=0;
+  director.drawMotionFx(ctx, 720, 1280, "lightSweep", 2.5);
+  assert.ok(calls.includes("fillRect"));
+  calls.length=0;
+  director.drawMotionFx(ctx, 720, 1280, "none", 2.5);
+  assert.equal(calls.length, 0);
+});
