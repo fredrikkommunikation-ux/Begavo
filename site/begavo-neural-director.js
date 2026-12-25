@@ -479,7 +479,7 @@
       const reactive = clamp(finite(motionLevel, 0), 0, 1);
       const bob = Math.sin(Math.max(0, finite(elapsedSeconds, 0)) * 5.2) * Math.min(h * (.012 + reactive * .018), 4);
       context.save();
-      context.translate(0, bob);
+      if (typeof context.translate === "function") context.translate(0, bob);
       context.lineCap = "round"; context.lineJoin = "round";
       if (mode === "glasses") {
         context.strokeStyle = "#151923"; context.lineWidth = Math.max(2, w * .035);
