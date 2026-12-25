@@ -20,6 +20,8 @@ on:
       - "feature/neural-director-local-analysis"
     paths:
       - "site/begavo-neural-director.js"
+      - "site/begavo-video.js"
+      - "neural-director-test.html"
       - "tests/begavo-neural-director.test.cjs"
       - "tests/neural-director-benchmark-manifest.test.cjs"
       - "tests/neural-director-ranker-training.test.cjs"
