@@ -33,7 +33,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="lead">Börja med en bild eller beskriv din idé med text eller röst. AI-regissören analyserar underlaget och gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. AI-regissören analyserar din idé via BEGAVO:s säkra serveranslutning och väljer själv antal scener. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
 
 <section class="panel">
-<label for="imageFile">Börja med en bild eller film – om du vill</label>
+<label for="imageFile">Börja med en bild – eller hoppa direkt till din idé</label>
 <input id="imageFile" type="file" accept="image/*">
 <p class="hint">Ladda upp en bild som AI-regissören kan använda som visuellt underlag. Bilden skickas till AI-tjänsten för analys. Video kan du lägga till längre ned för lokal förhandsvisning.</p>
 <img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:14px;margin-top:12px">
@@ -42,7 +42,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 
 <section class="panel">
 <label for="idea">Vad vill du ska hända? (valfritt om du laddat upp en bild)</label>
-<textarea id="idea" maxlength="1600" placeholder="Exempel: Låt mopeden börja brinna och explodera filmiskt. Eller lämna tomt och låt AI-regissören föreslå en idé utifrån bilden. Motorn startar, kameran åker nära framhjulet och mopeden kör iväg medan gnistor flyger bakom den. Dramatiskt, realistiskt och filmiskt."></textarea>
+<textarea id="idea" maxlength="1600" placeholder="Exempel: Låt mopeden börja brinna och explodera filmiskt. Eller lämna tomt och låt AI-regissören föreslå en idé utifrån bilden."></textarea>
 <div class="actions">
 <button id="mic" type="button">🎙️ Prata in</button>
 <button id="clear" type="button">Rensa</button>
@@ -141,7 +141,7 @@ async function makePlan(){
  finally{button.disabled=false;button.textContent='✦ Skapa filmplan';}
 }
 $('make').addEventListener('click',makePlan);
-$('clear').addEventListener('click',()=>{idea.value='';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen är rensad.';});
+$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
