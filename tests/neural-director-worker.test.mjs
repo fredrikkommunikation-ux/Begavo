@@ -357,3 +357,51 @@ test("image-to-storyboard blocks sexual prompts before calling AI", async () => 
   assert.equal(response.status, 400);
   assert.equal(called, false);
 });
+
+
+test("video generation blocks sexual prompts before contacting GPU", async () => {
+  const originalFetch = globalThis.fetch;
+  let gpuCalled = false;
+  globalThis.fetch = async () => { gpuCalled = true; throw new Error("GPU must not be contacted"); };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "Skapa pornografi",
+        imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128)
+      })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: 0 } }; } }
+    });
+    assert.equal(response.status, 422);
+    assert.equal(gpuCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("video generation never starts a paid or fallback engine when free GPU secrets are absent", async () => {
+  const originalFetch = globalThis.fetch;
+  let gpuCalled = false;
+  globalThis.fetch = async () => { gpuCalled = true; throw new Error("No GPU should be called"); };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "En fiskmås talar och flyger sedan iväg.",
+        imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128)
+      })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /kostnadsfria GPU-motor/i);
+    assert.equal(gpuCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
