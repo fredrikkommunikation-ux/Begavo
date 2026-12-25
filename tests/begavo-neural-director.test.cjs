@@ -899,3 +899,23 @@ test("draws face decorations only for supported filter names and detected boxes"
   director.drawFaceDecoration(ctx, 720, 1280, "none", [{x:.3,y:.3,width:.4,height:.3}]);
   assert.equal(calls.length, 0);
 });
+
+
+test("smooths matching face boxes without carrying stale unmatched faces", () => {
+  const prior = [{ x: .1, y: .2, width: .3, height: .4 }, { x: .7, y: .2, width: .2, height: .3 }];
+  const next = [{ x: .2, y: .3, width: .4, height: .5 }];
+  const smoothed = JSON.parse(JSON.stringify(director.smoothFaceBoxes(prior, next, .5)));
+  assert.deepEqual(smoothed, [{ x: .15000000000000002, y: .25, width: .35, height: .45 }]);
+  assert.deepEqual(director.smoothFaceBoxes(prior, [], .5), []);
+});
+
+test("supports glasses decoration on canvas contexts without roundRect", () => {
+  const calls = [];
+  const ctx = {
+    save(){}, restore(){}, beginPath(){}, rect(){calls.push("rect");}, moveTo(){}, lineTo(){},
+    fill(){}, stroke(){}, set fillStyle(v){}, set strokeStyle(v){}, set lineWidth(v){},
+    set lineCap(v){}, set lineJoin(v){}
+  };
+  director.drawFaceDecoration(ctx, 720, 1280, "glasses", [{x:.3,y:.3,width:.4,height:.3}]);
+  assert.equal(calls.length, 2);
+});
