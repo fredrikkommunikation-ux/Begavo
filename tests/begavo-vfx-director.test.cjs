@@ -22,6 +22,9 @@ test("turns a Swedish moped fire instruction into a structured VFX specification
 
 test("supports additional cinematic effect families", () => {
   assert.equal(vfx.plan("Skapa en explosion").effect, "explosion");
+  assert.equal(vfx.plan("Make the motorcycle catch fire").effect, "fire");
+  assert.equal(vfx.plan("Create a cinematic explosion").effect, "explosion");
+  assert.equal(vfx.plan("Add lightning and energy around the subject").effect, "energy");
   assert.equal(vfx.plan("Förvandla bilen till en robot").effect, "transformation");
   assert.equal(vfx.plan("Lägg blixtar och energi runt motivet").effect, "energy");
 });
