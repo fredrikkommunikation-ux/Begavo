@@ -19,5 +19,8 @@ The creator must be able to use BEGAVO from a phone without opening Colab, runni
 6. **Free-tier reality:** use only genuinely free compute where available; show queue/availability and duration limits. Never silently enable paid compute. Do not promise unlimited free video generation or storage.
 7. **Release gates:** automated tests for prompt/image moderation, unavailable moderation, incomplete frame scans, provider failures, oversized uploads, unauthorized jobs, and successful MP4 delivery. Keep this work in a draft PR until all gates pass.
 
+## Mobile prototype added
+A compact one-screen prototype now exists at `site/neural-director-mobile.html`. It provides image upload, a short prompt, optional speech input, one create button, progress polling, preview, and download. It calls the existing same-origin job API and intentionally displays the server's real blocker when moderation or GPU credentials are missing. It is not production-deployed and cannot generate until the server-side services are configured.
+
 ## Immediate blocker
 The moderation endpoint and GPU generation endpoint are not confirmed deployed/configured. Therefore real video generation must remain disabled. Do not bypass moderation or point users at an assumed URL such as the public website origin.
