@@ -153,7 +153,8 @@
       const shotHtml=shots.map((shot,index)=>"<li><strong>"+esc(shot.seconds)+" s · "+esc(shot.visual)+"</strong><br>"+esc(shot.camera)+"<br>"+(shot.on_screen_text?"Text: "+esc(shot.on_screen_text):"")+"</li>").join("");
       const steps=Array.isArray(plan.edit_steps)?plan.edit_steps:[];
       const stepHtml=steps.map(step=>"<li>"+esc(step)+"</li>").join("");
-      aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar. Välj vad du vill använda – dina ändringar kan granskas och justeras innan export.</p><div class='begavo-ai-plan-actions'><button type='button' data-apply-ai-plan>✨ Använd redigeringsförslagen</button><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button></div>";
+      const directorHtml=[["Öppning",plan.hook],["Färggradering",plan.color_grade],["Klipprytm",plan.editing_rhythm],["Övergångar",plan.transition_style],["Ljuddesign",plan.sound_design],["Avslut",plan.call_to_action]].filter(([,value])=>String(value||"").trim()).map(([label,value])=>"<p><strong>"+esc(label)+":</strong> "+esc(value)+"</p>").join("");
+      aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+directorHtml+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar. Välj vad du vill använda – dina ändringar kan granskas och justeras innan export.</p><div class='begavo-ai-plan-actions'><button type='button' data-apply-ai-plan>✨ Använd redigeringsförslagen</button><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button></div>";
       aiPlanResult.dataset.generationPrompt=plan.generation_prompt||"";
       if(Array.isArray(plan.questions)&&plan.questions.length)aiPlanResult.insertAdjacentHTML("beforeend","<p><strong>För ännu bättre resultat:</strong> "+plan.questions.map(esc).join(" · ")+"</p>");
       setStatus("Din AI-filmplan är klar"+(frames.length?" efter analys av "+frames.length+" stillbilder":"")+". Du kan finslipa instruktionen och fortsätta.");
@@ -183,6 +184,9 @@
         return true;
       };
       const style=String(plan.visual_style||"").toLowerCase();
+      const grade=String(plan.color_grade||"").toLowerCase();
+      const rhythm=String(plan.editing_rhythm||"").toLowerCase();
+      const transitionStyle=String(plan.transition_style||"").toLowerCase();
       const mood=String(plan.music_mood||"").toLowerCase();
       const steps=(Array.isArray(plan.edit_steps)?plan.edit_steps:[]).join(" ").toLowerCase();
       const visualMap=[
@@ -194,7 +198,7 @@
         [/teal|cinema|filmisk|cinematic/,"cinema","none"],
         [/horror|skräck/,"mono","noir"]
       ];
-      for(const [pattern,filter,effect] of visualMap){if(pattern.test(style)){setValue("begavoVideoFilter",filter);setValue("begavoAIEffect",effect);break;}}
+      for(const [pattern,filter,effect] of visualMap){if(pattern.test(style+" "+grade)){setValue("begavoVideoFilter",filter);setValue("begavoAIEffect",effect);break;}}
       const musicMap=[
         [/cinematic|epic|trailer|storslagen|dramatisk/,"cinematic"],
         [/upbeat|glad|energi|pop/,"upbeat"],
@@ -208,10 +212,10 @@
       for(const [pattern,value] of musicMap){if(pattern.test(mood)){setValue("begavoSoundtrack",value);break;}}
       const ratio=String(plan.aspect_ratio||"");
       setValue("begavoAspectRatio",ratio==="9:16"?"portrait":ratio==="1:1"?"square":ratio==="16:9"?"landscape":"portrait");
-      if(/slow.?motion|slow motion|långsam|dramatic pause/.test(steps+" "+style))setValue("begavoPlaybackSpeed","0.75");
-      else if(/fast.?cut|snabbt tempo|rapid|högt tempo/.test(steps+" "+style))setValue("begavoPlaybackSpeed","1.25");
-      if(/fade|toning|mjuk övergång/.test(steps))setValue("begavoTransition","fade");
-      const firstText=(Array.isArray(plan.shots)?plan.shots:[]).map(shot=>String(shot.on_screen_text||"").trim()).find(Boolean);
+      if(/slow.?motion|slow motion|långsam|dramatic pause|långsamt/.test(steps+" "+style+" "+rhythm))setValue("begavoPlaybackSpeed","0.75");
+      else if(/fast.?cut|snabbt tempo|rapid|högt tempo|snabba klipp/.test(steps+" "+style+" "+rhythm))setValue("begavoPlaybackSpeed","1.25");
+      if(/fade|toning|mjuk övergång|dissolve/.test(steps+" "+transitionStyle))setValue("begavoTransition","fade");
+      const firstText=(Array.isArray(plan.shots)?plan.shots:[]).map(shot=>String(shot.on_screen_text||"").trim()).find(Boolean)||String(plan.hook||"").trim();
       const overlay=section.querySelector("#begavoOverlayText");
       if(firstText&&overlay){overlay.value=firstText.slice(0,70);overlay.dispatchEvent(new Event("change",{bubbles:true}));}
       const title=section.querySelector("#begavoVideoTitle");
