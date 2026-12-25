@@ -70,7 +70,7 @@ supabase.auth.onAuthStateChange(()=>refreshAccount());refreshAccount();
   if(!r.ok)throw new Error();
   if(s.ready){$('status').textContent='Motorn är ansluten. Välj bild och beskriv din film.';$('create').disabled=false;}
   else if(!s.moderationConfigured){$('status').textContent='Säkerhetskontrollen är inte ansluten ännu. Skapa video är tillfälligt avstängt.';$('create').disabled=true;}
-  else if(!s.videoEngineConfigured){$('status').textContent='Säkerhetskontrollen är ansluten, men gratis GPU-motor saknas ännu. Skapa video är avstängt; ingen betald reservmotor används.';$('create').disabled=true;}
+  else if(!s.videoEngineConfigured){$('status').textContent='Cloudflare AI-säkerheten är ansluten, men ingen verifierad kostnadsfri Cloudflare-videomodell finns ännu. Skapa video är avstängt; ingen extern eller betald reservmotor används.';$('create').disabled=true;}
   else{$('status').textContent='Motorn är inte redo ännu. Skapa video är avstängt.';$('create').disabled=true;}
  }catch{$('status').textContent='Kunde inte kontrollera motorstatus. Skapa video är avstängt tills status kan verifieras.';$('create').disabled=true;}
 })();
