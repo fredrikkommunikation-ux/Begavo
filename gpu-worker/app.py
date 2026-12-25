@@ -152,7 +152,15 @@ def run_job(job_id: str, body: JobRequest):
         verdict = scan.json()
         summary = verdict.get("summary", {})
         scanned = verdict.get("scannedFrames")
-        if verdict.get("status") != "success" or summary.get("action") != "accept" or verdict.get("unchecked") or not isinstance(scanned, int) or scanned <= 0:
+        unchecked = verdict.get("unchecked")
+        if (
+            verdict.get("status") != "success"
+            or summary.get("action") != "accept"
+            or not isinstance(unchecked, list)
+            or len(unchecked) != 0
+            or type(scanned) is not int
+            or scanned <= 0
+        ):
             raise RuntimeError("Video did not pass complete-frame moderation")
         with jobs_lock:
             jobs[job_id] = {
