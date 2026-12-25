@@ -155,6 +155,26 @@ test("skips recorder formats that the browser reports as unsupported", () => {
   assert.deepEqual(attempts, ["video/webm"]);
 });
 
+test("falls back to the browser default recorder when MIME options are rejected", () => {
+  let optionAttempts = 0;
+  let defaultAttempts = 0;
+  class Recorder {
+    static isTypeSupported() { return false; }
+    constructor(stream, options) {
+      if (options) {
+        optionAttempts++;
+        throw new Error("MIME options rejected");
+      }
+      defaultAttempts++;
+      this.mimeType = "video/webm";
+    }
+  }
+  const result = director.createCompatibleRecorder({}, { MediaRecorder: Recorder });
+  assert.equal(result.mimeType, "video/webm");
+  assert.equal(optionAttempts, 0);
+  assert.equal(defaultAttempts, 1);
+});
+
 test("checks browser media recording capabilities before rendering", () => {
   const supported = {
     MediaRecorder: Object.assign(function MediaRecorder() {}, { isTypeSupported: () => true }),
