@@ -99,6 +99,7 @@
   let voiceChunks = [];
   let captionRecognition = null;
   let autosaveTimer = null;
+  let hasProjectEdits = false;
   const $ = selector => root.querySelector(selector);
   const status = (message, error = false) => {
     const node = $("[data-status]");
@@ -111,8 +112,15 @@
     bar.setAttribute("aria-valuenow", String(percent));
     bar.firstElementChild.style.width = percent + "%";
   };
-  const scheduleAutosave = () => {
+  const scheduleAutosave = (force = false) => {
     const indicator = $("[data-autosave]");
+    if (project.clips.length || project.overlays.length || project.audioTracks.length || force) {
+      hasProjectEdits = true;
+    }
+    if (!hasProjectEdits) {
+      if (indicator) indicator.textContent = "Lägg till media för att börja";
+      return;
+    }
     if (indicator) indicator.textContent = "Sparar ändringar…";
     clearTimeout(autosaveTimer);
     autosaveTimer = setTimeout(async () => {
@@ -194,7 +202,7 @@
       volume.addEventListener("input", () => {
         project = engine.setAudioTrackVolume(project, track.id, Number(volume.value) / 100);
         label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s · " + volume.value + "%";
-        scheduleAutosave();
+        scheduleAutosave(true);
       });
       const remove = document.createElement("button");
       remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
@@ -375,7 +383,7 @@
       refresh();status("Klippet har delats vid pauspositionen.");
     } catch(error) { status(error.message,true); }
   });
-  $("[data-ratio]").addEventListener("change",event => { project.aspectRatio = event.target.value; scheduleAutosave(); });
+  $("[data-ratio]").addEventListener("change",event => { project.aspectRatio = event.target.value; scheduleAutosave(true); });
   $("[data-dictate]").addEventListener("click", () => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
