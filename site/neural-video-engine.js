@@ -14,15 +14,47 @@
   const download = $('engineDownload');
   const duration = 5;
   let image = null, objectUrl = '', animationId = 0, audioContext = null;
-  let renderedUrl = '';
+  let renderedUrl = '', imageApproved = false;
 
-  function loadImage(file) {
+  function readAsDataURL(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Bilden kunde inte läsas.'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function requireImageApproval(imageDataUrl, kind) {
+    const response = await fetch('/api/neural-director/moderate', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ kind: kind || 'image', imageDataUrl }),
+      cache: 'no-store'
+    });
+    let result = null;
+    try { result = await response.json(); } catch (_) {}
+    if (!response.ok || !result || result.approved !== true) {
+      throw new Error((result && result.error) || 'Säkerhetskontrollen kunde inte godkänna bilden.');
+    }
+  }
+
+  async function loadImage(file) {
     if (!file || !file.type.startsWith('image/')) {
       status.textContent = 'Välj en bildfil.';
       return;
     }
     if (file.size > 12 * 1024 * 1024) {
       status.textContent = 'Bilden får vara högst 12 MB.';
+      return;
+    }
+    imageApproved = false;
+    status.textContent = 'Kontrollerar bilden automatiskt innan den får användas…';
+    try {
+      await requireImageApproval(await readAsDataURL(file), 'image');
+      imageApproved = true;
+    } catch (error) {
+      status.textContent = 'Bilden stoppades: ' + (error.message || 'Säkerhetskontrollen är inte tillgänglig.');
       return;
     }
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -129,7 +161,7 @@
 
   input.addEventListener('change', e => loadImage(e.target.files && e.target.files[0]));
   $('enginePreview').addEventListener('click', async () => {
-    if (!image) { status.textContent='Ladda upp en frilagd bild först.'; return; }
+    if (!image || !imageApproved) { status.textContent='Bilden måste först godkännas av BEGAVO:s säkerhetskontroll.'; return; }
     const audio = makeAudio();
     if (audio) await audio.context.resume();
     animate();
@@ -137,7 +169,7 @@
     if (audio) setTimeout(() => audio.context.close(), 6500);
   });
   render.addEventListener('click', async () => {
-    if (!image) { status.textContent='Ladda upp en bild först.'; return; }
+    if (!image || !imageApproved) { status.textContent='Bilden måste först godkännas av BEGAVO:s säkerhetskontroll.'; return; }
     if (!window.MediaRecorder || !canvas.captureStream) { status.textContent='Webbläsaren stöder inte lokal WebM-export.'; return; }
     render.disabled = true; download.hidden = true; status.textContent='Skapar video lokalt på enheten…';
     const videoStream = canvas.captureStream(30);
