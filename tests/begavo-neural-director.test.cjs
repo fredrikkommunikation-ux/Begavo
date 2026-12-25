@@ -1064,3 +1064,21 @@ test("EDL names image detail accurately instead of implying detail consistency",
   assert.match(source, /"image-detail"/);
   assert.doesNotMatch(source, /"detail-consistency"/);
 });
+
+
+test("director test page provides a typed creative brief and optional Swedish speech input", () => {
+  assert.match(testPage, /id="directorBrief"/);
+  assert.match(testPage, /id="mic"/);
+  assert.match(testPage, /SpeechRecognition\|window\.webkitSpeechRecognition/);
+  assert.match(testPage, /recognition\.lang="sv-SE"/);
+  assert.match(testPage, /Skriv instruktionen i rutan/);
+  assert.match(testPage, /taligenkänning kan däremot behandlas av webbläsarens eller enhetens tal-tjänst/);
+});
+
+test("director brief changes bounded edit pacing instead of claiming semantic AI understanding", () => {
+  assert.match(testPage, /function directorSettings\(text, duration\)/);
+  assert.match(testPage, /settings\.minShotSeconds=\.7/);
+  assert.match(testPage, /settings\.maxShotSeconds=6/);
+  assert.match(testPage, /\.\.\.brief\.settings/);
+  assert.match(testPage, /påverkar klipplängd och urvalstempo, inte motiv eller berättelse/);
+});
