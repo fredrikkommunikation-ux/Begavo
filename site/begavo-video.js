@@ -564,8 +564,8 @@
       const draw=()=>{
         ctx2d.fillStyle="#05080d";ctx2d.fillRect(0,0,canvas.width,canvas.height);
         ctx2d.imageSmoothingEnabled=true;ctx2d.imageSmoothingQuality="high";
-        const elapsed=Math.max(0,preview.currentTime-trimStart);
-        const remaining=Math.max(0,trimEnd-preview.currentTime);
+        const elapsed=imageSlideStartedAt!==null?Math.max(0,(performance.now()-imageSlideStartedAt)/1000):Math.max(0,preview.currentTime-trimStart);
+        const remaining=imageSlideStartedAt!==null?Math.max(0,imageTotalSeconds-elapsed):Math.max(0,trimEnd-preview.currentTime);
         const fadeAlpha=fade?Math.min(1,elapsed/.55,remaining/.55):1;
         ctx2d.save();ctx2d.globalAlpha=Math.max(0,fadeAlpha);
         const filters={none:"none",warm:"sepia(0.28) saturate(1.2) contrast(1.04)",mono:"grayscale(1) contrast(1.12)",cinema:"contrast(1.18) saturate(1.15) brightness(.94)",bright:"brightness(1.12) saturate(1.18)"};
@@ -823,8 +823,8 @@
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
-    const needsRender=!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoFaceFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
-    if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
+    const needsRender=selectedImages.length>0||!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoFaceFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
+    if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att bilder, musik, text och redigering verkligen bakas in i filmen.",true);return;}
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;setStatus("Laddar upp videon…");
