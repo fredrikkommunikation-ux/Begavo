@@ -631,6 +631,29 @@
     }
   }
 
+  function assessClipEvidence(clip) {
+    const score = clamp(finite(clip.score, 0), 0, 1);
+    const visualConsistency = clamp(finite(clip.visualConsistency, 0), 0, 1);
+    const motionConsistency = clamp(finite(clip.motionConsistency, 0), 0, 1);
+    const sceneChangeStrength = clamp(finite(clip.sceneChangeStrength, 0), 0, 1);
+    const audioEnergy = clamp(finite(clip.audioEnergy, 0), 0, 1);
+    const audioTransient = clamp(finite(clip.audioTransient, 0), 0, 1);
+    const rhythmAlignment = clamp(finite(clip.rhythmAlignment, 0), 0, 1);
+    const evidence = [];
+    if (score >= 0.65) evidence.push("Högt samlat bildbetyg");
+    if (visualConsistency >= 0.8) evidence.push("Jämn bildkvalitet");
+    if (motion >= 0.35) evidence.push("Synlig rörelse");
+    if (sceneChangeStrength >= 0.35) evidence.push("Tydlig visuell övergång");
+    if (audioTransient >= 0.3) evidence.push("Ljudtopp nära klippet");
+    if (rhythmAlignment >= 0.7) evidence.push("Nära uppskattad ljudpuls");
+    if (visualConsistency < 0.55) evidence.push("Ojämn bildkvalitet");
+    if (motionConsistency < 0.45) evidence.push("Ojämn rörelse");
+    const level = score >= 0.68 && visualConsistency >= 0.72 ? "strong"
+      : score >= 0.48 ? "moderate" : "weak";
+    const labels = { strong: "Starkt underlag", moderate: "Visst underlag", weak: "Svagt underlag" };
+    return { evidenceLevel: level, evidenceLabel: labels[level], evidence };
+  }
+
   function selectCandidates(frames, duration, config) {
     // Shorter source videos receive shorter shots, so a 10-second test can
     // produce multiple independent moments instead of one 6-second block.
@@ -680,7 +703,7 @@
         sceneChangeStrength * 0.05 + (hasSceneChange ? 0.05 : 0), 0, 1
       );
       const signature = signatureSum ? signatureSum.map(value => value / divisor) : null;
-      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange };
+      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -777,6 +800,8 @@
         audioTransient: Number(item.audioTransient.toFixed(3)),
         sceneChangeStrength: Number(finite(item.sceneChangeStrength, 0).toFixed(3)),
         rhythmAlignment: Number(item.rhythmAlignment.toFixed(3)), rhythmSnapped: Boolean(item.rhythmSnapped),
+        sampleCount: Number(item.sampleCount || 0),
+        ...assessClipEvidence(item),
         reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
@@ -795,5 +820,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ assessClipEvidence, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
