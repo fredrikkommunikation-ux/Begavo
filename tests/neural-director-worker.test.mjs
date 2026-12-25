@@ -373,7 +373,7 @@ test("video generation blocks sexual prompts before contacting GPU", async () =>
   }
 });
 
-test("video generation never starts a paid or fallback engine when free GPU secrets are absent", async () => {
+test("video generation remains blocked without a verified Cloudflare-native video model", async () => {
   const originalFetch = globalThis.fetch;
   let gpuCalled = false;
   globalThis.fetch = async (url) => {
