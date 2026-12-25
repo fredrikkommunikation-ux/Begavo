@@ -89,3 +89,31 @@ test("video moderation rejects incomplete scans even when provider says accept",
     globalThis.fetch = originalFetch;
   }
 });
+
+test("Cloudflare AI Clef 2 approves only a clearly safe text and image", async () => {
+  const calls = [];
+  const env = { AI: { async run(model, input) { calls.push({ model, input }); return { answers: { unsafe: 0.0001 } }; } } };
+  const imageDataUrl = "data:image/jpeg;base64," + "A".repeat(128);
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A red moped tips over in a quiet parking lot.", imageDataUrl })
+  }), env);
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.approved, true);
+  assert.equal(body.coverage, "single_image");
+  assert.equal(calls.length, 2);
+  assert.ok(calls.every(call => call.model === "@cf/cloudflare/clef-2"));
+  assert.ok(calls.some(call => call.input.images?.length === 1));
+});
+
+test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", async () => {
+  for (const answer of [0.2, null, "safe", {}]) {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ kind: "director-input", prompt: "Create a cinematic clip." })
+    }), { AI: { async run() { return { answers: { unsafe: answer } }; } } });
+    assert.equal(response.status, 422);
+    assert.equal((await response.json()).approved, false);
+  }
+});
