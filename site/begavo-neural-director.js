@@ -153,6 +153,16 @@
     });
   }
 
+  function supportsMediaRendering(environment = window) {
+    const canvasPrototype = environment.HTMLCanvasElement?.prototype;
+    return Boolean(
+      environment.MediaRecorder &&
+      typeof environment.MediaRecorder.isTypeSupported === "function" &&
+      typeof canvasPrototype?.captureStream === "function" &&
+      typeof environment.MediaStream === "function"
+    );
+  }
+
   function validateCaptureTracks(stream) {
     if (!stream || typeof stream.getVideoTracks !== "function" || typeof stream.getAudioTracks !== "function") {
       throw new TypeError("Renderingsströmmen är ogiltig.");
@@ -185,8 +195,8 @@
     const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
     const validated = createRenderPlan(plan);
     if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
-    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
-      throw new Error("Videorendering stöds inte i den här webbläsaren.");
+    if (!supportsMediaRendering(window)) {
+      throw new Error("Webbläsaren saknar stöd för MediaRecorder, Canvas-inspelning eller MediaStream.");
     }
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
@@ -233,7 +243,7 @@
       sourceNode = audioContext.createMediaElementSource(video);
       sourceNode.connect(audioDestination);
       canvasStream = canvas.captureStream(fps);
-      const stream = new MediaStream([
+      const stream = new window.MediaStream([
         ...canvasStream.getVideoTracks(),
         ...audioDestination.stream.getAudioTracks()
       ]);
@@ -241,7 +251,7 @@
       const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
       const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
       if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat.");
-      recorder = new MediaRecorder(stream, { mimeType });
+      recorder = new window.MediaRecorder(stream, { mimeType });
       captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
         track.addEventListener("ended", onTrackEnded, { once: true });
       });
@@ -422,5 +432,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, defaults: DEFAULTS });
 })();
