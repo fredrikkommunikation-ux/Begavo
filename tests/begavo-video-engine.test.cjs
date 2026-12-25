@@ -187,3 +187,13 @@ test("removes a caption overlay without changing the source project", () => {
   assert.equal(changed.overlays.length, 0);
   assert.equal(project.overlays.length, 1);
 });
+
+test("updates one audio track volume without changing other project data", () => {
+  let project = engine.addAudioTrack(engine.createProject(), {
+    id: "voice", assetId: "voice-file", duration: 9, volume: 0.8
+  });
+  const changed = engine.setAudioTrackVolume(project, "voice", 0.35);
+  assert.equal(changed.audioTracks[0].volume, 0.35);
+  assert.equal(project.audioTracks[0].volume, 0.8);
+  assert.throws(() => engine.setAudioTrackVolume(project, "voice", 1.5), RangeError);
+});
