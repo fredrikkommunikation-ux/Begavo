@@ -108,6 +108,52 @@ def get_pipeline():
     )
     return pipeline
 
+def moderate_every_frame(video_path: Path, expected_frames: int) -> int:
+    """Fail closed unless every decoded frame is accepted by strict image moderation."""
+    if not MODERATION_URL or not MODERATION_KEY:
+        raise RuntimeError("Frame moderation service is not configured")
+    import cv2
+    from io import BytesIO
+
+    capture = cv2.VideoCapture(str(video_path))
+    if not capture.isOpened():
+        raise RuntimeError("Generated MP4 cannot be decoded for moderation")
+    scanned = 0
+    try:
+        while True:
+            ok, frame = capture.read()
+            if not ok:
+                break
+            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            buffer = BytesIO()
+            Image.fromarray(rgb).save(buffer, format="JPEG", quality=85, optimize=True)
+            response = requests.post(
+                MODERATION_URL + "/v1/image?workflow=strict",
+                headers={
+                    "Authorization": f"Bearer {MODERATION_KEY}",
+                    "Content-Type": "image/jpeg",
+                },
+                data=buffer.getvalue(),
+                timeout=90,
+            )
+            response.raise_for_status()
+            verdict = response.json()
+            unchecked = verdict.get("unchecked")
+            if (
+                verdict.get("status") != "success"
+                or verdict.get("summary", {}).get("action") != "accept"
+                or not isinstance(unchecked, list)
+                or len(unchecked) != 0
+            ):
+                raise RuntimeError(f"Generated frame {scanned + 1} was not approved")
+            scanned += 1
+        if scanned != expected_frames:
+            raise RuntimeError(f"Expected {expected_frames} frames, successfully moderated {scanned}")
+        return scanned
+    finally:
+        capture.release()
+
+
 def run_job(job_id: str, body: JobRequest):
     try:
         filename, raw = decode_image(body.imageDataUrl)
@@ -138,30 +184,7 @@ def run_job(job_id: str, body: JobRequest):
             save_video(video, str(output_path), fps=15, quality=5)
         if not output_path.is_file() or output_path.stat().st_size < 1024:
             raise RuntimeError("Wan 2.2 did not produce a valid video file")
-        if not MODERATION_URL or not MODERATION_KEY:
-            raise RuntimeError("Full-video moderation service is not configured")
-        with output_path.open("rb") as stream:
-            scan = requests.post(
-                MODERATION_URL + "/v1/video",
-                headers={"Authorization": f"Bearer {MODERATION_KEY}"},
-                files={"video": (output_path.name, stream, "video/mp4")},
-                data={"workflow": "strict"},
-                timeout=300,
-            )
-        scan.raise_for_status()
-        verdict = scan.json()
-        summary = verdict.get("summary", {})
-        scanned = verdict.get("scannedFrames")
-        unchecked = verdict.get("unchecked")
-        if (
-            verdict.get("status") != "success"
-            or summary.get("action") != "accept"
-            or not isinstance(unchecked, list)
-            or len(unchecked) != 0
-            or type(scanned) is not int
-            or scanned <= 0
-        ):
-            raise RuntimeError("Video did not pass complete-frame moderation")
+        scanned = moderate_every_frame(output_path, expected_frames=49)
         with jobs_lock:
             jobs[job_id] = {
                 "status": "completed",
