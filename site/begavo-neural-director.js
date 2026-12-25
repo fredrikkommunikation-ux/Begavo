@@ -149,7 +149,7 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [], stopped = false;
+    let sourceNode, chunks = [];
     const cleanup = () => {
       if (rafId) cancelAnimationFrame(rafId);
       if (timeoutId) clearTimeout(timeoutId);
@@ -192,7 +192,6 @@
         recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
         recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
         recorder.onstop = () => {
-          stopped = true;
           const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
           if (blob.size) resolve(blob);
           else reject(new Error("Renderingen skapade en tom videofil."));
@@ -207,6 +206,7 @@
         const w = video.videoWidth * scale, h = video.videoHeight * scale;
         paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
       };
+      let completedSeconds = 0;
       for (let index = 0; index < validated.clips.length; index++) {
         checkAbort(signal);
         const clip = validated.clips[index];
@@ -227,13 +227,14 @@
             }
             drawFrame();
             if (onProgress) {
-              try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (index + video.currentTime - clip.sourceStart) / Math.max(.001, validated.outputDuration) }); } catch (_) {}
+              try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (completedSeconds + video.currentTime - clip.sourceStart) / Math.max(.001, validated.outputDuration) }); } catch (_) {}
             }
             rafId = requestAnimationFrame(tick);
           };
           rafId = requestAnimationFrame(tick);
         });
         video.pause();
+        completedSeconds += clip.duration;
       }
       checkAbort(signal);
       recorder.stop();
