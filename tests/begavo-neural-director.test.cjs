@@ -22,6 +22,17 @@ test("creates a sorted render plan with exact output duration", () => {
   assert.equal(plan.renderer, "canvas-mediarecorder");
 });
 
+test("accepts its own render plan as renderer input", () => {
+  const edit = director.createRenderPlan({
+    source: { duration: 12 },
+    clips: [{ id: "opening", sourceStart: 2, sourceEnd: 5 }]
+  });
+  const validated = director.createRenderPlan(edit);
+  assert.equal(validated.sourceDuration, 12);
+  assert.equal(validated.outputDuration, 3);
+  assert.equal(validated.clips[0].id, "opening");
+});
+
 test("rejects clips outside the source duration", () => {
   assert.throws(() => director.createRenderPlan({
     source: { duration: 10 },
