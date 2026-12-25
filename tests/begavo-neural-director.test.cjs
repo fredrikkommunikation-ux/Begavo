@@ -765,3 +765,33 @@ test("explains unstable brightness without claiming automatic exposure correctio
   assert.ok(result.evidence.includes("Ljusstyrkan varierar mellan bildrutorna"));
   assert.doesNotMatch(JSON.stringify(result), /exponeringskorrigering|automatisk korrigering/i);
 });
+
+
+test("measures frame color balance and distinguishes neutral from tinted images", () => {
+  const neutralPixels = new Uint8ClampedArray([120,120,120,255,180,180,180,255,90,90,90,255,150,150,150,255]);
+  const warmPixels = new Uint8ClampedArray([180,90,40,255,220,130,60,255,140,70,30,255,200,110,50,255]);
+  const contextFor = pixels => ({ getImageData: () => ({ data: pixels }) });
+  const neutral = director.frameMetrics(contextFor(neutralPixels), 2, 2);
+  const warm = director.frameMetrics(contextFor(warmPixels), 2, 2);
+  assert.ok(Array.isArray(neutral.colorBalance));
+  assert.equal(neutral.colorBalance.length, 3);
+  assert.ok(warm.colorBalance[0] > warm.colorBalance[2]);
+});
+
+test("penalizes unstable color balance and keeps stability bounded", () => {
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    time: index * 1.5, score: 0.7, motion: 0.2,
+    colorBalance: index < 4 ? [1.5,0.8,0.5] : [0.7,1.0,1.4],
+    sceneChange: false
+  }));
+  const clips = director.selectCandidates(frames, 12, { minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8 });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.colorBalanceStability >= 0 && clip.colorBalanceStability <= 1));
+  assert.ok(clips.some(clip => clip.colorBalanceStability < 0.99));
+});
+
+test("explains color cast changes without claiming automatic correction", () => {
+  const result = director.assessClipEvidence({ score: 0.6, colorBalanceStability: 0.3 });
+  assert.ok(result.evidence.includes("Färgtonen skiftar mellan bildrutorna"));
+  assert.doesNotMatch(JSON.stringify(result), /vitbalans korrigerad|automatisk färgkorrigering/i);
+});
