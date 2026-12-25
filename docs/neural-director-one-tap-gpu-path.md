@@ -27,3 +27,7 @@ The moderation endpoint and GPU generation endpoint are not confirmed deployed/c
 
 
 Notebook update: the Colab safety step now sends a supported combined `director-input` request, checks Worker readiness, and uses an FP16/CPU-offload profile intended for T4-class GPUs. This remains unverified until a complete render is run with moderation configured.
+
+
+## Full-video moderation gate added
+The Worker now exposes `POST /api/neural-director/moderate-video` for MP4 uploads (maximum 40 MB). It forwards the file to the configured moderation provider's `/v1/video` endpoint and accepts only `status=success`, `summary.action=accept`, `unchecked=[]`, and a positive integer `scannedFrames`. The Colab notebook now calls this endpoint after rendering and before displaying or downloading the MP4. If the endpoint/provider is missing, unavailable, rejects the clip, or reports incomplete coverage, preview and download remain blocked. This is code-level fail-closed wiring; it is not evidence that a provider is configured or that a live scan has succeeded.
