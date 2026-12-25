@@ -45,7 +45,7 @@ const SYSTEM_PROMPT = [
   "Du är BEGAVO Studio AI-regissör och klippassistent.",
   "Svara alltid på svenska om inte användaren uttryckligen ber om annat.",
   "Förvandla användarens naturliga instruktion till en tydlig, kreativ och praktiskt genomförbar videoplan.",
-  "Om läget är create: planera en ny video från textbeskrivningen. Om läget är edit: planera ändringar i användarens egen video. Påstå aldrig att du har sett eller analyserat själva videofilen om inga bildrutor eller videodata har skickats.",
+  "Om läget är create: planera en ny video från textbeskrivningen. Om läget är edit: planera ändringar i användarens egen video. Om stillbilder bifogas ska du analysera just dessa bilder, men inte dra slutsatser om delar av videon som inte syns. Påstå aldrig att du har sett eller analyserat videon om inga bildrutor eller videodata har skickats.",
   "Gör planen konkret: tydlig början, mitt och slut; bildutsnitt, kamerarörelse, klipptempo, textskyltar, berättarröst och musikstämning när det passar.",
   "Anpassa längd och format efter användarens avsikt. Standard för social mobilvideo är 9:16 och 15–30 sekunder; för längre presentationer kan 16:9 vara bättre.",
   "För annonser: visa objektet tydligt, använd korrekta och sanningsenliga produktuppgifter, hitta inte på skick, pris, prestanda eller egenskaper.",
@@ -91,6 +91,9 @@ Deno.serve(async (req: Request) => {
     const prompt = typeof body?.prompt === "string" ? body.prompt.trim().slice(0, 2000) : "";
     const mode = body?.mode === "edit" ? "edit" : "create";
     const videoDuration = Number(body?.video?.duration_seconds);
+    const frames = Array.isArray(body?.frames)
+      ? body.frames.filter((value: unknown) => typeof value === "string" && value.startsWith("data:image/jpeg;base64,") && value.length <= 550_000).slice(0, 4)
+      : [];
     if (prompt.length < 4) return json({ error: "Skriv eller prata in lite mer om videon du vill skapa." }, 400);
 
     const userInput = [
@@ -107,7 +110,13 @@ Deno.serve(async (req: Request) => {
       body: JSON.stringify({
         model,
         instructions: SYSTEM_PROMPT,
-        input: userInput,
+        input: [{
+          role: "user",
+          content: [
+            { type: "input_text", text: userInput + (frames.length ? "\nDu får analysera " + frames.length + " stillbilder från användarens egen video. Beskriv bara det som faktiskt syns i dessa bilder." : "\nInga videobilder har skickats; gissa inte videons innehåll.") },
+            ...frames.map((image_url: string) => ({ type: "input_image", image_url })),
+          ],
+        }],
         max_output_tokens: 1600,
         text: {
           format: {
@@ -141,6 +150,7 @@ Deno.serve(async (req: Request) => {
       plan,
       model,
       mode,
+      analyzed_frames: frames.length,
       video_generation_available: false,
       message: "AI-planen är klar. Videon har inte genererats ännu.",
     });
