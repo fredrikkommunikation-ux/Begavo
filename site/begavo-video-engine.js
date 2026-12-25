@@ -240,6 +240,200 @@
     return next;
   }
 
+
+  function getOutputDimensions(aspectRatio, quality = "1080") {
+    const height = quality === "720" ? 1280 : 1920;
+    if (aspectRatio === "landscape") return { width: Math.round(height * 16 / 9), height };
+    if (aspectRatio === "square") return { width: height, height };
+    return { width: Math.round(height * 9 / 16), height };
+  }
+
+  function drawCover(ctx, video, width, height, filter) {
+    const vw = video.videoWidth || width, vh = video.videoHeight || height;
+    const scale = Math.max(width / vw, height / vh);
+    const sw = width / scale, sh = height / scale;
+    const sx = (vw - sw) / 2, sy = (vh - sh) / 2;
+    const filters = {
+      none: "none", vivid: "saturate(1.35) contrast(1.08)",
+      warm: "sepia(.22) saturate(1.2)", mono: "grayscale(1)",
+      cinematic: "contrast(1.18) saturate(.82)"
+    };
+    ctx.save();
+    ctx.filter = filters[filter] || "none";
+    ctx.drawImage(video, sx, sy, sw, sh, 0, 0, width, height);
+    ctx.restore();
+  }
+
+  function drawOverlays(ctx, project, time, width, height) {
+    const active = project.overlays.filter(item => time >= item.start && time <= item.end);
+    active.forEach(item => {
+      const fontSize = Math.round(width * 0.065);
+      ctx.save();
+      ctx.font = "800 " + fontSize + "px Arial, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const lines = String(item.text).split("\\n").slice(0, 3);
+      const y = item.position === "top" ? height * 0.13 :
+        item.position === "center" ? height * 0.5 : height * 0.86;
+      lines.forEach((line, index) => {
+        const yy = y + (index - (lines.length - 1) / 2) * fontSize * 1.2;
+        ctx.lineWidth = Math.max(3, fontSize * 0.12);
+        ctx.strokeStyle = "rgba(0,0,0,.78)";
+        ctx.fillStyle = "#fff";
+        ctx.strokeText(line, width / 2, yy, width * 0.88);
+        ctx.fillText(line, width / 2, yy, width * 0.88);
+      });
+      ctx.restore();
+    });
+  }
+
+  async function exportProject(project, options = {}) {
+    assertProject(project);
+    if (!project.clips.length) throw new Error("Lägg till minst ett videoklipp före export.");
+    if (!window.MediaRecorder || typeof document === "undefined") {
+      throw new Error("Videoexport stöds inte i den här webbläsaren.");
+    }
+    const mimeType = chooseMimeType();
+    if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt exportformat.");
+    const dimensions = getOutputDimensions(project.aspectRatio, options.quality);
+    const canvas = document.createElement("canvas");
+    canvas.width = dimensions.width;
+    canvas.height = dimensions.height;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) throw new Error("Kunde inte starta videorenderingen.");
+    const canvasStream = canvas.captureStream(Number(options.fps) || 30);
+    let audioContext = null, audioDestination = null, recorder = null;
+    const objectUrls = [], mediaElements = [];
+    let cancelled = false;
+    const chunks = [];
+    const abort = () => { cancelled = true; };
+    if (options.signal) {
+      if (options.signal.aborted) throw new Error("Exporten avbröts.");
+      options.signal.addEventListener("abort", abort, { once: true });
+    }
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass && (project.audioTracks.length || options.includeOriginalAudio !== false)) {
+        audioContext = new AudioContextClass();
+        if (audioContext.state === "suspended") await audioContext.resume();
+        audioDestination = audioContext.createMediaStreamDestination();
+      }
+      const outputTracks = [...canvasStream.getVideoTracks()];
+      if (audioDestination) outputTracks.push(...audioDestination.stream.getAudioTracks());
+      const outputStream = new MediaStream(outputTracks);
+      recorder = new MediaRecorder(outputStream, { mimeType });
+      const stopped = new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data && event.data.size) chunks.push(event.data); };
+        recorder.onerror = event => reject(event.error || new Error("Videoinspelningen misslyckades."));
+        recorder.onstop = () => resolve();
+      });
+      recorder.start(1000);
+
+      const audioNodes = [];
+      if (audioContext && audioDestination) {
+        for (const track of project.audioTracks) {
+          const asset = await loadAsset(track.assetId);
+          if (!asset?.blob) continue;
+          const decoded = await audioContext.decodeAudioData(await asset.blob.arrayBuffer());
+          const source = audioContext.createBufferSource();
+          const gain = audioContext.createGain();
+          source.buffer = decoded;
+          source.loop = Boolean(track.loop);
+          gain.gain.value = Math.max(0, Math.min(1, Number(track.volume) || 0));
+          source.connect(gain).connect(audioDestination);
+          const start = audioContext.currentTime + Math.max(0, Number(track.start) || 0);
+          const duration = Math.max(0.1, Number(track.duration) || decoded.duration);
+          if (track.fadeIn > 0) {
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(track.volume, start + Math.min(track.fadeIn, duration));
+          }
+          if (track.fadeOut > 0) {
+            const fadeAt = Math.max(start, start + duration - track.fadeOut);
+            gain.gain.setValueAtTime(track.volume, fadeAt);
+            gain.gain.linearRampToValueAtTime(0, start + duration);
+          }
+          source.start(start, 0);
+          source.stop(start + duration);
+          audioNodes.push(source);
+        }
+      }
+
+      let elapsed = 0;
+      const total = project.duration || 0.1;
+      for (let index = 0; index < project.clips.length; index++) {
+        if (cancelled) throw new Error("Exporten avbröts.");
+        const clip = project.clips[index];
+        const asset = await loadAsset(clip.assetId);
+        if (!asset?.blob) throw new Error("En videofil saknas i projektet: " + clip.name);
+        const url = URL.createObjectURL(asset.blob);
+        objectUrls.push(url);
+        const video = document.createElement("video");
+        video.src = url;
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = "auto";
+        mediaElements.push(video);
+        await new Promise((resolve, reject) => {
+          video.onloadedmetadata = resolve;
+          video.onerror = () => reject(new Error("Kunde inte läsa videoklippet: " + clip.name));
+          video.load();
+        });
+        if (audioContext && audioDestination && options.includeOriginalAudio !== false) {
+          try {
+            const source = audioContext.createMediaElementSource(video);
+            const gain = audioContext.createGain();
+            gain.gain.value = Math.max(0, Math.min(1, Number(options.originalVolume ?? 1)));
+            source.connect(gain).connect(audioDestination);
+            video.muted = false;
+          } catch (_) { /* Some browsers limit media-element audio routing. */ }
+        }
+        video.playbackRate = Math.max(0.25, Math.min(4, Number(clip.playbackRate) || 1));
+        video.currentTime = clip.inPoint;
+        await new Promise((resolve, reject) => {
+          const ready = () => { cleanup(); resolve(); };
+          const fail = () => { cleanup(); reject(new Error("Videoklippet kunde inte startas.")); };
+          const cleanup = () => { video.removeEventListener("seeked", ready); video.removeEventListener("error", fail); };
+          video.addEventListener("seeked", ready, { once: true });
+          video.addEventListener("error", fail, { once: true });
+          if (Math.abs(video.currentTime - clip.inPoint) < 0.02) ready();
+        });
+        await video.play();
+        const clipDuration = (clip.outPoint - clip.inPoint) / video.playbackRate;
+        const clipStart = performance.now();
+        await new Promise((resolve, reject) => {
+          const frame = () => {
+            if (cancelled) { reject(new Error("Exporten avbröts.")); return; }
+            const localElapsed = Math.min(clipDuration, (performance.now() - clipStart) / 1000);
+            drawCover(ctx, video, canvas.width, canvas.height, clip.filter);
+            drawOverlays(ctx, project, elapsed + localElapsed, canvas.width, canvas.height);
+            if (typeof options.onProgress === "function") {
+              options.onProgress(Math.min(1, (elapsed + localElapsed) / total));
+            }
+            if (localElapsed >= clipDuration || video.ended) { resolve(); return; }
+            requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        });
+        video.pause();
+        elapsed += clipDuration;
+      }
+      if (recorder.state !== "inactive") recorder.stop();
+      await stopped;
+      if (!chunks.length) throw new Error("Exporten gav ingen videofil.");
+      return new Blob(chunks, { type: mimeType });
+    } catch (error) {
+      if (recorder && recorder.state !== "inactive") {
+        try { recorder.stop(); } catch (_) {}
+      }
+      throw error;
+    } finally {
+      if (options.signal) options.signal.removeEventListener("abort", abort);
+      mediaElements.forEach(video => { try { video.pause(); video.removeAttribute("src"); video.load(); } catch (_) {} });
+      objectUrls.forEach(url => URL.revokeObjectURL(url));
+      if (audioContext) await audioContext.close().catch(() => {});
+    }
+  }
+
   function openLocalDatabase() {
     if (typeof indexedDB === "undefined") {
       return Promise.reject(new Error("Lokal projektlagring stöds inte i den här webbläsaren."));
@@ -374,6 +568,7 @@
     capabilities,
     chooseMimeType,
     createRecorder,
+    exportProject,
     createProject,
     addClip,
     splitClip,
