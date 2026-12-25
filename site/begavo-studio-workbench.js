@@ -324,7 +324,7 @@
     }
     try {
       captionRecognition = new Recognition();
-      captionRecognition.lang = document.documentElement.lang || "sv-SE";
+      captionRecognition.lang = document.documentElement.lang === "sv" ? "sv-SE" : (document.documentElement.lang || "sv-SE");
       captionRecognition.interimResults = false;
       captionRecognition.continuous = false;
       captionRecognition.onresult = event => {
@@ -349,7 +349,7 @@
     try {
       const content = engine.exportSrt(project);
       if (!content) { status("Lägg till minst en textning innan du hämtar .srt-filen.", true); return; }
-      const blob = new Blob(["\\uFEFF", content], {type:"text/plain;charset=utf-8"});
+      const blob = new Blob(["\uFEFF", content], {type:"text/plain;charset=utf-8"});
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;link.download = "begavo-textning.srt";
