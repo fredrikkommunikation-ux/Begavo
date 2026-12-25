@@ -10,8 +10,10 @@ on:
       - "neural-director-test.html"
       - "tests/begavo-neural-director.test.cjs"
       - "tests/neural-director-benchmark-manifest.test.cjs"
+      - "tests/neural-director-ranker-training.test.cjs"
       - "tests/fixtures/neural-director-benchmark-manifest.json"
       - "scripts/validate-neural-director-benchmark.cjs"
+      - "scripts/train-neural-director-ranker.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
@@ -20,8 +22,10 @@ on:
       - "site/begavo-neural-director.js"
       - "tests/begavo-neural-director.test.cjs"
       - "tests/neural-director-benchmark-manifest.test.cjs"
+      - "tests/neural-director-ranker-training.test.cjs"
       - "tests/fixtures/neural-director-benchmark-manifest.json"
       - "scripts/validate-neural-director-benchmark.cjs"
+      - "scripts/train-neural-director-ranker.cjs"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
 
@@ -41,4 +45,4 @@ jobs:
       - name: Validate rights-aware benchmark manifest
         run: node scripts/validate-neural-director-benchmark.cjs
       - name: Run isolated Neural Director tests
-        run: node --test tests/begavo-neural-director.test.cjs tests/neural-director-benchmark-manifest.test.cjs
+        run: node --test tests/begavo-neural-director.test.cjs tests/neural-director-benchmark-manifest.test.cjs tests/neural-director-ranker-training.test.cjs
