@@ -454,7 +454,7 @@
     <p class="begavo-ai-edit-status" data-story-status role="status" aria-live="polite">Detta skapar en regiplan – själva genererade videon och rösten är ännu inte anslutna.</p>
     <div data-story-result hidden><h3 data-story-title></h3><p data-story-logline></p><ol data-story-scenes></ol></div>
   `;
-  if(editStage)editStage.insertBefore(storyPanel,editStage.firstChild);
+  section.insertBefore(storyPanel,editor||null);
   const storyInput=storyPanel.querySelector("#begavoStoryImage");
   const storyPrompt=storyPanel.querySelector("#begavoStoryPrompt");
   const storyRun=storyPanel.querySelector("[data-story-run]");
@@ -462,12 +462,12 @@
   const storyResult=storyPanel.querySelector("[data-story-result]");
   const storyStyle=document.createElement("style");
   storyStyle.textContent=`
-    #begavo-video-editor .begavo-story-panel input[type=file]{display:block;width:100%;margin:8px 0 14px;color:#fff}
-    #begavo-video-editor .begavo-story-panel [data-story-run]{width:100%;min-height:48px;margin-top:10px;border:1px solid #b78a38;border-radius:10px;background:linear-gradient(120deg,#f1d49b,#c9974e);color:#17120a;font-weight:900;padding:10px}
-    #begavo-video-editor .begavo-story-panel [data-story-result]{margin-top:14px;color:#e5eaf0}
-    #begavo-video-editor .begavo-story-panel [data-story-scenes]{padding-left:22px}
-    #begavo-video-editor .begavo-story-panel [data-story-scenes] li{margin:12px 0;padding:10px;border:1px solid #43536a;border-radius:10px;background:#0d1622}
-    #begavo-video-editor .begavo-story-panel [data-story-scenes] p{margin:5px 0}
+    #begavo-video-hub .begavo-story-panel input[type=file]{display:block;width:100%;margin:8px 0 14px;color:#fff}
+    #begavo-video-hub .begavo-story-panel [data-story-run]{width:100%;min-height:48px;margin-top:10px;border:1px solid #b78a38;border-radius:10px;background:linear-gradient(120deg,#f1d49b,#c9974e);color:#17120a;font-weight:900;padding:10px}
+    #begavo-video-hub .begavo-story-panel [data-story-result]{margin-top:14px;color:#e5eaf0}
+    #begavo-video-hub .begavo-story-panel [data-story-scenes]{padding-left:22px}
+    #begavo-video-hub .begavo-story-panel [data-story-scenes] li{margin:12px 0;padding:10px;border:1px solid #43536a;border-radius:10px;background:#0d1622}
+    #begavo-video-hub .begavo-story-panel [data-story-scenes] p{margin:5px 0}
   `;
   document.head.appendChild(storyStyle);
   storyRun.addEventListener("click",async()=>{
