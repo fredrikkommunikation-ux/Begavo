@@ -302,3 +302,50 @@ test("AI edit-plan endpoint fails closed when the generated edit plan is not app
   assert.match((await response.json()).error, /säkerhetskontrollen/i);
   assert.equal(moderationCalls, 3);
 });
+
+
+test("image-to-storyboard plan moderates the image, prompt and generated scenes", async () => {
+  const calls = [];
+  const plan = {
+    title: "Fiskmåsens flygtur",
+    logline: "En fiskmås berättar och lyfter mot havet.",
+    style: "Varm, lekfull och filmisk.",
+    scenes: [
+      { title: "Börjar tala", action: "Fiskmåsen rör näbben och talar.", camera: "Långsam närbild.", sound: "Svensk berättarröst.", effects: "Naturlig näbbrörelse.", transition: "Mjuk klippning.", renderPrompt: "A seagull speaks to camera, natural beak motion.", negativePrompt: "No flicker, no extra beaks." },
+      { title: "Lyfter", action: "Fiskmåsen breder ut vingarna och flyger mot havet.", camera: "Kameran följer fågeln.", sound: "Vingar och havsbris.", effects: "Realistisk fjäder- och vingrörelse.", transition: "Uttoning.", renderPrompt: "The same seagull takes off and flies over the ocean.", negativePrompt: "No morphing, no duplicate bird." }
+    ]
+  };
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model, input) {
+      calls.push({ model, input });
+      if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+      return { choices: [{ message: { content: JSON.stringify(plan) } }] };
+    } }
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Fiskmåsen börjar tala med svensk berättarröst och flyger sedan iväg.", imageDataUrl: "data:image/jpeg;base64,AAAA" })
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.plan.scenes.length, 2);
+  assert.match(body.plan.scenes[0].sound, /berättarröst/);
+  assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 3);
+  assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
+});
+
+test("image-to-storyboard blocks sexual prompts before calling AI", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Skapa pornografi", imageDataUrl: "data:image/jpeg;base64,AAAA" })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { called = true; return { answers: { unsafe: 0 } }; } }
+  });
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});
