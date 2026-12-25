@@ -598,6 +598,7 @@
         textPosition:section.querySelector("#begavoTextPosition").value,
         soundtrack:section.querySelector("#begavoSoundtrack").value,
         musicVolume:Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100)),
+        originalVolume:Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100)),
         onProgress:progress=>{
           if(progress.phase==="rendering")neuralStatus.textContent="Skapar montage · klipp "+progress.clip+" av "+progress.clips+" · "+Math.round(progress.ratio*100)+" %";
         }
