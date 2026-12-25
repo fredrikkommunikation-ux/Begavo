@@ -311,7 +311,7 @@ test("adds audio energy and transient signals to candidate ranking", () => {
 });
 
 test("keeps local audio analysis optional and bounded for mobile memory", () => {
-  assert.match(source, /file\.size > 20 \* 1024 \* 1024 \|\| duration > 180/);
+  assert.match(source, /file\.size > 12 \* 1024 \* 1024 \|\| duration > 60/);
   assert.match(source, /context\.decodeAudioData\(encoded\)/);
   assert.match(source, /audioAnalyzed: Boolean\(audioEnergies\)/);
   assert.match(source, /videoUploaded: false, remoteInferenceUsed: false/);
