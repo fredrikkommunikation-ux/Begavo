@@ -658,3 +658,41 @@ test("explains color variation without implying object recognition", () => {
   assert.ok(result.evidence.includes("Tydlig färgvariation"));
   assert.doesNotMatch(JSON.stringify(result), /person|objekt|igenkänning/i);
 });
+
+
+test("measures clipped shadows and highlights in local frame pixels", () => {
+  const darkPixels = new Uint8ClampedArray([0, 0, 0, 255, 8, 8, 8, 255, 40, 40, 40, 255, 90, 90, 90, 255]);
+  const brightPixels = new Uint8ClampedArray([255, 255, 255, 255, 250, 250, 250, 255, 210, 210, 210, 255, 150, 150, 150, 255]);
+  const contextFor = pixels => ({ getImageData: () => ({ data: pixels }) });
+  const dark = director.frameMetrics(contextFor(darkPixels), 2, 2);
+  const bright = director.frameMetrics(contextFor(brightPixels), 2, 2);
+  assert.ok(dark.shadowClipping > 0.4);
+  assert.equal(dark.highlightClipping, 0);
+  assert.ok(bright.highlightClipping > 0.4);
+  assert.equal(bright.shadowClipping, 0);
+});
+
+test("propagates color and exposure signals into selected clip proposals", () => {
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    time: index * 1.5, score: 0.8, motion: 0.2, colorfulness: 0.7,
+    shadowClipping: index < 4 ? 0.4 : 0.02,
+    highlightClipping: index < 4 ? 0.2 : 0.01,
+    sceneChange: false
+  }));
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8
+  });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.colorfulness >= 0 && clip.colorfulness <= 1));
+  assert.ok(clips.every(clip => clip.exposureClipping >= 0 && clip.exposureClipping <= 1));
+  assert.ok(clips.some(clip => clip.shadowClipping > 0));
+});
+
+test("explains exposure clipping without treating it as semantic scene understanding", () => {
+  const result = director.assessClipEvidence({
+    score: 0.6, visualConsistency: 0.7, shadowClipping: 0.45, highlightClipping: 0.2
+  });
+  assert.ok(result.evidence.includes("Många mycket mörka bildpartier"));
+  assert.ok(result.evidence.includes("Risk för utfrätta ljusa partier"));
+  assert.doesNotMatch(JSON.stringify(result), /person|objekt|ansikte|igenkänning/i);
+});
