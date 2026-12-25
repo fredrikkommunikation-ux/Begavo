@@ -509,6 +509,7 @@
             const localElapsed = Math.min(clipDuration, (performance.now() - clipStart) / 1000);
             drawCover(ctx, video, canvas.width, canvas.height, clip.filter);
             drawOverlays(ctx, project, elapsed + localElapsed, canvas.width, canvas.height);
+            drawTransition(ctx, localElapsed, clipDuration, clip.transitionIn, clip.transitionOut, canvas.width, canvas.height);
             if (typeof options.onProgress === "function") {
               options.onProgress(Math.min(1, (elapsed + localElapsed) / total));
             }
