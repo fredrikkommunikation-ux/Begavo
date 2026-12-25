@@ -141,3 +141,12 @@ test("respects a shorter requested montage target", () => {
   const total = clips.reduce((sum, clip) => sum + clip.end - clip.start, 0);
   assert.ok(total <= 3.001);
 });
+
+test("plans subtle fades only at internal montage boundaries", () => {
+  const opacity = director.transitionOpacity;
+  assert.equal(opacity(0, 2, 0, 3, 0.2), 0);
+  assert.equal(opacity(0.1, 2, 1, 3, 0.2), 0.5);
+  assert.equal(opacity(2, 0.1, 1, 3, 0.2), 0.5);
+  assert.equal(opacity(0, 2, 2, 3, 0.2), 0);
+  assert.equal(opacity(0, 0, 1, 2, 0), 0);
+});
