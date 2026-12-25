@@ -18,6 +18,22 @@
   const abortError = () => new DOMException("Analysen avbröts.", "AbortError");
   function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
 
+  function playWithAbort(video, signal) {
+    checkAbort(signal);
+    return new Promise((resolve, reject) => {
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const onAbort = () => { try { video.pause(); } catch (_) {} cleanup(); reject(abortError()); };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      let playback;
+      try { playback = video.play(); } catch (error) { cleanup(); reject(error); return; }
+      Promise.resolve(playback).then(() => {
+        cleanup();
+        if (signal?.aborted) reject(abortError()); else resolve();
+      }, error => { cleanup(); reject(error); });
+      if (signal?.aborted) onAbort();
+    });
+  }
+
   function waitFor(target, eventName, ready, timeoutMs, signal) {
     if (ready()) return Promise.resolve();
     return new Promise((resolve, reject) => {
@@ -149,7 +165,7 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [];
+    let sourceNode, chunks = [], finishedPromise = null;
     const cleanup = () => {
       if (rafId) cancelAnimationFrame(rafId);
       if (timeoutId) clearTimeout(timeoutId);
@@ -188,7 +204,7 @@
       const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
       if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat.");
       recorder = new MediaRecorder(stream, { mimeType });
-      const finished = new Promise((resolve, reject) => {
+      finishedPromise = new Promise((resolve, reject) => {
         recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
         recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
         recorder.onstop = () => {
@@ -197,6 +213,9 @@
           else reject(new Error("Renderingen skapade en tom videofil."));
         };
       });
+      // A cancellation can stop the recorder before the normal await below.
+      // Attach a rejection handler immediately to prevent an unhandled promise rejection.
+      finishedPromise.catch(() => {});
       timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       recorder.start(250);
       const drawFrame = () => {
@@ -211,7 +230,7 @@
         checkAbort(signal);
         const clip = validated.clips[index];
         await seekTo(video, clip.sourceStart, { seekTimeoutMs: 12000 }, signal);
-        await video.play();
+        await playWithAbort(video, signal);
         await new Promise((resolve, reject) => {
           let lastTime = video.currentTime;
           let stalledAt = performance.now();
@@ -238,7 +257,7 @@
       }
       checkAbort(signal);
       recorder.stop();
-      const blob = await finished;
+      const blob = await finishedPromise;
       if (onProgress) { try { onProgress({ phase: "complete", ratio: 1, blobBytes: blob.size }); } catch (_) {} }
       return blob;
     } catch (error) {
