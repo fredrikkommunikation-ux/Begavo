@@ -83,13 +83,16 @@
   }
   async function recordVideoView(videoId){
     const client=getClient(), viewerKey=getViewKey();
-    if(!client||!viewerKey||!videoId)return;
+    if(!client||!viewerKey||!videoId)return false;
     const seenKey="begavo-video-seen:"+videoId;
-    try{if(localStorage.getItem(seenKey))return;}catch(_){}
+    try{if(localStorage.getItem(seenKey))return true;}catch(_){}
     const {error}=await client.from("begavo_video_views").insert({video_id:videoId,viewer_key:viewerKey});
     if(!error||error.code==="23505"){
       try{localStorage.setItem(seenKey,"1");}catch(_){}
-    }else console.warn("BEGAVO video view count:",error.message);
+      return true;
+    }
+    console.warn("BEGAVO video view count:",error.message);
+    return false;
   }
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
   function showStudioStage(name){
@@ -180,7 +183,7 @@
             if(!video._begavoViewTimer&&!video.dataset.viewCounted){
               video._begavoViewTimer=setTimeout(()=>{
                 video._begavoViewTimer=null;
-                if(!video.paused&&!video.ended){video.dataset.viewCounted="1";recordVideoView(video.closest("[data-video-id]")?.dataset.videoId);}
+                if(!video.paused&&!video.ended){recordVideoView(video.closest("[data-video-id]")?.dataset.videoId).then(recorded=>{if(recorded)video.dataset.viewCounted="1";});}
               },2000);
             }
           }else{
