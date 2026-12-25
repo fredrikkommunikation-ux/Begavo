@@ -18,7 +18,7 @@ const recentRequests = new Map<string, { started: number; count: number }>();
 const MAX_REQUEST_BYTES = 32_000;
 const MAX_PROMPT_CHARS = 2_000;
 
-function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number) {
+function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number, visualAnalysis: { average_brightness: number; average_saturation: number; brightness_variation: number; samples: number } | null = null) {
   const p = prompt.toLowerCase();
   const vertical = /tiktok|reel|shorts|mobil|instagram|porträtt|stående/.test(p);
   const cinematic = /filmisk|cinematic|reklamfilm|lyx|premium|dramatis|cinema/.test(p);
@@ -66,6 +66,16 @@ function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number
   }));
   const style = cinematic ? "Filmisk kontrast med varm, kontrollerad färg" : energetic ? "Klar färg och tydlig rörelse" : "Naturliga färger och mjukt ljus";
   const mood = energetic ? "Upbeat, rytmisk och energisk" : cinematic ? "Storslagen, filmisk och återhållsam" : "Lugn, positiv och modern";
+  const exposureAdvice = visualAnalysis
+    ? visualAnalysis.average_brightness < 0.28 ? "Källklippen verkar mörka. Kontrollera exponering och skuggor innan du höjer kontrasten."
+      : visualAnalysis.average_brightness > 0.78 ? "Källklippen verkar ljusa. Kontrollera högdagrar så viktiga detaljer inte försvinner."
+      : "Ljusstyrkan ser balanserad ut i stickproven. Kontrollera ändå varje klipp före export."
+    : "Ingen lokal bildanalys gjordes. Kontrollera exponering och skärpa manuellt.";
+  const colorAdvice = visualAnalysis && visualAnalysis.average_saturation < 0.16
+    ? "Färgerna verkar återhållsamma. Öka mättnaden försiktigt endast om det passar motivet."
+    : visualAnalysis && visualAnalysis.average_saturation > 0.62
+      ? "Färgerna verkar starka. Undvik att överdriva mättnaden."
+      : "Behåll en jämn och naturlig färgbalans.";
   const editSteps = [
     "Välj den starkaste bilden som öppning.",
     energetic ? "Håll klippen korta och synkronisera dem med rytmen." : "Låt varje bild få tillräckligt med tid.",
@@ -91,7 +101,7 @@ function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number
     story_structure: ["Öppning", "Sammanhang", "Huvuddel", "Detalj", "Avslutning"].slice(0, count),
     shots,
     edit_steps: editSteps,
-    accessibility: { captions_recommended: true, text_contrast: "Hög kontrast", safe_margins: "Håll text borta från skärmkanter", avoid_flashing: true },
+    accessibility: { captions_recommended: true, text_contrast: "Hög kontrast", safe_margins: "Håll text borta från skärmkanter", avoid_flashing: true },\n    local_visual_analysis: visualAnalysis ? { samples: visualAnalysis.samples, average_brightness: visualAnalysis.average_brightness, average_saturation: visualAnalysis.average_saturation, brightness_variation: visualAnalysis.brightness_variation, note: "Enkel lokal pixelanalys av utvalda bildrutor. Ingen bild skickades till extern AI." } : null,
     export_guidance: { vertical: "1080 × 1920", horizontal: "1920 × 1080", frame_rate: "Matcha källklippet", audio_peak: "Undvik klippning och distorsion" },
     generation_prompt: prompt,
     questions: [],
@@ -152,7 +162,7 @@ Deno.serve(async (req: Request) => {
     const mode = body?.mode === "edit" ? "edit" : "create";
     const rawDuration = Number(body?.video?.duration_seconds);
     const duration = Number.isFinite(rawDuration) && rawDuration > 0 ? Math.min(60, rawDuration) : 0;
-    const plan = makeLocalPlan(prompt, mode, duration);
+    const rawAnalysis = body?.visual_analysis;\n    const visualAnalysis = rawAnalysis && typeof rawAnalysis === "object"\n      ? {\n          average_brightness: Math.max(0, Math.min(1, Number(rawAnalysis.average_brightness) || 0)),\n          average_saturation: Math.max(0, Math.min(1, Number(rawAnalysis.average_saturation) || 0)),\n          brightness_variation: Math.max(0, Math.min(1, Number(rawAnalysis.brightness_variation) || 0)),\n          samples: Math.max(0, Math.min(6, Math.floor(Number(rawAnalysis.samples) || 0))),\n        }\n      : null;\n    const plan = makeLocalPlan(prompt, mode, duration, visualAnalysis);
 
     return json({
       success: true,
