@@ -3,7 +3,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "0.2.0";
+  const VERSION = "0.3.0";
   const MIME_PREFERENCES = [
     "video/webm;codecs=vp9,opus",
     "video/webm;codecs=vp8,opus",
@@ -97,6 +97,7 @@
       id: input.id || makeId("clip"),
       assetId: String(input.assetId),
       mediaType: input.mediaType === "image" ? "image" : "video",
+      motion: input.motion === "none" ? "none" : (input.motion === "ken-burns" ? "ken-burns" : (input.mediaType === "image" ? "ken-burns" : "none")),
       name: String(input.name || "Videoklipp").slice(0, 120),
       duration,
       inPoint,
@@ -279,10 +280,16 @@
     ctx.restore();
   }
 
-  function drawImageCover(ctx, bitmap, width, height, filter) {
-    const scale = Math.max(width / bitmap.width, height / bitmap.height);
+  function drawImageCover(ctx, bitmap, width, height, filter, progress = 0, motion = "ken-burns") {
+    const baseScale = Math.max(width / bitmap.width, height / bitmap.height);
+    const amount = Math.max(0, Math.min(1, Number(progress) || 0));
+    const zoom = motion === "ken-burns" ? 1 + 0.10 * amount : 1;
+    const scale = baseScale * zoom;
     const sw = width / scale, sh = height / scale;
-    const sx = (bitmap.width - sw) / 2, sy = (bitmap.height - sh) / 2;
+    const horizontalTravel = Math.max(0, bitmap.width - sw);
+    const verticalTravel = Math.max(0, bitmap.height - sh);
+    const sx = motion === "ken-burns" ? horizontalTravel * (0.12 + 0.76 * amount) : horizontalTravel / 2;
+    const sy = motion === "ken-burns" ? verticalTravel * (0.78 - 0.66 * amount) : verticalTravel / 2;
     const filters = {
       none: "none", vivid: "saturate(1.35) contrast(1.08)",
       warm: "sepia(.22) saturate(1.2)", mono: "grayscale(1)",
@@ -417,7 +424,7 @@
             const frame = () => {
               if (cancelled) { reject(new Error("Exporten avbröts.")); return; }
               const localElapsed = Math.min(clipDuration, (performance.now() - clipStart) / 1000);
-              drawImageCover(ctx, bitmap, canvas.width, canvas.height, clip.filter);
+              drawImageCover(ctx, bitmap, canvas.width, canvas.height, clip.filter, localElapsed / Math.max(0.1, clipDuration), clip.motion);
               drawOverlays(ctx, project, elapsed + localElapsed, canvas.width, canvas.height);
               drawTransition(ctx, localElapsed, clipDuration, clip.transitionIn, clip.transitionOut, canvas.width, canvas.height);
               if (typeof options.onProgress === "function") options.onProgress(Math.min(1, (elapsed + localElapsed) / total));
