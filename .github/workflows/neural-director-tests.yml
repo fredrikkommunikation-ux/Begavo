@@ -7,8 +7,10 @@ on:
     paths:
       - "site/begavo-neural-director.js"
       - "site/neural-video-engine.js"
+      - "site/begavo-video.js"
       - "site/neural-director-lab.html"
       - "worker.js"
+      - "site/begavo-video.js"
       - "gpu-worker/**"
       - "notebooks/begavo-free-gpu-engine.ipynb"
       - "tests/neural-director-worker.test.mjs"
@@ -117,6 +119,8 @@ jobs:
         run: node --test tests/neural-director-worker.test.mjs
       - name: Parse-check local Neural Video Engine
         run: node --check site/neural-video-engine.js
+      - name: Parse-check BEGAVO Video Studio editor
+        run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
         run: |
           node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
