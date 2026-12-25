@@ -701,7 +701,7 @@
     const candidates = frames.map(frame => {
       const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
       const end = Math.min(duration, start + shotWindow);
-      let qualitySum = 0, qualitySquareSum = 0, brightnessSum = 0, brightnessSquareSum = 0, colorfulnessSum = 0, detailSum = 0, changeCoherenceSum = 0, shadowClippingSum = 0, highlightClippingSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, signatureSum = null, colorBalanceSum = [0, 0, 0], colorBalanceSquareSum = [0, 0, 0];
+      let qualitySum = 0, qualitySquareSum = 0, brightnessSum = 0, brightnessSquareSum = 0, colorfulnessSum = 0, detailSum = 0, changeCoherenceSum = 0, shadowClippingSum = 0, highlightClippingSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, colorBalanceCount = 0, signatureSum = null, colorBalanceSum = [0, 0, 0], colorBalanceSquareSum = [0, 0, 0];
       for (const sample of frames) {
         if (sample.time >= start && sample.time <= end) {
           const qualityValue = clamp(finite(sample.score, 0), 0, 1);
@@ -712,6 +712,7 @@
           brightnessSquareSum += brightnessValue * brightnessValue;
           colorfulnessSum += clamp(finite(sample.colorfulness, 0), 0, 1);
           if (Array.isArray(sample.colorBalance) && sample.colorBalance.length >= 3) {
+            colorBalanceCount++;
             for (let channel = 0; channel < 3; channel++) {
               const balance = clamp(finite(sample.colorBalance[channel], 1), 0, 2);
               colorBalanceSum[channel] += balance;
@@ -741,12 +742,12 @@
       const meanBrightness = brightnessSum / divisor;
       const brightnessVariance = Math.max(0, brightnessSquareSum / divisor - meanBrightness * meanBrightness);
       const brightnessStability = clamp(1 - Math.sqrt(brightnessVariance) * 2.5, 0, 1);
-      const meanColorBalance = colorBalanceSum.map(sum => sum / divisor);
-      const colorBalanceVariance = colorBalanceSum.reduce((total, sum, channel) => {
-        const meanBalance = sum / divisor;
-        return total + Math.max(0, colorBalanceSquareSum[channel] / divisor - meanBalance * meanBalance);
-      }, 0) / 3;
-      const colorBalanceStability = clamp(1 - Math.sqrt(colorBalanceVariance) * 2.5, 0, 1);
+      const meanColorBalance = colorBalanceCount ? colorBalanceSum.map(sum => sum / colorBalanceCount) : null;
+      const colorBalanceVariance = colorBalanceCount ? colorBalanceSum.reduce((total, sum, channel) => {
+        const meanBalance = sum / colorBalanceCount;
+        return total + Math.max(0, colorBalanceSquareSum[channel] / colorBalanceCount - meanBalance * meanBalance);
+      }, 0) / 3 : 0;
+      const colorBalanceStability = colorBalanceCount ? clamp(1 - Math.sqrt(colorBalanceVariance) * 2.5, 0, 1) : 1;
       const motion = motionSum / divisor;
       const colorfulness = colorfulnessSum / divisor;
       const detail = detailSum / divisor;
