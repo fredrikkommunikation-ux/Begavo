@@ -715,3 +715,31 @@ test("carries measured image detail into clip proposals and explains it cautious
   assert.ok(sparse.evidence.includes("Få synliga bilddetaljer"));
   assert.doesNotMatch(JSON.stringify([clear, sparse]), /autofokus|skärpa garanterad|ansikte|objekt/i);
 });
+
+
+test("measures coarse spatial coherence without claiming camera tracking", () => {
+  const previous = { signature: Array(16).fill(0.2) };
+  const broad = { signature: Array(16).fill(0.35) };
+  const localized = { signature: Array.from({ length: 16 }, (_, index) => index === 5 ? 0.8 : 0.2) };
+  const broadChange = director.frameChangeMetrics(previous, broad);
+  const localChange = director.frameChangeMetrics(previous, localized);
+  assert.ok(broadChange.difference > 0);
+  assert.ok(broadChange.coherence > localChange.coherence);
+  assert.equal(director.frameChangeMetrics(previous, previous).coherence, 0);
+});
+
+test("passes spatial change coherence into clip evidence and selected proposals", () => {
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    time: index * 1.5, score: 0.7, motion: 0.4,
+    visualChangeCoherence: index < 4 ? 0.8 : 0.1,
+    detail: 0.3, sceneChange: false
+  }));
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8
+  });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.visualChangeCoherence >= 0 && clip.visualChangeCoherence <= 1));
+  const evidence = director.assessClipEvidence({ score: 0.7, visualChangeCoherence: 0.8 });
+  assert.ok(evidence.evidence.includes("Bred visuell förändring över bildytan"));
+  assert.doesNotMatch(JSON.stringify(evidence), /kameraspårning|objektigenkänning|personigenkänning/i);
+});
