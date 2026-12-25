@@ -73,7 +73,7 @@ const MAX_FRAME_CHARS = 550_000;
 function isJpegDataUrl(value: unknown): value is string {
   return typeof value === "string" &&
     value.length <= MAX_FRAME_CHARS &&
-    /^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
+    /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);
 }
 
 Deno.serve(async (req: Request) => {
