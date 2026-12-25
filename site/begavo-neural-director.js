@@ -455,13 +455,15 @@
     else context.rect(x, y, width, height);
   }
 
-  function drawFaceDecoration(context, width, height, preset, boxes) {
+  function drawFaceDecoration(context, width, height, preset, boxes, elapsedSeconds = 0) {
     const mode = normalizeFaceFilter(preset);
     if (mode === "none" || !Array.isArray(boxes)) return;
     boxes.slice(0, 3).forEach(box => {
       const x = box.x * width, y = box.y * height, w = box.width * width, h = box.height * height;
-      const cx = x + w / 2, top = y + h * .08, eyeY = y + h * .42, unit = w / 100;
+      const cx = x + w / 2, top = y + h * .08, eyeY = y + h * .42;
+      const bob = Math.sin(Math.max(0, finite(elapsedSeconds, 0)) * 5.2) * Math.min(h * .018, 3);
       context.save();
+      context.translate(0, bob);
       context.lineCap = "round"; context.lineJoin = "round";
       if (mode === "glasses") {
         context.strokeStyle = "#151923"; context.lineWidth = Math.max(2, w * .035);
@@ -794,7 +796,7 @@
             y: (height - h) / 2 / height + box.y * h / height,
             width: box.width * w / width,
             height: box.height * h / height
-          })));
+          })), elapsed);
         }
         if (overlayText) {
           const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
