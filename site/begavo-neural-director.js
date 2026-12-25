@@ -265,8 +265,10 @@
     const soundtrack = String(options.soundtrack || "none");
     const musicVolume = clamp(finite(options.musicVolume, 0.35), 0, 1);
     const originalVolume = clamp(finite(options.originalVolume, 1), 0, 1);
+    const playbackSpeed = clamp(finite(options.playbackSpeed, 1), .5, 2);
     const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
     const validated = createRenderPlan(plan);
+    const renderedDuration = validated.outputDuration / playbackSpeed;
     if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
     if (!supportsMediaRendering(window)) {
       throw new Error("Webbläsaren saknar stöd för MediaRecorder, Canvas-inspelning eller MediaStream.");
@@ -347,7 +349,7 @@
         musicGain.connect(audioDestination);
         musicNodes.push(musicGain);
         const musicStartAt = audioContext.currentTime + .05;
-        for (let beat = 0; beat * .3 < validated.outputDuration; beat++) {
+        for (let beat = 0; beat * .3 < renderedDuration; beat++) {
           const frequency = notes[beat % notes.length];
           if (!frequency) continue;
           const oscillator = audioContext.createOscillator();
@@ -449,6 +451,7 @@
       for (let index = 0; index < validated.clips.length; index++) {
         checkAbort(signal);
         const clip = validated.clips[index];
+        video.playbackRate = playbackSpeed;
         await seekTo(video, clip.sourceStart, { seekTimeoutMs: 12000 }, signal);
         await playWithAbort(video, signal);
         if (index === 0) scheduleMusic();
@@ -458,23 +461,23 @@
           const tick = () => {
             if (signal?.aborted) { reject(abortError()); return; }
             if (video.currentTime >= clip.sourceEnd - 0.015 || video.ended) {
-              video.pause(); drawFrame(index, video.currentTime - clip.sourceStart, clip.sourceEnd - video.currentTime); resolve(); return;
+              video.pause(); drawFrame(index, (video.currentTime - clip.sourceStart) / playbackSpeed, (clip.sourceEnd - video.currentTime) / playbackSpeed); resolve(); return;
             }
             if (video.currentTime > lastTime + 0.001) {
               lastTime = video.currentTime; stalledAt = performance.now();
             } else if (performance.now() - stalledAt > 10000) {
               reject(new Error("Videon stannade under renderingen.")); return;
             }
-            drawFrame(index, video.currentTime - clip.sourceStart, clip.sourceEnd - video.currentTime);
+            drawFrame(index, (video.currentTime - clip.sourceStart) / playbackSpeed, (clip.sourceEnd - video.currentTime) / playbackSpeed);
             if (onProgress) {
-              try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (completedSeconds + video.currentTime - clip.sourceStart) / Math.max(.001, validated.outputDuration) }); } catch (_) {}
+              try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (completedSeconds + (video.currentTime - clip.sourceStart) / playbackSpeed) / Math.max(.001, renderedDuration) }); } catch (_) {}
             }
             rafId = requestAnimationFrame(tick);
           };
           rafId = requestAnimationFrame(tick);
         });
         video.pause();
-        completedSeconds += clip.duration;
+        completedSeconds += clip.duration / playbackSpeed;
       }
       checkAbort(signal);
       recorder.stop();
