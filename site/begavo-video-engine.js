@@ -197,6 +197,14 @@
   }
 
 
+  function removeTextOverlay(project, overlayId) {
+    assertProject(project);
+    const next = clone(project);
+    next.overlays = next.overlays.filter(item => item.id !== overlayId);
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
   function formatSrtTime(seconds) {
     const safe = Math.max(0, Number(seconds) || 0);
     const totalMs = Math.round(safe * 1000);
@@ -750,6 +758,7 @@
     removeClip,
     setClipTrim,
     addTextOverlay,
+    removeTextOverlay,
     exportSrt,
     addAudioTrack,
     validateMusicLicense,
