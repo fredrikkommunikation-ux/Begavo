@@ -450,3 +450,33 @@ test("job status refuses unauthenticated callers before contacting GPU", async (
     assert.equal(contactedGpu, false);
   } finally { globalThis.fetch = originalFetch; }
 });
+
+
+test("storyboard and AI edit-plan routes do not call Workers AI unless Free is explicitly confirmed", async () => {
+  let called = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/v1/text") || String(url).endsWith("/v1/image?workflow=strict")) {
+      return new Response(JSON.stringify({ status: "success", summary: { action: "accept" }, unchecked: [] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error("Unexpected network call");
+  };
+  const env = {
+    MODERATION_API_URL: "https://moderator.example",
+    MODERATION_API_KEY: "test-secret",
+    AI: { async run() { called = true; return { choices: [{ message: { content: "{}" } }] }; } }
+  };
+  try {
+    for (const [path, body] of [
+      ["/api/neural-director/plan", { prompt: "A harmless cinematic scene." }],
+      ["/api/neural-director/edit-plan", { prompt: "Improve this harmless clip.", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 10 }]
+    ]) {
+      const response = await worker.fetch(new Request("https://begavo.se" + path, {
+        method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" }, body: JSON.stringify(body)
+      }), env);
+      assert.equal(response.status, 503);
+      assert.match((await response.json()).error, /Free-planen är inte bekräftad/);
+    }
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
