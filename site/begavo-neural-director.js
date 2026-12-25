@@ -45,6 +45,29 @@
     });
   }
 
+  function attachModelEvidence(candidates, observations) {
+    if (!Array.isArray(candidates)) return [];
+    const valid = Array.isArray(observations) ? observations : [];
+    return candidates.map(candidate => {
+      const matched = valid.filter(item => item.timestamp >= candidate.start && item.timestamp <= candidate.end);
+      const taskBest = new Map();
+      for (const item of matched) taskBest.set(item.task, Math.max(taskBest.get(item.task) || 0, item.confidence));
+      const confidence = taskBest.size
+        ? [...taskBest.values()].reduce((sum, value) => sum + value, 0) / taskBest.size : 0;
+      const labels = [...new Set(matched.filter(item => item.confidence >= 0.35).map(item => item.label))].slice(0, 8);
+      // Semantic evidence can influence ordering, but is deliberately capped
+      // until the model has passed BEGAVO's own held-out evaluation.
+      const modelBoost = confidence * Math.min(0.08, taskBest.size * 0.02);
+      return {
+        ...candidate,
+        score: clamp(finite(candidate.score, 0) + modelBoost, 0, 1),
+        modelConfidence: Number(confidence.toFixed(4)),
+        modelEvidence: labels,
+        modelObservationCount: matched.length
+      };
+    });
+  }
+
   async function runLocalModel(adapter, input, duration, signal) {
     checkAbort(signal);
     if (!adapter || typeof adapter.infer !== "function") return { status: "unavailable", observations: [], manifest: null };
@@ -1206,7 +1229,12 @@
         reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
-        version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
+        version: 1, engine: modelResult.status === "complete" ? "BEGAVO hybrid local model + heuristic prototype" : "BEGAVO local heuristic prototype",
+        isAiModel: modelResult.status === "complete", model: modelResult.manifest ? {
+          id: modelResult.manifest.id, version: modelResult.manifest.version,
+          runtime: modelResult.manifest.runtime, license: modelResult.manifest.license,
+          weightsVerified: modelResult.weightsVerified, status: modelResult.status
+        } : { status: modelResult.status },
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
         analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "colorfulness", "detail-consistency", "spatial-change-coherence", "brightness-stability", "color-balance-stability", "exposure-clipping", "visual-change", "temporal-consistency", "audio-energy", "audio-transient", "rhythm-estimate"] : ["exposure", "contrast", "detail", "colorfulness", "brightness-stability", "color-balance-stability", "exposure-clipping", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), estimatedBpm: audioRhythm.bpm, rhythmConfidence: audioRhythm.confidence, videoUploaded: false, remoteInferenceUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
@@ -1221,5 +1249,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ MODEL_API_VERSION, normalizeModelManifest, normalizeModelObservations, runLocalModel, normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, matchFaceBoxes, smoothFaceBoxes, estimateFaceMotion, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ MODEL_API_VERSION, normalizeModelManifest, normalizeModelObservations, attachModelEvidence, runLocalModel, normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, matchFaceBoxes, smoothFaceBoxes, estimateFaceMotion, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
