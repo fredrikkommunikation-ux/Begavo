@@ -423,6 +423,129 @@
   });
   const exportButton=section.querySelector("[data-export-video]");
 
+  // AI-klipparen använder BEGAVO:s modererade Workers AI-planerare och befintliga exportkontroller.
+  const editStage=section.querySelector('[data-studio-stage="edit"]');
+  const aiEditPanel=document.createElement("section");
+  aiEditPanel.className="begavo-ai-edit-panel";
+  aiEditPanel.innerHTML=`
+    <div class="begavo-ai-edit-heading"><span>✦ BEGAVO AI-KLIPPARE</span><small>Gratis inom tillgänglig AI-kvot</small></div>
+    <p>Berätta hur du vill att filmen ska kännas. AI:n föreslår inställningar som du kan granska innan något ändras.</p>
+    <label for="begavoAIEditPrompt">Vad vill du ändra?</label>
+    <textarea id="begavoAIEditPrompt" maxlength="1600" rows="3" placeholder="Exempel: Gör filmen mer filmisk, klipp bort de första två sekunderna, använd lugn musik och lägg till texten Redo för nästa ägare."></textarea>
+    <div class="begavo-ai-edit-actions"><button type="button" data-ai-edit-voice>🎙️ Prata</button><button type="button" data-ai-edit-run>✦ Föreslå redigering</button></div>
+    <p class="begavo-ai-edit-status" data-ai-edit-status role="status" aria-live="polite">AI:n får en representativ bildruta och videons längd – inte hela videon.</p>
+    <div data-ai-edit-result hidden>
+      <p data-ai-edit-summary></p>
+      <button type="button" data-ai-edit-apply>✓ Använd förslaget</button>
+    </div>
+  `;
+  if(editStage)editStage.insertBefore(aiEditPanel,editStage.firstChild);
+  let pendingAIEditPlan=null,editRecognition=null;
+  const aiEditPrompt=aiEditPanel.querySelector("#begavoAIEditPrompt");
+  const aiEditStatus=aiEditPanel.querySelector("[data-ai-edit-status]");
+  const aiEditRun=aiEditPanel.querySelector("[data-ai-edit-run]");
+  const aiEditResult=aiEditPanel.querySelector("[data-ai-edit-result]");
+  const aiEditApply=aiEditPanel.querySelector("[data-ai-edit-apply]");
+
+  aiEditPanel.querySelector("[data-ai-edit-voice]").addEventListener("click",()=>{
+    const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Speech){aiEditStatus.textContent="Talstyrning stöds inte i den här webbläsaren. Skriv din instruktion i stället.";return;}
+    if(editRecognition){editRecognition.stop();return;}
+    editRecognition=new Speech();editRecognition.lang="sv-SE";editRecognition.interimResults=false;
+    editRecognition.onresult=event=>{aiEditPrompt.value=(aiEditPrompt.value+" "+event.results[0][0].transcript).trim();};
+    editRecognition.onerror=()=>{aiEditStatus.textContent="Mikrofonen kunde inte starta. Kontrollera mikrofontillståndet.";};
+    editRecognition.onend=()=>{editRecognition=null;};
+    editRecognition.start();
+  });
+
+  aiEditRun.addEventListener("click",async()=>{
+    const prompt=aiEditPrompt.value.trim();
+    if(!selectedFile||!preview.src||!selectedDuration){aiEditStatus.textContent="Välj en video och vänta tills förhandsvisningen har laddats.";return;}
+    if(!prompt){aiEditStatus.textContent="Skriv eller prata in vad du vill ändra.";return;}
+    if(prompt.length>1600){aiEditStatus.textContent="Korta ned instruktionen till högst 1 600 tecken.";return;}
+    aiEditRun.disabled=true;aiEditResult.hidden=true;pendingAIEditPlan=null;
+    const wasPlaying=!preview.paused,oldTime=preview.currentTime;
+    try{
+      aiEditStatus.textContent="Förbereder en representativ bildruta…";
+      preview.pause();
+      const sampleTime=Math.min(Math.max(0,selectedDuration/2),Math.max(0,selectedDuration-.05));
+      if(Math.abs(preview.currentTime-sampleTime)>.05){
+        await new Promise(resolve=>{
+          let finished=false;
+          const done=()=>{if(finished)return;finished=true;preview.removeEventListener("seeked",done);resolve();};
+          preview.addEventListener("seeked",done,{once:true});
+          preview.currentTime=sampleTime;
+          setTimeout(done,1800);
+        });
+      }
+      if(preview.readyState<2||!preview.videoWidth)throw new Error("Videobilden kunde inte läsas. Spela upp klippet och försök igen.");
+      const thumb=document.createElement("canvas");
+      const scale=Math.min(1,640/preview.videoWidth,360/preview.videoHeight);
+      thumb.width=Math.max(1,Math.round(preview.videoWidth*scale));
+      thumb.height=Math.max(1,Math.round(preview.videoHeight*scale));
+      const thumbContext=thumb.getContext("2d");
+      thumbContext.drawImage(preview,0,0,thumb.width,thumb.height);
+      const imageDataUrl=thumb.toDataURL("image/jpeg",.76);
+      preview.currentTime=Math.min(oldTime,Math.max(0,selectedDuration-.05));
+      if(wasPlaying)await preview.play().catch(()=>{});
+      aiEditStatus.textContent="Kontrollerar instruktionen och bildrutan. AI-klipparen arbetar…";
+      const controller=new AbortController();
+      const timeout=setTimeout(()=>controller.abort(),90000);
+      let response,payload;
+      try{
+        response=await fetch("/api/neural-director/edit-plan",{
+          method:"POST",headers:{"content-type":"application/json"},
+          body:JSON.stringify({prompt,imageDataUrl,durationSeconds:selectedDuration}),
+          signal:controller.signal,cache:"no-store"
+        });
+        payload=await response.json().catch(()=>null);
+      }finally{clearTimeout(timeout);}
+      if(!response.ok||!payload?.editPlan)throw new Error(payload?.error||("AI-klipparen svarade med HTTP "+response.status+"."));
+      pendingAIEditPlan=payload.editPlan;
+      aiEditPanel.querySelector("[data-ai-edit-summary]").textContent=pendingAIEditPlan.summary||"Redigeringsförslag klart.";
+      aiEditResult.hidden=false;
+      aiEditStatus.textContent="Förslaget är klart. Granska det och tryck på Använd förslaget när du vill.";
+    }catch(error){
+      if(preview.currentTime!==oldTime)preview.currentTime=Math.min(oldTime,Math.max(0,selectedDuration-.05));
+      if(wasPlaying)preview.play().catch(()=>{});
+      aiEditStatus.textContent=error.name==="AbortError"?"AI-klipparen tog för lång tid. Försök igen.":(error.message||"AI-redigeringen kunde inte skapas.");
+    }finally{aiEditRun.disabled=false;}
+  });
+
+  aiEditApply.addEventListener("click",()=>{
+    if(!pendingAIEditPlan)return;
+    const plan=pendingAIEditPlan;
+    const values={
+      begavoOverlayText:plan.overlayText,
+      begavoTrimStart:String(plan.trimStartSeconds),
+      begavoTrimEnd:String(plan.trimEndSeconds),
+      begavoPlaybackSpeed:String(plan.playbackSpeed),
+      begavoAspectRatio:plan.aspectRatio,
+      begavoExportQuality:plan.exportQuality,
+      begavoTextPosition:plan.textPosition,
+      begavoVideoFilter:plan.videoFilter,
+      begavoAIEffect:plan.creativeLook,
+      begavoSoundtrack:plan.soundtrack,
+      begavoTransition:plan.transition
+    };
+    Object.entries(values).forEach(([id,value])=>{
+      const control=section.querySelector("#"+id);
+      if(control&&value!==undefined&&value!==null)control.value=value;
+    });
+    if(plan.title){const title=section.querySelector("#begavoVideoTitle");if(title&&!title.value)title.value=plan.title;}
+    if(plan.caption){const caption=section.querySelector("#begavoVideoCaption");if(caption&&!caption.value)caption.value=plan.caption;}
+    section.querySelector("#begavoOriginalVolumeValue").textContent=section.querySelector("#begavoOriginalVolume").value+"%";
+    section.querySelector("#begavoMusicVolumeValue").textContent=section.querySelector("#begavoMusicVolume").value+"%";
+    preview.playbackRate=Number(plan.playbackSpeed)||1;
+    updateVisualPreview();
+    invalidateRenderedExport();
+    saveDraft();
+    aiEditStatus.textContent="AI-förslaget är infört. Förhandsvisa videon och tryck på Gör videon klar när du är nöjd.";
+    aiEditResult.hidden=true;
+    setStatus("AI-redigeringen har lagts in. Inget har exporterats eller publicerats ännu.");
+  });
+
+
   exportButton.addEventListener("click",async()=>{
     if(!selectedFile||!preview.src){setStatus("Välj en video först.",true);return;}
     if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream){setStatus("Videoredigering med export stöds inte i den här webbläsaren ännu.",true);return;}
