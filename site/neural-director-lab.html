@@ -19,7 +19,7 @@ button{border:1px solid #46515d;border-radius:13px;padding:12px 16px;font:700 15
 button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
-video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}
+video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}#renderCanvas{display:none}.render-preview{position:relative;overflow:hidden;border-radius:14px;background:#050709;margin-top:12px}.render-preview video{display:block;margin:0}.render-preview:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #0008}.render-status{font-size:13px;color:var(--muted);margin-top:8px}
 #result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}
 .warning{display:none;border:1px solid #a34a4a;background:#351919;color:#ffdada;border-radius:12px;padding:12px;margin-top:12px}
 footer{font-size:12px;color:var(--muted);padding:10px 2px}
@@ -110,6 +110,60 @@ $('mic').addEventListener('click',()=>{
  recognition.onerror=()=>{status.textContent='Mikrofonen kunde inte starta. Kontrollera webbläsarens mikrofontillstånd.';};
  recognition.onend=()=>{$('mic').textContent='🎙️ Prata in';recognition=null;};
  recognition.start();
+});
+
+const looks={
+ cinema:{filter:'contrast(1.22) saturate(1.12) brightness(.94)',bars:true},
+ warm:{filter:'contrast(1.12) saturate(1.3) sepia(.18) brightness(1.04)',bars:true},
+ noir:{filter:'grayscale(1) contrast(1.45) brightness(.94)',bars:true},
+ neon:{filter:'contrast(1.25) saturate(1.8) hue-rotate(12deg) brightness(1.03)',bars:false},
+ vintage:{filter:'sepia(.32) contrast(.92) saturate(.82) brightness(1.04)',bars:false},
+ clean:{filter:'none',bars:false}
+};
+function applyLook(){
+ const video=$('preview'),look=looks[$('look').value]||looks.cinema;
+ if(!video.src){$('renderStatus').textContent='Lägg till en video först.';return;}
+ video.style.filter=look.filter;
+ $('renderStatus').textContent='Filmlooken visas i förhandsvisningen. Exportera när du är nöjd.';
+}
+$('applyLook').addEventListener('click',applyLook);
+$('renderLocal').addEventListener('click',async()=>{
+ const video=$('preview'),canvas=$('renderCanvas'),button=$('renderLocal'),look=looks[$('look').value]||looks.cinema;
+ const statusEl=$('renderStatus'),download=$('downloadRender');
+ if(!video.src||!video.videoWidth){statusEl.textContent='Lägg till och starta videon först så att den kan läsas.';return;}
+ if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova Chrome på Android eller dator.';return;}
+ if(isBlocked(idea.value)){warning.style.display='block';statusEl.textContent='Renderingen stoppades av BEGAVO:s innehållskontroll.';return;}
+ button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt… låt videon spela färdigt.';
+ const ctx=canvas.getContext('2d');canvas.width=Math.min(video.videoWidth,1280);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);
+ const stream=canvas.captureStream(30);
+ let sourceStream=null;
+ try{sourceStream=video.captureStream?video.captureStream():null;}catch(e){}
+ if(sourceStream){sourceStream.getAudioTracks().forEach(track=>stream.addTrack(track));}
+ const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime){button.disabled=false;statusEl.textContent='Webbläsaren stöder inte WebM-export.';return;}
+ const chunks=[];let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});}
+ catch(e){button.disabled=false;statusEl.textContent='Kunde inte starta videorenderingen på den här enheten.';return;}
+ let raf=0,stopped=false;
+ const draw=()=>{
+  if(stopped)return;
+  ctx.save();ctx.filter=look.filter;ctx.drawImage(video,0,0,canvas.width,canvas.height);ctx.restore();
+  if(look.bars){ctx.fillStyle='#050505';ctx.fillRect(0,0,canvas.width,canvas.height*.075);ctx.fillRect(0,canvas.height*.925,canvas.width,canvas.height*.075);}
+  if(video.ended){stopped=true;cancelAnimationFrame(raf);if(recorder.state!=='inactive')recorder.stop();return;}
+  raf=requestAnimationFrame(draw);
+ };
+ recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
+ recorder.onerror=()=>{stopped=true;cancelAnimationFrame(raf);button.disabled=false;statusEl.textContent='Ett fel uppstod under exporten.';};
+ recorder.onstop=()=>{
+  stopped=true;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob);
+  if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
+  download.href=url;download.dataset.url=url;download.hidden=false;
+  statusEl.textContent='Klart! Din video har renderats på enheten. Tryck på Ladda ner färdig video.';
+  button.disabled=false;video.pause();video.currentTime=0;
+ };
+ try{video.pause();video.currentTime=0;await new Promise(resolve=>{const done=()=>{video.removeEventListener('seeked',done);resolve();};video.addEventListener('seeked',done,{once:true});if(video.currentTime===0)resolve();});await video.play();recorder.start(250);draw();}
+ catch(e){button.disabled=false;stream.getTracks().forEach(t=>t.stop());statusEl.textContent='Kunde inte starta uppspelningen. Tryck på videons play-knapp och försök igen.';}
 });
 $('videoFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];const video=$('preview');
