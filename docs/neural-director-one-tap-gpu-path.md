@@ -24,3 +24,6 @@ A compact one-screen prototype now exists at `site/neural-director-mobile.html`.
 
 ## Immediate blocker
 The moderation endpoint and GPU generation endpoint are not confirmed deployed/configured. Therefore real video generation must remain disabled. Do not bypass moderation or point users at an assumed URL such as the public website origin.
+
+
+Notebook update: the Colab safety step now sends a supported combined `director-input` request, checks Worker readiness, and uses an FP16/CPU-offload profile intended for T4-class GPUs. This remains unverified until a complete render is run with moderation configured.
