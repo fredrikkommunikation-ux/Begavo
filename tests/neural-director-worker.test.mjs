@@ -436,7 +436,11 @@ test("generation refuses unauthenticated callers before contacting GPU", async (
 test("job status refuses unauthenticated callers before contacting GPU", async () => {
   let contactedGpu = false;
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { contactedGpu = true; throw new Error("unexpected network"); };
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ message: "Invalid token" }), { status: 401 });
+    contactedGpu = true;
+    throw new Error("unexpected GPU network");
+  };
   try {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/abc123"), {
       NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret",
