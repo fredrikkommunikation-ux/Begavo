@@ -280,6 +280,26 @@ test("uses motion hints to rank moments and keeps scene changes separate", () =>
   assert.ok(clips.some(clip => clip.sceneChange), "scene changes should be tracked independently");
 });
 
+test("scores temporal consistency instead of relying on isolated high-quality frames", () => {
+  const frames = [
+    { time: 0, score: 0.95, motion: 0.1, sceneChange: false },
+    { time: 1.5, score: 0.05, motion: 0.9, sceneChange: false },
+    { time: 3, score: 0.95, motion: 0.1, sceneChange: false },
+    { time: 4.5, score: 0.72, motion: 0.35, sceneChange: false },
+    { time: 6, score: 0.74, motion: 0.38, sceneChange: false },
+    { time: 7.5, score: 0.73, motion: 0.36, sceneChange: false },
+    { time: 9, score: 0.72, motion: 0.35, sceneChange: false },
+    { time: 10.5, score: 0.73, motion: 0.37, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 30
+  });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.visualConsistency >= 0 && clip.visualConsistency <= 1));
+  assert.ok(clips.every(clip => clip.motionConsistency >= 0 && clip.motionConsistency <= 1));
+  assert.ok(clips.some(clip => clip.visualConsistency < 0.9), "an unstable shot should be identified");
+});
+
 test("keeps a short source as a single short edit rather than inventing extra shots", () => {
   const frames = [
     { time: 0, score: 0.7, sceneChange: false },
