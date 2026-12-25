@@ -197,6 +197,26 @@
   }
 
 
+  function updateTextOverlay(project, overlayId, input) {
+    assertProject(project);
+    const next = clone(project);
+    const overlay = next.overlays.find(item => item.id === overlayId);
+    if (!overlay) throw new Error("BEGAVO Timeline: textningen hittades inte.");
+    const start = Number(input?.start);
+    const end = Number(input?.end);
+    const text = String(input?.text || "").trim().slice(0, 180);
+    if (!text || !Number.isFinite(start) || !Number.isFinite(end) ||
+        start < 0 || end <= start) {
+      throw new RangeError("BEGAVO Timeline: texten behöver innehåll och en giltig visningstid.");
+    }
+    overlay.text = text;
+    overlay.start = start;
+    overlay.end = end;
+    overlay.position = ["top", "center", "bottom"].includes(input.position) ? input.position : "bottom";
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
   function removeTextOverlay(project, overlayId) {
     assertProject(project);
     const next = clone(project);
@@ -790,6 +810,7 @@
     setClipTrim,
     addTextOverlay,
     removeTextOverlay,
+    updateTextOverlay,
     exportSrt,
     addAudioTrack,
     validateMusicLicense,
