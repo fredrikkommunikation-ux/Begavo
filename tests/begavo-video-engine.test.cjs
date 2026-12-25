@@ -55,6 +55,26 @@ test("adds clips, splits them and keeps a continuous timeline", () => {
   assert.equal(project.duration, 12);
 });
 
+test("local edit assistant proposes an order without mutating the timeline", () => {
+  let project = engine.createProject({ id: "smart-edit" });
+  project = engine.addClip(project, { id: "detail", assetId: "a1", duration: 10, name: "Närbild detalj" });
+  project = engine.addClip(project, { id: "end", assetId: "a2", duration: 5, name: "Slutbild" });
+  project = engine.addClip(project, { id: "intro", assetId: "a3", duration: 4, name: "Översikt intro" });
+  const before = project.clips.map(clip => clip.id);
+  const plan = engine.suggestEditPlan(project, { targetSeconds: 20 });
+  assert.deepEqual(Array.from(plan.proposedOrder), ["intro", "detail", "end"]);
+  assert.equal(plan.estimatedDuration, 19);
+  assert.equal(plan.changed, true);
+  assert.ok(plan.recommendations.some(item => item.includes("närbild")) === false);
+  assert.deepEqual(Array.from(project.clips, clip => clip.id), before);
+});
+
+test("local edit assistant handles an empty project safely", () => {
+  const plan = engine.suggestEditPlan(engine.createProject());
+  assert.deepEqual(Array.from(plan.proposedOrder), []);
+  assert.equal(plan.estimatedDuration, 0);
+});
+
 test("reorders and removes clips without mutating the source project", () => {
   let project = engine.createProject({ id: "p2" });
   project = engine.addClip(project, { id: "a", assetId: "a", duration: 4 });
