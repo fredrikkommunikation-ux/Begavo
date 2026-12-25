@@ -914,6 +914,24 @@ test("draws face decorations only for supported filter names and detected boxes"
 });
 
 
+test("matches face boxes consistently when native detector order changes", () => {
+  const prior = [
+    { x: .1, y: .2, width: .2, height: .3 },
+    { x: .7, y: .2, width: .2, height: .3 }
+  ];
+  const reversed = [
+    { x: .68, y: .21, width: .2, height: .3 },
+    { x: .12, y: .2, width: .2, height: .3 }
+  ];
+  const matched = JSON.parse(JSON.stringify(director.matchFaceBoxes(prior, reversed)));
+  assert.equal(matched[0].x, .12);
+  assert.equal(matched[1].x, .68);
+  assert.equal(matched[0].trackingMatch, true);
+  assert.equal(matched[1].trackingMatch, true);
+  const disappeared = director.matchFaceBoxes(prior, []);
+  assert.deepEqual(JSON.parse(JSON.stringify(disappeared)), []);
+});
+
 test("smooths matching face boxes without carrying stale unmatched faces", () => {
   const prior = [{ x: .1, y: .2, width: .3, height: .4 }, { x: .7, y: .2, width: .2, height: .3 }];
   const next = [{ x: .2, y: .3, width: .4, height: .5 }];
