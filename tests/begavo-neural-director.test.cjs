@@ -363,3 +363,16 @@ test("supports cancelling montage rendering and cleans up its output URL", () =>
 test("restores the original preview when saving a rendered montage fails", () => {
   assert.match(studioSource, /if\(!saved\)\{\s*selectedFile=sourceFile;\s*studioRendered=false;\s*preview\.src=previousPreviewSrc;\s*preview\.load\(\);/);
 });
+
+
+test("carries Studio visual effects, captions and BEGAVO branding into montage rendering", () => {
+  assert.match(source, /const filterMap = \{/);
+  assert.match(source, /const effectMap = \{/);
+  assert.match(source, /paint\.filter = visualFilter/);
+  assert.match(source, /const overlayText = String\(options\.overlayText/);
+  assert.match(source, /paint\.fillText\("BEGA"/);
+  assert.match(studioSource, /filter:section\.querySelector\("#begavoVideoFilter"\)\.value/);
+  assert.match(studioSource, /effect:section\.querySelector\("#begavoAIEffect"\)\.value/);
+  assert.match(studioSource, /overlayText:section\.querySelector\("#begavoOverlayText"\)\.value/);
+  assert.match(studioSource, /textPosition:section\.querySelector\("#begavoTextPosition"\)\.value/);
+});
