@@ -123,6 +123,8 @@
   function validateSceneGraph(graph) {
     const errors = [];
     if (!graph || graph.schema !== "begavo.scene-graph" || graph.version !== 1) errors.push("unsupported-schema");
+    if (!graph || !graph.project || !Number.isFinite(graph.project.duration) || graph.project.duration <= 0) errors.push("invalid-project-duration");
+    const projectDuration = Number.isFinite(graph?.project?.duration) ? graph.project.duration : 0;
     const shots = Array.isArray(graph?.shots) ? graph.shots : [];
     const assets = Array.isArray(graph?.assets) ? graph.assets : [];
     if (shots.length > LIMITS.shots) errors.push("too-many-shots");
@@ -132,7 +134,7 @@
       if (shotIds.has(shot.id)) errors.push("duplicate-shot-id:" + shot.id);
       shotIds.add(shot.id);
       if (!Number.isFinite(shot.start) || !Number.isFinite(shot.duration) || shot.start < 0 ||
-          shot.duration <= 0 || shot.start + shot.duration > graph.project.duration + 0.001) errors.push("invalid-shot-range:" + shot.id);
+          shot.duration <= 0 || shot.start + shot.duration > projectDuration + 0.001) errors.push("invalid-shot-range:" + shot.id);
       const layerIds = new Set();
       for (const layer of shot.layers || []) {
         if (layerIds.has(layer.id)) errors.push("duplicate-layer-id:" + shot.id + ":" + layer.id);
