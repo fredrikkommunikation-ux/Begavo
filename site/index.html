@@ -1141,19 +1141,13 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option><option value="pt">🇵🇹 Português</option><option value="it">🇮🇹 Italiano</option><option value="nl">🇳🇱 Nederlands</option></select></div>
   <form class="search begavo-search" id="searchForm">
     <input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser">
-    <label class="search-scope-label" for="searchScope">Sök i</label>
-    <select id="searchScope" aria-label="Välj var du vill söka">
-      <option value="begavo">Bara BEGAVO</option>
-      <option value="partners" selected>BEGAVO + alla externa annonser</option>
-    </select>
     <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
   </form>
   <style>
-    .begavo-search{align-items:center;flex-wrap:wrap}
-    .begavo-search input{flex:1 1 220px}
-    .search-scope-label{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
-    .begavo-search select{flex:0 1 205px;min-width:0;max-width:100%;padding:14px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--text);font-size:14px;font-weight:700}
-    @media(max-width:520px){.begavo-search{display:grid;grid-template-columns:1fr 1fr;gap:8px}.begavo-search input{grid-column:1/-1;width:100%}.begavo-search .search-scope-label{grid-column:1}.begavo-search select{grid-column:2;width:100%;padding:12px 8px;font-size:12px}.begavo-search button{grid-column:1/-1;width:100%}}
+    .begavo-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .begavo-search input{flex:1 1 260px;min-width:0}
+    .begavo-search button{flex:0 0 auto}
+    @media(max-width:520px){.begavo-search{display:grid;grid-template-columns:1fr;gap:8px}.begavo-search input,.begavo-search button{width:100%}}
   </style>
   
 </section>
