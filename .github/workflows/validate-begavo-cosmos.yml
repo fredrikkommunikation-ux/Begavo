@@ -1,0 +1,33 @@
+name: Validate BEGAVO Cosmos Research
+
+on:
+  push:
+    branches:
+      - feat/begavo-cosmos-research
+    paths:
+      - "site/begavo-science-engine.js"
+      - "tests/begavo-science-engine.test.cjs"
+      - ".github/workflows/validate-begavo-cosmos.yml"
+  pull_request:
+    paths:
+      - "site/begavo-science-engine.js"
+      - "tests/begavo-science-engine.test.cjs"
+      - ".github/workflows/validate-begavo-cosmos.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Syntax-check science engine
+        run: node --check site/begavo-science-engine.js
+      - name: Test scientific model comparison
+        run: node --test tests/begavo-science-engine.test.cjs
