@@ -118,6 +118,43 @@ test("cancels a pending mobile audio unlock promptly", async () => {
   assert.equal(listeners.size, 0);
 });
 
+test("falls back to the next supported recorder format when construction fails", () => {
+  const attempts = [];
+  class Recorder {
+    static isTypeSupported(type) { return type.startsWith("video/webm"); }
+    constructor(stream, options) {
+      attempts.push(options.mimeType);
+      if (options.mimeType.includes("vp9")) throw new Error("VP9 unavailable at runtime");
+      this.stream = stream;
+    }
+  }
+  const result = director.createCompatibleRecorder({}, { MediaRecorder: Recorder });
+  assert.equal(result.mimeType, "video/webm;codecs=vp8,opus");
+  assert.deepEqual(attempts, ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus"]);
+});
+
+test("reports a clear error when no recorder format can be constructed", () => {
+  class Recorder {
+    static isTypeSupported() { return true; }
+    constructor() { throw new Error("encoder unavailable"); }
+  }
+  assert.throws(
+    () => director.createCompatibleRecorder({}, { MediaRecorder: Recorder }),
+    /kompatibelt inspelningsformat.*encoder unavailable/
+  );
+});
+
+test("skips recorder formats that the browser reports as unsupported", () => {
+  const attempts = [];
+  class Recorder {
+    static isTypeSupported(type) { return type === "video/webm"; }
+    constructor(stream, options) { attempts.push(options.mimeType); }
+  }
+  const result = director.createCompatibleRecorder({}, { MediaRecorder: Recorder });
+  assert.equal(result.mimeType, "video/webm");
+  assert.deepEqual(attempts, ["video/webm"]);
+});
+
 test("checks browser media recording capabilities before rendering", () => {
   const supported = {
     MediaRecorder: Object.assign(function MediaRecorder() {}, { isTypeSupported: () => true }),
