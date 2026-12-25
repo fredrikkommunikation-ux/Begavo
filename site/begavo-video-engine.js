@@ -314,7 +314,8 @@
       ctx.font = "800 " + fontSize + "px Arial, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      const lines = String(item.text).split("\\n").slice(0, 3);
+      const lines = String(item.text).split("
+").slice(0, 3);
       const y = item.position === "top" ? height * 0.13 :
         item.position === "center" ? height * 0.5 : height * 0.86;
       lines.forEach((line, index) => {
