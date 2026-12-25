@@ -10,6 +10,26 @@ const director = windowStub.BEGAVO_NeuralDirector;
 const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
 const studioSource = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-video.js"), "utf8");
 
+test("uses bounded local model evidence to refine clip ranking", () => {
+  const clips = [
+    { start: 0, end: 4, score: .5 },
+    { start: 5, end: 9, score: .5 }
+  ];
+  const observations = [
+    { task: "object", label: "person", timestamp: 1, confidence: .9 },
+    { task: "action", label: "running", timestamp: 2, confidence: .8 },
+    { task: "object", label: "car", timestamp: 6, confidence: .4 },
+    { task: "unknown", label: "ignored", timestamp: 7, confidence: 1 }
+  ];
+  const ranked = director.attachModelEvidence(clips, observations);
+  assert.ok(ranked[0].score > clips[0].score);
+  assert.ok(ranked[0].score <= .58);
+  assert.equal(ranked[0].modelEvidence.includes("person"), true);
+  assert.equal(ranked[0].modelObservationCount, 2);
+  assert.equal(ranked[1].modelObservationCount, 1);
+  assert.equal(director.attachModelEvidence(clips, [])[0].score, .5);
+});
+
 test("accepts only versioned local model manifests and known capabilities", () => {
   const valid = director.normalizeModelManifest({
     id: "begavo-vision-small", version: "0.1.0", runtime: "local",
