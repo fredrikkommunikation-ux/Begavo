@@ -11,6 +11,7 @@ on:
       - "site/begavo-studio-workbench.js"
       - "site/index.html"
       - "tests/begavo-video-engine.test.cjs"
+      - "tests/begavo-video-cost-gate.test.cjs"
       - ".github/workflows/validate-begavo-video-ai.yml"
   push:
     branches:
@@ -55,3 +56,6 @@ jobs:
 
       - name: Test BEGAVO timeline engine
         run: node --test tests/begavo-video-engine.test.cjs
+
+      - name: Test external AI cost gate
+        run: node --test tests/begavo-video-cost-gate.test.cjs
