@@ -386,11 +386,13 @@ test("carries Studio visual effects, captions and BEGAVO branding into montage r
 test("mixes optional Studio soundtrack with the original montage audio", () => {
   assert.match(source, /const musicPatterns = \{/);
   assert.match(source, /musicGain\.connect\(audioDestination\)/);
-  assert.match(source, /sourceNode\.connect\(audioDestination\)/);
+  assert.match(source, /sourceNode\.connect\(originalGainNode\)/);
+  assert.match(source, /originalGainNode\.connect\(audioDestination\)/);
   assert.match(source, /musicNodes\.forEach\(node =>/);
   assert.match(studioSource, /soundtrack:section\.querySelector\("#begavoSoundtrack"\)\.value/);
   assert.match(studioSource, /musicVolume:Math\.max\(0,Math\.min\(1/);
 });
+
 
 
 test("starts montage soundtrack at the first clip instead of during source seeking", () => {
