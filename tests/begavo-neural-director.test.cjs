@@ -870,3 +870,32 @@ test("validates and renders deterministic time-based motion effects", () => {
   director.drawMotionFx(ctx, 720, 1280, "none", 2.5);
   assert.equal(calls.length, 0);
 });
+
+
+test("normalizes native face detections and safely ignores invalid boxes", () => {
+  assert.deepEqual(director.normalizeFaceBoxes([
+    { boundingBox: { x: 10, y: 20, width: 40, height: 50 } },
+    { boundingBox: { x: -5, y: 0, width: 20, height: 20 } },
+    { boundingBox: { x: 0, y: 0, width: 0, height: 0 } },
+    {}
+  ], 100, 100), [
+    { x: 0.1, y: 0.2, width: 0.4, height: 0.5 },
+    { x: 0, y: 0, width: 0.2, height: 0.2 }
+  ]);
+  assert.equal(director.normalizeFaceFilter("dog"), "dog");
+  assert.equal(director.normalizeFaceFilter("unknown"), "none");
+});
+
+test("draws face decorations only for supported filter names and detected boxes", () => {
+  const calls = [];
+  const ctx = {
+    save(){}, restore(){}, beginPath(){calls.push("path");}, moveTo(){}, lineTo(){}, closePath(){},
+    fill(){calls.push("fill");}, stroke(){}, ellipse(){}, arc(){}, roundRect(){}, strokeRect(){},
+    set fillStyle(v){}, set strokeStyle(v){}, set lineWidth(v){}, set lineCap(v){}, set lineJoin(v){}
+  };
+  director.drawFaceDecoration(ctx, 720, 1280, "crown", [{x:.3,y:.3,width:.4,height:.3}]);
+  assert.ok(calls.includes("fill"));
+  calls.length=0;
+  director.drawFaceDecoration(ctx, 720, 1280, "none", [{x:.3,y:.3,width:.4,height:.3}]);
+  assert.equal(calls.length, 0);
+});
