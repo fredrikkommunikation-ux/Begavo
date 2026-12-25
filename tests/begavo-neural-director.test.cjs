@@ -106,3 +106,20 @@ test("keeps a short source as a single short edit rather than inventing extra sh
   assert.equal(clips.length, 1);
   assert.ok(clips[0].end <= 2.57);
 });
+
+test("respects a shorter requested montage target", () => {
+  const frames = [
+    { time: 0, score: 0.2, sceneChange: false },
+    { time: 1.5, score: 0.9, sceneChange: false },
+    { time: 3, score: 0.3, sceneChange: false },
+    { time: 4.5, score: 0.2, sceneChange: true },
+    { time: 6, score: 0.8, sceneChange: false },
+    { time: 7.5, score: 0.2, sceneChange: false },
+    { time: 9, score: 0.1, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 10, {
+    minShotSeconds: 1, maxShotSeconds: 3, targetSeconds: 3
+  });
+  const total = clips.reduce((sum, clip) => sum + clip.end - clip.start, 0);
+  assert.ok(total <= 3.001);
+});
