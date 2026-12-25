@@ -405,3 +405,32 @@ test("video generation never starts a paid or fallback engine when free GPU secr
     globalThis.fetch = originalFetch;
   }
 });
+
+test("generation refuses unauthenticated callers before contacting GPU", async () => {
+  let contactedGpu = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { contactedGpu = true; throw new Error("unexpected network"); };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "A calm red car driving", imageDataUrl: "data:image/jpeg;base64,AAAA" })
+    }), { NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret" });
+    assert.equal(response.status, 401);
+    assert.equal(contactedGpu, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("job status refuses unauthenticated callers before contacting GPU", async () => {
+  let contactedGpu = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { contactedGpu = true; throw new Error("unexpected network"); };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/abc123"), {
+      NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret",
+      SUPABASE_URL: "https://example.supabase.co", SUPABASE_ANON_KEY: "public"
+    });
+    assert.equal(response.status, 401);
+    assert.equal(contactedGpu, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
