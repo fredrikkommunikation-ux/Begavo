@@ -117,3 +117,23 @@ test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", 
     assert.equal((await response.json()).approved, false);
   }
 });
+
+test("readiness recognizes the existing Cloudflare AI binding as moderation capability", async () => {
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {
+    AI: { async run() { return { answers: { unsafe: 0 } }; } }
+  });
+  const body = await response.json();
+  assert.equal(body.moderationConfigured, true);
+  assert.equal(body.ready, false);
+  assert.equal(body.freeOnly, true);
+});
+
+test("Cloudflare AI runtime errors never approve content", async () => {
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A harmless cinematic moped scene." })
+  }), { AI: { async run() { throw new Error("quota exhausted"); } } });
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).approved, false);
+});
