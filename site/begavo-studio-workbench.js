@@ -1,0 +1,239 @@
+/* BEGAVO Studio Workbench — private development module.
+ * Loaded only when the explicit development flag is enabled.
+ * No external generation provider is called by this module.
+ */
+(() => {
+  "use strict";
+  if (window.BEGAVO_STUDIO_WORKBENCH !== true) return;
+  const engine = window.BEGAVOVideoEngine;
+  const hub = document.getElementById("begavo-video-hub");
+  if (!engine || !hub || hub.querySelector("[data-begavo-workbench]")) return;
+
+  const style = document.createElement("style");
+  style.textContent = `
+  [data-begavo-workbench]{--bw-bg:#101827;--bw-panel:#19263a;--bw-line:#31445e;color:#f5f7fb;background:var(--bw-bg);border:1px solid var(--bw-line);border-radius:18px;padding:16px;margin:18px 0;font:inherit}
+  [data-begavo-workbench] *{box-sizing:border-box}
+  .bw-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+  .bw-head h2{margin:0;font-size:22px}.bw-muted{color:#b4c0d0;font-size:13px}
+  .bw-actions,.bw-controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+  .bw-btn{border:1px solid #536781;border-radius:10px;padding:11px 14px;background:#24364f;color:#fff;font-weight:800;cursor:pointer}
+  .bw-btn.primary{background:#ffb21c;color:#171717;border-color:#ffb21c}
+  .bw-btn:disabled{opacity:.45;cursor:not-allowed}
+  .bw-preview{background:#05080d;border:1px solid var(--bw-line);border-radius:14px;overflow:hidden;display:grid;place-items:center;min-height:180px}
+  .bw-preview video{display:block;width:100%;max-height:58vh;object-fit:contain}
+  .bw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+  .bw-field{display:grid;gap:6px;min-width:0}.bw-field label{font-size:13px;font-weight:800;color:#dce5f0}
+  .bw-field input,.bw-field select,.bw-field textarea{width:100%;min-width:0;border:1px solid #536781;border-radius:9px;padding:11px;background:#f8fafc;color:#101827;font:inherit}
+  .bw-field textarea{min-height:76px;resize:vertical}
+  .bw-clips{display:grid;gap:8px;margin:12px 0}
+  .bw-clip{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;background:var(--bw-panel);border:1px solid var(--bw-line);border-radius:10px}
+  .bw-clip small{display:block;color:#b4c0d0;margin-top:4px}
+  .bw-progress{height:9px;border-radius:99px;background:#29384f;overflow:hidden;margin:12px 0}
+  .bw-progress>span{display:block;height:100%;width:0;background:#ffb21c;transition:width .15s}
+  .bw-status{min-height:24px;color:#d9e3ef;font-size:13px;margin:8px 0}
+  .bw-status[data-error="1"]{color:#ffb4a9}
+  @media(max-width:560px){.bw-grid{grid-template-columns:1fr}.bw-clip{grid-template-columns:1fr}.bw-head h2{font-size:19px}}
+  `;
+  document.head.appendChild(style);
+
+  const root = document.createElement("section");
+  root.dataset.begavoWorkbench = "1";
+  root.innerHTML = `
+    <div class="bw-head"><div><h2>BEGAVO Studio</h2><div class="bw-muted">Skapa och redigera lokalt på din enhet.</div></div><span class="bw-muted">Privat utvecklingsläge</span></div>
+    <div class="bw-actions">
+      <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>
+      <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>
+      <button class="bw-btn" type="button" data-save> spara utkast</button>
+      <input type="file" accept="video/*" multiple hidden data-video-input>
+      <input type="file" accept="audio/*" hidden data-audio-input>
+    </div>
+    <div class="bw-preview"><video playsinline controls data-preview></video></div>
+    <div class="bw-muted" data-preview-note>Välj en video för att börja. Originalfilerna stannar på din enhet.</div>
+    <div class="bw-clips" data-clips></div>
+    <div class="bw-grid">
+      <div class="bw-field"><label for="bw-trim-in">Börja klippet (sekunder)</label><input id="bw-trim-in" type="number" min="0" step=".1" value="0" data-trim-in></div>
+      <div class="bw-field"><label for="bw-trim-out">Sluta klippet (sekunder)</label><input id="bw-trim-out" type="number" min=".1" step=".1" data-trim-out></div>
+      <div class="bw-field"><label for="bw-filter">Bildstil</label><select id="bw-filter" data-filter><option value="none">Original</option><option value="vivid">Klar och färgstark</option><option value="warm">Varm</option><option value="mono">Svartvit</option><option value="cinematic">Filmisk</option></select></div>
+      <div class="bw-field"><label for="bw-ratio">Videoformat</label><select id="bw-ratio" data-ratio><option value="portrait">Mobil 9:16</option><option value="landscape">Liggande 16:9</option><option value="square">Kvadrat 1:1</option></select></div>
+      <div class="bw-field"><label for="bw-title">Text i filmen</label><input id="bw-title" maxlength="180" placeholder="Skriv en titel eller ett budskap" data-title></div>
+      <div class="bw-field"><label for="bw-position">Textens placering</label><select id="bw-position" data-position><option value="bottom">Nederst</option><option value="center">Mitten</option><option value="top">Överst</option></select></div>
+      <div class="bw-field"><label for="bw-quality">Exportkvalitet</label><select id="bw-quality" data-quality><option value="720">HD 720p – snabbare</option><option value="1080" selected>Full HD 1080p</option></select></div>
+      <div class="bw-field"><label for="bw-original-volume">Originalljud (%)</label><input id="bw-original-volume" type="range" min="0" max="100" value="100" data-original-volume></div>
+    </div>
+    <div class="bw-actions">
+      <button class="bw-btn" type="button" data-apply-trim>Uppdatera klipp</button>
+      <button class="bw-btn" type="button" data-add-title>Lägg till text</button>
+      <button class="bw-btn primary" type="button" data-export>Rendera färdig video</button>
+    </div>
+    <div class="bw-progress" role="progressbar" aria-label="Exportförlopp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress><span></span></div>
+    <div class="bw-status" role="status" aria-live="polite" data-status>Redo när du är det.</div>
+    <a class="bw-btn primary" hidden data-download download="begavo-video.webm">Hämta färdig video</a>
+  `;
+  hub.appendChild(root);
+
+  let project = engine.createProject();
+  let activeClipId = null;
+  let activeVideoUrl = null;
+  let exportedUrl = null;
+  let exportController = null;
+  const $ = selector => root.querySelector(selector);
+  const status = (message, error = false) => {
+    const node = $("[data-status]");
+    node.textContent = message;
+    node.dataset.error = error ? "1" : "0";
+  };
+  const setProgress = value => {
+    const bar = $("[data-progress]");
+    const percent = Math.max(0, Math.min(100, Math.round(value * 100)));
+    bar.setAttribute("aria-valuenow", String(percent));
+    bar.firstElementChild.style.width = percent + "%";
+  };
+  const activeClip = () => project.clips.find(clip => clip.id === activeClipId) || project.clips[0] || null;
+  const refresh = () => {
+    const list = $("[data-clips]");
+    list.innerHTML = "";
+    project.clips.forEach((clip, index) => {
+      const row = document.createElement("div");
+      row.className = "bw-clip";
+      const info = document.createElement("div");
+      const title = document.createElement("strong");
+      title.textContent = (index + 1) + ". " + clip.name;
+      const meta = document.createElement("small");
+      meta.textContent = (clip.outPoint - clip.inPoint).toFixed(1) + " sek · " + clip.filter;
+      info.append(title, meta);
+      const controls = document.createElement("div");
+      controls.className = "bw-actions";
+      [["Välj","select"],["↑","up"],["↓","down"],["Ta bort","remove"]].forEach(([label,action]) => {
+        const button = document.createElement("button");
+        button.type = "button";button.className = "bw-btn";button.textContent = label;
+        button.addEventListener("click", () => {
+          try {
+            if (action === "select") { activeClipId = clip.id; loadPreview(clip); }
+            if (action === "up" && index > 0) project = engine.moveClip(project, clip.id, index - 1);
+            if (action === "down" && index < project.clips.length - 1) project = engine.moveClip(project, clip.id, index + 1);
+            if (action === "remove") {
+              project = engine.removeClip(project, clip.id);
+              engine.deleteAsset(clip.assetId).catch(() => {});
+              if (activeClipId === clip.id) activeClipId = project.clips[0]?.id || null;
+              if (activeClipId) loadPreview(activeClip());
+              else { $("[data-preview]").removeAttribute("src"); $("[data-preview]").load(); }
+            }
+            refresh();
+          } catch (error) { status(error.message, true); }
+        });
+        controls.appendChild(button);
+      });
+      row.append(info, controls);
+      list.appendChild(row);
+    });
+    if (!project.clips.length) list.innerHTML = '<div class="bw-muted">Dina videoklipp visas här.</div>';
+  };
+  async function loadPreview(clip) {
+    if (!clip) return;
+    const asset = await engine.loadAsset(clip.assetId);
+    if (!asset?.blob) { status("Videofilen saknas i det lokala utkastet.", true); return; }
+    if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
+    activeVideoUrl = URL.createObjectURL(asset.blob);
+    const video = $("[data-preview]");
+    video.src = activeVideoUrl;
+    video.load();
+    video.onloadedmetadata = () => {
+      video.currentTime = clip.inPoint;
+      $("[data-trim-in]").value = clip.inPoint;
+      $("[data-trim-out]").value = clip.outPoint;
+      $("[data-filter]").value = clip.filter || "none";
+      $("[data-preview-note]").textContent = clip.name + " · " + video.duration.toFixed(1) + " sekunder";
+    };
+    status("Klippet är klart att redigera.");
+  }
+  $("[data-add-video]").addEventListener("click", () => $("[data-video-input]").click());
+  $("[data-add-audio]").addEventListener("click", () => $("[data-audio-input]").click());
+  $("[data-video-input]").addEventListener("change", async event => {
+    const files = Array.from(event.target.files || []);
+    for (const file of files) {
+      if (!file.type.startsWith("video/")) continue;
+      try {
+        const assetId = await engine.saveAsset(file);
+        const probe = document.createElement("video");
+        const url = URL.createObjectURL(file);
+        probe.preload = "metadata";probe.src = url;
+        await new Promise((resolve,reject) => {
+          probe.onloadedmetadata = resolve;
+          probe.onerror = () => reject(new Error("Videofilen kunde inte läsas."));
+          probe.load();
+        });
+        project = engine.addClip(project, { assetId, name:file.name, duration:probe.duration });
+        URL.revokeObjectURL(url);
+        activeClipId = project.clips[project.clips.length - 1].id;
+        await loadPreview(activeClip());
+      } catch (error) { status(error.message || "Videon kunde inte läggas till.", true); }
+    }
+    refresh();event.target.value = "";
+  });
+  $("[data-audio-input]").addEventListener("change", async event => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    try {
+      const assetId = await engine.saveAsset(file);
+      const audio = document.createElement("audio");
+      const url = URL.createObjectURL(file);audio.src = url;
+      await new Promise((resolve,reject) => { audio.onloadedmetadata=resolve;audio.onerror=()=>reject(new Error("Ljudfilen kunde inte läsas."));audio.load(); });
+      project = engine.addAudioTrack(project,{assetId,name:file.name,duration:audio.duration,volume:0.8,loop:true,fadeIn:1,fadeOut:1});
+      URL.revokeObjectURL(url);
+      status("Musikspåret har lagts till. Det är din egen uppladdade ljudfil.");
+    } catch (error) { status(error.message || "Ljudfilen kunde inte läggas till.",true); }
+    event.target.value = "";
+  });
+  $("[data-apply-trim]").addEventListener("click", () => {
+    const clip = activeClip();if(!clip){status("Lägg till en video först.",true);return;}
+    try {
+      project = engine.setClipTrim(project,clip.id,Number($("[data-trim-in]").value),Number($("[data-trim-out]").value));
+      const next = {...clip,filter:$("[data-filter]").value};
+      project.clips = project.clips.map(item => item.id === clip.id ? next : item);
+      project = engine.parseProject(engine.serializeProject(project));
+      refresh();status("Klippet har uppdaterats.");
+    } catch(error) { status(error.message,true); }
+  });
+  $("[data-ratio]").addEventListener("change",event => { project.aspectRatio = event.target.value; });
+  $("[data-add-title]").addEventListener("click", () => {
+    const text = $("[data-title]").value.trim();
+    if (!text || !project.duration) { status("Skriv en text och lägg till video först.",true);return; }
+    try {
+      project = engine.addTextOverlay(project,{text,start:0,end:project.duration,position:$("[data-position]").value});
+      status("Texten har lagts till i filmen.");
+    } catch(error) { status(error.message,true); }
+  });
+  $("[data-save]").addEventListener("click", async () => {
+    try { await engine.saveProject(project);status("Utkastet är sparat på den här enheten."); }
+    catch(error) { status(error.message || "Utkastet kunde inte sparas.",true); }
+  });
+  $("[data-export]").addEventListener("click", async () => {
+    const button = $("[data-export]");
+    if (exportController) { exportController.abort();exportController=null;button.textContent="Rendera färdig video";status("Exporten avbröts.");return; }
+    if (!project.clips.length) { status("Lägg till minst ett klipp före export.",true);return; }
+    exportController = new AbortController();
+    button.textContent = "Avbryt export";
+    $("[data-download]").hidden = true;setProgress(0);
+    try {
+      const blob = await engine.exportProject(project,{
+        quality:$("[data-quality]").value,
+        originalVolume:Number($("[data-original-volume]").value)/100,
+        signal:exportController.signal,
+        onProgress:setProgress
+      });
+      if (exportedUrl) URL.revokeObjectURL(exportedUrl);
+      exportedUrl = URL.createObjectURL(blob);
+      const link = $("[data-download]");
+      link.href = exportedUrl;link.hidden = false;
+      link.textContent = "Hämta din färdiga video";
+      setProgress(1);status("Videon är renderad. Tryck på Hämta för att spara den.");
+    } catch(error) { status(error.message || "Exporten misslyckades.",true); }
+    finally { exportController=null;button.textContent="Rendera färdig video"; }
+  });
+  window.addEventListener("beforeunload", () => {
+    if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
+    if (exportedUrl) URL.revokeObjectURL(exportedUrl);
+  }, { once:true });
+  refresh();
+  status("Studio-motorn är laddad. Lägg till dina första klipp.");
+})();
