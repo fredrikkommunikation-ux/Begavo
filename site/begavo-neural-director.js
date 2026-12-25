@@ -11,6 +11,9 @@
 
   const MODEL_API_VERSION = 1;
   const MODEL_TASKS = new Set(["scene", "object", "action", "speech", "audio-event", "embedding", "tracking"]);
+  // Deliberately empty until exact weight files pass license, provenance and
+  // device qualification. Adapter-supplied flags are never trusted as proof.
+  const QUALIFIED_MODEL_WEIGHTS = new Map();
 
   function normalizeModelManifest(manifest) {
     if (!manifest || typeof manifest !== "object") return null;
@@ -25,7 +28,7 @@
       apiVersion: MODEL_API_VERSION, id, version, runtime: "local",
       capabilities: Object.freeze(capabilities),
       license: String(manifest.license || "unspecified").slice(0, 120),
-      weightsVerified: manifest.weightsVerified === true
+      weightsVerified: false
     });
   }
 
@@ -77,9 +80,13 @@
     const raw = await adapter.infer(input, { signal, apiVersion: MODEL_API_VERSION });
     checkAbort(signal);
     const observations = normalizeModelObservations(raw, duration);
-    // Unverified weights may be tested in isolation, but must never influence
-    // clip ranking or be presented as an active AI model in the product.
-    if (!manifest.weightsVerified) return { status: "unverified", manifest, observations: [], weightsVerified: false };
+    // Only an exact, reviewed model id/version/hash can be activated. The
+    // adapter cannot self-certify its own weights via a manifest boolean.
+    const qualificationKey = QUALIFIED_MODEL_WEIGHTS.get(manifest.id);
+    const suppliedHash = String(adapter.manifest.weightsSha256 || "").toLowerCase();
+    const verified = Boolean(qualificationKey && qualificationKey.version === manifest.version &&
+      qualificationKey.sha256 === suppliedHash && qualificationKey.license === manifest.license);
+    if (!verified) return { status: "unverified", manifest, observations: [], weightsVerified: false };
     return { status: "complete", manifest, observations, weightsVerified: true };
   }
 
