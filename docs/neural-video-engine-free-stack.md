@@ -22,10 +22,19 @@ A genuine diffusion-based video model cannot be hosted for free by a static webs
 ## Delivery sequence
 - [ ] Keep the existing local prototype isolated and clearly labelled.
 - [x] Add fail-closed client gates for image use, director image/prompt requests, and full-video export; server moderation endpoint remains to be implemented and verified.
-- [ ] Build a provider-neutral job API and ComfyUI adapter, disabled until a GPU endpoint is configured.
+- [x] Add a provider-neutral Worker job API for image-to-video generation and polling. It remains disabled until a free, trusted GPU adapter is configured.
 - [ ] Verify Wan 2.2 TI2V-5B checkpoint and dependency licenses; record exact hashes and notices.
 - [ ] Add automated tests for prompt/image moderation failures, timeouts, quota exhaustion, and output moderation.
 - [ ] Enable real generation only after a free, permitted GPU worker is available and the full safety/test suite passes.
 
 ## Rollout rules
 This is a draft development plan only. No production deployment, paid subscription, paid inference, or merge is authorized by this document.
+
+
+## BEGAVO image-to-video job adapter contract
+The Worker exposes:
+- `POST /api/neural-director/generate`: accepts `{prompt,imageDataUrl}`, re-runs server moderation, then submits a five-second 720p `wan2.2-ti2v-5b` image-to-video job to the configured endpoint.
+- `GET /api/neural-director/jobs/{id}`: reports queued/processing/completed/failed. A completed job is only reported as completed when the adapter attests that every generated frame was scanned and approved.
+- `GET /api/neural-director/jobs/{id}/video`: proxies the output only after full-frame approval and only from the configured endpoint's own HTTPS origin.
+
+Configuration is deliberately opt-in through Worker secrets `NEURAL_VIDEO_API_URL` and `NEURAL_VIDEO_API_KEY`. The adapter must implement `POST /v1/jobs` and `GET /v1/jobs/{id}`, accept the request fields shown in the Worker, and return a completed job with `moderation: {approved:true, coverage:"all_frames", scannedFrames:<positive integer>}` and a video URL on the same origin. No endpoint is configured, no GPU is provisioned, and the route returns 503 rather than switching to a paid provider. The browser has a real job/poll/playback flow but it cannot produce a clip until this free GPU service exists.
