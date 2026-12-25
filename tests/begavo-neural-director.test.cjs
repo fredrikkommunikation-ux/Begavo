@@ -437,3 +437,10 @@ test("reports video privacy without claiming the script itself made no network r
 test("standalone test page enables the same runtime gate used by Studio", () => {
   assert.match(testPage, /window\.__BEGAVO_NEURAL_DIRECTOR_ENABLED__\s*=\s*true/);
 });
+
+
+test("uses bounded resolution-aware bitrate for montage export", () => {
+  assert.match(source, /new Recorder\(stream, \{ \.\.\.recordingOptions, mimeType \}\)/);
+  assert.match(source, /videoBitsPerSecond: width >= 1000 \? 2400000 : 1400000/);
+  assert.match(source, /audioBitsPerSecond: 128000/);
+});
