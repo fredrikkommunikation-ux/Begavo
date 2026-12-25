@@ -1046,3 +1046,21 @@ test("supports glasses decoration on canvas contexts without roundRect", () => {
   director.drawFaceDecoration(ctx, 720, 1280, "glasses", [{x:.3,y:.3,width:.4,height:.3}]);
   assert.equal(calls.length, 2);
 });
+
+
+test("benchmark manifest is empty, versioned and split-ready without shipping user media", () => {
+  const manifestPath = require("node:path").join(__dirname, "fixtures/neural-director-benchmark-manifest.json");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+  assert.equal(manifest.schemaVersion, 1);
+  assert.equal(manifest.status, "empty-by-design");
+  assert.deepEqual(JSON.parse(JSON.stringify(manifest.splits)), ["train", "validation", "held-out-test"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(manifest.cases)), []);
+  assert.ok(manifest.requiredCaseFields.includes("mediaSha256"));
+  assert.ok(manifest.requiredCaseFields.includes("rightsReference"));
+  assert.ok(manifest.requiredCaseFields.includes("annotationVersion"));
+});
+
+test("EDL names image detail accurately instead of implying detail consistency", () => {
+  assert.match(source, /"image-detail"/);
+  assert.doesNotMatch(source, /"detail-consistency"/);
+});
