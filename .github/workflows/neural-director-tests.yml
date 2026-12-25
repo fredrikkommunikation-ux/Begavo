@@ -24,6 +24,7 @@ on:
     branches:
       - "feature/neural-director-local-analysis"
       - "feature/neural-director-voice-brief"
+      - "feature/neural-director-scene-graph"
     paths:
       - "site/begavo-neural-director.js"
       - "site/begavo-vfx-director.js"
