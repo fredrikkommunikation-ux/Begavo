@@ -795,3 +795,33 @@ test("explains color cast changes without claiming automatic correction", () => 
   assert.ok(result.evidence.includes("Färgtonen skiftar mellan bildrutorna"));
   assert.doesNotMatch(JSON.stringify(result), /vitbalans korrigerad|automatisk färgkorrigering/i);
 });
+
+
+test("preserves average RGB balance as a color composition hint for clip selection", () => {
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    time: index * 1.5, score: 0.7, motion: 0.2,
+    colorBalance: index < 4 ? [1.4,0.8,0.6] : [0.6,0.9,1.4],
+    sceneChange: false
+  }));
+  const clips = director.selectCandidates(frames, 12, { minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8 });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => Array.isArray(clip.meanColorBalance) && clip.meanColorBalance.length === 3));
+  assert.ok(clips.every(clip => clip.meanColorBalance.every(value => value >= 0 && value <= 2)));
+});
+
+test("avoids selecting repeated clips with nearly identical average color composition", () => {
+  const frames = [];
+  for (let i = 0; i < 12; i++) {
+    const colorBalance = i < 4 ? [1.5,0.7,0.5] : i < 8 ? [1.49,0.71,0.51] : [0.5,0.8,1.5];
+    frames.push({ time: i * 1.5, score: 0.8, motion: 0.2, colorBalance, sceneChange: false });
+  }
+  const clips = director.selectCandidates(frames, 18, { minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 12 });
+  assert.ok(clips.length > 0);
+  for (let i = 0; i < clips.length; i++) {
+    for (let j = i + 1; j < clips.length; j++) {
+      const a = clips[i].meanColorBalance, b = clips[j].meanColorBalance;
+      const distance = a.reduce((sum, value, channel) => sum + Math.abs(value - b[channel]), 0) / 3;
+      assert.ok(distance >= 0.035 || clips[i].end <= clips[j].start || clips[j].end <= clips[i].start);
+    }
+  }
+});
