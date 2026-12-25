@@ -601,6 +601,7 @@
         effect:section.querySelector("#begavoAIEffect").value,
         visualFx:section.querySelector("#begavoVisualFx").value,
         motionFx:section.querySelector("#begavoMotionFx").value,
+        faceFilter:section.querySelector("#begavoFaceFilter").value,
         overlayText:section.querySelector("#begavoOverlayText").value,
         textPosition:section.querySelector("#begavoTextPosition").value,
         soundtrack:section.querySelector("#begavoSoundtrack").value,
