@@ -25,7 +25,7 @@ with check (
   exists (
     select 1
     from public.begavo_videos v
-    where v.id = video_id and v.published = true
+    where v.id = video_id
   )
 );
 
