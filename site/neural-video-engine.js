@@ -66,19 +66,19 @@
     ctx.beginPath(); ctx.moveTo(0, ground); ctx.lineTo(w, ground); ctx.stroke(); ctx.globalAlpha = 1;
     const scale = Math.min((w * .72) / image.width, (h * .60) / image.height);
     const iw = image.width * scale, ih = image.height * scale;
-    const startX = w * .5, startY = ground - ih * .55;
-    const x = startX + ease * w * .04;
-    const y = startY + ease * ih * .34;
-    const angle = ease * (Math.PI * .48);
+    const x = w * .5 + ease * w * .035;
+    const angle = ease * (Math.PI * .49);
     ctx.save();
     ctx.globalAlpha = .25 + ease * .15;
     ctx.fillStyle = '#000'; ctx.filter = 'blur(13px)';
-    ctx.beginPath(); ctx.ellipse(x + ease*iw*.18, ground + 4, iw*.34, 13 + ease*7, 0, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x + ease*iw*.22, ground + 4, iw*.34, 13 + ease*7, 0, 0, Math.PI*2); ctx.fill();
     ctx.restore();
+    // Rotate around the lower centre so the subject tips onto the ground instead of spinning around its centre.
     ctx.save();
-    ctx.translate(x, y); ctx.rotate(angle);
+    ctx.translate(x, ground);
+    ctx.rotate(angle);
     ctx.shadowColor = '#0009'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8;
-    ctx.drawImage(image, -iw/2, -ih/2, iw, ih);
+    ctx.drawImage(image, -iw/2, -ih, iw, ih);
     ctx.restore();
     ctx.fillStyle = '#e8c27d'; ctx.font = '600 13px system-ui';
     ctx.fillText('BEGAVO NEURAL ENGINE · LOCAL PREVIEW', 18, 26);
@@ -128,9 +128,13 @@
   }
 
   input.addEventListener('change', e => loadImage(e.target.files && e.target.files[0]));
-  $('enginePreview').addEventListener('click', () => {
+  $('enginePreview').addEventListener('click', async () => {
     if (!image) { status.textContent='Ladda upp en frilagd bild först.'; return; }
-    animate(); status.textContent='Förhandsvisar gravitationsbaserat fall och syntetiskt ljudspår.';
+    const audio = makeAudio();
+    if (audio) await audio.context.resume();
+    animate();
+    status.textContent='Förhandsvisar fall runt markkontakten med syntetiskt effektljud.';
+    if (audio) setTimeout(() => audio.context.close(), 6500);
   });
   render.addEventListener('click', async () => {
     if (!image) { status.textContent='Ladda upp en bild först.'; return; }
