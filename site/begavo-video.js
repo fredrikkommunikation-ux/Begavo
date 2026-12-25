@@ -444,7 +444,7 @@
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
     const originalFile=selectedFile;
     exportButton.disabled=true;setStatus("Förbereder videoexporten…");
-    let recorder, canvasStream, musicTimer, raf, audioDestination, faceTracker=null;
+    let recorder, canvasStream, musicTimer, raf, exportTimeout=null, audioDestination, faceTracker=null;
     try{
       if(faceSticker){setStatus("Laddar ansiktsspårning…");faceTracker=await ensureFaceTracker();}
       setStatus("Skapar din färdiga video med ljud och musik…");
@@ -560,12 +560,15 @@
       await new Promise(resolve=>{if(Math.abs(preview.currentTime-trimStart)<.03)resolve();else preview.addEventListener("seeked",resolve,{once:true});});
       preview.playbackRate=playbackSpeed;
       recorder.start(250);
+      // Safety stop: prevent a stalled mobile decoder from recording forever.
+      exportTimeout=setTimeout(()=>{if(recorder&&recorder.state!=="inactive"){preview.pause();recorder.stop();}},Math.ceil(((trimEnd-trimStart)/playbackSpeed+12)*1000));
       await preview.play();
       draw();
       const stopAtTrim=()=>{if(preview.currentTime>=trimEnd&&recorder.state!=="inactive"){preview.pause();recorder.stop();}};
       preview.addEventListener("timeupdate",stopAtTrim);
       preview.onended=()=>{if(recorder.state!=="inactive")recorder.stop();};
       const blob=await done;
+      if(exportTimeout){clearTimeout(exportTimeout);exportTimeout=null;}
       clearInterval(musicTimer);cancelAnimationFrame(raf);
       preview.removeEventListener("timeupdate",stopAtTrim);
       stream.getTracks().forEach(track=>track.stop());
@@ -582,6 +585,7 @@
     }catch(error){
       if(recorder&&recorder.state!=="inactive")recorder.stop();
       if(musicTimer)clearInterval(musicTimer);
+      if(exportTimeout){clearTimeout(exportTimeout);exportTimeout=null;}
       if(canvasStream)canvasStream.getTracks().forEach(track=>track.stop());
       selectedFile=originalFile;
       console.error("BEGAVO video export:",error);
@@ -589,6 +593,8 @@
     }finally{
       exportButton.disabled=false;
       preview.playbackRate=1;
+      preview.onended=null;
+      if(audioDestination)audioDestination.stream.getTracks().forEach(track=>track.stop());
       if(studioPreviewSource&&audioDestination){
         studioPreviewSource.disconnect();
         if(studioAudioContext)studioPreviewSource.connect(studioAudioContext.destination);
