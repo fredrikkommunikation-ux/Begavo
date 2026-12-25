@@ -54,5 +54,5 @@ test("selected video analysis stays on-device and sends only aggregate measureme
   assert.match(frontend, /visual_analysis:visualAnalysis/);
   assert.doesNotMatch(frontend, /toDataURL\(|captureAiVideoFrames|frames\}/);
   assert.match(source, /rawAnalysis = body\?\.visual_analysis/);
-  assert.match(source, /Ingen bild skickades till extern AI/);
+  assert.match(frontend, /Ingen bild skickades till extern AI/);
 });
