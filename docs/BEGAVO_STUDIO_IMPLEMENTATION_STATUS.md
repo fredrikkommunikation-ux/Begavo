@@ -7,7 +7,7 @@ This branch is private development work and is not wired into the public BEGAVO 
 - Multiple local video clips and still-image scenes.
 - Non-destructive timeline ordering, clip splitting, trimming and removal.
 - Per-clip playback speed and simple fade-to-black transitions.
-- Text overlays with top, centre and bottom placement and precise start/end timing.
+- Text overlays with top, centre and bottom placement, timed display, automatic line wrapping and a high-contrast backing plate.
 - Browser speech-to-text dictation to enter caption text, with user review before adding it.
 - Export timed text overlays as a UTF-8 SubRip (.srt) subtitle file.
 - Still-image scenes display correctly in the workbench preview.
