@@ -74,6 +74,23 @@ test("rejects invalid trims and split positions", () => {
   assert.throws(() => engine.splitClip(project, "clip", 10), RangeError);
 });
 
+
+test("accounts for playback speed and manages independent audio tracks", () => {
+  let project = engine.createProject({ id: "p4" });
+  project = engine.addClip(project, {
+    id: "fast", assetId: "local-fast", duration: 10, playbackRate: 2
+  });
+  assert.equal(project.duration, 5);
+  project = engine.addAudioTrack(project, {
+    id: "music", assetId: "local-music", duration: 20,
+    start: 0, volume: 0.25, fadeIn: 1, fadeOut: 2, loop: true
+  });
+  assert.equal(project.audioTracks[0].volume, 0.25);
+  assert.equal(project.audioTracks[0].loop, true);
+  project = engine.removeAudioTrack(project, "music");
+  assert.equal(project.audioTracks.length, 0);
+});
+
 test("adds text overlays and round-trips project JSON", () => {
   let project = engine.addClip(engine.createProject({ id: "p3" }), {
     id: "clip", assetId: "local", duration: 8
