@@ -280,6 +280,43 @@ test("uses motion hints to rank moments and keeps scene changes separate", () =>
   assert.ok(clips.some(clip => clip.sceneChange), "scene changes should be tracked independently");
 });
 
+test("measures local audio-window energy without browser audio playback", () => {
+  const samples = new Float32Array(48000);
+  for (let i = 0; i < samples.length; i++) samples[i] = i % 2 ? 0.25 : -0.25;
+  const buffer = {
+    sampleRate: 48000,
+    length: samples.length,
+    numberOfChannels: 1,
+    getChannelData: () => samples
+  };
+  const energy = director.audioWindowEnergy(buffer, 0.5, 0.2);
+  assert.ok(energy > 0.9 && energy <= 1);
+  assert.equal(director.audioWindowEnergy(null, 0.5), 0);
+});
+
+test("adds audio energy and transient signals to candidate ranking", () => {
+  const frames = [
+    { time: 0, score: 0.6, motion: 0.2, audioEnergy: 0.05, audioTransient: 0, sceneChange: false },
+    { time: 1.5, score: 0.6, motion: 0.2, audioEnergy: 0.1, audioTransient: 0.05, sceneChange: false },
+    { time: 3, score: 0.6, motion: 0.2, audioEnergy: 0.95, audioTransient: 0.85, sceneChange: false },
+    { time: 4.5, score: 0.6, motion: 0.2, audioEnergy: 0.9, audioTransient: 0, sceneChange: false },
+    { time: 6, score: 0.6, motion: 0.2, audioEnergy: 0.1, audioTransient: 0, sceneChange: false },
+    { time: 7.5, score: 0.6, motion: 0.2, audioEnergy: 0.1, audioTransient: 0, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 9, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 30
+  });
+  assert.ok(clips.some(clip => clip.audioEnergy > 0.5));
+  assert.ok(clips.every(clip => clip.audioTransient >= 0 && clip.audioTransient <= 1));
+});
+
+test("keeps local audio analysis optional and bounded for mobile memory", () => {
+  assert.match(source, /file\.size > 20 \* 1024 \* 1024 \|\| duration > 180/);
+  assert.match(source, /context\.decodeAudioData\(encoded\)/);
+  assert.match(source, /audioAnalyzed: Boolean\(audioEnergies\)/);
+  assert.match(source, /videoUploaded: false, remoteInferenceUsed: false/);
+});
+
 test("scores temporal consistency instead of relying on isolated high-quality frames", () => {
   const frames = [
     { time: 0, score: 0.95, motion: 0.1, sceneChange: false },
