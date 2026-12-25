@@ -77,7 +77,7 @@
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
     if(typeof enableSaveVideo==="function")enableSaveVideo();
-    if(saveOriginalButton){saveOriginalButton.hidden=!selectedFile||name!=="capture";saveOriginalButton.disabled=!selectedFile;}
+    if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   }
   async function saveFinalDraft(){
@@ -809,7 +809,7 @@
     if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
-  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"capture");if(saveOriginalButton)saveOriginalButton.hidden=studioRendered;}});
+  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"edit");if(saveOriginalButton)saveOriginalButton.hidden=true;}});
   const client=getClient();
   if(client){
     client.auth.onAuthStateChange(()=>updateAuth());
