@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { File } from "node:buffer";
+
+if (!globalThis.File) globalThis.File = File;
+const workerSource = await readFile(new URL("../worker.js", import.meta.url), "utf8");
+const { default: worker } = await import(
+  "data:text/javascript;base64," + Buffer.from(workerSource).toString("base64")
+);
+
+const makeVideoRequest = () => {
+  const form = new FormData();
+  form.append("video", new Blob([new Uint8Array(2048)], { type: "video/mp4" }), "test.mp4");
+  form.append("workflow", "strict");
+  return new Request("https://begavo.se/api/neural-director/moderate-video", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se" },
+    body: form
+  });
+};
+
+test("readiness never reports ready when secrets are missing", async () => {
+  const response = await worker.fetch(
+    new Request("https://begavo.se/api/neural-director/status"),
+    {}
+  );
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.equal(body.moderationConfigured, false);
+  assert.equal(body.videoEngineConfigured, false);
+  assert.equal(body.ready, false);
+  assert.equal(body.freeOnly, true);
+});
+
+test("video moderation fails closed when provider is not configured", async () => {
+  const response = await worker.fetch(makeVideoRequest(), {});
+  assert.equal(response.status, 503);
+  assert.equal((await response.json()).approved, false);
+});
+
+test("video moderation accepts only a complete successful all-frame scan", async () => {
+  const originalFetch = globalThis.fetch;
+  let calledUrl = "";
+  globalThis.fetch = async (url, init) => {
+    calledUrl = String(url);
+    assert.equal(init.method, "POST");
+    assert.equal(init.headers.authorization, "Bearer test-secret");
+    return new Response(JSON.stringify({
+      status: "success",
+      summary: { action: "accept" },
+      unchecked: [],
+      scannedFrames: 49
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(makeVideoRequest(), {
+      MODERATION_API_URL: "https://moderator.example",
+      MODERATION_API_KEY: "test-secret"
+    });
+    assert.equal(calledUrl, "https://moderator.example/v1/video");
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), {
+      approved: true,
+      coverage: "all_frames",
+      scannedFrames: 49
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("video moderation rejects incomplete scans even when provider says accept", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    status: "success",
+    summary: { action: "accept" },
+    unchecked: [17],
+    scannedFrames: 48
+  }), { status: 200, headers: { "content-type": "application/json" } });
+  try {
+    const response = await worker.fetch(makeVideoRequest(), {
+      MODERATION_API_URL: "https://moderator.example",
+      MODERATION_API_KEY: "test-secret"
+    });
+    assert.equal(response.status, 422);
+    assert.equal((await response.json()).approved, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
