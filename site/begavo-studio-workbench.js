@@ -155,6 +155,9 @@
       $("[data-trim-in]").value = clip.inPoint;
       $("[data-trim-out]").value = clip.outPoint;
       $("[data-filter]").value = clip.filter || "none";
+      $("[data-motion]").value = clip.motion || "ken-burns";
+      $("[data-speed]").value = String(clip.playbackRate || 1);
+      $("[data-transition]").value = clip.transitionIn > 0 || clip.transitionOut > 0 ? "fade" : "cut";
       $("[data-preview-note]").textContent = clip.name + " · " + video.duration.toFixed(1) + " sekunder";
     };
     status("Klippet är klart att redigera.");
@@ -267,7 +270,8 @@
     const clip = activeClip();if(!clip){status("Lägg till en video först.",true);return;}
     try {
       project = engine.setClipTrim(project,clip.id,Number($("[data-trim-in]").value),Number($("[data-trim-out]").value));
-      const next = {...clip,filter:$("[data-filter]").value,motion:$("[data-motion]").value};
+      const fade = $("[data-transition]").value === "fade" ? 0.35 : 0;
+      const next = {...clip,filter:$("[data-filter]").value,motion:$("[data-motion]").value,playbackRate:Number($("[data-speed]").value),transitionIn:fade,transitionOut:fade};
       project.clips = project.clips.map(item => item.id === clip.id ? next : item);
       project = engine.parseProject(engine.serializeProject(project));
       refresh();status("Klippet har uppdaterats.");
