@@ -78,6 +78,14 @@ test("exposes the isolated multi-clip renderer", () => {
   assert.equal(typeof director.renderPlanToBlob, "function");
 });
 
+test("requests mobile audio playback permission before asynchronous metadata waits", () => {
+  const resumeAt = source.indexOf("const audioResumePromise = audioContext.resume()");
+  const metadataWaitAt = source.indexOf('await waitFor(video, "loadedmetadata"');
+  assert.ok(resumeAt >= 0);
+  assert.ok(metadataWaitAt > resumeAt, "audio resume must be requested before metadata wait");
+  assert.match(source, /await audioResumePromise/);
+});
+
 test("checks browser media recording capabilities before rendering", () => {
   const supported = {
     MediaRecorder: Object.assign(function MediaRecorder() {}, { isTypeSupported: () => true }),
