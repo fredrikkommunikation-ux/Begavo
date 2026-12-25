@@ -7,6 +7,7 @@ on:
       - "site/begavo-video.js"
       - "site/begavo-video-engine.js"
       - "site/index.html"
+      - "tests/begavo-video-engine.test.cjs"
       - ".github/workflows/validate-begavo-video-ai.yml"
   push:
     branches:
@@ -35,3 +36,6 @@ jobs:
 
       - name: Syntax-check browser video engine
         run: node --check site/begavo-video-engine.js && node --check site/begavo-video.js
+
+      - name: Test BEGAVO timeline engine
+        run: node --test tests/begavo-video-engine.test.cjs
