@@ -18,6 +18,7 @@ const sandbox = {
   Array,
   String,
   Number,
+  URL,
   TypeError,
   RangeError,
   Error,
