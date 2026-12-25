@@ -4,7 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
-from PIL import Image
+from PIL import Image, ImageOps
 import requests
 import torch
 from diffsynth.utils.data import save_video
@@ -15,6 +15,7 @@ JOBS = {}
 LOCK = threading.Lock()
 POOL = ThreadPoolExecutor(max_workers=1)
 API_TOKEN = os.environ["BEGAVO_GPU_API_TOKEN"]
+PUBLIC_BASE = os.environ.get("BEGAVO_GPU_PUBLIC_BASE", "")
 WORKER_BASE = os.environ["BEGAVO_WORKER_BASE"].rstrip("/")
 OUT_DIR = Path("/content/begavo-api-jobs")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
