@@ -217,10 +217,10 @@
       .slice()
       .sort((a, b) => Number(a.start) - Number(b.start));
     return captions.map((item, index) =>
-      (index + 1) + "\\n" +
-      formatSrtTime(item.start) + " --> " + formatSrtTime(item.end) + "\\n" +
-      String(item.text).replace(/\\r\\n?/g, "\\n").trim()
-    ).join("\\n\\n") + (captions.length ? "\\n" : "");
+      (index + 1) + "\n" +
+      formatSrtTime(item.start) + " --> " + formatSrtTime(item.end) + "\n" +
+      String(item.text).replace(/\r\n?/g, "\n").trim()
+    ).join("\n\n") + (captions.length ? "\n" : "");
   }
 
   // Only BEGAVO library tracks with documented sync + redistribution rights may be selected.
