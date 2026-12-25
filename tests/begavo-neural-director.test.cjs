@@ -7,6 +7,7 @@ const source = fs.readFileSync(require("node:path").join(__dirname, "../site/beg
 const windowStub = { __BEGAVO_NEURAL_DIRECTOR_DEV__: true };
 vm.runInNewContext(source, { window: windowStub, Blob, DOMException, AbortController, Object, Number, Math, String, Float32Array });
 const director = windowStub.BEGAVO_NeuralDirector;
+const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
 
 test("creates a sorted render plan with exact output duration", () => {
   const plan = director.createRenderPlan({
@@ -185,4 +186,13 @@ test("plans subtle fades only at internal montage boundaries", () => {
   assert.equal(opacity(0, 2, 2, 3, 0.2), 1);
   assert.equal(opacity(2, 0, 2, 3, 0.2), 0);
   assert.equal(opacity(0, 0, 1, 2, 0), 0);
+});
+
+
+test("releases local preview and rendered object URLs when replacing files or leaving the page", () => {
+  assert.match(testPage, /if\s*\(sourceUrl\)\s*\{\s*URL\.revokeObjectURL\(sourceUrl\)/);
+  assert.match(testPage, /source\.pause\(\);source\.removeAttribute\("src"\);source\.load\(\)/);
+  assert.match(testPage, /window\.addEventListener\("pagehide"/);
+  assert.match(testPage, /URL\.revokeObjectURL\(sourceUrl\)/);
+  assert.match(testPage, /URL\.revokeObjectURL\(outputUrl\)/);
 });
