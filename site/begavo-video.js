@@ -39,7 +39,7 @@
     if(!selectedFile)return;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
+      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,prompt:form.querySelector("#begavoPromptDescription")?.value||"",savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");const store=tx.objectStore("drafts");store.put({...values,kind:"original"},"original");store.delete("final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       return true;
@@ -55,8 +55,8 @@
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
       preview.hidden=false;
-      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
-        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
+      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoPromptDescription","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
+        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoPromptDescription:"prompt",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=(id==="begavoAIEffect"&&["portraitGlow","soft"].includes(values[key]))?"none":values[key];
       });
       preview.onloadedmetadata=()=>{
@@ -76,6 +76,25 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const getClient = () => { try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; } catch (_) { return null; } };
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
+  const promptDescription=section.querySelector("#begavoPromptDescription");
+  const voicePromptButton=section.querySelector("[data-voice-prompt]");
+  if(promptDescription){promptDescription.addEventListener("input",()=>saveDraft());promptDescription.addEventListener("change",()=>saveDraft());}
+  if(voicePromptButton)voicePromptButton.addEventListener("click",()=>{
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SpeechRecognition){setStatus("Röstinmatning stöds inte i den här webbläsaren. Skriv instruktionen i rutan i stället.",true);return;}
+    const recognition=new SpeechRecognition();
+    recognition.lang=(document.documentElement.lang||"sv").toLowerCase().startsWith("sv")?"sv-SE":(document.documentElement.lang||"en-US");
+    recognition.interimResults=false;recognition.continuous=false;
+    voicePromptButton.disabled=true;voicePromptButton.textContent="🎙️ Lyssnar…";
+    recognition.onresult=event=>{
+      const spoken=Array.from(event.results||[]).map(result=>result[0]?.transcript||"").join(" ").trim();
+      if(spoken){promptDescription.value=(promptDescription.value.trim()?promptDescription.value.trim()+" ":"")+spoken;saveDraft();setStatus("Din talade instruktion är infogad. Läs igenom och ändra texten om du vill.");}
+    };
+    recognition.onerror=event=>setStatus(event.error==="not-allowed"?"Mikrofonåtkomst nekades. Tillåt mikrofonen i webbläsaren eller skriv instruktionen.":"Kunde inte tolka talet. Försök igen eller skriv instruktionen.",true);
+    recognition.onend=()=>{voicePromptButton.disabled=false;voicePromptButton.textContent="🎙️ Prata in instruktion";};
+    try{recognition.start();setStatus("Lyssnar. Beskriv videon eller ändringen du vill göra.");}
+    catch(error){voicePromptButton.disabled=false;voicePromptButton.textContent="🎙️ Prata in instruktion";setStatus("Kunde inte starta mikrofonen. Kontrollera mikrofontillståndet.",true);}
+  });
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
   const captureStage=section.querySelector('[data-studio-stage="capture"]');
   const thumbnailButton=document.createElement("button");
@@ -120,36 +139,48 @@
       return true;
     }catch(error){console.warn("BEGAVO final draft save:",error);return false;}
   }
-  function stopBeat(){ if(beatTimer){clearInterval(beatTimer);beatTimer=null;} if(audioContext){audioContext.close().catch(()=>{});audioContext=null;} }
-  function playOriginalBeat(preset){
-    stopBeat();
-    if(!preset || preset==="none") return;
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx) return;
-    audioContext=new Ctx();
-    const ctx=audioContext;
-    const master=ctx.createGain(); master.gain.value=.12; master.connect(ctx.destination);
-    const patterns={
-      pulse:[110,0,165,0,110,0,196,0],
-      calm:[220,0,261.63,0,196,0,261.63,0],
-      electro:[55,0,82.4,0,110,0,82.4,0]
-    };
-    const notes=patterns[preset]||patterns.pulse;
+  function stopBeat(){if(beatTimer){clearInterval(beatTimer);beatTimer=null;}if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}}
+  // Original BEGAVO music beds are synthesized in-browser: no third-party recordings or samples.
+  const originalMusicStyles={
+    cinematic:{bpm:82,wave:"sine",notes:[261.63,329.63,392,329.63,293.66,349.23,440,349.23],bass:65.41},
+    upbeat:{bpm:112,wave:"triangle",notes:[392,493.88,587.33,493.88,440,523.25,659.25,523.25],bass:98},
+    electronic:{bpm:124,wave:"sawtooth",notes:[110,164.81,220,164.81,123.47,185,246.94,185],bass:55},
+    ambient:{bpm:68,wave:"sine",notes:[523.25,659.25,783.99,659.25,440,554.37,659.25,554.37],bass:110},
+    lofi:{bpm:86,wave:"triangle",notes:[293.66,349.23,440,392,261.63,329.63,392,349.23],bass:73.42},
+    acoustic:{bpm:96,wave:"sine",notes:[329.63,392,493.88,392,293.66,349.23,440,349.23],bass:82.41},
+    corporate:{bpm:104,wave:"triangle",notes:[392,493.88,587.33,659.25,523.25,587.33,659.25,783.99],bass:98},
+    funk:{bpm:108,wave:"square",notes:[146.83,196,220,293.66,174.61,220,261.63,349.23],bass:73.42},
+    pulse:{bpm:100,wave:"triangle",notes:[110,0,165,0,110,0,196,0],bass:55},
+    calm:{bpm:72,wave:"sine",notes:[220,0,261.63,0,196,0,261.63,0],bass:110},
+    electro:{bpm:120,wave:"sawtooth",notes:[55,0,82.4,0,110,0,82.4,0],bass:55}
+  };
+  function startOriginalMusic(ctx,preset,destination,volume=.18){
+    const style=originalMusicStyles[preset];if(!style||!ctx||!destination)return null;
+    const master=ctx.createGain();master.gain.value=volume;master.connect(destination);
     let step=0;
-    const hit=()=>{
-      const now=ctx.currentTime, freq=notes[step%notes.length];
-      if(freq){
-        const osc=ctx.createOscillator(), gain=ctx.createGain();
-        osc.type=preset==="calm"?"sine":"triangle";
-        osc.frequency.setValueAtTime(freq,now);
-        gain.gain.setValueAtTime(.0001,now);
-        gain.gain.exponentialRampToValueAtTime(.22,now+.025);
-        gain.gain.exponentialRampToValueAtTime(.0001,now+.24);
-        osc.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+.26);
+    const tick=()=>{
+      const now=ctx.currentTime,frequency=style.notes[step%style.notes.length];
+      if(frequency){
+        const osc=ctx.createOscillator(),env=ctx.createGain();osc.type=style.wave;osc.frequency.setValueAtTime(frequency,now);
+        env.gain.setValueAtTime(.0001,now);env.gain.exponentialRampToValueAtTime(.22,now+.025);env.gain.exponentialRampToValueAtTime(.0001,now+.19);
+        osc.connect(env);env.connect(master);osc.start(now);osc.stop(now+.21);
+      }
+      if(step%4===0){
+        const bass=ctx.createOscillator(),bassEnv=ctx.createGain();bass.type="sine";bass.frequency.setValueAtTime(style.bass,now);
+        bassEnv.gain.setValueAtTime(.0001,now);bassEnv.gain.exponentialRampToValueAtTime(.16,now+.018);bassEnv.gain.exponentialRampToValueAtTime(.0001,now+.28);
+        bass.connect(bassEnv);bassEnv.connect(master);bass.start(now);bass.stop(now+.3);
+        const kick=ctx.createOscillator(),kickEnv=ctx.createGain();kick.type="sine";kick.frequency.setValueAtTime(105,now);kick.frequency.exponentialRampToValueAtTime(42,now+.12);
+        kickEnv.gain.setValueAtTime(.0001,now);kickEnv.gain.exponentialRampToValueAtTime(.12,now+.008);kickEnv.gain.exponentialRampToValueAtTime(.0001,now+.14);
+        kick.connect(kickEnv);kickEnv.connect(master);kick.start(now);kick.stop(now+.15);
       }
       step++;
     };
-    hit(); beatTimer=setInterval(hit,300);
+    tick();return setInterval(tick,60000/style.bpm/2);
+  }
+  function playOriginalBeat(preset){
+    stopBeat();if(!preset||preset==="none")return;
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+    audioContext=new Ctx();beatTimer=startOriginalMusic(audioContext,preset,audioContext.destination,.14);
   }
   async function loadFeed(){
     const client=getClient();
@@ -504,18 +535,7 @@
       const originalGain=ctx.createGain();originalGain.gain.value=originalVolume;
       studioPreviewSource.connect(originalGain);originalGain.connect(audioDestination);originalGain.connect(ctx.destination);
       if(preset!=="none"){
-        const musicGain=ctx.createGain();musicGain.gain.value=musicVolume;musicGain.connect(audioDestination);
-        const patterns={pulse:[110,0,165,0,110,0,196,0],calm:[220,0,261.63,0,196,0,261.63,0],electro:[55,0,82.4,0,110,0,82.4,0]};
-        const notes=patterns[preset]||patterns.pulse;let beat=0;
-        const hit=()=>{
-          const freq=notes[beat%notes.length],now=ctx.currentTime;beat++;
-          if(!freq)return;
-          const osc=ctx.createOscillator(),gain=ctx.createGain();
-          osc.type=preset==="calm"?"sine":"triangle";osc.frequency.setValueAtTime(freq,now);
-          gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.65,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.23);
-          osc.connect(gain);gain.connect(musicGain);osc.start(now);osc.stop(now+.25);
-        };
-        hit();musicTimer=setInterval(hit,300);
+        musicTimer=startOriginalMusic(ctx,preset,audioDestination,musicVolume);
       }
       const canvas=document.createElement("canvas");
       const canvasSizes=exportQuality==="1080"?{portrait:[1080,1920],square:[1080,1080],landscape:[1920,1080]}:{portrait:[720,1280],square:[720,720],landscape:[1280,720]};
@@ -581,7 +601,7 @@
         }
         // Permanent, discreet BEGAVO brand mark embedded in every exported video.
         ctx2d.save();
-        ctx2d.globalAlpha=.88;
+        ctx2d.globalAlpha=.68;
         ctx2d.font="900 27px Arial,Helvetica,sans-serif";
         ctx2d.textAlign="left";
         ctx2d.textBaseline="middle";
