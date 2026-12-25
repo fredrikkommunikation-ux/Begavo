@@ -10,26 +10,34 @@ Build a BEGAVO-owned image-to-video workflow: the user describes an action (or d
 
 ## Free-first stack
 1. **Director and orchestration:** retain the existing Cloudflare Worker + Workers AI model for scene planning. Enforce a hard free-tier budget: do not switch to a paid Workers plan or paid model; stop requests gracefully when the documented free daily allowance is exhausted.
-2. **Open video model candidate:** evaluate Alibaba Wan 2.2 TI2V-5B first for image-to-video and text-to-video. The upstream model card identifies Apache-2.0. Before production use, pin the exact checkpoint, verify its own model-card/license and all dependency licenses, and retain required notices. Do not assume every Wan-family checkpoint has identical terms.
-3. **Inference runtime:** use ComfyUI or a minimal dedicated inference service as an adapter behind a BEGAVO-owned API. Keep the model endpoint configurable; do not bind the browser directly to a third-party provider. No Hugging Face dependency is required by the BEGAVO application; use the upstream ModelScope distribution route if it meets the exact checkpoint's terms.
+2. **Open video model candidate:** evaluate Alibaba Wan 2.2 TI2V-5B first for image-to-video and text-to-video. Before production use, pin the exact checkpoint, verify its own model-card/license and all dependency licenses, and retain required notices. Do not assume every Wan-family checkpoint has identical terms.
+3. **Inference runtime:** use DiffSynth-Studio's VRAM management/offload or ComfyUI behind a BEGAVO-owned API. Keep the model endpoint configurable; do not bind the browser directly to a third-party provider. Use the ModelScope distribution route, not Hugging Face.
 4. **Sound and finishing:** keep BEGAVO's Web Audio Foley prototype as a fallback; add generated or layered sound only when its source and license are verified. Mux audio/video and encode the final output server-side when a GPU worker is available.
 5. **Safety gate:** prompt moderation before model inference; input-image moderation before image conditioning; generated-frame moderation before preview, export, or publication. Fail closed if moderation errors, times out, or returns an uncertain result. Do not treat keyword filters or client-side heuristics as image moderation.
 6. **Resource limits:** queue jobs, cap duration/resolution/frame count, set per-user concurrency limits, and automatically reject jobs when the free compute quota is exhausted. Never silently incur paid GPU/API costs.
 
+## Mobile-first free GPU test
+A Colab notebook has been added at `notebooks/begavo-free-gpu-engine.ipynb`. It is designed to open in a phone browser and run in Colab's temporary free GPU runtime. It installs DiffSynth-Studio, obtains Wan 2.2 TI2V-5B through ModelScope, accepts a test image, and attempts a short 832×480 render. It uses a safe fixed moped prompt and downloads the MP4 to the phone. The notebook is an experimental bootstrap, not a deployed BEGAVO service; it has not yet been executed end-to-end in a live Colab GPU session.
+
+Colab explicitly states that free GPU availability and limits fluctuate and are not guaranteed. The notebook must never select a paid plan or purchase compute. A session can end and the user may need to start again. See the [Colab resource limits](https://research.google.com/colaboratory/faq.html).
+
+The Wan 2.2 TI2V-5B reference implementation supports image-to-video and 720p/24 fps, while the notebook deliberately starts at a smaller resolution and frame count. DiffSynth-Studio provides disk/CPU/GPU offload and quantization options for limited VRAM. A free T4/P100 may still fail because of VRAM, disk, RAM, package compatibility, or runtime quota; treat the notebook as a hardware experiment rather than a promise of successful rendering.
+
 ## Honest infrastructure constraint
-A genuine diffusion-based video model cannot be hosted for free by a static website or run reliably on an ordinary phone browser. The official Wan 2.2 TI2V-5B instructions describe a 5-second 720p render in under 9 minutes on a consumer GPU and give a single-GPU example requiring at least 24 GB VRAM. Model weights and supporting encoders also require a large download. Until BEGAVO has access to a permitted GPU worker, the current local 2.5D animation remains the only runnable no-hosted-GPU fallback. Do not label it as AI-generated video.
+A genuine diffusion-based video model cannot be hosted for free by a static website or run reliably on an ordinary phone browser. The official Wan 2.2 TI2V-5B example describes a single-GPU 720p run requiring at least 24 GB VRAM. Until BEGAVO has access to a permitted GPU worker, a Colab notebook is only a temporary test route; it is not a permanent server. The current local 2.5D animation remains the only browser-only fallback. Do not label it as AI-generated video.
 
 ## Delivery sequence
-- [ ] Keep the existing local prototype isolated and clearly labelled.
+- [x] Keep the existing local prototype isolated and clearly labelled.
 - [x] Add fail-closed client gates for image use, director image/prompt requests, and full-video export; server moderation endpoint remains to be implemented and verified.
 - [x] Add a provider-neutral Worker job API for image-to-video generation and polling. It remains disabled until a free, trusted GPU adapter is configured.
+- [x] Add a mobile-oriented Colab notebook for a free-GPU feasibility test (not yet run end-to-end).
+- [ ] Execute the notebook on an actually assigned free GPU; record GPU model, VRAM, disk use, model download result, render result and elapsed time.
 - [ ] Verify Wan 2.2 TI2V-5B checkpoint and dependency licenses; record exact hashes and notices.
 - [ ] Add automated tests for prompt/image moderation failures, timeouts, quota exhaustion, and output moderation.
 - [ ] Enable real generation only after a free, permitted GPU worker is available and the full safety/test suite passes.
 
 ## Rollout rules
 This is a draft development plan only. No production deployment, paid subscription, paid inference, or merge is authorized by this document.
-
 
 ## BEGAVO image-to-video job adapter contract
 The Worker exposes:
