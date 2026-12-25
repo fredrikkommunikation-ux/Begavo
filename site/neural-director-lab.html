@@ -29,12 +29,20 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <body>
 <main>
 <header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO</div></header>
-<h1>Du beskriver.<br><span style="color:var(--gold)">Regissören planerar.</span></h1>
-<p class="lead">Skriv eller prata om vad som ska hända i filmen. Teststudion gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. AI-regissören analyserar din idé via BEGAVO:s säkra serveranslutning och väljer själv antal scener. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
+<h1>Börja hur du vill.<br><span style="color:var(--gold)">Regissören tar över.</span></h1>
+<p class="lead">Börja med en bild eller beskriv din idé med text eller röst. AI-regissören analyserar underlaget och gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. AI-regissören analyserar din idé via BEGAVO:s säkra serveranslutning och väljer själv antal scener. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
 
 <section class="panel">
-<label for="idea">Vad ska hända i filmen?</label>
-<textarea id="idea" maxlength="1600" placeholder="Exempel: En moped står ensam på en mörk väg. Motorn startar, kameran åker nära framhjulet och mopeden kör iväg medan gnistor flyger bakom den. Dramatiskt, realistiskt och filmiskt."></textarea>
+<label for="imageFile">Börja med en bild eller film – om du vill</label>
+<input id="imageFile" type="file" accept="image/*">
+<p class="hint">Ladda upp en bild som AI-regissören kan använda som visuellt underlag. Bilden skickas till AI-tjänsten för analys. Video kan du lägga till längre ned för lokal förhandsvisning.</p>
+<img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:14px;margin-top:12px">
+<div class="status" id="imageStatus" aria-live="polite">Du kan också börja med att beskriva din idé direkt.</div>
+</section>
+
+<section class="panel">
+<label for="idea">Vad vill du ska hända? (valfritt om du laddat upp en bild)</label>
+<textarea id="idea" maxlength="1600" placeholder="Exempel: Låt mopeden börja brinna och explodera filmiskt. Eller lämna tomt och låt AI-regissören föreslå en idé utifrån bilden. Motorn startar, kameran åker nära framhjulet och mopeden kör iväg medan gnistor flyger bakom den. Dramatiskt, realistiskt och filmiskt."></textarea>
 <div class="actions">
 <button id="mic" type="button">🎙️ Prata in</button>
 <button id="clear" type="button">Rensa</button>
@@ -93,15 +101,19 @@ function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;'
 async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none';
- if(!prompt){status.textContent='Skriv eller prata in vad som ska hända först.';return;}
+ const imageFile=$('imageFile').files&&$('imageFile').files[0];
+ if(!prompt&&!imageFile){status.textContent='Börja med att ladda upp en bild eller skriv/prata in din idé.';return;}
+ if(imageFile&&(!imageFile.type.startsWith('image/')||imageFile.size>4*1024*1024)){status.textContent='Välj en bild på högst 4 MB.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
  try{
+  let imageDataUrl=null;
+  if(imageFile){imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(imageFile);});}
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
   try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt}),signal:controller.signal,cache:'no-store'});
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt||'Analysera den uppladdade bilden och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrl}),signal:controller.signal,cache:'no-store'});
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
   } finally { clearTimeout(timeout); }
