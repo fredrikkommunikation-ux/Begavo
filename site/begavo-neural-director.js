@@ -237,6 +237,27 @@
     return result;
   }
 
+  function planTransitions(clips) {
+    if (!Array.isArray(clips)) return [];
+    return clips.map((clip, index) => {
+      const hasNext = index < clips.length - 1;
+      if (!hasNext) return { ...clip, transitionSeconds: 0 };
+      const motion = clamp(finite(clip.motion, 0), 0, 1);
+      const transient = clamp(finite(clip.audioTransient, 0), 0, 1);
+      const rhythm = clamp(finite(clip.rhythmAlignment, 0), 0, 1);
+      // Faster boundaries preserve impact around cuts and energetic moments;
+      // calmer moments receive a slightly longer, still subtle dip to black.
+      const transitionSeconds = clip.sceneChange || motion >= 0.65 || transient >= 0.55
+        ? 0.08
+        : rhythm >= 0.7
+          ? 0.12
+          : motion <= 0.2 && transient <= 0.15
+            ? 0.28
+            : 0.18;
+      return { ...clip, transitionSeconds };
+    });
+  }
+
   function normalizeOptions(options) {
     const c = { ...DEFAULTS, ...options };
     c.sampleRate = clamp(finite(c.sampleRate, DEFAULTS.sampleRate), .25, 4);
@@ -276,7 +297,7 @@
       if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > sourceDuration + .001) {
         throw new RangeError("Ett klipp ligger utanför videons tidsgränser.");
       }
-      return { id: String(clip.id || "shot-" + (index + 1)), sourceStart: start, sourceEnd: end, duration: Number((end - start).toFixed(3)) };
+      return { id: String(clip.id || "shot-" + (index + 1)), sourceStart: start, sourceEnd: end, duration: Number((end - start).toFixed(3)), transitionSeconds: clamp(finite(clip.transitionSeconds, 0.18), 0, 1) };
     }).sort((a, b) => a.sourceStart - b.sourceStart);
     const ids = new Set();
     for (const clip of clips) {
@@ -556,7 +577,7 @@
         paint.fillStyle = "#d2d7dc";
         paint.fillText("VO", brandX + paint.measureText("BEGA").width, brandY);
         paint.restore();
-        const opacity = transitionOpacity(elapsed, remaining, clipIndex, validated.clips.length, transitionSeconds);
+        const opacity = transitionOpacity(elapsed, remaining, clipIndex, validated.clips.length, clip.transitionSeconds ?? transitionSeconds);
         if (opacity > 0) {
           paint.fillStyle = "rgba(0, 0, 0, " + opacity.toFixed(3) + ")";
           paint.fillRect(0, 0, width, height);
@@ -727,7 +748,7 @@
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const ranked = selectCandidates(frames, video.duration, config);
-      const chosen = snapClipsToBeats(ranked, audioRhythm.beatTimes, audioRhythm.confidence, video.duration);
+      const chosen = planTransitions(snapClipsToBeats(ranked, audioRhythm.beatTimes, audioRhythm.confidence, video.duration));
       if (audioRhythm.confidence >= 0.35 && audioRhythm.beatTimes.length) {
         for (const clip of chosen) {
           const nearest = audioRhythm.beatTimes.reduce((best, beat) => Math.min(best, Math.abs(beat - clip.start)), Infinity);
@@ -764,5 +785,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
