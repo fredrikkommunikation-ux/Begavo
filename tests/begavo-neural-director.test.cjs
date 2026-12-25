@@ -425,3 +425,10 @@ test("respects Studio playback speed and validates final montage duration", () =
   assert.match(studioSource, /const renderedDuration=plan\.outputDuration\/playbackSpeed/);
   assert.match(studioSource, /playbackSpeed,/);
 });
+
+
+test("reports video privacy without claiming the script itself made no network request", () => {
+  assert.match(source, /videoUploaded: false, remoteInferenceUsed: false/);
+  assert.match(source, /The source video is never uploaded/);
+  assert.doesNotMatch(source, /networkUsed: false/);
+});
