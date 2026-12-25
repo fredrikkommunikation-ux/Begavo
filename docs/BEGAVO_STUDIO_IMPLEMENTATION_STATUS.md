@@ -2,6 +2,11 @@
 
 This branch is private development work and is not wired into the public BEGAVO page.
 
+### Audio fade controls
+- Each personal audio track can now set independent fade-in and fade-out durations in seconds.
+- Values are validated, clamped to the track duration, saved with the local project, and applied by the existing audio renderer.
+- The licensed-library gate remains unchanged; no unverified music is added.
+
 ## Implemented in the browser-first workbench
 
 - Multiple local video clips and still-image scenes.
