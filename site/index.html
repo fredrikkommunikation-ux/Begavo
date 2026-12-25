@@ -1323,6 +1323,12 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <div data-studio-stage="edit" hidden>
    <div class="begavo-video-stage"><video id="begavoVideoPreview" playsinline controls hidden></video><span class="begavo-face-overlay" id="begavoEditFaceOverlay" aria-hidden="true"></span></div>
    <p class="begavo-video-sub"><strong>Din video är redo.</strong> Titta igenom den. Vill du kan du lägga till en effekt – annars trycker du på Gör videon klar.</p>
+   <div class="begavo-prompt-studio">
+    <label for="begavoPromptDescription">Beskriv videon eller ändringen du vill göra</label>
+    <textarea id="begavoPromptDescription" maxlength="1200" rows="3" placeholder="Exempel: Gör filmen mer filmisk, lägg till en mjuk övergång och skapa en varm solnedgångskänsla."></textarea>
+    <button type="button" data-voice-prompt>🎙️ Prata in instruktion</button>
+    <p class="begavo-video-sub">Du kan skriva eller prata. Instruktionen sparas i ditt utkast. Automatisk AI-generering/redigering kräver att en riktig AI-videotjänst kopplas in – BEGAVO låtsas inte att en ändring är utförd.</p>
+   </div>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Filtren är frivilliga och ändrar inte ditt ansikte eller din kropp.</p>
    <div class="begavo-video-editor-actions begavo-primary-finish"><button type="button" data-export-video>✨ Gör videon klar</button></div>
@@ -1344,15 +1350,30 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <label>BEGAVO-musik <output id="begavoMusicVolumeValue">18%</output><input id="begavoMusicVolume" type="range" min="0" max="100" value="18"></label>
    <p class="begavo-video-sub">Tempo, ljudnivå och bildformat följer med i den färdiga exporten. Effekterna körs lokalt i webbläsaren.</p>
    </details>
-   <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
-   <button type="button" data-preview-music>▶ Förhandsvisa video med ljud och musik</button>
-   </details>
+   <label>Gratis BEGAVO-musikbank – originalmusik skapad direkt i Studio
+    <select id="begavoSoundtrack">
+     <option value="none">Ingen musik – behåll originalljudet</option>
+     <option value="cinematic">🎬 Cinematic – storslagen filmkänsla</option>
+     <option value="upbeat">✨ Upbeat Pop – glad och energisk</option>
+     <option value="electronic">⚡ Electronic Pulse – modern elektronik</option>
+     <option value="ambient">🌙 Ambient Dream – lugn och drömsk</option>
+     <option value="lofi">☕ Lo-fi Chill – avslappnad</option>
+     <option value="acoustic">🎸 Acoustic Mood – varm och mjuk</option>
+     <option value="corporate">🚀 Bright &amp; Positive – reklam och presentation</option>
+     <option value="funk">🕺 Funky Motion – rytm och rörelse</option>
+     <option value="pulse">Puls – enkel rytm</option>
+     <option value="calm">Lugn – enkel ton</option>
+     <option value="electro">Elektro – enkel rytm</option>
+    </select>
+   </label>
+   <p class="begavo-video-sub">Musiken skapas lokalt av BEGAVO utan externa ljudfiler eller samplade kommersiella låtar. Därför följer ingen tredjepartsinspelning med. Förhandslyssna och välj sedan musiken i den färdiga exporten.</p>
+   <button type="button" data-preview-music>▶ Förhandsvisa video med musik</button>
    </div>
    <div data-studio-stage="finish" hidden>
    <p class="begavo-video-sub"><strong>Klart!</strong> Spara videon på mobilen eller publicera den på BEGAVO. Publicering är frivillig.</p>
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Rubrik (behövs bara vid publicering)"></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Beskrivning (valfri)"></textarea></label>
-   <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
+   <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" required style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. BEGAVO:s egen musik skapas lokalt i Studio utan externa musikupptagningar.</label>
    <div class="begavo-video-editor-actions"><button type="button" data-share-studio>Dela video</button><button type="submit">Publicera video</button></div>
    </div>
    <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled hidden>Spara färdig video på mobilen</button></div>
@@ -1368,6 +1389,10 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 #begavo-video-editor .begavo-video-source>[data-start-camera]{background:linear-gradient(135deg,#ffd36f,#ffb21c);color:#171717}
 #begavo-video-editor .begavo-video-upload{background:#1b2b40;border:1px solid rgba(255,178,28,.42);color:#fff;cursor:pointer}
 #begavo-video-editor .begavo-video-upload input{display:none}
+#begavo-video-editor .begavo-prompt-studio{display:grid;gap:8px;padding:12px;margin:12px 0;border:1px solid #53657c;border-radius:12px;background:#0b1420}
+#begavo-video-editor .begavo-prompt-studio>label{font-weight:850;color:#fff}
+#begavo-video-editor .begavo-prompt-studio textarea{min-height:88px;resize:vertical}
+#begavo-video-editor .begavo-prompt-studio button{min-height:48px;border:1px solid #8292a8;border-radius:10px;background:#1b2b40;color:#fff;font-weight:850}
 #begavo-video-editor .begavo-video-editor-actions button{min-height:48px}#begavo-video-editor .begavo-primary-finish{margin:14px 0 18px}#begavo-video-editor .begavo-primary-finish button{width:100%;min-height:58px;font-size:18px;font-weight:900;background:#f4f6fa;color:#172334;border:2px solid #9aaabd;border-radius:12px}.begavo-video-thumbnail{display:flex;width:100%;align-items:center;gap:12px;margin:12px 0;padding:9px;border:1px solid #71849a;border-radius:12px;background:#1b2b40;color:#fff;text-align:left;font-weight:800;cursor:pointer}.begavo-video-thumbnail[hidden]{display:none}.begavo-video-thumbnail video{width:88px;height:76px;object-fit:cover;border-radius:8px;background:#05080d;flex:0 0 88px}.begavo-video-thumbnail span{line-height:1.35}#begavo-video-editor .begavo-record-timer{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.04em;margin:12px 0;color:#fff}
 @media(max-width:420px){#begavo-video-editor .begavo-video-source{grid-template-columns:1fr}}
 #begavo-video-editor .begavo-video-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
