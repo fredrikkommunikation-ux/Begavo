@@ -1,5 +1,6 @@
 /* BEGAVO Neural Director — local analysis prototype.
- * Local-only: no uploads, network requests, APIs, or model downloads.
+ * Analysis and rendering run in the browser after this script is loaded.
+ * The source video is never uploaded; no remote model or inference API is used.
  * Heuristic image scoring, NOT an AI model. Produces a reviewable EDL only.
  * Dormant unless window.__BEGAVO_NEURAL_DIRECTOR_DEV__ === true.
  */
@@ -588,7 +589,7 @@
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
-        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, uploaded: false, networkUsed: false },
+        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, videoUploaded: false, remoteInferenceUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
         note: "Förslag baserat på bildkvalitet, grova visuella förändringar mellan bildrutor och möjliga scenbyten. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Tal, musik och berättelse tolkas inte. Granska klippen före export."
       };
