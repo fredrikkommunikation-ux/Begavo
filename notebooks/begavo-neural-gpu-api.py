@@ -1,0 +1,122 @@
+import os, io, time, uuid, base64, threading, subprocess
+from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor
+from fastapi import FastAPI, Header, HTTPException
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+from PIL import Image
+import requests
+import torch
+from diffsynth.utils.data import save_video
+
+# BEGAVO temporary free-Colab adapter. It is intentionally single-worker and fail-closed.
+APP = FastAPI(title="BEGAVO Neural GPU Adapter")
+JOBS = {}
+LOCK = threading.Lock()
+POOL = ThreadPoolExecutor(max_workers=1)
+API_TOKEN = os.environ["BEGAVO_GPU_API_TOKEN"]
+WORKER_BASE = os.environ["BEGAVO_WORKER_BASE"].rstrip("/")
+OUT_DIR = Path("/content/begavo-api-jobs")
+OUT_DIR.mkdir(parents=True, exist_ok=True)
+
+class JobRequest(BaseModel):
+    model: str
+    task: str
+    prompt: str
+    imageDataUrl: str
+    durationSeconds: int = 5
+    resolution: str = "480p"
+    outputModeration: str = "all-frames-required"
+
+def auth(value):
+    if value != "Bearer " + API_TOKEN:
+        raise HTTPException(status_code=401, detail="Unauthorized")
+
+def moderate(payload):
+    response = requests.post(WORKER_BASE + "/api/neural-director/moderate", json=payload, timeout=90)
+    if not response.ok:
+        raise RuntimeError("BEGAVO moderation did not approve the material")
+    verdict = response.json()
+    if verdict.get("approved") is not True:
+        raise RuntimeError("BEGAVO moderation rejected the material")
+    return verdict
+
+def run_job(job_id, request_data):
+    path = OUT_DIR / (job_id + ".mp4")
+    try:
+        prompt = request_data["prompt"].strip()
+        data_url = request_data["imageDataUrl"]
+        if not prompt or len(prompt) > 1600 or len(data_url) > 5_600_000:
+            raise RuntimeError("Invalid prompt or image size")
+        moderate({"kind":"director-input","prompt":prompt})
+        moderate({"kind":"image","imageDataUrl":data_url})
+        head, encoded = data_url.split(",", 1)
+        image = Image.open(io.BytesIO(base64.b64decode(encoded))).convert("RGB")
+        image = ImageOps.pad(image, (832,480), method=Image.Resampling.LANCZOS, color=(16,18,22))
+        with LOCK:
+            JOBS[job_id]["status"] = "processing"
+        frames = pipe(prompt=prompt, negative_prompt="low quality, flicker, distorted anatomy, nudity, sexual content",
+                      seed=int(time.time()) % 2147483647, tiled=True, input_image=image,
+                      height=480, width=832, num_frames=49)
+        save_video(frames, str(path), fps=15, quality=5)
+        del frames
+        torch.cuda.empty_cache()
+        import cv2
+        capture = cv2.VideoCapture(str(path))
+        if not capture.isOpened():
+            raise RuntimeError("Generated MP4 could not be decoded")
+        scanned = 0
+        try:
+            while True:
+                ok, frame = capture.read()
+                if not ok:
+                    break
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                buffer = io.BytesIO()
+                Image.fromarray(rgb).save(buffer, format="JPEG", quality=82, optimize=True)
+                frame_data = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+                verdict = moderate({"kind":"image","imageDataUrl":frame_data})
+                if verdict.get("coverage") != "single_image" or verdict.get("scannedFrames") != 1:
+                    raise RuntimeError("Frame moderation response was incomplete")
+                scanned += 1
+        finally:
+            capture.release()
+        if scanned != 49:
+            raise RuntimeError("Not every generated frame was moderated")
+        with LOCK:
+            JOBS[job_id].update(status="completed", moderation={"approved":True,"coverage":"all_frames","scannedFrames":scanned},
+                                videoUrl=PUBLIC_BASE + "/v1/jobs/" + job_id + "/video")
+    except Exception as exc:
+        path.unlink(missing_ok=True)
+        with LOCK:
+            JOBS[job_id].update(status="failed", error=str(exc)[:300],
+                                moderation={"approved":False,"coverage":"incomplete","scannedFrames":0})
+
+@APP.post("/v1/jobs")
+def create_job(body: JobRequest, authorization: str = Header(default="")):
+    auth(authorization)
+    if body.model != "wan2.2-ti2v-5b" or body.task != "image-to-video" or body.outputModeration != "all-frames-required":
+        raise HTTPException(status_code=400, detail="Unsupported job contract")
+    job_id = uuid.uuid4().hex
+    with LOCK:
+        JOBS[job_id] = {"id":job_id,"status":"queued","moderation":{"approved":False,"coverage":"pending","scannedFrames":0}}
+    POOL.submit(run_job, job_id, body.model_dump())
+    return JOBS[job_id]
+
+@APP.get("/v1/jobs/{job_id}")
+def get_job(job_id: str, authorization: str = Header(default="")):
+    auth(authorization)
+    with LOCK:
+        job = JOBS.get(job_id)
+        if not job: raise HTTPException(status_code=404, detail="Job not found")
+        return dict(job)
+
+@APP.get("/v1/jobs/{job_id}/video")
+def get_video(job_id: str, authorization: str = Header(default="")):
+    auth(authorization)
+    with LOCK:
+        job = JOBS.get(job_id)
+    path = OUT_DIR / (job_id + ".mp4")
+    if not job or job.get("status") != "completed" or job.get("moderation",{}).get("coverage") != "all_frames" or not path.is_file():
+        raise HTTPException(status_code=403, detail="Video is not approved")
+    return FileResponse(path, media_type="video/mp4", filename="begavo-ai-video.mp4")
