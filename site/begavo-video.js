@@ -2,6 +2,7 @@
 (() => {
   const section = document.getElementById("begavo-video-hub");
   if (!section) return;
+  const videoEngine = window.BEGAVOVideoEngine || null;
   // Gör genvägen till videoflödet tydlig på både mobil och desktop.
   if (!document.getElementById("begavo-video-browse-visibility")) {
     const style = document.createElement("style");
@@ -499,12 +500,11 @@
   });
   recordStart.addEventListener("click",()=>{
     if(!cameraStream)return;
-    const types=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
-    const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    const mimeType=videoEngine?.chooseMimeType(["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"])||"";
     try{
       cameraChunks=[];
       const recordingStream=createCameraRecordingStream();
-      cameraRecorder=new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
+      cameraRecorder=videoEngine?videoEngine.createRecorder(recordingStream,mimeType?{mimeType}:{}):new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
       cameraRecorder.ondataavailable=event=>{if(event.data?.size)cameraChunks.push(event.data);};
       cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
       cameraRecorder.onstop=()=>{
@@ -647,10 +647,10 @@
       const ctx2d=canvas.getContext("2d");
       canvasStream=canvas.captureStream(30);
       const stream=new MediaStream([...canvasStream.getVideoTracks(),...audioDestination.stream.getAudioTracks()]);
-      const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"];
-      const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
+      const mimeType=videoEngine?.chooseMimeType()||["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
       if(!mimeType)throw new Error("Den här webbläsaren kan inte exportera video i ett format BEGAVO stöder.");
-      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:exportQuality==="1080"?2400000:1400000,audioBitsPerSecond:128000});
+      const recorderOptions={mimeType,videoBitsPerSecond:exportQuality==="1080"?2400000:1400000,audioBitsPerSecond:128000};
+      recorder=videoEngine?videoEngine.createRecorder(stream,recorderOptions):new MediaRecorder(stream,recorderOptions);
       const chunks=[];
       const done=new Promise((resolve,reject)=>{
         recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
