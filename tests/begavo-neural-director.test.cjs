@@ -193,6 +193,17 @@ test("checks browser media recording capabilities before rendering", () => {
   }), false);
 });
 
+test("revalidates capture tracks after ended listeners are attached and before recording", () => {
+  const listenerAt = source.indexOf('track.addEventListener("ended", onTrackEnded');
+  const revalidateAt = source.indexOf("captureTracks = validateCaptureTracks(stream)", listenerAt);
+  const abortCheckAt = source.indexOf("checkAbort(signal)", revalidateAt);
+  const startAt = source.indexOf("recorder.start(250)", abortCheckAt);
+  assert.ok(listenerAt >= 0);
+  assert.ok(revalidateAt > listenerAt, "tracks must be checked again after listeners are attached");
+  assert.ok(abortCheckAt > revalidateAt, "an abort must be checked before recording");
+  assert.ok(startAt > abortCheckAt, "recording must not start before the final checks");
+});
+
 test("requires both live video and audio tracks for export", () => {
   const track = () => ({ readyState: "live" });
   const stream = {
