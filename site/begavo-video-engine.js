@@ -599,8 +599,16 @@
   }
 
   async function saveAsset(file, assetId = makeId("asset")) {
-    if (!file || typeof file.size !== "number" || file.size <= 0) {
-      throw new TypeError("BEGAVO Engine: välj en giltig video- eller ljudfil.");
+    if (!file || typeof file.size !== "number" || file.size <= 0 ||
+        !/^(video|audio|image)\\//.test(String(file.type || ""))) {
+      throw new TypeError("BEGAVO Engine: välj en giltig video-, ljud- eller bildfil.");
+    }
+    if (typeof navigator !== "undefined" && navigator.storage?.estimate) {
+      const estimate = await navigator.storage.estimate();
+      const available = Number(estimate.quota || 0) - Number(estimate.usage || 0);
+      if (available > 0 && file.size > available * 0.9) {
+        throw new Error("Det finns inte tillräckligt med ledigt lagringsutrymme på enheten. Ta bort gamla utkast eller välj en mindre fil.");
+      }
     }
     const db = await openLocalDatabase();
     try {
