@@ -94,6 +94,24 @@ test("selects multiple non-overlapping moments from a 10-second source", () => {
   assert.ok(total <= 7.001);
 });
 
+test("uses motion hints to rank moments and keeps scene changes separate", () => {
+  const frames = [
+    { time: 0, score: 0.5, motion: 0, sceneChange: false },
+    { time: 1.5, score: 0.5, motion: 0, sceneChange: false },
+    { time: 3, score: 0.5, motion: 0, sceneChange: false },
+    { time: 4.5, score: 0.5, motion: 0, sceneChange: false },
+    { time: 6, score: 0.5, motion: 0, sceneChange: false },
+    { time: 7.5, score: 0.5, motion: 0.9, sceneChange: false },
+    { time: 9, score: 0.5, motion: 0, sceneChange: true },
+    { time: 10.5, score: 0.5, motion: 0, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 30
+  });
+  assert.ok(clips.some(clip => clip.motion > 0.2), "a moving moment should retain its motion score");
+  assert.ok(clips.some(clip => clip.sceneChange), "scene changes should be tracked independently");
+});
+
 test("keeps a short source as a single short edit rather than inventing extra shots", () => {
   const frames = [
     { time: 0, score: 0.7, sceneChange: false },
