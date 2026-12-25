@@ -98,7 +98,7 @@ async function makePlan(){
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
  try{
   const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),45000);
+  const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
   try {
    response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt}),signal:controller.signal,cache:'no-store'});
@@ -121,7 +121,7 @@ async function makePlan(){
   result.style.display='block';status.textContent='AI-filmplan skapad. '+plan.scenes.length+' scener. Ingen video har laddats upp.';
   result.scrollIntoView({behavior:'smooth',block:'start'});
  }catch(error){
-  const message=error&&error.name==='AbortError'?'AI-anropet tog för lång tid (45 sekunder). Försök igen.':(error.message||'Ett okänt fel uppstod.');
+  const message=error&&error.name==='AbortError'?'AI-anropet tog för lång tid (90 sekunder). Försök igen.':(error.message||'Ett okänt fel uppstod.');
   status.textContent='Filmplanen kunde inte skapas.';
   errorBox.textContent='AI-regissören svarade inte: '+message+' Kontrollera internetanslutningen och försök igen.';
   errorBox.style.display='block';
