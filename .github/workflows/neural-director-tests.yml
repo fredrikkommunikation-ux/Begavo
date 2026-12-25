@@ -72,7 +72,7 @@ jobs:
           from pathlib import Path
           notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
           cells = ["".join(c.get("source", [])) for c in notebook["cells"]]
-          setup = next(c for c in cells if c.startswith("# 5B. Starta BEGAVO"))
+          setup = next(c for c in cells if "trycloudflare" in c and "BEGAVO_GPU_API_TOKEN" in c)
           assert "cloudflared" in setup and "BEGAVO_GPU_API_TOKEN" in setup
           assert "trycloudflare" in setup and "PUBLIC_BASE = BEGAVO_GPU_PUBLIC_BASE" in setup
           assert "NEURAL_VIDEO_API_URL" in setup and "NEURAL_VIDEO_API_KEY" in setup
