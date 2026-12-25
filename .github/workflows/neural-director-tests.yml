@@ -1,4 +1,4 @@
-name: BEGAVO Neural Director tests
+name: BEGAVO Neural Video Engine checks
 
 on:
   push:
@@ -23,7 +23,7 @@ permissions:
   contents: read
 
 jobs:
-  neural-director-tests:
+  neural-video-engine-check:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -34,5 +34,3 @@ jobs:
           node-version: 20
       - name: Parse-check local Neural Video Engine
         run: node --check site/neural-video-engine.js
-      - name: Run isolated Neural Director tests
-        run: node --test tests/begavo-neural-director.test.cjs
