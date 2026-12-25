@@ -20,6 +20,12 @@ WORKER_BASE = os.environ["BEGAVO_WORKER_BASE"].rstrip("/")
 OUT_DIR = Path("/content/begavo-api-jobs")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
+
+@APP.get("/health")
+def health():
+    ready = globals().get("WAN_PIPE_READY") is True and globals().get("pipe") is not None
+    return {"status": "ok" if ready else "starting", "modelReady": ready}
+
 class JobRequest(BaseModel):
     model: str
     task: str
@@ -59,6 +65,9 @@ def run_job(job_id, request_data):
         frames = pipe(prompt=prompt, negative_prompt="low quality, flicker, distorted anatomy, nudity, sexual content",
                       seed=int(time.time()) % 2147483647, tiled=True, input_image=image,
                       height=480, width=832, num_frames=49)
+        expected_frames = len(frames)
+        if expected_frames < 1:
+            raise RuntimeError("The video model returned no frames")
         save_video(frames, str(path), fps=15, quality=5)
         del frames
         torch.cuda.empty_cache()
@@ -82,7 +91,7 @@ def run_job(job_id, request_data):
                 scanned += 1
         finally:
             capture.release()
-        if scanned != 49:
+        if scanned != expected_frames:
             raise RuntimeError("Not every generated frame was moderated")
 
         # Copy to the mounted Google Drive only after every output frame passes moderation.
