@@ -171,7 +171,14 @@
       const row = document.createElement("div");
       row.className = "bw-caption";
       const label = document.createElement("span");
-      label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s · " + Math.round(track.volume * 100) + "%";
+      label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s";
+      const volume = document.createElement("input");
+      volume.type = "range";volume.min = "0";volume.max = "100";volume.value = String(Math.round(track.volume * 100));
+      volume.setAttribute("aria-label", "Volym för " + track.name);
+      volume.addEventListener("input", () => {
+        project = engine.setAudioTrackVolume(project, track.id, Number(volume.value) / 100);
+        label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s · " + volume.value + "%";
+      });
       const remove = document.createElement("button");
       remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
       remove.addEventListener("click", () => {
@@ -179,7 +186,7 @@
         refresh();
         status("Ljudspåret har tagits bort från filmen. Originalfilen finns kvar i utkastet.");
       });
-      row.append(label, remove);
+      row.append(label, volume, remove);
       audioList.appendChild(row);
     });
     if (!project.audioTracks.length) audioList.innerHTML = '<div class="bw-muted">Dina musik- och berättarröstspår visas här.</div>';
