@@ -633,6 +633,7 @@
 
   function assessClipEvidence(clip) {
     const score = clamp(finite(clip.score, 0), 0, 1);
+    const motion = clamp(finite(clip.motion, 0), 0, 1);
     const visualConsistency = clamp(finite(clip.visualConsistency, 0), 0, 1);
     const motionConsistency = clamp(finite(clip.motionConsistency, 0), 0, 1);
     const sceneChangeStrength = clamp(finite(clip.sceneChangeStrength, 0), 0, 1);
