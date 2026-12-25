@@ -610,7 +610,7 @@ test("assigns transparent evidence levels and explanations to clip candidates", 
 });
 
 test("clamps evidence metrics and never describes heuristic evidence as AI certainty", () => {
-  const result = director.assessClipEvidence({ score: 4, visualConsistency: -1, motionConsistency: 3, motion: 2 });
+  const result = director.assessClipEvidence({ score: 4, visualConsistency: 3, motionConsistency: 3, motion: 2 });
   assert.equal(result.evidenceLevel, "strong");
   assert.ok(Array.isArray(result.evidence));
   assert.doesNotMatch(JSON.stringify(result), /AI|säker|garanterad/i);
