@@ -400,6 +400,72 @@
 
 
 
+
+  function normalizeFaceFilter(value) {
+    return ["none","dog","cat","alien","crown","glasses","robot","devil","flower"].includes(String(value)) ? String(value) : "none";
+  }
+
+  function createNativeFaceDetector() {
+    if (typeof window.FaceDetector !== "function") return null;
+    try { return new window.FaceDetector({ fastMode: true, maxDetectedFaces: 3 }); }
+    catch (_) { return null; }
+  }
+
+  function normalizeFaceBoxes(faces, sourceWidth, sourceHeight) {
+    return (Array.isArray(faces) ? faces : []).slice(0, 3).map(face => {
+      const box = face && face.boundingBox;
+      if (!box) return null;
+      const x = clamp(finite(box.x, 0) / Math.max(1, sourceWidth), 0, 1);
+      const y = clamp(finite(box.y, 0) / Math.max(1, sourceHeight), 0, 1);
+      const width = clamp(finite(box.width, 0) / Math.max(1, sourceWidth), 0, 1);
+      const height = clamp(finite(box.height, 0) / Math.max(1, sourceHeight), 0, 1);
+      return width > .015 && height > .015 ? { x, y, width, height } : null;
+    }).filter(Boolean);
+  }
+
+  function drawFaceDecoration(context, width, height, preset, boxes) {
+    const mode = normalizeFaceFilter(preset);
+    if (mode === "none" || !Array.isArray(boxes)) return;
+    boxes.slice(0, 3).forEach(box => {
+      const x = box.x * width, y = box.y * height, w = box.width * width, h = box.height * height;
+      const cx = x + w / 2, top = y + h * .08, eyeY = y + h * .42, unit = w / 100;
+      context.save();
+      context.lineCap = "round"; context.lineJoin = "round";
+      if (mode === "glasses") {
+        context.strokeStyle = "#151923"; context.lineWidth = Math.max(2, w * .035);
+        context.fillStyle = "rgba(80,190,230,.24)";
+        [-1,1].forEach(side => { context.beginPath(); context.roundRect(cx + side*w*.22-w*.17, eyeY-h*.045, w*.34, h*.13, h*.04); context.fill(); context.stroke(); });
+        context.beginPath(); context.moveTo(cx-w*.05,eyeY); context.lineTo(cx+w*.05,eyeY); context.stroke();
+      } else if (mode === "crown" || mode === "devil") {
+        context.fillStyle = mode === "crown" ? "#f2c65d" : "#c82d42";
+        context.strokeStyle = mode === "crown" ? "#8b5a16" : "#721629";
+        context.lineWidth = Math.max(2, w*.018);
+        context.beginPath();
+        context.moveTo(cx-w*.34,top+h*.02); context.lineTo(cx-w*.28,top-h*.22);
+        context.lineTo(cx-w*.08,top-h*.05); context.lineTo(cx,top-h*.28);
+        context.lineTo(cx+w*.10,top-h*.05); context.lineTo(cx+w*.29,top-h*.22);
+        context.lineTo(cx+w*.34,top+h*.02); context.closePath(); context.fill(); context.stroke();
+        if (mode === "crown") { context.fillStyle="#fff0a8"; [-.28,0,.29].forEach(p=>{context.beginPath();context.arc(cx+w*p,top-h*.18,Math.max(2,w*.025),0,Math.PI*2);context.fill();}); }
+      } else if (mode === "dog" || mode === "cat" || mode === "alien" || mode === "flower") {
+        context.fillStyle = mode === "dog" ? "#9a6844" : mode === "cat" ? "#e5a0ad" : mode === "alien" ? "#70d5a1" : "#f4a8c8";
+        const earTop=top-h*.06, earY=top+h*.16;
+        [-1,1].forEach(side=>{
+          context.beginPath();
+          if(mode==="dog"){context.ellipse(cx+side*w*.36,earY,w*.12,h*.18,side*.35,0,Math.PI*2);}
+          else if(mode==="flower"){context.ellipse(cx+side*w*.32,earTop,w*.10,h*.10,side*.7,0,Math.PI*2);}
+          else {context.moveTo(cx+side*w*.18,earY);context.lineTo(cx+side*w*.35,earTop-h*.22);context.lineTo(cx+side*w*.48,earY);context.closePath();}
+          context.fill();
+        });
+        if(mode==="alien"){context.strokeStyle="#70d5a1";context.lineWidth=Math.max(2,w*.025);[-1,1].forEach(side=>{context.beginPath();context.moveTo(cx+side*w*.2,top);context.lineTo(cx+side*w*.28,top-h*.2);context.arc(cx+side*w*.28,top-h*.2,w*.035,0,Math.PI*2);context.stroke();});}
+        if(mode==="flower"){for(let n=0;n<5;n++){const a=n*Math.PI*2/5;context.beginPath();context.ellipse(cx+Math.cos(a)*w*.36,top-h*.03+Math.sin(a)*w*.36,w*.07,w*.11,a,0,Math.PI*2);context.fill();}}
+      } else if (mode === "robot") {
+        context.strokeStyle="#5ee3ef";context.lineWidth=Math.max(2,w*.025);context.strokeRect(cx-w*.38,top-h*.02,w*.76,h*.56);
+        context.fillStyle="#5ee3ef";[-1,1].forEach(side=>{context.beginPath();context.arc(cx+side*w*.18,eyeY,Math.max(2,w*.045),0,Math.PI*2);context.fill();});
+      }
+      context.restore();
+    });
+  }
+
   function normalizeMotionFx(value) {
     return ["none","dust","sparkle","lightSweep"].includes(String(value)) ? String(value) : "none";
   }
@@ -524,6 +590,9 @@
     const visualFilter = [filterMap[String(options.filter || "none")] || "none", effectMap[String(options.effect || "none")] || ""].filter(Boolean).join(" ");
     const visualFx = normalizeVisualFx(options.visualFx);
     const motionFx = normalizeMotionFx(options.motionFx);
+    const faceFilter = normalizeFaceFilter(options.faceFilter);
+    let faceDetector = faceFilter === "none" ? null : createNativeFaceDetector();
+    let detectedFaceBoxes = [], faceDetectionPending = false, lastFaceDetectionAt = -Infinity;
     const overlayText = String(options.overlayText || "").trim().slice(0, 120);
     const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
     const soundtrack = String(options.soundtrack || "none");
@@ -680,6 +749,21 @@
         paint.restore();
         if (fxOverlay) paint.drawImage(fxOverlay, 0, 0, width, height);
         drawMotionFx(paint, width, height, motionFx, elapsed, validated.clips[clipIndex]?.motion, validated.clips[clipIndex]?.audioTransient);
+        if (faceDetector && faceFilter !== "none") {
+          const now = performance.now();
+          if (!faceDetectionPending && now - lastFaceDetectionAt >= 120) {
+            faceDetectionPending = true; lastFaceDetectionAt = now;
+            Promise.resolve(faceDetector.detect(video)).then(faces => {
+              detectedFaceBoxes = normalizeFaceBoxes(faces, video.videoWidth, video.videoHeight);
+            }).catch(() => { faceDetector = null; detectedFaceBoxes = []; }).finally(() => { faceDetectionPending = false; });
+          }
+          drawFaceDecoration(paint, width, height, faceFilter, detectedFaceBoxes.map(box => ({
+            x: (width - w) / 2 / width + box.x * w / width,
+            y: (height - h) / 2 / height + box.y * h / height,
+            width: box.width * w / width,
+            height: box.height * h / height
+          })));
+        }
         if (overlayText) {
           const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
           paint.fillStyle = "rgba(0,0,0,.52)";
@@ -1012,5 +1096,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
