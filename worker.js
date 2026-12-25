@@ -195,7 +195,7 @@ export default {
         const outgoing = new FormData();
         outgoing.append("video", video, video.name || "begavo-review.mp4");
         outgoing.append("workflow", "strict");
-        const base = String(env.MODERATION_API_URL).replace(/\\/+$/, "");
+        const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
         const response = await fetch(base + "/v1/video", {
           method: "POST",
           headers: { "authorization": "Bearer " + env.MODERATION_API_KEY },
