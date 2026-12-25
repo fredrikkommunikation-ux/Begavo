@@ -836,3 +836,16 @@ test("keeps expanded creative color looks available in preview and montage expor
     assert.match(source, new RegExp(look + ':"'));
   }
 });
+
+
+test("whitelists supported baked-in visual effect layers and safely defaults unknown values", () => {
+  for (const preset of ["none","vignette","grain","lightLeak","glow","scanlines"]) {
+    assert.equal(director.normalizeVisualFx(preset), preset);
+  }
+  for (const unsafe of ["<script>","blur(100px)","unknown",null,{}]) {
+    assert.equal(director.normalizeVisualFx(unsafe), "none");
+  }
+  for (const preset of ["vignette","grain","lightLeak","glow","scanlines"]) {
+    assert.match(testPage + studioSource + source, new RegExp(preset));
+  }
+});
