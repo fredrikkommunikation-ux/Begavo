@@ -41,11 +41,11 @@
   root.innerHTML = `
     <div class="bw-head"><div><h2>BEGAVO Studio</h2><div class="bw-muted">Skapa och redigera lokalt på din enhet.</div></div><span class="bw-muted">Privat utvecklingsläge</span></div>
     <div class="bw-actions">
-      <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>
+      <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>\n      <button class="bw-btn" type="button" data-add-image>▧ Lägg till bild</button>
       <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>
       <button class="bw-btn" type="button" data-save> spara utkast</button>
       <input type="file" accept="video/*" multiple hidden data-video-input>
-      <input type="file" accept="audio/*" hidden data-audio-input>
+      <input type="file" accept="audio/*" hidden data-audio-input>\n      <input type="file" accept="image/*" multiple hidden data-image-input>
     </div>
     <div class="bw-preview"><video playsinline controls data-preview></video></div>
     <div class="bw-muted" data-preview-note>Välj en video för att börja. Originalfilerna stannar på din enhet.</div>
@@ -147,7 +147,7 @@
     status("Klippet är klart att redigera.");
   }
   $("[data-add-video]").addEventListener("click", () => $("[data-video-input]").click());
-  $("[data-add-audio]").addEventListener("click", () => $("[data-audio-input]").click());
+  $("[data-add-audio]").addEventListener("click", () => $("[data-audio-input]").click());\n  $("[data-add-image]").addEventListener("click", () => $("[data-image-input]").click());
   $("[data-video-input]").addEventListener("change", async event => {
     const files = Array.from(event.target.files || []);
     for (const file of files) {
@@ -167,6 +167,21 @@
         activeClipId = project.clips[project.clips.length - 1].id;
         await loadPreview(activeClip());
       } catch (error) { status(error.message || "Videon kunde inte läggas till.", true); }
+    }
+    refresh();event.target.value = "";
+  });
+  $("[data-image-input]").addEventListener("change", async event => {
+    const files = Array.from(event.target.files || []);
+    for (const file of files) {
+      if (!file.type.startsWith("image/")) continue;
+      try {
+        const assetId = await engine.saveAsset(file);
+        const bitmap = await createImageBitmap(file);
+        bitmap.close?.();
+        project = engine.addImageClip(project,{assetId,name:file.name,duration:4});
+        activeClipId = project.clips[project.clips.length - 1].id;
+        await loadPreview(activeClip());
+      } catch (error) { status(error.message || "Bilden kunde inte läggas till.",true); }
     }
     refresh();event.target.value = "";
   });
