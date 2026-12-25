@@ -178,19 +178,27 @@ function parsePlan(raw) {
   if (!Array.isArray(parsed.scenes) || parsed.scenes.length < 1) {
     throw new Error("AI returned no scenes");
   }
+  if (parsed.scenes.length > 12) throw new Error("AI returned too many scenes");
+  const clean = (value, max) => String(value ?? "").trim().slice(0, max);
   return {
-    title: String(parsed.title || "Din film").slice(0, 120),
-    style: String(parsed.style || "").slice(0, 1000),
-    logline: String(parsed.logline || "").slice(0, 1000),
+    title: clean(parsed.title || "Din film", 120),
+    style: clean(parsed.style, 1000),
+    logline: clean(parsed.logline, 1000),
+    continuity: clean(parsed.continuity, 1600),
+    language: clean(parsed.language || "sv-SE", 24),
+    totalDurationSeconds: Math.max(3, Math.min(120, Number(parsed.totalDurationSeconds) || 30)),
     scenes: parsed.scenes.map((scene, index) => ({
-      title: String(scene.title || `Scen ${index + 1}`).slice(0, 160),
-      action: String(scene.action || "").slice(0, 1400),
-      camera: String(scene.camera || "").slice(0, 700),
-      sound: String(scene.sound || "").slice(0, 700),
-      effects: String(scene.effects || "").slice(0, 700),
-      transition: String(scene.transition || "").slice(0, 500),
-      renderPrompt: String(scene.renderPrompt || "").slice(0, 2400),
-      negativePrompt: String(scene.negativePrompt || "").slice(0, 900)
+      title: clean(scene.title || `Scen ${index + 1}`, 160),
+      durationSeconds: Math.max(1, Math.min(20, Number(scene.durationSeconds) || 5)),
+      action: clean(scene.action, 1400),
+      camera: clean(scene.camera, 700),
+      sound: clean(scene.sound, 700),
+      voiceover: clean(scene.voiceover, 900),
+      dialogue: clean(scene.dialogue, 900),
+      effects: clean(scene.effects, 700),
+      transition: clean(scene.transition, 500),
+      renderPrompt: clean(scene.renderPrompt, 2400),
+      negativePrompt: clean(scene.negativePrompt, 900)
     }))
   };
 }
@@ -485,7 +493,7 @@ export default {
       }
       if (!env.AI) return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
-      const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Bestäm själv det antal scener som berättelsen behöver: aldrig ett fast standardantal och slå inte ihop separata viktiga händelser. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, realistisk fysik och exakt VFX-utseende. Skriv en negativ prompt i negativePrompt som motverkar flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Undvik att lägga till händelser som användaren inte bett om. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
+      const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Skapa en sammanhängande filmplan för valfri tillåten berättelse, produkt, plats, person, djur eller objekt. Om en referensbild finns ska synliga kännetecken bevaras. Bestäm antal scener efter berättelsen (1–12), aldrig ett fast standardantal. Lägg till continuity som beskriver motivets beständiga utseende, färger, miljö och rekvisita. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover (exakt berättarrösttext som ska läsas upp, tom sträng om ingen berättarröst önskas), dialogue (tal från motiv/karaktär, tom sträng om inget), effects, transition. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material och realistisk fysik. Skriv negativePrompt mot flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Skapa inte tal/berättarröst om det inte passar användarens önskemål. Hitta inte på fakta om verkliga personer eller varumärken. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv övriga fält på svenska. Gör planen specifik för användarens instruktion och referens.`;
       const userText = `Skapa en komplett scen-för-scen-regiplan för följande idé och/eller visuella referens. Om en bild bifogas ska du först beskriva motivet korrekt och bevara dess synliga kännetecken i filmplanen. Föreslå en passande filmisk berättelse om användaren inte har skrivit någon instruktion. Välj antal scener efter berättelsens verkliga händelser och dramaturgi.\n\n${prompt}`;
       const user = imageDataUrl ? [
         { type: "text", text: userText },
