@@ -9,6 +9,53 @@
   if (typeof window === "undefined" || window.__BEGAVO_NEURAL_DIRECTOR_ENABLED__ !== true) return;
   if (window.BEGAVO_NeuralDirector) return;
 
+  const MODEL_API_VERSION = 1;
+  const MODEL_TASKS = new Set(["scene", "object", "action", "speech", "audio-event", "embedding", "tracking"]);
+
+  function normalizeModelManifest(manifest) {
+    if (!manifest || typeof manifest !== "object") return null;
+    const id = String(manifest.id || "").trim();
+    const version = String(manifest.version || "").trim();
+    const runtime = String(manifest.runtime || "");
+    if (!/^[a-z0-9][a-z0-9._-]{1,63}$/i.test(id) || !version || runtime !== "local") return null;
+    const capabilities = Array.isArray(manifest.capabilities)
+      ? [...new Set(manifest.capabilities.filter(value => MODEL_TASKS.has(value)))] : [];
+    if (!capabilities.length) return null;
+    return Object.freeze({
+      apiVersion: MODEL_API_VERSION, id, version, runtime: "local",
+      capabilities: Object.freeze(capabilities),
+      license: String(manifest.license || "unspecified").slice(0, 120),
+      weightsVerified: manifest.weightsVerified === true
+    });
+  }
+
+  function normalizeModelObservations(result, duration) {
+    const limit = Math.max(0, finite(duration, 0));
+    const items = Array.isArray(result) ? result : result && Array.isArray(result.observations) ? result.observations : [];
+    return items.slice(0, 2000).flatMap(item => {
+      if (!item || typeof item !== "object") return [];
+      const timestamp = finite(item.timestamp, -1);
+      const confidence = finite(item.confidence, -1);
+      const task = String(item.task || "");
+      const label = String(item.label || "").trim().slice(0, 160);
+      if (!MODEL_TASKS.has(task) || !label || timestamp < 0 || timestamp > limit || confidence < 0 || confidence > 1) return [];
+      const observation = { task, label, timestamp: Number(timestamp.toFixed(3)), confidence: Number(confidence.toFixed(4)) };
+      if (item.trackId !== undefined && item.trackId !== null) observation.trackId = String(item.trackId).slice(0, 80);
+      return [observation];
+    });
+  }
+
+  async function runLocalModel(adapter, input, duration, signal) {
+    checkAbort(signal);
+    if (!adapter || typeof adapter.infer !== "function") return { status: "unavailable", observations: [], manifest: null };
+    const manifest = normalizeModelManifest(adapter.manifest);
+    if (!manifest) return { status: "rejected", observations: [], manifest: null };
+    const raw = await adapter.infer(input, { signal, apiVersion: MODEL_API_VERSION });
+    checkAbort(signal);
+    const observations = normalizeModelObservations(raw, duration);
+    return { status: "complete", manifest, observations, weightsVerified: manifest.weightsVerified };
+  }
+
   const DEFAULTS = Object.freeze({
     sampleRate: 1.5, maxSamples: 600, targetSeconds: 30,
     minShotSeconds: 1.5, maxShotSeconds: 6,
@@ -1174,5 +1221,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, matchFaceBoxes, smoothFaceBoxes, estimateFaceMotion, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ MODEL_API_VERSION, normalizeModelManifest, normalizeModelObservations, runLocalModel, normalizeFaceFilter, createNativeFaceDetector, normalizeFaceBoxes, matchFaceBoxes, smoothFaceBoxes, estimateFaceMotion, roundedRectPath, drawFaceDecoration, normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
