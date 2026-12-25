@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>BEGAVO – Neural Director test</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#101318;color:#f5f6f7}
+body{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.45rem;margin:.2rem 0}.muted{color:#aab2bd;font-size:.94rem;line-height:1.5}
+.panel{background:#1b222c;border:1px solid #35404d;border-radius:14px;padding:16px;margin:14px 0}
+button,input{font:inherit}button{background:#d9b45b;color:#171717;border:0;border-radius:10px;padding:12px 16px;font-weight:700;margin:5px 5px 5px 0}
+button:disabled{opacity:.45}input[type=file]{max-width:100%;margin:12px 0}
+video{width:100%;max-height:360px;background:#050505;border-radius:10px}
+progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1117;padding:12px;border-radius:10px;font-size:.83rem}
+#status{font-weight:650}a{color:#f1ce7b}small{color:#aab2bd}
+</style>
+</head>
+<body>
+<h1>BEGAVO Neural Director – test</h1>
+<p class="muted">Separat testyta. Välj en kort video (helst 10–30 sekunder). Videon bearbetas lokalt i webbläsaren. Den laddas inte upp och publiceras inte. Analysen är en enkel bildheuristik, inte en färdig AI-modell.</p>
+<div class="panel">
+<strong>1. Välj testvideo</strong><br>
+<input id="file" type="file" accept="video/*">
+<video id="source" controls playsinline></video>
+<p><button id="analyze" disabled>Analysera lokalt</button></p>
+</div>
+<div class="panel">
+<strong>2. Granska klippförslagen</strong>
+<p class="muted">Kontrollera att tiderna verkar rimliga innan export. Förslagen bygger bara på bildens ljus, kontrast, detaljer och visuella skillnader – inte tal eller berättelse.</p>
+<div id="clips" class="muted">Inga klipp analyserade ännu.</div>
+</div>
+<div class="panel">
+<strong>3. Rendera testvideo</strong>
+<p class="muted">Exporten skapar WebM. Håll testet kort på mobilen. Avbryt om telefonen blir varm eller långsam.</p>
+<button id="render" disabled>Rendera klippen</button>
+<button id="cancel" disabled>Avbryt</button>
+<progress id="progress" max="1" value="0"></progress>
+<p id="status" role="status">Väntar på video.</p>
+<video id="output" controls playsinline></video>
+<p><a id="download" hidden download="begavo-neural-test.webm">Spara testvideon</a></p>
+</div>
+<div class="panel">
+<strong>Testinformation</strong>
+<pre id="details">Ingen fil vald.</pre>
+</div>
+<script>window.__BEGAVO_NEURAL_DIRECTOR_DEV__ = true;</script>
+<script src="https://raw.githubusercontent.com/fredrikkommunikation-ux/Begavo/feature/neural-director-local-analysis/site/begavo-neural-director.js"></script>
+<script>
+(() => {
+ const $ = id => document.getElementById(id);
+ const fileInput=$("file"), source=$("source"), analyze=$("analyze"), render=$("render"), cancel=$("cancel");
+ let file=null, edl=null, controller=null, outputUrl=null;
+ const say=t=>$("status").textContent=t;
+ const details=t=>$("details").textContent=t;
+ function resetOutput(){if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;$("output").removeAttribute("src");$("download").hidden=true;}
+ fileInput.addEventListener("change",()=>{
+  file=fileInput.files&&fileInput.files[0];edl=null;render.disabled=true;resetOutput();
+  if(!file){analyze.disabled=true;return}
+  if(!file.type.startsWith("video/")){say("Välj en videofil.");return}
+  source.src=URL.createObjectURL(file);analyze.disabled=false;
+  details("Fil: "+file.name+"\nStorlek: "+(file.size/1048576).toFixed(1)+" MB\nFormat: "+file.type);
+  say("Video vald. Redo för analys.");
+ });
+ analyze.addEventListener("click",async()=>{
+  if(!file||!window.BEGAVO_NeuralDirector){say("Kunde inte läsa in testmotorn. Ladda om testsidan.");return}
+  analyze.disabled=true;render.disabled=true;$("progress").value=0;say("Analyserar lokalt…");
+  try{
+   edl=await window.BEGAVO_NeuralDirector.analyze(file,{onProgress:p=>{$("progress").value=p.ratio||0;say("Analyserar bildruta "+(p.completed||0)+" av "+(p.total||0));}});
+   $("clips").innerHTML="";
+   edl.clips.forEach((c,i)=>{const p=document.createElement("p");p.textContent=(i+1)+". "+c.sourceStart.toFixed(2)+"–"+c.sourceEnd.toFixed(2)+" s · "+c.duration.toFixed(2)+" s · "+c.reason;$("clips").appendChild(p)});
+   render.disabled=!edl.clips.length;
+   say("Analysen klar. Granska klippförslagen innan export.");
+   details(JSON.stringify({source:edl.source,analysis:edl.analysis,clipCount:edl.clips.length,suggestedSeconds:edl.totalSuggestedSeconds,renderer:edl.renderPlan.renderer,note:edl.note},null,2));
+  }catch(e){say("Analysfel: "+(e.message||e));details(String(e.stack||e))}
+  finally{analyze.disabled=false}
+ });
+ render.addEventListener("click",async()=>{
+  if(!file||!edl)return;
+  controller=new AbortController();render.disabled=true;cancel.disabled=false;analyze.disabled=true;resetOutput();$("progress").value=0;say("Renderar…");
+  try{
+   const blob=await window.BEGAVO_NeuralDirector.renderPlanToBlob(file,edl.renderPlan,{signal:controller.signal,width:720,height:1280,fps:24,timeoutMs:120000,onProgress:p=>{$("progress").value=p.ratio||0;say(p.phase==="complete"?"Renderingen klar.":("Renderar klipp "+(p.clip||0)+" av "+(p.clips||0)));}});
+   outputUrl=URL.createObjectURL(blob);$("output").src=outputUrl;$("download").href=outputUrl;$("download").hidden=false;
+   details($("details").textContent+"\n\nResultat: "+(blob.size/1048576).toFixed(2)+" MB · "+blob.type);
+   say("Klar! Spela upp resultatet och kontrollera ljudsynk.");
+  }catch(e){say((e.name==="AbortError"?"Renderingen avbröts. ":"Renderingsfel: ")+(e.message||e));}
+  finally{controller=null;render.disabled=!edl;cancel.disabled=true;analyze.disabled=false}
+ });
+ cancel.addEventListener("click",()=>{if(controller){cancel.disabled=true;say("Avbryter…");controller.abort()}});
+ window.addEventListener("pagehide",()=>{if(controller)controller.abort();if(outputUrl)URL.revokeObjectURL(outputUrl)});
+})();
+</script>
+</body></html>

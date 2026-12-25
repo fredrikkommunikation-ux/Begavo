@@ -1,0 +1,345 @@
+/* BEGAVO Neural Director — local analysis prototype.
+ * Local-only: no uploads, network requests, APIs, or model downloads.
+ * Heuristic image scoring, NOT an AI model. Produces a reviewable EDL only.
+ * Dormant unless window.__BEGAVO_NEURAL_DIRECTOR_DEV__ === true.
+ */
+(() => {
+  "use strict";
+  if (typeof window === "undefined" || window.__BEGAVO_NEURAL_DIRECTOR_DEV__ !== true) return;
+  if (window.BEGAVO_NeuralDirector) return;
+
+  const DEFAULTS = Object.freeze({
+    sampleRate: 1.5, maxSamples: 600, targetSeconds: 30,
+    minShotSeconds: 1.5, maxShotSeconds: 6,
+    sceneCutThreshold: 0.22, maxDimension: 160, seekTimeoutMs: 12000
+  });
+  const clamp = (n, min, max) => Math.min(max, Math.max(min, n));
+  const finite = (n, fallback) => Number.isFinite(Number(n)) ? Number(n) : fallback;
+  const abortError = () => new DOMException("Analysen avbröts.", "AbortError");
+  function checkAbort(signal) { if (signal?.aborted) throw abortError(); }
+
+  function playWithAbort(video, signal) {
+    checkAbort(signal);
+    return new Promise((resolve, reject) => {
+      const cleanup = () => signal?.removeEventListener("abort", onAbort);
+      const onAbort = () => { try { video.pause(); } catch (_) {} cleanup(); reject(abortError()); };
+      signal?.addEventListener("abort", onAbort, { once: true });
+      let playback;
+      try { playback = video.play(); } catch (error) { cleanup(); reject(error); return; }
+      Promise.resolve(playback).then(() => {
+        cleanup();
+        if (signal?.aborted) reject(abortError()); else resolve();
+      }, error => { cleanup(); reject(error); });
+      if (signal?.aborted) onAbort();
+    });
+  }
+
+  function waitFor(target, eventName, ready, timeoutMs, signal) {
+    if (ready()) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      let timer;
+      const cleanup = () => {
+        clearTimeout(timer);
+        target.removeEventListener(eventName, onReady);
+        target.removeEventListener("error", onError);
+        signal?.removeEventListener("abort", onAbort);
+      };
+      const onReady = () => { if (!ready()) return; cleanup(); resolve(); };
+      const onError = () => { cleanup(); reject(new Error("Videon kunde inte läsas i webbläsaren.")); };
+      const onAbort = () => { cleanup(); reject(abortError()); };
+      target.addEventListener(eventName, onReady);
+      target.addEventListener("error", onError, { once: true });
+      signal?.addEventListener("abort", onAbort, { once: true });
+      timer = setTimeout(() => { cleanup(); reject(new Error("Videon svarade inte vid analys.")); }, timeoutMs);
+      if (signal?.aborted) onAbort();
+      else if (ready()) onReady();
+    });
+  }
+
+  function frameMetrics(ctx, width, height) {
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const gray = new Float32Array(width * height);
+    let sum = 0, sum2 = 0, edge = 0;
+    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+      const p = (y * width + x) * 4;
+      const value = .2126 * pixels[p] + .7152 * pixels[p + 1] + .0722 * pixels[p + 2];
+      gray[y * width + x] = value; sum += value; sum2 += value * value;
+    }
+    for (let y = 1; y < height - 1; y += 2) for (let x = 1; x < width - 1; x += 2) {
+      const i = y * width + x;
+      edge += Math.abs(gray[i - width] + gray[i - 1] - 4 * gray[i] + gray[i + 1] + gray[i + width]);
+    }
+    const count = width * height, mean = sum / count;
+    const variance = Math.max(0, sum2 / count - mean * mean);
+    const signature = [0, 1, 2].map(channel => {
+      let total = 0, n = 0;
+      for (let i = channel; i < pixels.length; i += 4) { total += pixels[i]; n++; }
+      return total / Math.max(1, n) / 255;
+    });
+    return {
+      brightness: mean / 255,
+      contrast: Math.sqrt(variance) / 128,
+      detail: clamp(edge / Math.max(1, count / 4) / 48, 0, 1),
+      signature
+    };
+  }
+  function frameDifference(a, b) {
+    if (!a || !b) return 0;
+    return a.signature.reduce((sum, value, i) => sum + Math.abs(value - b.signature[i]), 0) / 3;
+  }
+  function normalizeOptions(options) {
+    const c = { ...DEFAULTS, ...options };
+    c.sampleRate = clamp(finite(c.sampleRate, DEFAULTS.sampleRate), .25, 4);
+    c.maxSamples = Math.round(clamp(finite(c.maxSamples, DEFAULTS.maxSamples), 1, 600));
+    c.targetSeconds = clamp(finite(c.targetSeconds, DEFAULTS.targetSeconds), 1, 600);
+    c.minShotSeconds = clamp(finite(c.minShotSeconds, DEFAULTS.minShotSeconds), .25, 30);
+    c.maxShotSeconds = clamp(finite(c.maxShotSeconds, DEFAULTS.maxShotSeconds), c.minShotSeconds, 60);
+    c.sceneCutThreshold = clamp(finite(c.sceneCutThreshold, DEFAULTS.sceneCutThreshold), .01, 1);
+    c.maxDimension = Math.round(clamp(finite(c.maxDimension, DEFAULTS.maxDimension), 64, 320));
+    c.seekTimeoutMs = Math.round(clamp(finite(c.seekTimeoutMs, DEFAULTS.seekTimeoutMs), 1000, 30000));
+    return c;
+  }
+  async function seekTo(video, time, config, signal) {
+    checkAbort(signal);
+    if (Math.abs(video.currentTime - time) <= .01) return;
+    const pending = waitFor(video, "seeked", () => !video.seeking && Math.abs(video.currentTime - time) <= .05, config.seekTimeoutMs, signal);
+    video.currentTime = time;
+    await pending;
+    checkAbort(signal);
+  }
+
+  function createRenderPlan(edl) {
+    if (!edl || !Number.isFinite(edl.source?.duration) || edl.source.duration <= 0 || !Array.isArray(edl.clips)) {
+      throw new TypeError("Redigeringsunderlaget är ogiltigt.");
+    }
+    const sourceDuration = edl.source.duration;
+    const clips = edl.clips.map((clip, index) => {
+      const start = Number(clip.sourceStart), end = Number(clip.sourceEnd);
+      if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end <= start || end > sourceDuration + .001) {
+        throw new RangeError("Ett klipp ligger utanför videons tidsgränser.");
+      }
+      return { id: String(clip.id || "shot-" + (index + 1)), sourceStart: start, sourceEnd: end, duration: Number((end - start).toFixed(3)) };
+    }).sort((a, b) => a.sourceStart - b.sourceStart);
+    const ids = new Set();
+    for (const clip of clips) {
+      if (ids.has(clip.id)) throw new TypeError("Klippens ID måste vara unika.");
+      ids.add(clip.id);
+    }
+    for (let i = 1; i < clips.length; i++) {
+      if (clips[i].sourceStart < clips[i - 1].sourceEnd - .001) throw new RangeError("Klippförslagen överlappar.");
+    }
+    return Object.freeze({
+      version: 1, sourceDuration,
+      outputDuration: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
+      clips: Object.freeze(clips.map(Object.freeze)),
+      renderer: "pending-integration"
+    });
+  }
+
+  async function renderPlanToBlob(file, plan, options = {}) {
+    if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) {
+      throw new TypeError("Välj en videofil först.");
+    }
+    const externalSignal = options.signal;
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const forwardAbort = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener("abort", forwardAbort, { once: true });
+    const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+    const width = Math.round(clamp(finite(options.width, 720), 240, 1920));
+    const height = Math.round(clamp(finite(options.height, 1280), 240, 1920));
+    const fps = Math.round(clamp(finite(options.fps, 30), 12, 60));
+    const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
+    const validated = createRenderPlan(plan);
+    if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      throw new Error("Videorendering stöds inte i den här webbläsaren.");
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "auto";
+    video.playsInline = true;
+    video.muted = false;
+    video.src = url;
+    let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
+    let sourceNode, chunks = [], finishedPromise = null;
+    const cleanup = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timeoutId) clearTimeout(timeoutId);
+      if (recorder && recorder.state !== "inactive") {
+        try { recorder.stop(); } catch (_) {}
+      }
+      canvasStream?.getTracks().forEach(track => track.stop());
+      audioDestination?.stream.getTracks().forEach(track => track.stop());
+      try { sourceNode?.disconnect(); } catch (_) {}
+      try { video.pause(); video.removeAttribute("src"); video.load(); } catch (_) {}
+      if (canvas) { canvas.width = 1; canvas.height = 1; }
+      URL.revokeObjectURL(url);
+      if (audioContext && audioContext.state !== "closed") audioContext.close().catch(() => {});
+    };
+    try {
+      await waitFor(video, "loadedmetadata", () => video.readyState >= 1, 15000, signal);
+      if (video.readyState < 2) await waitFor(video, "loadeddata", () => video.readyState >= 2, 15000, signal);
+      if (!Number.isFinite(video.duration) || Math.abs(video.duration - validated.sourceDuration) > 0.25) {
+        throw new Error("Redigeringsplanen hör inte till den valda videons längd.");
+      }
+      const ctx = document.createElement("canvas");
+      canvas = ctx;
+      canvas.width = width; canvas.height = height;
+      const paint = canvas.getContext("2d");
+      if (!paint) throw new Error("Canvas-rendering stöds inte.");
+      audioContext = new AudioCtx();
+      await audioContext.resume();
+      audioDestination = audioContext.createMediaStreamDestination();
+      sourceNode = audioContext.createMediaElementSource(video);
+      sourceNode.connect(audioDestination);
+      canvasStream = canvas.captureStream(fps);
+      const stream = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...audioDestination.stream.getAudioTracks()
+      ]);
+      const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat.");
+      recorder = new MediaRecorder(stream, { mimeType });
+      finishedPromise = new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
+        recorder.onstop = () => {
+          const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
+          if (blob.size) resolve(blob);
+          else reject(new Error("Renderingen skapade en tom videofil."));
+        };
+      });
+      // A cancellation can stop the recorder before the normal await below.
+      // Attach a rejection handler immediately to prevent an unhandled promise rejection.
+      finishedPromise.catch(() => {});
+      timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+      recorder.start(250);
+      const drawFrame = () => {
+        paint.fillStyle = "#05080d";
+        paint.fillRect(0, 0, width, height);
+        const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+        const w = video.videoWidth * scale, h = video.videoHeight * scale;
+        paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
+      };
+      let completedSeconds = 0;
+      for (let index = 0; index < validated.clips.length; index++) {
+        checkAbort(signal);
+        const clip = validated.clips[index];
+        await seekTo(video, clip.sourceStart, { seekTimeoutMs: 12000 }, signal);
+        await playWithAbort(video, signal);
+        await new Promise((resolve, reject) => {
+          let lastTime = video.currentTime;
+          let stalledAt = performance.now();
+          const tick = () => {
+            if (signal?.aborted) { reject(abortError()); return; }
+            if (video.currentTime >= clip.sourceEnd - 0.015 || video.ended) {
+              video.pause(); drawFrame(); resolve(); return;
+            }
+            if (video.currentTime > lastTime + 0.001) {
+              lastTime = video.currentTime; stalledAt = performance.now();
+            } else if (performance.now() - stalledAt > 10000) {
+              reject(new Error("Videon stannade under renderingen.")); return;
+            }
+            drawFrame();
+            if (onProgress) {
+              try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (completedSeconds + video.currentTime - clip.sourceStart) / Math.max(.001, validated.outputDuration) }); } catch (_) {}
+            }
+            rafId = requestAnimationFrame(tick);
+          };
+          rafId = requestAnimationFrame(tick);
+        });
+        video.pause();
+        completedSeconds += clip.duration;
+      }
+      checkAbort(signal);
+      recorder.stop();
+      const blob = await finishedPromise;
+      if (onProgress) { try { onProgress({ phase: "complete", ratio: 1, blobBytes: blob.size }); } catch (_) {} }
+      return blob;
+    } catch (error) {
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      if (signal.aborted) throw abortError();
+      throw error;
+    } finally {
+      externalSignal?.removeEventListener("abort", forwardAbort);
+      cleanup();
+    }
+  }
+
+  async function analyze(file, options = {}) {
+    if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) throw new TypeError("Välj en videofil först.");
+    const config = normalizeOptions(options);
+    const signal = options.signal;
+    const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+    const objectUrl = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "auto"; video.muted = true; video.playsInline = true; video.src = objectUrl;
+    let canvas;
+    try {
+      await waitFor(video, "loadedmetadata", () => video.readyState >= 1, config.seekTimeoutMs, signal);
+      if (video.readyState < 2) await waitFor(video, "loadeddata", () => video.readyState >= 2, config.seekTimeoutMs, signal);
+      if (!Number.isFinite(video.duration) || video.duration <= 0 || !video.videoWidth || !video.videoHeight) throw new Error("Videons format eller längd kunde inte läsas.");
+      const scale = Math.min(1, config.maxDimension / Math.max(video.videoWidth, video.videoHeight));
+      canvas = document.createElement("canvas");
+      canvas.width = Math.max(2, Math.round(video.videoWidth * scale));
+      canvas.height = Math.max(2, Math.round(video.videoHeight * scale));
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Bildanalys stöds inte i den här webbläsaren.");
+      const interval = 1 / config.sampleRate;
+      const total = Math.min(config.maxSamples, Math.max(1, Math.ceil(video.duration / interval)));
+      const frames = [];
+      for (let i = 0; i < total; i++) {
+        checkAbort(signal);
+        const time = Math.min(Math.max(0, video.duration - .05), i * interval);
+        await seekTo(video, time, config, signal);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const metrics = frameMetrics(ctx, canvas.width, canvas.height);
+        const exposure = 1 - clamp(Math.abs(metrics.brightness - .48) / .48, 0, 1);
+        const score = clamp(exposure * .45 + metrics.contrast * .2 + metrics.detail * .35, 0, 1);
+        frames.push({ time, score, signature: metrics.signature, sceneChange: frameDifference(frames.at(-1), metrics) >= config.sceneCutThreshold });
+        if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
+      }
+      const candidates = frames.map(frame => {
+        const start = Math.max(0, frame.time - config.minShotSeconds / 2);
+        const end = Math.min(video.duration, start + config.maxShotSeconds);
+        let sum = 0, count = 0;
+        for (const sample of frames) if (sample.time >= start && sample.time <= end) { sum += sample.score; count++; }
+        return { start, end, score: sum / Math.max(1, count), sceneChange: frame.sceneChange };
+      }).filter(item => item.end - item.start >= config.minShotSeconds);
+      candidates.sort((a, b) => b.score - a.score);
+      const chosen = []; let duration = 0;
+      for (const candidate of candidates) {
+        if (duration >= config.targetSeconds) break;
+        if (chosen.some(item => candidate.start < item.end && candidate.end > item.start)) continue;
+        chosen.push(candidate); duration += candidate.end - candidate.start;
+      }
+      chosen.sort((a, b) => a.start - b.start);
+      const clips = chosen.map((item, index) => ({
+        id: "shot-" + (index + 1), sourceStart: Number(item.start.toFixed(3)),
+        sourceEnd: Number(item.end.toFixed(3)), duration: Number((item.end - item.start).toFixed(3)),
+        score: Number(item.score.toFixed(3)),
+        reason: item.sceneChange ? "Visuellt scenbyte nära klippet" : "Relativt tydlig och balanserad bild"
+      }));
+      const edl = {
+        version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
+        source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
+        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, uploaded: false, networkUsed: false },
+        clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
+        note: "Förslag baserat på bildkvalitet och visuella skillnader. Tal, musik och berättelse tolkas inte. Granska klippen före export."
+      };
+      edl.renderPlan = createRenderPlan(edl);
+      if (onProgress) { try { onProgress({ phase: "complete", completed: total, total, ratio: 1 }); } catch (_) {} }
+      return edl;
+    } finally {
+      video.pause(); video.removeAttribute("src"); video.load(); URL.revokeObjectURL(objectUrl);
+      if (canvas) { canvas.width = 1; canvas.height = 1; }
+    }
+  }
+
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, defaults: DEFAULTS });
+})();
