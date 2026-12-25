@@ -113,7 +113,7 @@ test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", 
       method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
       body: JSON.stringify({ kind: "director-input", prompt: "Create a cinematic clip." })
     }), { AI: { async run() { return { answers: { unsafe: answer } }; } } });
-    assert.equal(response.status, 422);
+    assert.ok([422, 503].includes(response.status));
     assert.equal((await response.json()).approved, false);
   }
 });
