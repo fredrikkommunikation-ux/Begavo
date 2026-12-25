@@ -283,6 +283,20 @@
     return next;
   }
 
+  function setAudioTrackVolume(project, trackId, volume) {
+    assertProject(project);
+    const value = Number(volume);
+    if (!Number.isFinite(value) || value < 0 || value > 1) {
+      throw new RangeError("BEGAVO Timeline: ljudvolym måste vara mellan 0 och 1.");
+    }
+    const next = clone(project);
+    const track = next.audioTracks.find(item => item.id === trackId);
+    if (!track) throw new Error("BEGAVO Timeline: ljudspåret hittades inte.");
+    track.volume = value;
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
   function removeAudioTrack(project, trackId) {
     assertProject(project);
     const next = clone(project);
@@ -763,6 +777,7 @@
     addAudioTrack,
     validateMusicLicense,
     removeAudioTrack,
+    setAudioTrackVolume,
     saveProject,
     listProjects,
     loadProject,
