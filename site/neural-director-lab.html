@@ -41,6 +41,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <button id="make" class="primary" type="button">✦ Skapa filmplan</button>
 </div>
 <div class="status" id="micStatus" aria-live="polite">Du kan skriva eller använda mikrofonen om webbläsaren stöder taligenkänning. Mikrofonfunktionen kan använda webbläsarens taligenkänningstjänst.</div>
+<div class="warning" id="planError" role="alert" style="display:none"></div>
 <div class="warning" id="blocked" role="alert">Den här instruktionen kan inte användas. BEGAVO Neural Director skapar inte pornografiskt eller sexuellt explicit innehåll. Ändra beskrivningen och försök igen.</div>
 </section>
 
@@ -94,11 +95,18 @@ async function makePlan(){
  warning.style.display='none'; result.style.display='none';
  if(!prompt){status.textContent='Skriv eller prata in vad som ska hända först.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
- const button=$('make');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';status.textContent='Analyserar berättelsen, scenerna, kameran, ljudet och effekterna…';
+ const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
  try{
-  const response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
-  const payload=await response.json();
-  if(!response.ok) throw new Error(payload.error||'AI-regin kunde inte skapa filmplanen.');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),45000);
+  let response, payload;
+  try {
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt}),signal:controller.signal,cache:'no-store'});
+   const raw=await response.text();
+   try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
+  } finally { clearTimeout(timeout); }
+  if(!response.ok) throw new Error((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'));
+  if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
   if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length) throw new Error('AI:n returnerade ingen giltig scenplan.');
   const sceneHtml=plan.scenes.map((s,i)=>{
@@ -112,7 +120,12 @@ async function makePlan(){
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
   result.style.display='block';status.textContent='AI-filmplan skapad. '+plan.scenes.length+' scener. Ingen video har laddats upp.';
   result.scrollIntoView({behavior:'smooth',block:'start'});
- }catch(error){status.textContent=error.message||'Något gick fel. Försök igen.';}
+ }catch(error){
+  const message=error&&error.name==='AbortError'?'AI-anropet tog för lång tid (45 sekunder). Försök igen.':(error.message||'Ett okänt fel uppstod.');
+  status.textContent='Filmplanen kunde inte skapas.';
+  errorBox.textContent='AI-regissören svarade inte: '+message+' Kontrollera internetanslutningen och försök igen.';
+  errorBox.style.display='block';
+ }
  finally{button.disabled=false;button.textContent='✦ Skapa filmplan';}
 }
 $('make').addEventListener('click',makePlan);
