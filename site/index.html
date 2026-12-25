@@ -1325,6 +1325,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <p class="begavo-video-sub"><strong>Din video är redo.</strong> Titta igenom den. Vill du kan du lägga till en effekt – annars trycker du på Gör videon klar.</p>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Filtren är frivilliga och ändrar inte ditt ansikte eller din kropp.</p>
+   <div class="begavo-video-editor-actions begavo-primary-finish"><button type="button" data-export-video>✨ Gör videon klar</button></div>
    <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
    <div class="begavo-video-edit-grid">
     <label>Start (sekunder)<input id="begavoTrimStart" type="number" min="0" step="0.1" value="0"></label>
@@ -1345,7 +1346,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    </details>
    <label>BEGAVO:s egen musik<select id="begavoSoundtrack"><option value="none">Behåll originalljudet</option><option value="pulse">Puls – energisk rytm</option><option value="calm">Lugn – mjuk ton</option><option value="electro">Elektro – modern rytm</option></select></label>
    <button type="button" data-preview-music>▶ Förhandsvisa video med ljud och musik</button>
-   <div class="begavo-video-editor-actions"><button type="button" data-export-video>✨ Gör videon klar</button></div>
+   </details>
    </div>
    <div data-studio-stage="finish" hidden>
    <p class="begavo-video-sub"><strong>Klart!</strong> Spara videon på mobilen eller publicera den på BEGAVO. Publicering är frivillig.</p>
@@ -1367,7 +1368,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 #begavo-video-editor .begavo-video-source>[data-start-camera]{background:linear-gradient(135deg,#ffd36f,#ffb21c);color:#171717}
 #begavo-video-editor .begavo-video-upload{background:#1b2b40;border:1px solid rgba(255,178,28,.42);color:#fff;cursor:pointer}
 #begavo-video-editor .begavo-video-upload input{display:none}
-#begavo-video-editor .begavo-video-editor-actions button{min-height:48px}.begavo-video-thumbnail{display:flex;width:100%;align-items:center;gap:12px;margin:12px 0;padding:9px;border:1px solid #71849a;border-radius:12px;background:#1b2b40;color:#fff;text-align:left;font-weight:800;cursor:pointer}.begavo-video-thumbnail[hidden]{display:none}.begavo-video-thumbnail video{width:88px;height:76px;object-fit:cover;border-radius:8px;background:#05080d;flex:0 0 88px}.begavo-video-thumbnail span{line-height:1.35}#begavo-video-editor .begavo-record-timer{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.04em;margin:12px 0;color:#fff}
+#begavo-video-editor .begavo-video-editor-actions button{min-height:48px}#begavo-video-editor .begavo-primary-finish{margin:14px 0 18px}#begavo-video-editor .begavo-primary-finish button{width:100%;min-height:58px;font-size:18px;font-weight:900;background:#f4f6fa;color:#172334;border:2px solid #9aaabd;border-radius:12px}.begavo-video-thumbnail{display:flex;width:100%;align-items:center;gap:12px;margin:12px 0;padding:9px;border:1px solid #71849a;border-radius:12px;background:#1b2b40;color:#fff;text-align:left;font-weight:800;cursor:pointer}.begavo-video-thumbnail[hidden]{display:none}.begavo-video-thumbnail video{width:88px;height:76px;object-fit:cover;border-radius:8px;background:#05080d;flex:0 0 88px}.begavo-video-thumbnail span{line-height:1.35}#begavo-video-editor .begavo-record-timer{font-size:24px;font-weight:900;font-variant-numeric:tabular-nums;text-align:center;letter-spacing:.04em;margin:12px 0;color:#fff}
 @media(max-width:420px){#begavo-video-editor .begavo-video-source{grid-template-columns:1fr}}
 #begavo-video-editor .begavo-video-edit-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #begavo-video-editor .begavo-video-stage{position:relative;width:100%;max-width:100%;overflow:hidden;border-radius:12px;background:#05080d}#begavo-video-editor .begavo-video-stage video{display:block;width:100%;max-height:70vh;object-fit:contain}#begavo-video-editor .begavo-face-overlay{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:clamp(54px,15vw,112px);line-height:1;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.7));display:none}#begavo-video-editor .begavo-face-overlay.is-visible{display:block}#begavo-video-editor .begavo-camera-panel .begavo-video-stage{width:100%}
