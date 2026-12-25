@@ -26,7 +26,7 @@
   .bw-field input,.bw-field select,.bw-field textarea{width:100%;min-width:0;border:1px solid #536781;border-radius:9px;padding:11px;background:#f8fafc;color:#101827;font:inherit}
   .bw-field textarea{min-height:76px;resize:vertical}
   .bw-clips{display:grid;gap:8px;margin:12px 0}
-  .bw-captions{display:grid;gap:7px;margin:10px 0}
+  .bw-captions,.bw-audio-tracks{display:grid;gap:7px;margin:10px 0}
   .bw-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--bw-panel);border:1px solid var(--bw-line);border-radius:9px;font-size:13px}
   .bw-clip{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px;background:var(--bw-panel);border:1px solid var(--bw-line);border-radius:10px}
   .bw-clip small{display:block;color:#b4c0d0;margin-top:4px}
@@ -56,6 +56,7 @@
     <div class="bw-preview"><video playsinline controls data-preview></video></div>
     <div class="bw-muted" data-preview-note>Välj en video för att börja. Originalfilerna stannar på din enhet.</div>
     <div class="bw-clips" data-clips></div>
+    <div class="bw-audio-tracks" data-audio-tracks></div>
     <div class="bw-grid">
       <div class="bw-field"><label for="bw-trim-in">Börja klippet (sekunder)</label><input id="bw-trim-in" type="number" min="0" step=".1" value="0" data-trim-in></div>
       <div class="bw-field"><label for="bw-trim-out">Sluta klippet (sekunder)</label><input id="bw-trim-out" type="number" min=".1" step=".1" data-trim-out></div>
@@ -118,7 +119,7 @@
       const title = document.createElement("strong");
       title.textContent = (index + 1) + ". " + clip.name;
       const meta = document.createElement("small");
-      meta.textContent = (clip.outPoint - clip.inPoint).toFixed(1) + " sek · " + clip.filter;
+      meta.textContent = ((clip.outPoint - clip.inPoint) / Math.max(0.25, Number(clip.playbackRate) || 1)).toFixed(1) + " sek · " + clip.filter;
       info.append(title, meta);
       const controls = document.createElement("div");
       controls.className = "bw-actions";
@@ -164,6 +165,24 @@
       captions.appendChild(row);
     });
     if (!project.overlays.length) captions.innerHTML = '<div class="bw-muted">Dina textningar visas här när du lägger till dem.</div>';
+    const audioList = $("[data-audio-tracks]");
+    audioList.innerHTML = "";
+    project.audioTracks.forEach((track, index) => {
+      const row = document.createElement("div");
+      row.className = "bw-caption";
+      const label = document.createElement("span");
+      label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s · " + Math.round(track.volume * 100) + "%";
+      const remove = document.createElement("button");
+      remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
+      remove.addEventListener("click", () => {
+        project = engine.removeAudioTrack(project, track.id);
+        refresh();
+        status("Ljudspåret har tagits bort från filmen. Originalfilen finns kvar i utkastet.");
+      });
+      row.append(label, remove);
+      audioList.appendChild(row);
+    });
+    if (!project.audioTracks.length) audioList.innerHTML = '<div class="bw-muted">Dina musik- och berättarröstspår visas här.</div>';
   };
   async function loadPreview(clip) {
     if (!clip) return;
@@ -193,6 +212,7 @@
       video.load();
       video.onloadedmetadata = () => {
         video.currentTime = clip.inPoint;
+      video.playbackRate = Math.max(0.25, Math.min(4, Number(clip.playbackRate) || 1));
         $("[data-preview-note]").textContent = clip.name + " · " + video.duration.toFixed(1) + " sekunder";
       };
     }
@@ -279,7 +299,7 @@
           const assetId = await engine.saveAsset(file);
           project = engine.addAudioTrack(project,{assetId,name:"Berättarröst",duration:audio.duration,volume:1,loop:false});
           URL.revokeObjectURL(url);
-          status("Berättarrösten är tillagd som ett separat ljudspår.");
+          refresh();status("Berättarrösten är tillagd som ett separat ljudspår.");
         } catch(error) { status(error.message || "Berättarrösten kunde inte sparas.",true); }
         finally {
           voiceStream?.getTracks().forEach(track=>track.stop());
@@ -305,7 +325,7 @@
       await new Promise((resolve,reject) => { audio.onloadedmetadata=resolve;audio.onerror=()=>reject(new Error("Ljudfilen kunde inte läsas."));audio.load(); });
       project = engine.addAudioTrack(project,{assetId,name:file.name,duration:audio.duration,volume:0.8,loop:true,fadeIn:1,fadeOut:1});
       URL.revokeObjectURL(url);
-      status("Musikspåret har lagts till. Det är din egen uppladdade ljudfil.");
+      refresh();status("Musikspåret har lagts till. Det är din egen uppladdade ljudfil.");
     } catch (error) { status(error.message || "Ljudfilen kunde inte läggas till.",true); }
     event.target.value = "";
   });
