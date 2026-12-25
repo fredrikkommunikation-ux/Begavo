@@ -30,7 +30,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <main>
 <header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO</div></header>
 <h1>Du beskriver.<br><span style="color:var(--gold)">Regissören planerar.</span></h1>
-<p class="lead">Skriv eller prata om vad som ska hända i filmen. Teststudion gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. Filmplanen skapas i webbläsaren. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
+<p class="lead">Skriv eller prata om vad som ska hända i filmen. Teststudion gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. AI-regissören analyserar din idé via BEGAVO:s säkra serveranslutning och väljer själv antal scener. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
 
 <section class="panel">
 <label for="idea">Vad ska hända i filmen?</label>
@@ -56,9 +56,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
 <div class="actions"><button id="copy" type="button">Kopiera filmplan</button></div>
-<p class="hint">Detta är en lokal prototyp för planering – inte en generativ videomodell. Den renderar ännu inte nya visuella effekter.</p>
+<p class="hint">AI:n skapar en regiplan och VFX-instruktioner. Själva videorenderingen och genereringen av nya bildrutor är nästa utvecklingssteg.</p>
 </section>
-<footer>BEGAVO Neural Director · Kostnadsfri lokal prototyp · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
+<footer>BEGAVO Neural Director · AI-baserad filmplanering · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
 </main>
 <script>
 (() => {
@@ -72,48 +72,31 @@ const forbidden = [
 ];
 function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
 function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function makePlan(){
+async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none';
  if(!prompt){status.textContent='Skriv eller prata in vad som ska hända först.';return;}
- if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före planering.';return;}
- const p=prompt.toLowerCase();
- const fire=/brand|brinna|eld|låga|flamma|explosion|explod|gnistor|burn|fire|flame|explode|spark/.test(p);
- const action=/kör|jagar|spring|flyger|hoppar|sladd|krasch|faller|attack|rör sig|åker|drift|chase|run|drive|crash|jump|fall/.test(p);
- const vehicle=/moped|motorcykel|motorbike|bil|car|lastbil|truck|fordon|vehicle|cykel/.test(p);
- const water=/vatten|regn|hav|våg|storm|water|rain|ocean|wave/.test(p);
- const night=/natt|mörker|dark|night|skymning/.test(p);
- const sci=/rymd|framtid|robot|alien|fantasy|magisk|space|future|sci-fi/.test(p);
- const effects=[];
- if(fire) effects.push('Kontrollerad eld, glöd och gnistor som följer scenens ljus och perspektiv');
- if(water) effects.push('Partiklar, regn eller vattenstänk med realistisk rörelse');
- if(sci) effects.push('Atmosfäriska ljusfenomen och diskreta fantasy-/sci-fi-element');
- if(!effects.length) effects.push('Djup, atmosfär och subtila ljusförändringar utan att överdriva scenen');
- // Dela upp berättelsen efter verkliga händelsebyten – aldrig ett fast antal scener.
- const beats=prompt
-  .replace(/\s+(sedan|därefter|plötsligt|samtidigt|under tiden|till slut|efteråt|när|medan|before|after|then|suddenly|meanwhile|finally|while)\s+/gi,'. $1 ')
-  .split(/[.!?;]+/).map(x=>x.trim()).filter(x=>x.length>2);
- const sceneBeats=beats.length?beats:[prompt];
- const shots=[];
- shots.push(['ÖPPNING · MILJÖ','Etablera plats, tid, stämning och huvudmotiv med en bred filmisk bild. '+(night?'Använd riktat kantljus och bevara detaljer i skuggorna.':'Bygg djup med förgrund, motiv och bakgrund.')]);
- sceneBeats.forEach((beat,index)=>{
-  const n=String(index+1).padStart(2,'0');
-  let direction='Visa just detta berättelseögonblick tydligt. Välj kameravinkel och bildutsnitt efter handlingen och håll kontinuitet med föregående scen.';
-  if(index%3===0) direction='Följ händelsen med en mjuk tracking-rörelse och bygg upp tempot utan att tappa motivet.';
-  if(index%3===1) direction='Växla till en uttrycksfull närbild eller detaljbild. Styr fokus mot det som är viktigast i ögonblicket.';
-  if(index%3===2) direction='Använd en dynamisk vinkel och låt rörelsen spela ut i bild med realistisk rörelseoskärpa.';
-  if(vehicle) direction+=' Bevara fordonets form, proportioner och detaljer mellan bildrutorna.';
-  if(fire) direction+=' Eld, gnistor och explosioner behandlas som visuella filmeffekter, inte instruktioner för verklig skadegörelse.';
-  if(water) direction+=' Simulera vatten, regn och stänk med trovärdig fysik och ljusreflektioner.';
-  shots.push(['SCEN '+n+' · '+beat,direction]);
- });
- if(effects.length) shots.push(['VISUELLA EFFEKTER OCH LJUD',effects.join('. ')+'. Synka effektljud med händelserna och bevara begripligt originalljud.']);
- shots.push(['FINAL · EFTERKLANG','Avsluta när berättelsens naturliga klimax är nått. Låt sista bilden andas och knyt ihop filmens visuella uttryck.']);
- $('summary').textContent='Regissörens tolkning: '+prompt+' · '+shots.length+' scener/sekvenser skapade utifrån berättelsens händelser. Antalet anpassas automatiskt – ingen fast femscensgräns.';
- $('shots').innerHTML=shots.map(s=>'<div class="shot"><strong>'+safeText(s[0])+'</strong><p>'+safeText(s[1])+'</p></div>').join('')+'<div class="shot"><strong>VISUELL STIL</strong><p>Filmiskt ljus, konsekvent färggradering, naturlig rörelseoskärpa och stabil kontinuitet mellan klippen.</p><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">Effekter</span>';
- lastPlan='BEGAVO NEURAL DIRECTOR\n'+prompt+'\n\n'+shots.map(s=>s[0]+'\n'+s[1]).join('\n\n')+'\n\nVISUELL STIL\nFilmiskt ljus, konsekvent färggradering, naturlig rörelseoskärpa och stabil kontinuitet.';
- result.style.display='block';status.textContent='Filmplan skapad lokalt. Ingen video har laddats upp.';
- result.scrollIntoView({behavior:'smooth',block:'start'});
+ if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
+ const button=$('make');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';status.textContent='Analyserar berättelsen, scenerna, kameran, ljudet och effekterna…';
+ try{
+  const response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt})});
+  const payload=await response.json();
+  if(!response.ok) throw new Error(payload.error||'AI-regin kunde inte skapa filmplanen.');
+  const plan=payload.plan;
+  if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length) throw new Error('AI:n returnerade ingen giltig scenplan.');
+  const sceneHtml=plan.scenes.map((s,i)=>{
+   const details=[
+    ['HANDLING',s.action],['KAMERA',s.camera],['LJUD',s.sound],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition]
+   ].filter(x=>x[1]).map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
+   return '<article class="shot"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
+  }).join('');
+  $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
+  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' scener – antalet har valts av AI-regissören utifrån berättelsen.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
+  lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition).join('\n\n')+'\n\nSTIL: '+plan.style;
+  result.style.display='block';status.textContent='AI-filmplan skapad. '+plan.scenes.length+' scener. Ingen video har laddats upp.';
+  result.scrollIntoView({behavior:'smooth',block:'start'});
+ }catch(error){status.textContent=error.message||'Något gick fel. Försök igen.';}
+ finally{button.disabled=false;button.textContent='✦ Skapa filmplan';}
 }
 $('make').addEventListener('click',makePlan);
 $('clear').addEventListener('click',()=>{idea.value='';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen är rensad.';});
