@@ -572,6 +572,7 @@
     const signal=neuralRenderController.signal;
     neuralMontageButton.disabled=true;
     neuralAnalyze.disabled=true;
+    fileInput.disabled=true;
     neuralCancelButton.hidden=false;
     neuralCancelButton.onclick=()=>neuralRenderController?.abort();
     try{
@@ -623,6 +624,7 @@
       neuralStatus.textContent=error.name==="AbortError"?"Montaget avbröts. Originalvideon är kvar.":(error.message||"Montaget kunde inte skapas.");
     }finally{
       neuralRenderController=null;
+      fileInput.disabled=false;
       neuralMontageButton.disabled=!selectedNeuralClips.size;
       neuralAnalyze.disabled=false;
       neuralCancelButton.hidden=true;
