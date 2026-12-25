@@ -19,7 +19,7 @@ on:
       - "supabase/functions/_shared/video-provider.ts"
       - "supabase/functions/_shared/video-provider.test.ts"
       - "site/begavo-video.js"
-      - "site/begavo-video-engine.js"
+      - "site/begavo-video-engine.js"\n      - "site/begavo-studio-workbench.js"
       - "site/index.html"
       - "tests/begavo-video-engine.test.cjs"
       - ".github/workflows/validate-begavo-video-ai.yml"
