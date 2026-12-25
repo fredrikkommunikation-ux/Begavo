@@ -516,6 +516,18 @@
     } finally { db.close(); }
   }
 
+  async function listProjects() {
+    const db = await openLocalDatabase();
+    try {
+      return await new Promise((resolve, reject) => {
+        const request = db.transaction("projects", "readonly").objectStore("projects").getAll();
+        request.onsuccess = () => resolve((request.result || []).map(value => parseProject(JSON.stringify(value)))
+          .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt))));
+        request.onerror = () => reject(request.error || new Error("Kunde inte läsa sparade projekt."));
+      });
+    } finally { db.close(); }
+  }
+
   async function loadProject(projectId) {
     const db = await openLocalDatabase();
     try {
@@ -632,6 +644,7 @@
     validateMusicLicense,
     removeAudioTrack,
     saveProject,
+    listProjects,
     loadProject,
     deleteProject,
     saveAsset,
