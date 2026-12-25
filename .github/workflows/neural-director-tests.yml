@@ -83,11 +83,11 @@ jobs:
           assert 'moderate({"kind":"director-input"' in api
           assert 'moderate({"kind":"image"' in api
           assert "while True:" in api and "scanned += 1" in api
-          assert "if scanned != 49" in api
+          assert "if scanned != expected_frames" in api
           assert '"coverage":"all_frames"' in api
           assert 'JOBS[job_id].update(status="failed"' in api
           assert 'path.unlink(missing_ok=True)' in api
-          print("Colab API bridge, authenticated jobs and all-49-frame moderation validated")
+          print("Colab API bridge, authenticated jobs and all-generated-frame moderation validated")
           PY
       - name: Syntax-check executable notebook Python cells and GPU adapter
         run: |
