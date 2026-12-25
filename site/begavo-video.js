@@ -583,7 +583,9 @@
     try{
       const director=await loadNeuralDirector();
       const plan=director.createRenderPlan({source:neuralAnalysis.source,clips:selected});
-      if(plan.outputDuration>maxDuration)throw new Error("Montaget blir längre än BEGAVO:s nuvarande 60-sekundersgräns.");
+      const playbackSpeed=Math.max(.5,Math.min(2,Number(section.querySelector("#begavoPlaybackSpeed").value)||1));
+      const renderedDuration=plan.outputDuration/playbackSpeed;
+      if(renderedDuration>maxDuration)throw new Error("Montaget blir längre än BEGAVO:s nuvarande 60-sekundersgräns. Välj färre klipp eller öka uppspelningshastigheten.");
       const quality=section.querySelector("#begavoExportQuality").value==="720"?720:1080;
       const ratio=section.querySelector("#begavoAspectRatio").value;
       const sizes=quality===1080?{portrait:[1080,1920],square:[1080,1080],landscape:[1920,1080]}:{portrait:[720,1280],square:[720,720],landscape:[1280,720]};
@@ -599,6 +601,7 @@
         soundtrack:section.querySelector("#begavoSoundtrack").value,
         musicVolume:Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100)),
         originalVolume:Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100)),
+        playbackSpeed,
         onProgress:progress=>{
           if(progress.phase==="rendering")neuralStatus.textContent="Skapar montage · klipp "+progress.clip+" av "+progress.clips+" · "+Math.round(progress.ratio*100)+" %";
         }
@@ -608,7 +611,7 @@
       const extension=blob.type==="video/mp4"?"mp4":"webm";
       const renderedFile=new File([blob],"begavo-neural-montage."+extension,{type:blob.type||"video/webm"});
       selectedFile=renderedFile;
-      selectedDuration=plan.outputDuration;
+      selectedDuration=renderedDuration;
       studioRendered=true;
       const nextUrl=URL.createObjectURL(blob);
       const previousOutputUrl=neuralOutputUrl;
@@ -631,7 +634,7 @@
       enableSaveVideo();
       showStudioStage("finish");
       setStatus("Neural Director skapade ett montage med "+plan.clips.length+" klipp. Du kan granska, spara eller publicera.");
-      neuralStatus.textContent="Montaget är klart · "+plan.clips.length+" klipp · "+plan.outputDuration.toFixed(1)+" sekunder.";
+      neuralStatus.textContent="Montaget är klart · "+plan.clips.length+" klipp · "+renderedDuration.toFixed(1)+" sekunder.";
     }catch(error){
       console.error("BEGAVO Neural Director montage:",error);
       neuralStatus.textContent=error.name==="AbortError"?"Montaget avbröts. Originalvideon är kvar.":(error.message||"Montaget kunde inte skapas.");
