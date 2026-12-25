@@ -61,7 +61,8 @@ jobs:
           assert expected in setup, "DiffSynth commit is not pinned"
           assert "DIFFSYNTH_DOWNLOAD_SOURCE'] = 'modelscope'" in setup
           assert "checkout --detach FETCH_HEAD" in setup
-          assert "\nimport os\n" in setup
+          assert "import os, importlib.util, subprocess" in setup
+          assert "MODELSCOPE_CACHE" in setup and "DIFFSYNTH_MODEL_BASE_PATH" in setup
           print("Pinned DiffSynth commit and ModelScope runtime validated")
           PY
       - name: Validate connected Wan 2.2 job adapter and full-frame moderation
