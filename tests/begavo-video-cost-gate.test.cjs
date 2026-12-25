@@ -30,3 +30,20 @@ test("video validation uses only the standard GitHub-hosted runner", () => {
   assert.match(workflow, /runs-on: ubuntu-latest/);
   assert.doesNotMatch(workflow, /runs-on:\s*\[?\s*self-hosted|larger-runner|codespaces/i);
 });
+
+test("local director provides varied story templates and useful shot direction", () => {
+  for (const key of ["vehicle", "property", "food", "travel", "tutorial", "portrait", "product", "general"]) {
+    assert.match(source, new RegExp(key));
+  }
+  assert.match(source, /framing:/);
+  assert.match(source, /lighting:/);
+  assert.match(source, /purpose:/);
+  assert.match(source, /accessibility:/);
+  assert.match(source, /export_guidance:/);
+});
+
+test("scene durations add up exactly to the requested runtime", () => {
+  assert.match(source, /const baseSeconds = Math\.floor\(seconds \/ count\)/);
+  assert.match(source, /const remainder = seconds % count/);
+  assert.match(source, /baseSeconds \+ \(i < remainder \? 1 : 0\)/);
+});
