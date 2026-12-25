@@ -25,6 +25,16 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
 <strong>1. Välj testvideo</strong><br>
 <input id="file" type="file" accept="video/*">
 <video id="source" controls playsinline></video>
+<div class="panel" style="margin-top:14px">
+<strong>Regissörens instruktion</strong>
+<p class="muted">Skriv vad du vill ha – till exempel ”Gör en snabb actiontrailer” eller ”Skapa en lugn, filmisk känsla”. Instruktionen styr testets klipptempo och längd. Den här prototypen tolkar inte berättelsen med en tränad AI-modell.</p>
+<label for="directorBrief">Beskriv videon du vill skapa</label>
+<textarea id="directorBrief" rows="3" maxlength="500" placeholder="Exempel: Gör en spännande Hollywood-trailer med snabba klipp…" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:12px;border-radius:10px;background:#0d1117;color:#f5f6f7;border:1px solid #536071;font:inherit"></textarea>
+<button id="mic" type="button">🎙️ Prata med regissören</button>
+<small id="micStatus" role="status">Mikrofonen är frivillig. Du kan alltid skriva i rutan.</small>
+<p class="muted">Obs: videon analyseras lokalt. Webbläsarens taligenkänning kan däremot behandlas av webbläsarens eller enhetens tal-tjänst och omfattas inte av samma lokala garanti.</p>
+<div id="briefPlan" class="muted">Ingen instruktion vald – standardinställningar används.</div>
+</div>
 <p><button id="analyze" disabled>Analysera lokalt</button></p>
 </div>
 <div class="panel">
@@ -47,12 +57,50 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
 <pre id="details">Ingen fil vald.</pre>
 </div>
 <script>window.__BEGAVO_NEURAL_DIRECTOR_ENABLED__ = true;</script>
-<script src="https://raw.githubusercontent.com/fredrikkommunikation-ux/Begavo/feature/neural-director-multi-clip-selection/site/begavo-neural-director.js"></script>
+<script src="https://raw.githubusercontent.com/fredrikkommunikation-ux/Begavo/feature/neural-director-voice-brief/site/begavo-neural-director.js"></script>
 <script>
 (() => {
  const $ = id => document.getElementById(id);
  const fileInput=$("file"), source=$("source"), analyze=$("analyze"), render=$("render"), cancel=$("cancel");
- let file=null, edl=null, controller=null, outputUrl=null, sourceUrl=null;
+ const briefInput=$("directorBrief"), mic=$("mic"), micStatus=$("micStatus"), briefPlan=$("briefPlan");
+ let file=null, edl=null, controller=null, outputUrl=null, sourceUrl=null, recognition=null;
+ function directorSettings(text, duration){
+  const words=String(text||"").toLocaleLowerCase("sv-SE");
+  const seconds=Math.max(1,Number(duration)||30);
+  const settings={targetSeconds:Math.min(30,seconds*.7),minShotSeconds:1.5,maxShotSeconds:6,sampleRate:1.5};
+  const tags=[];
+  if(/action|actionfilm|spänn|trailer|intensiv|häftig|snabb|energi/.test(words)){
+   settings.targetSeconds=Math.min(20,seconds*.58);settings.minShotSeconds=.7;settings.maxShotSeconds=2.2;settings.sampleRate=2.5;tags.push("högt tempo","korta klipp");
+  }
+  if(/lugn|slow|långsam|harmon|avkoppl|natur|landskap/.test(words)){
+   settings.targetSeconds=Math.min(30,seconds*.8);settings.minShotSeconds=2.5;settings.maxShotSeconds=6;settings.sampleRate=1.2;tags.push("lugnt tempo","längre klipp");
+  }
+  if(/romant|kärlek|känslosam|drama|filmisk|cinemat/.test(words)){
+   settings.targetSeconds=Math.min(25,seconds*.72);settings.minShotSeconds=2;settings.maxShotSeconds=4.5;settings.sampleRate=1.8;tags.push("filmisk rytm","mellanlånga klipp");
+  }
+  if(/reel|tiktok|shorts|kort video|sociala medier/.test(words)){
+   settings.targetSeconds=Math.min(15,seconds*.5);settings.minShotSeconds=.6;settings.maxShotSeconds=1.8;settings.sampleRate=2.5;tags.push("kortformat","snabbt tempo");
+  }
+  return {settings,tags};
+ }
+ function refreshBrief(){
+  const text=briefInput.value.trim();
+  if(!text){briefPlan.textContent="Ingen instruktion vald – standardinställningar används.";return;}
+  const plan=directorSettings(text,source.duration);
+  briefPlan.textContent="Testets redigeringsprofil: "+(plan.tags.length?plan.tags.join(" · "):"standardtempo")+". Instruktionen påverkar klipplängd och urvalstempo, inte motiv eller berättelse.";
+ }
+ briefInput.addEventListener("input",refreshBrief);
+ mic.addEventListener("click",()=>{
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){micStatus.textContent="Taligenkänning stöds inte här. Skriv instruktionen i rutan.";return;}
+  if(recognition){try{recognition.stop()}catch(_){} recognition=null;mic.textContent="🎙️ Prata med regissören";return;}
+  recognition=new SpeechRecognition();recognition.lang="sv-SE";recognition.interimResults=false;recognition.continuous=false;
+  recognition.onstart=()=>{mic.textContent="⏹️ Stoppa mikrofonen";micStatus.textContent="Lyssnar…";};
+  recognition.onresult=event=>{const transcript=event.results?.[0]?.[0]?.transcript||"";if(transcript){briefInput.value=(briefInput.value.trim()+" "+transcript).trim();refreshBrief();}};
+  recognition.onerror=event=>{micStatus.textContent="Mikrofonen kunde inte användas ("+event.error+"). Skriv i rutan i stället.";};
+  recognition.onend=()=>{recognition=null;mic.textContent="🎙️ Prata med regissören";if(micStatus.textContent==="Lyssnar…")micStatus.textContent="Tal klart. Kontrollera texten innan analys.";};
+  try{recognition.start()}catch(error){recognition=null;micStatus.textContent="Kunde inte starta mikrofonen. Kontrollera behörigheten.";mic.textContent="🎙️ Prata med regissören";}
+ });
  const say=t=>$("status").textContent=t;
  const details=t=>$("details").textContent=t;
  function resetOutput(){if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;$("output").removeAttribute("src");$("download").hidden=true;}
@@ -70,7 +118,8 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
   if(!file||!window.BEGAVO_NeuralDirector){say("Kunde inte läsa in testmotorn. Ladda om testsidan.");return}
   analyze.disabled=true;render.disabled=true;$("progress").value=0;say("Analyserar lokalt…");
   try{
-   edl=await window.BEGAVO_NeuralDirector.analyze(file,{onProgress:p=>{$("progress").value=p.ratio||0;say("Analyserar bildruta "+(p.completed||0)+" av "+(p.total||0));}});
+   const brief=directorSettings(briefInput.value,source.duration);
+   edl=await window.BEGAVO_NeuralDirector.analyze(file,{...brief.settings,onProgress:p=>{$("progress").value=p.ratio||0;say("Analyserar bildruta "+(p.completed||0)+" av "+(p.total||0));}});
    $("clips").innerHTML="";
    edl.clips.forEach((c,i)=>{const p=document.createElement("p");p.textContent=(i+1)+". "+c.sourceStart.toFixed(2)+"–"+c.sourceEnd.toFixed(2)+" s · "+c.duration.toFixed(2)+" s · "+c.reason;$("clips").appendChild(p)});
    render.disabled=!edl.clips.length;
