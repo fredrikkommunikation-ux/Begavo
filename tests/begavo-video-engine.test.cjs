@@ -148,3 +148,13 @@ test("supports still-image clips as timed video scenes", () => {
   assert.equal(project.clips[0].outPoint, 5);
   assert.equal(project.duration, 5);
 });
+
+test("stores playback and transition decisions on clips", () => {
+  const project = engine.addClip(engine.createProject(), {
+    id: "styled", assetId: "video-styled", duration: 10,
+    playbackRate: 1.5, transitionIn: 0.5, transitionOut: 0.75
+  });
+  assert.equal(project.clips[0].playbackRate, 1.5);
+  assert.equal(project.clips[0].transitionIn, 0.5);
+  assert.equal(project.clips[0].transitionOut, 0.75);
+});
