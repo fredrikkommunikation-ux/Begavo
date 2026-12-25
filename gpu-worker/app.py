@@ -1,6 +1,4 @@
 import base64
-import copy
-import json
 import os
 import re
 import secrets
@@ -11,24 +9,24 @@ from pathlib import Path
 from typing import Any
 
 import requests
+import torch
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.responses import FileResponse
+from PIL import Image
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="BEGAVO GPU Worker", version="0.1.0")
-COMFY = os.getenv("COMFYUI_URL", "http://127.0.0.1:8188").rstrip("/")
+app = FastAPI(title="BEGAVO Wan 2.2 GPU Worker", version="0.2.0")
 TOKEN = os.getenv("BEGAVO_GPU_TOKEN", "")
-WORKFLOW_PATH = Path(os.getenv("COMFYUI_WORKFLOW", "workflow_api.json"))
-IMAGE_NODE = os.getenv("IMAGE_NODE_ID", "")
-PROMPT_NODE = os.getenv("PROMPT_NODE_ID", "")
-OUTPUT_NODE = os.getenv("OUTPUT_NODE_ID", "")
-OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "ComfyUI/output")).resolve()
+OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "/content/begavo-output")).resolve()
+MODEL_CACHE = os.getenv("MODELSCOPE_CACHE", "/content/modelscope-cache")
 MODERATION_URL = os.getenv("MODERATION_API_URL", "").rstrip("/")
 MODERATION_KEY = os.getenv("MODERATION_API_KEY", "")
 MAX_IMAGE_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(4 * 1024 * 1024)))
+JOB_TIMEOUT_SECONDS = int(os.getenv("JOB_TIMEOUT_SECONDS", "1800"))
 jobs: dict[str, dict[str, Any]] = {}
-lock = threading.Lock()
-
+jobs_lock = threading.Lock()
+render_lock = threading.Lock()
+pipeline = None
 
 class JobRequest(BaseModel):
     model: str = "wan2.2-ti2v-5b"
@@ -36,100 +34,98 @@ class JobRequest(BaseModel):
     prompt: str = Field(min_length=1, max_length=1600)
     imageDataUrl: str
     durationSeconds: int = Field(default=5, ge=1, le=5)
-    resolution: str = "720p"
+    resolution: str = "480p"
     outputModeration: str = "all-frames-required"
-
 
 def auth(value: str | None):
     if not TOKEN or not value or not secrets.compare_digest(value, f"Bearer {TOKEN}"):
         raise HTTPException(401, "Unauthorized")
 
-
 def decode_image(data_url: str) -> tuple[str, bytes]:
     match = re.fullmatch(r"data:image/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)", data_url or "")
     if not match:
         raise HTTPException(400, "Expected base64 PNG, JPEG or WebP image")
-    raw = base64.b64decode(match.group(2), validate=True)
+    try:
+        raw = base64.b64decode(match.group(2), validate=True)
+    except Exception:
+        raise HTTPException(400, "Invalid base64 image")
     if not raw or len(raw) > MAX_IMAGE_BYTES:
         raise HTTPException(413, "Image too large")
     ext = {"jpeg": "jpg"}.get(match.group(1), match.group(1))
     return f"input_{uuid.uuid4().hex}.{ext}", raw
 
+def get_pipeline():
+    global pipeline
+    if pipeline is not None:
+        return pipeline
+    if not torch.cuda.is_available():
+        raise RuntimeError("No CUDA GPU is available")
+    from diffsynth.pipelines.wan_video import WanVideoPipeline, ModelConfig
+    os.environ["MODELSCOPE_CACHE"] = MODEL_CACHE
+    os.environ["DIFFSYNTH_DOWNLOAD_SOURCE"] = "modelscope"
+    os.environ["DIFFSYNTH_MODEL_BASE_PATH"] = "/content/modelscope-models"
+    vram_config = {
+        "offload_dtype": torch.float16,
+        "offload_device": "cpu",
+        "onload_dtype": torch.float16,
+        "onload_device": "cpu",
+        "preparing_dtype": torch.float16,
+        "preparing_device": "cuda",
+        "computation_dtype": torch.float16,
+        "computation_device": "cuda",
+    }
+    free_vram_gb = torch.cuda.mem_get_info("cuda")[0] / (1024 ** 3)
+    vram_budget_gb = max(2.0, free_vram_gb - 1.5)
+    pipeline = WanVideoPipeline.from_pretrained(
+        torch_dtype=torch.float16,
+        device="cuda",
+        model_configs=[
+            ModelConfig(model_id="Wan-AI/Wan2.2-TI2V-5B", origin_file_pattern="models_t5_umt5-xxl-enc-bf16.pth", **vram_config),
+            ModelConfig(model_id="Wan-AI/Wan2.2-TI2V-5B", origin_file_pattern="diffusion_pytorch_model*.safetensors", **vram_config),
+            ModelConfig(model_id="Wan-AI/Wan2.2-TI2V-5B", origin_file_pattern="Wan2.2_VAE.pth", **vram_config),
+        ],
+        tokenizer_config=ModelConfig(model_id="Wan-AI/Wan2.1-T2V-1.3B", origin_file_pattern="google/umt5-xxl/"),
+        vram_limit=vram_budget_gb,
+    )
+    return pipeline
 
-def comfy_json(path: str, **kwargs):
-    response = requests.request(kwargs.pop("method", "GET"), COMFY + path, timeout=60, **kwargs)
-    response.raise_for_status()
-    return response.json() if response.content else {}
-
-
-def run_job(job_id: str, request_data: JobRequest):
+def run_job(job_id: str, body: JobRequest):
     try:
-        filename, raw = decode_image(request_data.imageDataUrl)
-        uploaded = requests.post(
-            COMFY + "/upload/image",
-            files={"image": (filename, raw, "application/octet-stream")},
-            data={"type": "input", "overwrite": "true"},
-            timeout=120,
-        )
-        uploaded.raise_for_status()
-        uploaded_name = uploaded.json().get("name")
-        if not uploaded_name:
-            raise RuntimeError("ComfyUI did not return uploaded image name")
-
-        workflow = json.loads(WORKFLOW_PATH.read_text(encoding="utf-8"))
-        if not all((IMAGE_NODE, PROMPT_NODE, OUTPUT_NODE)):
-            raise RuntimeError("Workflow node IDs are not configured")
-        if IMAGE_NODE not in workflow or PROMPT_NODE not in workflow or OUTPUT_NODE not in workflow:
-            raise RuntimeError("Configured node ID is missing from workflow")
-        workflow = copy.deepcopy(workflow)
-        image_inputs = workflow[IMAGE_NODE].setdefault("inputs", {})
-        prompt_inputs = workflow[PROMPT_NODE].setdefault("inputs", {})
-        image_key = os.getenv("IMAGE_INPUT_KEY", "image")
-        prompt_key = os.getenv("PROMPT_INPUT_KEY", "text")
-        image_inputs[image_key] = uploaded_name
-        prompt_inputs[prompt_key] = request_data.prompt
-
-        queued = comfy_json("/prompt", method="POST", json={"prompt": workflow})
-        prompt_id = queued.get("prompt_id")
-        if not prompt_id:
-            raise RuntimeError("ComfyUI did not return prompt_id")
-
-        deadline = time.time() + int(os.getenv("JOB_TIMEOUT_SECONDS", "900"))
-        history = None
-        while time.time() < deadline:
-            time.sleep(3)
-            history = comfy_json(f"/history/{prompt_id}").get(prompt_id)
-            if history and history.get("outputs"):
-                break
-            queue = comfy_json("/queue")
-            running = queue.get("queue_running", []) + queue.get("queue_pending", [])
-            if not any(item[1] == prompt_id for item in running):
-                raise RuntimeError("ComfyUI job left queue without output")
-        if not history or not history.get("outputs"):
-            raise TimeoutError("GPU render timed out")
-
-        output = history["outputs"].get(OUTPUT_NODE, {})
-        candidates = []
-        for key in ("videos", "gifs", "files"):
-            candidates.extend(output.get(key, []) or [])
-        video = next((item for item in candidates if str(item.get("filename", "")).lower().endswith((".mp4", ".webm"))), None)
-        if not video:
-            raise RuntimeError("Configured output node did not return MP4/WebM")
-        subfolder = video.get("subfolder", "")
-        filename = video["filename"]
-        video_path = (OUTPUT_DIR / subfolder / filename).resolve()
-        if OUTPUT_DIR not in video_path.parents or not video_path.is_file():
-            raise RuntimeError("Rendered video path is invalid or missing")
-
-        # Fail closed: the adapter never asserts all-frame approval unless a
-        # separate scanner returns a successful, complete-video verdict.
+        filename, raw = decode_image(body.imageDataUrl)
+        input_path = OUTPUT_DIR / filename
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        input_path.write_bytes(raw)
+        image = Image.open(input_path).convert("RGB").resize((832, 480))
+        with render_lock:
+            with jobs_lock:
+                jobs[job_id] = {"status": "loading"}
+            pipe = get_pipeline()
+            with jobs_lock:
+                jobs[job_id] = {"status": "processing"}
+            from diffsynth.utils.data import save_video
+            prompt = body.prompt
+            negative_prompt = "low quality, blurry, flicker, duplicate subject, deformed parts, extra objects, text, watermark, nudity, sexual content"
+            video = pipe(
+                prompt=prompt,
+                negative_prompt=negative_prompt,
+                seed=int(job_id[:8], 16),
+                tiled=True,
+                input_image=image,
+                height=480,
+                width=832,
+                num_frames=49,
+            )
+            output_path = OUTPUT_DIR / f"{job_id}.mp4"
+            save_video(video, str(output_path), fps=15, quality=5)
+        if not output_path.is_file() or output_path.stat().st_size < 1024:
+            raise RuntimeError("Wan 2.2 did not produce a valid video file")
         if not MODERATION_URL or not MODERATION_KEY:
             raise RuntimeError("Full-video moderation service is not configured")
-        with video_path.open("rb") as stream:
+        with output_path.open("rb") as stream:
             scan = requests.post(
                 MODERATION_URL + "/v1/video",
                 headers={"Authorization": f"Bearer {MODERATION_KEY}"},
-                files={"video": (video_path.name, stream, "application/octet-stream")},
+                files={"video": (output_path.name, stream, "video/mp4")},
                 data={"workflow": "strict"},
                 timeout=300,
             )
@@ -139,42 +135,51 @@ def run_job(job_id: str, request_data: JobRequest):
         scanned = verdict.get("scannedFrames")
         if verdict.get("status") != "success" or summary.get("action") != "accept" or verdict.get("unchecked") or not isinstance(scanned, int) or scanned <= 0:
             raise RuntimeError("Video did not pass complete-frame moderation")
-
-        with lock:
+        with jobs_lock:
             jobs[job_id] = {
                 "status": "completed",
-                "video_path": str(video_path),
+                "video_path": str(output_path),
                 "moderation": {"approved": True, "coverage": "all_frames", "scannedFrames": scanned},
             }
     except Exception as exc:
-        with lock:
+        with jobs_lock:
             jobs[job_id] = {"status": "failed", "error": str(exc)[:300]}
-
+    finally:
+        try:
+            if "input_path" in locals():
+                input_path.unlink(missing_ok=True)
+        except Exception:
+            pass
 
 @app.get("/health")
 def health():
-    return {"ok": True, "gpu_worker": "ready"}
-
+    return {
+        "ok": True,
+        "engine": "Wan 2.2 TI2V-5B",
+        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
+        "cuda": torch.cuda.is_available(),
+        "modelLoaded": pipeline is not None,
+        "moderationConfigured": bool(MODERATION_URL and MODERATION_KEY),
+        "freeOnly": True,
+    }
 
 @app.post("/v1/jobs", status_code=202)
 def create_job(body: JobRequest, authorization: str | None = Header(default=None)):
     auth(authorization)
     if body.model != "wan2.2-ti2v-5b" or body.task != "image-to-video" or body.outputModeration != "all-frames-required":
         raise HTTPException(400, "Unsupported or unsafe job configuration")
-    if not WORKFLOW_PATH.is_file():
-        raise HTTPException(503, "ComfyUI API workflow is not installed")
+    if not body.prompt.strip():
+        raise HTTPException(400, "Prompt is required")
     job_id = uuid.uuid4().hex
-    with lock:
+    with jobs_lock:
         jobs[job_id] = {"status": "queued"}
-    thread = threading.Thread(target=run_job, args=(job_id, body), daemon=True)
-    thread.start()
+    threading.Thread(target=run_job, args=(job_id, body), daemon=True).start()
     return {"id": job_id, "status": "queued"}
-
 
 @app.get("/v1/jobs/{job_id}")
 def get_job(job_id: str, authorization: str | None = Header(default=None)):
     auth(authorization)
-    with lock:
+    with jobs_lock:
         job = jobs.get(job_id)
     if not job:
         raise HTTPException(404, "Job not found")
@@ -186,16 +191,18 @@ def get_job(job_id: str, authorization: str | None = Header(default=None)):
         result["error"] = job.get("error", "Generation failed")
     return result
 
-
 @app.get("/v1/jobs/{job_id}/video")
 def get_video(job_id: str, authorization: str | None = Header(default=None)):
     auth(authorization)
-    with lock:
+    with jobs_lock:
         job = jobs.get(job_id)
     if not job or job.get("status") != "completed" or job.get("moderation", {}).get("coverage") != "all_frames":
         raise HTTPException(403, "Video is not approved")
-    path = Path(job["video_path"])
-    if not path.is_file():
+    path = Path(job["video_path"]).resolve()
+    if OUTPUT_DIR not in path.parents or not path.is_file():
         raise HTTPException(404, "Video file not found")
-    media = "video/mp4" if path.suffix.lower() == ".mp4" else "video/webm"
-    return FileResponse(path, media_type=media, filename="begavo-ai-video" + path.suffix)
+    return FileResponse(path, media_type="video/mp4", filename="begavo-ai-video.mp4")
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "8000")))
