@@ -1,4 +1,4 @@
-import os, io, time, uuid, base64, threading, subprocess
+import os, io, time, uuid, base64, threading, subprocess, shutil
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI, Header, HTTPException
@@ -84,9 +84,30 @@ def run_job(job_id, request_data):
             capture.release()
         if scanned != 49:
             raise RuntimeError("Not every generated frame was moderated")
+
+        # Copy to the mounted Google Drive only after every output frame passes moderation.
+        drive_path = None
+        drive_save_error = None
+        drive_target = globals().get("OUTPUT_VIDEO")
+        if drive_target is not None:
+            try:
+                drive_target = Path(drive_target)
+                drive_target.parent.mkdir(parents=True, exist_ok=True)
+                temporary_drive_file = drive_target.with_name(drive_target.stem + ".pending" + drive_target.suffix)
+                shutil.copy2(path, temporary_drive_file)
+                temporary_drive_file.replace(drive_target)
+                drive_path = str(drive_target)
+                save_state = globals().get("save_job_state")
+                if callable(save_state):
+                    save_state("completed", video_path=drive_path, scanned_frames=scanned,
+                               moderation="approved_all_frames")
+            except Exception as drive_exc:
+                drive_save_error = str(drive_exc)[:200]
+
         with LOCK:
             JOBS[job_id].update(status="completed", moderation={"approved":True,"coverage":"all_frames","scannedFrames":scanned},
-                                videoUrl=PUBLIC_BASE + "/v1/jobs/" + job_id + "/video")
+                                videoUrl=PUBLIC_BASE + "/v1/jobs/" + job_id + "/video",
+                                drivePath=drive_path, driveSaveError=drive_save_error)
     except Exception as exc:
         path.unlink(missing_ok=True)
         with LOCK:
@@ -101,7 +122,7 @@ def create_job(body: JobRequest, authorization: str = Header(default="")):
     job_id = uuid.uuid4().hex
     with LOCK:
         JOBS[job_id] = {"id":job_id,"status":"queued","moderation":{"approved":False,"coverage":"pending","scannedFrames":0}}
-    POOL.submit(run_job, job_id, body.model_dump())
+    POOL.submit(run_job, job_id, body.model_dump() if hasattr(body, 'model_dump') else body.dict())
     return JOBS[job_id]
 
 @APP.get("/v1/jobs/{job_id}")
