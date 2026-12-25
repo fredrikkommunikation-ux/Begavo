@@ -743,3 +743,25 @@ test("passes spatial change coherence into clip evidence and selected proposals"
   assert.ok(evidence.evidence.includes("Bred visuell förändring över bildytan"));
   assert.doesNotMatch(JSON.stringify(evidence), /kameraspårning|objektigenkänning|personigenkänning/i);
 });
+
+
+test("measures exposure stability across sampled frames and carries it into clip proposals", () => {
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    time: index * 1.5, score: 0.7, motion: 0.2,
+    brightness: index < 4 ? (index % 2 ? 0.9 : 0.1) : 0.5,
+    sceneChange: false
+  }));
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8
+  });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.brightnessStability >= 0 && clip.brightnessStability <= 1));
+  assert.ok(clips.some(clip => clip.brightnessStability < 0.9));
+  assert.ok(clips.some(clip => clip.brightnessStability > 0.99));
+});
+
+test("explains unstable brightness without claiming automatic exposure correction", () => {
+  const result = director.assessClipEvidence({ score: 0.6, brightnessStability: 0.3 });
+  assert.ok(result.evidence.includes("Ljusstyrkan varierar mellan bildrutorna"));
+  assert.doesNotMatch(JSON.stringify(result), /exponeringskorrigering|automatisk korrigering/i);
+});
