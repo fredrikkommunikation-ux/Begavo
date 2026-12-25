@@ -1069,7 +1069,7 @@ test("EDL names image detail accurately instead of implying detail consistency",
 test("director test page provides a typed creative brief and optional Swedish speech input", () => {
   assert.match(testPage, /id="directorBrief"/);
   assert.match(testPage, /id="mic"/);
-  assert.match(testPage, /SpeechRecognition\|window\.webkitSpeechRecognition/);
+  assert.match(testPage, /window\\.SpeechRecognition\\s*\\|\\|\\s*window\\.webkitSpeechRecognition/);
   assert.match(testPage, /recognition\.lang="sv-SE"/);
   assert.match(testPage, /Skriv instruktionen i rutan/);
   assert.match(testPage, /taligenkänning kan däremot behandlas av webbläsarens eller enhetens tal-tjänst/);
