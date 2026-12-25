@@ -87,9 +87,22 @@ Deno.serve(async (req: Request) => {
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY") || "";
-    const openAiKey = Deno.env.get("OPENAI_API_KEY") || "";
     if (!supabaseUrl || !anonKey) return json({ error: "BEGAVO:s inloggningstjänst är inte konfigurerad." }, 503);
-    if (!openAiKey) return json({ error: "AI-assistenten är inte aktiverad ännu. Försök igen senare." }, 503);
+
+    // Fail closed: this endpoint uses a metered external model. It must never
+    // make a billable request unless BOTH flags are explicitly approved by the owner.
+    // Missing variables (the default) keep all external AI calls disabled.
+    const ownerApproved = Deno.env.get("BEGAVO_VIDEO_ASSIST_OWNER_APPROVED") === "true";
+    const paidUsageAllowed = Deno.env.get("BEGAVO_VIDEO_ASSIST_PAID_ALLOWED") === "true";
+    if (!ownerApproved || !paidUsageAllowed) {
+      return json({
+        error: "Extern AI-planering är avstängd i BEGAVO:s gratisläge. Den lokala videoredigeraren fungerar utan detta.",
+        external_ai_calls: false,
+      }, 503);
+    }
+
+    const openAiKey = Deno.env.get("OPENAI_API_KEY") || "";
+    if (!openAiKey) return json({ error: "AI-assistenten är inte konfigurerad. Ingen extern AI-tjänst anropades." }, 503);
 
     const authClient = createClient(supabaseUrl, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
