@@ -23,20 +23,46 @@ function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number
   const vertical = /tiktok|reel|shorts|mobil|instagram|porträtt|stående/.test(p);
   const cinematic = /filmisk|cinematic|reklamfilm|lyx|premium|dramatis|cinema/.test(p);
   const energetic = /snabb|energi|sport|action|rolig|fest|tempo/.test(p);
-  const product = /bil|fordon|båt|produkt|sälja|annons|motorcykel|moped/.test(p);
+  const themes = [
+    { key: "vehicle", test: /bil|fordon|båt|motorcykel|moped|husbil|motor/, label: "Fordon och objekt", hook: "Se detaljerna som gör skillnaden." },
+    { key: "property", test: /hus|hem|bostad|lägenhet|villa|fastighet|stuga|hotell/, label: "Boende och miljö", hook: "Kliv in och upptäck platsen." },
+    { key: "food", test: /mat|matlagning|recept|bak|restaurang|kök/, label: "Mat och recept", hook: "Det börjar med något riktigt gott." },
+    { key: "travel", test: /resa|semester|strand|natur|berg|stad|äventyr/, label: "Resa och upplevelse", hook: "Följ med och upptäck mer." },
+    { key: "tutorial", test: /guide|instruktion|lär|tutorial|så här|steg för steg/, label: "Guide och instruktion", hook: "Så här gör du – steg för steg." },
+    { key: "portrait", test: /person|intervju|berättelse|porträtt|presentation/, label: "Person och berättelse", hook: "Möt människan bakom berättelsen." },
+    { key: "product", test: /produkt|sälja|annons|butik|erbjudande/, label: "Produkt och presentation", hook: "Upptäck det som gör produkten unik." },
+  ];
+  const theme = themes.find((item) => item.test.test(p)) || {
+    key: "general", label: "Berättelse och inspiration", hook: "Börja med det som fångar blicken.",
+  };
   const seconds = Math.max(10, Math.min(60, Math.round(duration || (vertical ? 20 : 30))));
   const count = seconds <= 15 ? 4 : seconds <= 30 ? 5 : 6;
-  const visuals = product
-    ? ["Visa hela objektet tydligt", "Gå nära viktiga detaljer", "Visa objektet från en ny vinkel", "Lyft fram användning och känsla", "Avsluta med en ren helbild", "Lämna plats för rubrik och kontakt"]
-    : ["Börja med den starkaste bilden", "Visa miljön och sammanhanget", "Gå närmare huvudmotivet", "Bygg vidare med en ny vinkel", "Visa den viktigaste detaljen", "Avsluta med en tydlig slutbild"];
+  const visualSets: Record<string, string[]> = {
+    vehicle: ["Visa hela fordonet från en ren vinkel", "Fånga front, sida eller siluett", "Visa interiör eller förarmiljö", "Gå nära skick och viktiga detaljer", "Visa fordonet i sin miljö", "Avsluta med en tydlig helbild"],
+    property: ["Visa en inbjudande översikt", "Låt tittaren komma in i miljön", "Visa rummens eller platsens flöde", "Lyft fram en särskild detalj", "Visa omgivningen och läget", "Avsluta med den starkaste vyn"],
+    food: ["Visa den färdiga rätten direkt", "Fånga råvaror och förberedelse", "Visa ett viktigt moment nära", "Fånga textur och detaljer", "Visa uppläggning eller servering", "Avsluta med en aptitlig närbild"],
+    travel: ["Öppna med resans starkaste vy", "Etablera platsen", "Följ en rörelse genom miljön", "Visa en unik detalj", "Fånga människor eller stämning", "Avsluta med en minnesvärd vy"],
+    tutorial: ["Visa slutresultatet först", "Visa vad som behövs", "Demonstrera första steget", "Visa nästa viktiga moment", "Visa resultatet tydligt", "Avsluta med ett enkelt tips"],
+    portrait: ["Börja med personen eller berättelsens kärna", "Etablera miljön", "Fånga ansikte eller uttryck", "Visa en handling eller detalj", "Låt berättelsen landa", "Avsluta med en varm slutbild"],
+    product: ["Visa produkten tydligt", "Lyft fram viktigaste egenskapen", "Visa material och detaljer", "Visa produkten i användning", "Visa storlek eller helhet", "Avsluta med tydlig produktbild"],
+    general: ["Börja med den starkaste bilden", "Visa miljön och sammanhanget", "Gå närmare huvudmotivet", "Bygg vidare med en ny vinkel", "Visa den viktigaste detaljen", "Avsluta med en tydlig slutbild"],
+  };
+  const visuals = visualSets[theme.key];
   const cameras = energetic
-    ? ["Snabb men stabil rörelse in mot motivet", "Kort detaljbild med tydligt fokus", "Mjuk panorering", "Klipp på rörelse", "Kort hero-bild", "Stabil avslutande bild"]
+    ? ["Kort rörelse in mot motivet", "Stabil detaljbild", "Mjuk panorering", "Klipp på rörelse", "Kort hero-bild", "Stabil avslutande bild"]
     : ["Lugn etablerande bild", "Långsam inåkning", "Mjuk sidoförflyttning", "Detaljbild med stadig kamera", "Långsam utåkning", "Still och tydlig slutbild"];
+  const baseSeconds = Math.floor(seconds / count);
+  const remainder = seconds % count;
   const shots = Array.from({ length: count }, (_, i) => ({
-    seconds: Math.max(2, Math.round(seconds / count)),
+    scene: i + 1,
+    seconds: baseSeconds + (i < remainder ? 1 : 0),
     visual: visuals[i],
     camera: cameras[i],
-    on_screen_text: i === 0 ? (product ? "Upptäck objektet" : "En idé blir till") : i === count - 1 ? "Se mer på BEGAVO" : "",
+    framing: i === 0 || i === count - 1 ? "Översikt / helbild" : i % 2 ? "Halvbild" : "Närbild",
+    lighting: cinematic ? "Mjukt riktat ljus med kontrollerade högdagrar" : "Jämnt naturligt ljus och tydligt motiv",
+    audio: i === 0 ? "Tydlig öppning; undvik abrupt ljudstart" : "Rent originalljud eller låg bakgrundsmusik",
+    purpose: i === 0 ? "Fånga uppmärksamheten" : i === count - 1 ? "Ge en tydlig avslutning" : "Bygg berättelsen vidare",
+    on_screen_text: i === 0 ? (theme.key === "vehicle" ? "Upptäck fordonet" : "Upptäck berättelsen") : i === count - 1 ? "Se mer på BEGAVO" : "",
   }));
   const style = cinematic ? "Filmisk kontrast med varm, kontrollerad färg" : energetic ? "Klar färg och tydlig rörelse" : "Naturliga färger och mjukt ljus";
   const mood = energetic ? "Upbeat, rytmisk och energisk" : cinematic ? "Storslagen, filmisk och återhållsam" : "Lugn, positiv och modern";
@@ -59,11 +85,14 @@ function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number
     transition_style: cinematic ? "Diskreta toningar och rena klipp" : "Enkla klipp med sparsamma övergångar",
     music_mood: mood,
     sound_design: "Behåll tydligt originalljud där det behövs. Lägg till diskreta övergångsljud och håll musiknivån under tal.",
-    hook: product ? "Se detaljerna som gör skillnaden." : "Börja med det som fångar blicken.",
+    hook: theme.hook,
     call_to_action: "Upptäck mer på BEGAVO.",
     voiceover: "",
+    story_structure: ["Öppning", "Sammanhang", "Huvuddel", "Detalj", "Avslutning"].slice(0, count),
     shots,
     edit_steps: editSteps,
+    accessibility: { captions_recommended: true, text_contrast: "Hög kontrast", safe_margins: "Håll text borta från skärmkanter", avoid_flashing: true },
+    export_guidance: { vertical: "1080 × 1920", horizontal: "1920 × 1080", frame_rate: "Matcha källklippet", audio_peak: "Undvik klippning och distorsion" },
     generation_prompt: prompt,
     questions: [],
   };
