@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e">
+<title>BEGAVO Neural Director</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#151b22;--line:#303b47;--gold:#e7bd70;--muted:#aab4bf;--text:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+main{width:min(620px,100%);margin:auto;padding:20px 15px 40px}
+.brand{font-weight:900;letter-spacing:.12em}.brand span{color:var(--gold)}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.04;margin:28px 0 8px}
+.muted{color:var(--muted)}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-top:18px}
+label{display:block;font-weight:700;margin-bottom:8px}
+input,textarea{width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #3a4652;border-radius:12px;padding:13px}
+textarea{min-height:110px;resize:vertical}
+img,video{width:100%;max-height:360px;object-fit:contain;border-radius:12px;margin-top:12px;background:#050709}
+.actions{display:flex;gap:10px;margin-top:12px}
+button{font:700 16px system-ui;border:0;border-radius:12px;padding:14px;background:#293440;color:var(--text);cursor:pointer}
+button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;flex:1}
+button:disabled{opacity:.55;cursor:wait}
+.status{min-height:24px;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}
+a{color:var(--gold)}.small{font-size:13px}
+</style>
+</head>
+<body><main>
+<div class="brand">BEGA<span>VO</span> / NEURAL DIRECTOR</div>
+<h1>Din idé.<br><span style="color:var(--gold)">Din film.</span></h1>
+<p class="muted">Ladda upp en bild, berätta vad som ska hända och låt regissören ta hand om resten.</p>
+<section class="panel">
+<label for="image">1. Välj bild</label>
+<input id="image" type="file" accept="image/png,image/jpeg,image/webp">
+<img id="preview" alt="Förhandsvisning av vald bild" hidden>
+</section>
+<section class="panel">
+<label for="prompt">2. Beskriv vad som ska hända</label>
+<textarea id="prompt" maxlength="1600" placeholder="Exempel: Mopeden tappar balansen och välter realistiskt åt sidan. Kameran står stilla. Lägg till trovärdigt motorljud och ljudet när den landar."></textarea>
+<div class="actions"><button id="voice" type="button">🎙️ Prata</button><button id="clear" type="button">Rensa</button></div>
+<p class="small muted">Använd bara bilder och material som du har rätt att använda.</p>
+</section>
+<section class="panel">
+<button id="create" class="primary" type="button">✦ Skapa video</button>
+<div id="status" class="status" role="status" aria-live="polite">Redo när du är det.</div>
+<video id="output" controls playsinline hidden></video>
+<a id="download" hidden download="begavo-ai-video.mp4">Hämta videon</a>
+</section>
+<p class="small muted">Gratis GPU-kapacitet kan ha kö och begränsningar. Ingen betald tjänst aktiveras automatiskt. Om säkerhetskontrollen eller GPU-motorn saknas stoppas jobbet.</p>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);let recognition=null,objectUrl='';
+const blocked=[/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,/\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,/\b(blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i];
+const isBlocked=s=>blocked.some(r=>r.test(s));
+$('image').addEventListener('change',()=>{
+ const f=$('image').files[0],p=$('preview');
+ if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';
+ if(!f){p.hidden=true;p.removeAttribute('src');return;}
+ if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>4*1024*1024){$('status').textContent='Välj PNG, JPEG eller WebP på högst 4 MB.';$('image').value='';p.hidden=true;return;}
+ objectUrl=URL.createObjectURL(f);p.src=objectUrl;p.hidden=false;
+});
+$('voice').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('status').textContent='Talstyrning stöds inte i den här webbläsaren. Skriv din idé i stället.';return;}
+ if(recognition){recognition.stop();return;}
+ recognition=new SR();recognition.lang='sv-SE';recognition.interimResults=false;
+ recognition.onresult=e=>{$('prompt').value=($('prompt').value+' '+e.results[0][0].transcript).trim();};
+ recognition.onerror=()=>{$('status').textContent='Mikrofonen kunde inte starta. Kontrollera webbläsarens mikrofontillstånd.';};
+ recognition.onend=()=>{recognition=null;$('voice').textContent='🎙️ Prata';};
+ $('voice').textContent='⏹ Stoppa';recognition.start();
+});
+$('clear').addEventListener('click',()=>{$('prompt').value='';$('image').value='';$('preview').hidden=true;$('preview').removeAttribute('src');if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';$('status').textContent='Rensat.';});
+$('create').addEventListener('click',async()=>{
+ const file=$('image').files[0],prompt=$('prompt').value.trim(),button=$('create'),status=$('status'),video=$('output'),download=$('download');
+ video.hidden=true;video.removeAttribute('src');download.hidden=true;
+ if(!file){status.textContent='Välj en bild först.';return;}
+ if(!prompt){status.textContent='Beskriv vad som ska hända först.';return;}
+ if(isBlocked(prompt)){status.textContent='BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Ändra beskrivningen.';return;}
+ button.disabled=true;status.textContent='Kontrollerar bild och instruktion…';
+ try{
+  const imageDataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));r.readAsDataURL(file);});
+  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data||!data.jobId)throw new Error(data?.error||'Videomotorn kunde inte starta.');
+  const deadline=Date.now()+10*60*1000;
+  while(Date.now()<deadline){
+   await new Promise(r=>setTimeout(r,3000));
+   const poll=await fetch('/api/neural-director/jobs/'+encodeURIComponent(data.jobId),{cache:'no-store'});
+   const state=await poll.json().catch(()=>null);
+   if(!poll.ok||!state)throw new Error(state?.error||'Kunde inte läsa jobbstatus.');
+   if(state.status==='failed'||state.status==='blocked')throw new Error(state.error||'Videon stoppades av säkerhetskontrollen.');
+   if(state.status==='completed'){
+    const url='/api/neural-director/jobs/'+encodeURIComponent(data.jobId)+'/video';
+    const fileResponse=await fetch(url,{cache:'no-store'});if(!fileResponse.ok)throw new Error('Videon saknar godkänd fullständig bildrutekontroll.');
+    const blob=await fileResponse.blob();objectUrl=URL.createObjectURL(blob);video.src=objectUrl;video.hidden=false;
+    const ext=blob.type.includes('webm')?'webm':'mp4';download.href=objectUrl;download.download='begavo-ai-video.'+ext;download.textContent='Hämta färdig video';download.hidden=false;
+    status.textContent='Klart! Videon har godkänts av bildrutekontrollen.';return;
+   }
+   status.textContent='Skapar video… '+String(state.status||'bearbetar');
+  }
+  throw new Error('Videon tar längre tid än väntat. Försök kontrollera igen senare.');
+ }catch(e){status.textContent=e.message||'Videon kunde inte skapas.';}
+ finally{button.disabled=false;}
+});
+window.addEventListener('beforeunload',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);});
+})();
+</script></body></html>
