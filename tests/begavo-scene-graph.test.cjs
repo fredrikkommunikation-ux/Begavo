@@ -65,5 +65,5 @@ test("adds shots immutably and refuses invalid graph references", () => {
   assert.equal(initial.shots.length, 1);
   assert.equal(extended.shots.length, 2);
   assert.equal(graphApi.validateSceneGraph(extended).valid, true);
-  assert.throws(() => graphApi.addShot(initial, { id: "bad", start: 9, duration: 4 }), /Invalid shot/);
+  assert.throws(() => graphApi.addShot(initial, { id: "bad", start: 9, duration: 1, layers: [{ id: "broken", type: "footage", start: 0, end: 1, assetId: "missing" }] }), /Invalid shot/);
 });
