@@ -280,6 +280,26 @@ test("uses motion hints to rank moments and keeps scene changes separate", () =>
   assert.ok(clips.some(clip => clip.sceneChange), "scene changes should be tracked independently");
 });
 
+test("prefers visually distinct montage moments when coarse signatures are available", () => {
+  const same = Array(16).fill(0.35);
+  const different = Array(16).fill(0.8);
+  const frames = [
+    { time: 0, score: 0.9, motion: 0.1, signature: same },
+    { time: 1.5, score: 0.95, motion: 0.1, signature: same },
+    { time: 3, score: 0.9, motion: 0.1, signature: same },
+    { time: 4.5, score: 0.85, motion: 0.1, signature: same },
+    { time: 6, score: 0.8, motion: 0.1, signature: different },
+    { time: 7.5, score: 0.85, motion: 0.1, signature: different },
+    { time: 9, score: 0.9, motion: 0.1, signature: different },
+    { time: 10.5, score: 0.8, motion: 0.1, signature: different }
+  ];
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8
+  });
+  assert.ok(clips.length >= 2);
+  assert.ok(clips.some(clip => clip.signature?.[0] > 0.7), "a visually different moment should be retained");
+});
+
 test("estimates a steady local audio beat grid", () => {
   const energies = Array(140).fill(0.08);
   for (let i = 5; i < energies.length; i += 5) energies[i] = 0.95;
