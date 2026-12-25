@@ -825,3 +825,14 @@ test("avoids selecting repeated clips with nearly identical average color compos
     }
   }
 });
+
+
+test("keeps expanded creative color looks available in preview and montage export", () => {
+  const indexHtml = fs.readFileSync(require("node:path").join(__dirname, "../site/index.html"), "utf8");
+  const looks = ["bleach","arctic","amber","cyanotype","faded","tungsten","technicolor","xpro","emerald","rose"];
+  for (const look of looks) {
+    assert.match(indexHtml, new RegExp('option value="' + look + '"'));
+    assert.match(studioSource, new RegExp(look + ':"'));
+    assert.match(source, new RegExp(look + ':"'));
+  }
+});
