@@ -1196,7 +1196,26 @@
         frames.push({ time, score, brightness: metrics.brightness, colorBalance: metrics.colorBalance, motion, visualChangeCoherence: changeMetrics.coherence, colorfulness: metrics.colorfulness, detail: metrics.detail, shadowClipping: metrics.shadowClipping, highlightClipping: metrics.highlightClipping, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
-      const ranked = selectCandidates(frames, video.duration, config);
+      let modelResult = { status: "unavailable", observations: [], manifest: null, weightsVerified: false };
+      if (options.modelAdapter) {
+        try {
+          modelResult = await runLocalModel(options.modelAdapter, {
+            file,
+            duration: video.duration,
+            width: video.videoWidth,
+            height: video.videoHeight,
+            sampleRate: config.sampleRate,
+            frames: frames.map(frame => ({ time: frame.time, brightness: frame.brightness, contrast: frame.contrast, detail: frame.detail, motion: frame.motion }))
+          }, video.duration, signal);
+        } catch (error) {
+          if (error?.name === "AbortError") throw error;
+          modelResult = { status: "unavailable", observations: [], manifest: null, weightsVerified: false };
+        }
+      }
+      const heuristicCandidates = selectCandidates(frames, video.duration, config);
+      const ranked = modelResult.status === "complete"
+        ? attachModelEvidence(heuristicCandidates, modelResult.observations)
+        : heuristicCandidates;
       const chosen = planTransitions(snapClipsToBeats(ranked, audioRhythm.beatTimes, audioRhythm.confidence, video.duration));
       if (audioRhythm.confidence >= 0.35 && audioRhythm.beatTimes.length) {
         for (const clip of chosen) {
@@ -1226,6 +1245,9 @@
         sceneChangeStrength: Number(finite(item.sceneChangeStrength, 0).toFixed(3)),
         rhythmAlignment: Number(item.rhythmAlignment.toFixed(3)), rhythmSnapped: Boolean(item.rhythmSnapped),
         sampleCount: Number(item.sampleCount || 0),
+        modelConfidence: Number(finite(item.modelConfidence, 0).toFixed(4)),
+        modelEvidence: Array.isArray(item.modelEvidence) ? item.modelEvidence.slice(0, 8) : [],
+        modelObservationCount: Number(item.modelObservationCount || 0),
         ...assessClipEvidence(item),
         reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
