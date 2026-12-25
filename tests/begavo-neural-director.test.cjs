@@ -364,8 +364,9 @@ test("supports cancelling montage rendering and cleans up its output URL", () =>
   assert.match(studioSource, /URL\.revokeObjectURL\(neuralOutputUrl\)/);
 });
 
-test("restores the original preview when saving a rendered montage fails", () => {
-  assert.match(studioSource, /if\(!saved\)\{\s*selectedFile=sourceFile;\s*studioRendered=false;\s*preview\.src=previousPreviewSrc;\s*preview\.load\(\);/);
+test("restores the previous preview when saving a rendered montage fails", () => {
+  assert.match(studioSource, /if\(!saved\)\{\s*selectedFile=previousSelectedFile;\s*selectedDuration=previousDuration;\s*studioRendered=previousStudioRendered;\s*preview\.src=previousPreviewSrc;\s*preview\.load\(\);/);
+
 });
 
 
