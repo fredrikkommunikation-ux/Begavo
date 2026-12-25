@@ -111,6 +111,35 @@ const forbidden = [
 ];
 function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
 function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function requireModeration(payload){
+ const response=await fetch('/api/neural-director/moderate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
+ let result=null;try{result=await response.json();}catch(e){}
+ if(!response.ok||!result||result.approved!==true)throw new Error((result&&result.error)||'Säkerhetskontrollen är inte tillgänglig eller kunde inte godkänna materialet.');
+}
+async function moderateVideoFrames(video){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+ canvas.width=Math.min(video.videoWidth,640);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);
+ const originalTime=video.currentTime,wasPaused=video.paused;
+ const duration=Number.isFinite(video.duration)?video.duration:0;
+ if(!duration||!canvas.width||!canvas.height)throw new Error('Videon kunde inte kontrolleras.');
+ try{
+  for(const fraction of [0,.25,.5,.75,.95]){
+   const target=Math.min(Math.max(0,duration-.05),duration*fraction);
+   await new Promise((resolve,reject)=>{
+    const done=()=>{cleanup();resolve();},fail=()=>{cleanup();reject(new Error('Videobild kunde inte läsas.'));};
+    const cleanup=()=>{video.removeEventListener('seeked',done);video.removeEventListener('error',fail);};
+    video.addEventListener('seeked',done,{once:true});video.addEventListener('error',fail,{once:true});
+    video.currentTime=target;
+    if(Math.abs(video.currentTime-target)<.01)done();
+   });
+   ctx.drawImage(video,0,0,canvas.width,canvas.height);
+   await requireModeration({kind:'video-frame',imageDataUrl:canvas.toDataURL('image/jpeg',.78)});
+  }
+ }finally{
+  await new Promise(resolve=>{const done=()=>{video.removeEventListener('seeked',done);resolve();};video.addEventListener('seeked',done,{once:true});video.currentTime=originalTime;if(Math.abs(video.currentTime-originalTime)<.01)resolve();});
+  if(!wasPaused)try{await video.play();}catch(e){}
+ }
+}
 async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none';
@@ -122,6 +151,7 @@ async function makePlan(){
  try{
   let imageDataUrl=null;
   if(imageFile){imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(imageFile);});}
+  await requireModeration({kind:'director-input',prompt,imageDataUrl});
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
@@ -188,6 +218,8 @@ $('renderLocal').addEventListener('click',async()=>{
  if(!video.src||!video.videoWidth){statusEl.textContent='Lägg till och starta videon först så att den kan läsas.';return;}
  if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova Chrome på Android eller dator.';return;}
  if(isBlocked(idea.value)){warning.style.display='block';statusEl.textContent='Renderingen stoppades av BEGAVO:s innehållskontroll.';return;}
+ button.disabled=true;statusEl.textContent='Kontrollerar videobilder automatiskt…';
+ try{await moderateVideoFrames(video);}catch(error){button.disabled=false;statusEl.textContent='Renderingen stoppades: '+(error.message||'Säkerhetskontrollen kunde inte godkänna videon.');return;}
  button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt… låt videon spela färdigt.';
  const ctx=canvas.getContext('2d');canvas.width=Math.min(video.videoWidth,1280);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);
  const stream=canvas.captureStream(30);
