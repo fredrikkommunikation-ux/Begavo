@@ -432,3 +432,8 @@ test("reports video privacy without claiming the script itself made no network r
   assert.match(source, /The source video is never uploaded/);
   assert.doesNotMatch(source, /networkUsed: false/);
 });
+
+
+test("standalone test page enables the same runtime gate used by Studio", () => {
+  assert.match(testPage, /window\.__BEGAVO_NEURAL_DIRECTOR_ENABLED__\s*=\s*true/);
+});
