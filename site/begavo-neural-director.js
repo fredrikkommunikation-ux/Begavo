@@ -356,11 +356,10 @@
         const exposure = 1 - clamp(Math.abs(metrics.brightness - .48) / .48, 0, 1);
         const score = clamp(exposure * .45 + metrics.contrast * .2 + metrics.detail * .35, 0, 1);
         const visualChange = frameDifference(frames.at(-1), metrics);
-        const motion = clamp(visualChange / 0.18, 0, 1);
-        frames.push({
-          time, score, motion, signature: metrics.signature,
-          sceneChange: visualChange >= config.sceneCutThreshold
-        });
+        const sceneChange = visualChange >= config.sceneCutThreshold;
+        // Treat large discontinuities as cuts, not as ordinary movement.
+        const motion = sceneChange ? 0 : clamp(visualChange / config.sceneCutThreshold, 0, 1);
+        frames.push({ time, score, motion, signature: metrics.signature, sceneChange });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const chosen = selectCandidates(frames, video.duration, config);
