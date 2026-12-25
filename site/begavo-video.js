@@ -472,7 +472,7 @@
     if(window.BEGAVO_NeuralDirector)return Promise.resolve(window.BEGAVO_NeuralDirector);
     if(neuralEnginePromise)return neuralEnginePromise;
     neuralEnginePromise=new Promise((resolve,reject)=>{
-      window.__BEGAVO_NEURAL_DIRECTOR_DEV__=true;
+      window.__BEGAVO_NEURAL_DIRECTOR_ENABLED__=true;
       const script=document.createElement("script");
       script.src=new URL("begavo-neural-director.js",studioScriptUrl).href;
       script.onload=()=>{
