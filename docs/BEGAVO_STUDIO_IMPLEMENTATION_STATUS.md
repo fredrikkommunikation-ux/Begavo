@@ -14,7 +14,8 @@ This branch is private development work and is not wired into the public BEGAVO 
 - Portrait, landscape and square export layouts.
 - Local project and media-asset storage using IndexedDB; removing a timeline clip preserves its source asset so split segments and other drafts are not broken.
 - Reopen the most recently saved local draft.
-- User-supplied audio tracks with volume and fade metadata.
+- User-supplied music and voiceover tracks with volume and fade metadata, visible in the workbench and removable without deleting the original media file.
+- Preview playback follows the selected clip speed.
 - Microphone-recorded voiceover saved as a local audio track after an explicit browser permission prompt.
 - Local MediaRecorder rendering to a browser-supported WebM format, including original audio where Web Audio is available.
 - Export progress, cancellation and a downloadable rendered result.
