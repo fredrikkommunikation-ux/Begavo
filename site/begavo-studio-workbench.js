@@ -98,6 +98,7 @@
   let voiceStream = null;
   let voiceChunks = [];
   let captionRecognition = null;
+  let editingCaptionId = null;
   let autosaveTimer = null;
   let hasProjectEdits = false;
   const $ = selector => root.querySelector(selector);
@@ -178,14 +179,30 @@
       row.className = "bw-caption";
       const label = document.createElement("span");
       label.textContent = (index + 1) + ". " + overlay.text + " · " + overlay.start.toFixed(1) + "–" + overlay.end.toFixed(1) + " s";
+      const edit = document.createElement("button");
+      edit.type = "button";edit.className = "bw-btn";edit.textContent = "Redigera";
+      edit.addEventListener("click", () => {
+        editingCaptionId = overlay.id;
+        $("[data-title]").value = overlay.text;
+        $("[data-caption-start]").value = String(overlay.start);
+        $("[data-caption-end]").value = String(overlay.end);
+        $("[data-position]").value = overlay.position || "bottom";
+        $("[data-add-title]").textContent = "Spara textändring";
+        $("[data-title]").focus();
+        status("Ändra texten eller tiden och tryck på Spara textändring.");
+      });
       const remove = document.createElement("button");
       remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
       remove.addEventListener("click", () => {
         project = engine.removeTextOverlay(project, overlay.id);
+        if (editingCaptionId === overlay.id) {
+          editingCaptionId = null;
+          $("[data-add-title]").textContent = "Lägg till textning";
+        }
         refresh();
         status("Textningen har tagits bort.");
       });
-      row.append(label, remove);
+      row.append(label, edit, remove);
       captions.appendChild(row);
     });
     if (!project.overlays.length) captions.innerHTML = '<div class="bw-muted">Dina textningar visas här när du lägger till dem.</div>';
@@ -469,9 +486,18 @@
   $("[data-add-title]").addEventListener("click", () => {
     const text = $("[data-title]").value.trim();
     if (!text || !project.duration) { status("Skriv en text och lägg till video först.",true);return; }
+    const input = {text,start:Number($("[data-caption-start]").value),end:Number($("[data-caption-end]").value) || project.duration,position:$("[data-position]").value};
     try {
-      project = engine.addTextOverlay(project,{text,start:Number($("[data-caption-start]").value),end:Number($("[data-caption-end]").value) || project.duration,position:$("[data-position]").value});
-      refresh();status("Textningen har lagts till i filmen.");
+      if (editingCaptionId) {
+        project = engine.updateTextOverlay(project,editingCaptionId,input);
+        editingCaptionId = null;
+        $("[data-add-title]").textContent = "Lägg till textning";
+        status("Textningen har uppdaterats.");
+      } else {
+        project = engine.addTextOverlay(project,input);
+        status("Textningen har lagts till i filmen.");
+      }
+      refresh();
     } catch(error) { status(error.message,true); }
   });
   $("[data-open-draft]").addEventListener("click", async () => {
