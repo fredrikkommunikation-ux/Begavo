@@ -203,6 +203,45 @@ function parsePlan(raw) {
   };
 }
 
+
+async function directorAccessToken(request) {
+  const match = /^Bearer\\s+(.+)$/i.exec(request.headers.get("authorization") || "");
+  return match ? match[1].trim() : "";
+}
+
+async function directorAuthenticatedUser(request, env) {
+  const token = directorAccessToken(request);
+  if (!token || !env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return null;
+  try {
+    const response = await fetch(String(env.SUPABASE_URL).replace(/\\/+$/, "") + "/auth/v1/user", {
+      headers: { apikey: env.SUPABASE_ANON_KEY, authorization: "Bearer " + token },
+      cache: "no-store"
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    return typeof user?.id === "string" ? { id: user.id, token } : null;
+  } catch {
+    return null;
+  }
+}
+
+async function directorQuotaRpc(user, env, name, args) {
+  const base = String(env.SUPABASE_URL || "").replace(/\\/+$/, "");
+  if (!base || !env.SUPABASE_ANON_KEY || !user?.token) throw new Error("Kontotjänsten är inte konfigurerad.");
+  const response = await fetch(base + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: {
+      apikey: env.SUPABASE_ANON_KEY,
+      authorization: "Bearer " + user.token,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify(args),
+    cache: "no-store"
+  });
+  if (!response.ok) throw new Error("Kontokontrollen kunde inte slutföras.");
+  return response.json();
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -211,7 +250,8 @@ export default {
       return json({
         moderationConfigured: Boolean((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)),
         videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
-        ready: Boolean(((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)) && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
+        accountQuotaConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
+        ready: Boolean(((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)) && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY && env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
         freeOnly: true
       });
     }
@@ -301,6 +341,9 @@ export default {
     if (url.pathname === "/api/neural-director/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
+      const directorUser = await directorAuthenticatedUser(request, env);
+      if (!directorUser) return json({ error: "Logga in på ditt BEGAVO-konto för att skapa video." }, 401);
+      if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "Kontoskyddet är inte konfigurerat. Videogenerering är låst." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
@@ -323,6 +366,13 @@ export default {
       if (!env.NEURAL_VIDEO_API_URL || !env.NEURAL_VIDEO_API_KEY) {
         return json({ error: "BEGAVO:s kostnadsfria GPU-motor är ännu inte ansluten. Ingen betald tjänst används och ingen debitering kan starta." }, 503);
       }
+      const publicJobId = crypto.randomUUID();
+      try {
+        const reservation = await directorQuotaRpc(directorUser, env, "neural_director_reserve_job", { p_job_id: publicJobId });
+        if (reservation?.allowed !== true) return json({ error: "Du har använt dagens två gratisvideor. Försök igen i morgon.", remaining: 0 }, 429);
+      } catch {
+        return json({ error: "Ditt videokonto kunde inte kontrolleras. Ingen video startades." }, 503);
+      }
       try {
         const base = new URL(env.NEURAL_VIDEO_API_URL);
         if (base.protocol !== "https:") return json({ error: "Videomotorn måste använda en säker HTTPS-anslutning." }, 503);
@@ -344,10 +394,15 @@ export default {
         });
         const job = await response.json().catch(() => null);
         if (!response.ok || !job || typeof job.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id)) {
+          await directorQuotaRpc(directorUser, env, "neural_director_release_job", { p_job_id: publicJobId }).catch(() => null);
           return json({ error: "Videomotorn kunde inte starta jobbet. Ingen reservtjänst aktiveras." }, 502);
         }
-        return json({ jobId: job.id, status: job.status || "queued" }, 202);
+        await directorQuotaRpc(directorUser, env, "neural_director_set_provider_job", {
+          p_job_id: publicJobId, p_provider_job_id: job.id
+        });
+        return json({ jobId: publicJobId, status: job.status || "queued" }, 202);
       } catch {
+        await directorQuotaRpc(directorUser, env, "neural_director_release_job", { p_job_id: publicJobId }).catch(() => null);
         return json({ error: "BEGAVO kunde inte nå den konfigurerade GPU-motorn." }, 503);
       }
     }
@@ -360,7 +415,7 @@ export default {
       try {
         const base = new URL(env.NEURAL_VIDEO_API_URL);
         if (base.protocol !== "https:") return json({ error: "Osäker motoradress." }, 503);
-        const jobResponse = await fetch(new URL("/v1/jobs/" + match[1], base), {
+        const jobResponse = await fetch(new URL("/v1/jobs/" + providerJobId, base), {
           headers: { "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY },
           cache: "no-store"
         });
