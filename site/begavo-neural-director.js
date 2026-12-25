@@ -126,6 +126,55 @@
     if (!length) return 0;
     return a.signature.slice(0, length).reduce((sum, value, i) => sum + Math.abs(value - b.signature[i]), 0) / length;
   }
+  function audioWindowEnergy(audioBuffer, time, windowSeconds = 0.2) {
+    if (!audioBuffer || typeof audioBuffer.getChannelData !== "function") return 0;
+    const sampleRate = finite(audioBuffer.sampleRate, 0);
+    const length = finite(audioBuffer.length, 0);
+    if (sampleRate <= 0 || length <= 0) return 0;
+    const center = Math.round(clamp(finite(time, 0), 0, length / sampleRate) * sampleRate);
+    const radius = Math.max(1, Math.round(clamp(finite(windowSeconds, 0.2), 0.05, 0.5) * sampleRate / 2));
+    const start = Math.max(0, center - radius);
+    const end = Math.min(length, center + radius);
+    if (end <= start) return 0;
+    let squareSum = 0, count = 0;
+    const channels = Math.max(1, Math.round(finite(audioBuffer.numberOfChannels, 1)));
+    for (let channel = 0; channel < channels; channel++) {
+      const data = audioBuffer.getChannelData(channel);
+      for (let i = start; i < end; i += Math.max(1, Math.floor((end - start) / 4000))) {
+        const value = finite(data[i], 0);
+        squareSum += value * value;
+        count++;
+      }
+    }
+    return clamp(Math.sqrt(squareSum / Math.max(1, count)) * 4, 0, 1);
+  }
+
+  async function analyzeAudioLocally(file, duration, times, signal) {
+    // Decode only modest local files; skip audio on large/long sources to
+    // avoid excessive PCM memory use on phones. Visual analysis always works.
+    if (!file || file.size > 20 * 1024 * 1024 || duration > 180) return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    let context;
+    try {
+      checkAbort(signal);
+      context = new AudioCtx();
+      const encoded = await file.arrayBuffer();
+      checkAbort(signal);
+      if (typeof context.decodeAudioData !== "function") return null;
+      const decoded = await context.decodeAudioData(encoded);
+      checkAbort(signal);
+      return times.map(time => audioWindowEnergy(decoded, time));
+    } catch (_) {
+      // Audio is an optional signal; codec/device failures must not block
+      // the video-only analysis path.
+      return null;
+    } finally {
+      if (context && context.state !== "closed") {
+        try { await context.close(); } catch (_) {}
+      }
+    }
+  }
   function normalizeOptions(options) {
     const c = { ...DEFAULTS, ...options };
     c.sampleRate = clamp(finite(c.sampleRate, DEFAULTS.sampleRate), .25, 4);
@@ -530,11 +579,16 @@
       const visualConsistency = clamp(1 - Math.sqrt(qualityVariance) * 2, 0, 1);
       const motionConsistency = clamp(1 - Math.sqrt(motionVariance), 0, 1);
       const hasSceneChange = sceneChanges > 0;
+      const audioEnergy = frames.filter(sample => sample.time >= start && sample.time <= end)
+        .reduce((sum, sample) => sum + clamp(finite(sample.audioEnergy, 0), 0, 1), 0) / divisor;
+      const audioTransient = frames.filter(sample => sample.time >= start && sample.time <= end)
+        .reduce((sum, sample) => sum + clamp(finite(sample.audioTransient, 0), 0, 1), 0) / divisor;
       const score = clamp(
-        quality * 0.70 + motion * 0.14 + visualConsistency * 0.10 +
-        motionConsistency * 0.01 + (hasSceneChange ? 0.05 : 0), 0, 1
+        quality * 0.66 + motion * 0.13 + visualConsistency * 0.10 +
+        motionConsistency * 0.01 + audioEnergy * 0.05 + audioTransient * 0.05 +
+        (hasSceneChange ? 0.05 : 0), 0, 1
       );
-      return { start, end, score, motion, visualConsistency, motionConsistency, sceneChange: hasSceneChange };
+      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChange: hasSceneChange };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -578,9 +632,12 @@
       const interval = 1 / config.sampleRate;
       const total = Math.min(config.maxSamples, Math.max(1, Math.ceil(video.duration / interval)));
       const frames = [];
+      const sampleTimes = Array.from({ length: total }, (_, i) => Math.min(Math.max(0, video.duration - .05), i * interval));
+      const audioEnergies = await analyzeAudioLocally(file, video.duration, sampleTimes, signal);
+      let previousAudioEnergy = 0;
       for (let i = 0; i < total; i++) {
         checkAbort(signal);
-        const time = Math.min(Math.max(0, video.duration - .05), i * interval);
+        const time = sampleTimes[i];
         await seekTo(video, time, config, signal);
         ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
         const metrics = frameMetrics(ctx, canvas.width, canvas.height);
@@ -590,7 +647,10 @@
         const sceneChange = visualChange >= config.sceneCutThreshold;
         // Treat large discontinuities as cuts, not as ordinary movement.
         const motion = sceneChange ? 0 : clamp(visualChange / config.sceneCutThreshold, 0, 1);
-        frames.push({ time, score, motion, signature: metrics.signature, sceneChange });
+        const audioEnergy = audioEnergies ? clamp(finite(audioEnergies[i], 0), 0, 1) : 0;
+        const audioTransient = audioEnergies ? clamp(audioEnergy - previousAudioEnergy, 0, 1) : 0;
+        previousAudioEnergy = audioEnergy;
+        frames.push({ time, score, motion, audioEnergy, audioTransient, signature: metrics.signature, sceneChange });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const chosen = selectCandidates(frames, video.duration, config);
@@ -601,14 +661,16 @@
         motion: Number(item.motion.toFixed(3)),
         visualConsistency: Number(item.visualConsistency.toFixed(3)),
         motionConsistency: Number(item.motionConsistency.toFixed(3)),
+        audioEnergy: Number(item.audioEnergy.toFixed(3)),
+        audioTransient: Number(item.audioTransient.toFixed(3)),
         reason: item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
-        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: ["exposure", "contrast", "detail", "visual-change", "temporal-consistency"], videoUploaded: false, remoteInferenceUsed: false },
+        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "visual-change", "temporal-consistency", "audio-energy", "audio-transient"] : ["exposure", "contrast", "detail", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), videoUploaded: false, remoteInferenceUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
-        note: "Förslag baserat på bildkvalitet, grova visuella förändringar mellan bildrutor och möjliga scenbyten. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Tal, musik och berättelse tolkas inte. Granska klippen före export."
+        note: audioEnergies ? "Förslag baserat på bildkvalitet, visuella förändringar, tidsmässig konsekvens och lokal ljudintensitet. Ljudtoppar är inte taligenkänning eller musik-/taktförståelse. Granska klippen före export." : "Förslag baserat på bildkvalitet, grova visuella förändringar och tidsmässig konsekvens. Ljudanalys kunde inte användas på den här enheten eller filen. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Granska klippen före export."
       };
       edl.renderPlan = createRenderPlan(edl);
       if (onProgress) { try { onProgress({ phase: "complete", completed: total, total, ratio: 1 }); } catch (_) {} }
@@ -619,5 +681,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
