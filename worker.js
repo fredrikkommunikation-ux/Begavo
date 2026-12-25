@@ -326,6 +326,8 @@ export default {
 
     if (url.pathname.startsWith("/api/neural-director/jobs/")) {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      const directorUser = await directorAuthenticatedUser(request, env);
+      if (!directorUser) return json({ error: "Logga in på ditt BEGAVO-konto för att visa videon." }, 401);
       return json({ error: "Ingen Cloudflare-baserad videogenerering är aktiv ännu.", videoGenerationAvailable: false }, 503);
     }
 
