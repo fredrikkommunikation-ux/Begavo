@@ -132,7 +132,7 @@
             if (action === "down" && index < project.clips.length - 1) project = engine.moveClip(project, clip.id, index + 1);
             if (action === "remove") {
               project = engine.removeClip(project, clip.id);
-              engine.deleteAsset(clip.assetId).catch(() => {});
+              // Keep the source asset: split clips and saved drafts may still reference it.
               if (activeClipId === clip.id) activeClipId = project.clips[0]?.id || null;
               if (activeClipId) loadPreview(activeClip());
               else { $("[data-preview]").removeAttribute("src"); $("[data-preview]").load(); }
