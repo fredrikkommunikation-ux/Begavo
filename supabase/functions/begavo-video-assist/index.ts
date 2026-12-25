@@ -101,7 +101,9 @@ function makeLocalPlan(prompt: string, mode: "create" | "edit", duration: number
     story_structure: ["Öppning", "Sammanhang", "Huvuddel", "Detalj", "Avslutning"].slice(0, count),
     shots,
     edit_steps: editSteps,
-    accessibility: { captions_recommended: true, text_contrast: "Hög kontrast", safe_margins: "Håll text borta från skärmkanter", avoid_flashing: true },\n    local_visual_analysis: visualAnalysis ? { samples: visualAnalysis.samples, average_brightness: visualAnalysis.average_brightness, average_saturation: visualAnalysis.average_saturation, brightness_variation: visualAnalysis.brightness_variation, note: "Enkel lokal pixelanalys av utvalda bildrutor. Ingen bild skickades till extern AI." } : null,
+    accessibility: { captions_recommended: true, text_contrast: "Hög kontrast", safe_margins: "Håll text borta från skärmkanter", avoid_flashing: true },
+    local_visual_analysis: visualAnalysis ? { samples: visualAnalysis.samples, average_brightness: visualAnalysis.average_brightness, average_saturation: visualAnalysis.average_saturation, brightness_variation: visualAnalysis.brightness_variation, note: "Enkel lokal pixelanalys av utvalda bildrutor. Ingen bild skickades till extern AI." } : null,
+    visual_analysis_advice: visualAnalysis ? { exposure: exposureAdvice, color: colorAdvice, motion: visualAnalysis.brightness_variation > 0.35 ? "Stor variation mellan bildrutorna. Kontrollera stabilisering och klipptempo." : "Jämn ljusnivå mellan stickproven." } : null,
     export_guidance: { vertical: "1080 × 1920", horizontal: "1920 × 1080", frame_rate: "Matcha källklippet", audio_peak: "Undvik klippning och distorsion" },
     generation_prompt: prompt,
     questions: [],
@@ -162,7 +164,16 @@ Deno.serve(async (req: Request) => {
     const mode = body?.mode === "edit" ? "edit" : "create";
     const rawDuration = Number(body?.video?.duration_seconds);
     const duration = Number.isFinite(rawDuration) && rawDuration > 0 ? Math.min(60, rawDuration) : 0;
-    const rawAnalysis = body?.visual_analysis;\n    const visualAnalysis = rawAnalysis && typeof rawAnalysis === "object"\n      ? {\n          average_brightness: Math.max(0, Math.min(1, Number(rawAnalysis.average_brightness) || 0)),\n          average_saturation: Math.max(0, Math.min(1, Number(rawAnalysis.average_saturation) || 0)),\n          brightness_variation: Math.max(0, Math.min(1, Number(rawAnalysis.brightness_variation) || 0)),\n          samples: Math.max(0, Math.min(6, Math.floor(Number(rawAnalysis.samples) || 0))),\n        }\n      : null;\n    const plan = makeLocalPlan(prompt, mode, duration, visualAnalysis);
+    const rawAnalysis = body?.visual_analysis;
+    const visualAnalysis = rawAnalysis && typeof rawAnalysis === "object"
+      ? {
+          average_brightness: Math.max(0, Math.min(1, Number(rawAnalysis.average_brightness) || 0)),
+          average_saturation: Math.max(0, Math.min(1, Number(rawAnalysis.average_saturation) || 0)),
+          brightness_variation: Math.max(0, Math.min(1, Number(rawAnalysis.brightness_variation) || 0)),
+          samples: Math.max(0, Math.min(6, Math.floor(Number(rawAnalysis.samples) || 0))),
+        }
+      : null;
+    const plan = makeLocalPlan(prompt, mode, duration, visualAnalysis);
 
     return json({
       success: true,
