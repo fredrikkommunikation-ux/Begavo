@@ -192,6 +192,32 @@
     );
   }
 
+  function createCompatibleRecorder(stream, environment = window) {
+    const Recorder = environment.MediaRecorder;
+    if (typeof Recorder !== "function" || typeof Recorder.isTypeSupported !== "function") {
+      throw new Error("Webbläsaren saknar stöd för videoinspelning.");
+    }
+    const candidates = [
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm"
+    ];
+    const failures = [];
+    for (const mimeType of candidates) {
+      let supported = false;
+      try { supported = Recorder.isTypeSupported(mimeType); }
+      catch (error) { failures.push(error); }
+      if (!supported) continue;
+      try {
+        return { recorder: new Recorder(stream, { mimeType }), mimeType };
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    const detail = failures.length ? " (" + String(failures[failures.length - 1]?.message || "okänt formatfel") + ")" : "";
+    throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat." + detail);
+  }
+
   function validateCaptureTracks(stream) {
     if (!stream || typeof stream.getVideoTracks !== "function" || typeof stream.getAudioTracks !== "function") {
       throw new TypeError("Renderingsströmmen är ogiltig.");
@@ -283,10 +309,9 @@
         ...audioDestination.stream.getAudioTracks()
       ]);
       captureTracks = validateCaptureTracks(stream);
-      const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
-      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
-      if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat.");
-      recorder = new window.MediaRecorder(stream, { mimeType });
+      const recording = createCompatibleRecorder(stream, window);
+      recorder = recording.recorder;
+      const mimeType = recording.mimeType;
       captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
         track.addEventListener("ended", onTrackEnded, { once: true });
       });
@@ -467,5 +492,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
