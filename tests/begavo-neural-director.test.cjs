@@ -73,3 +73,36 @@ test("renderer refuses an empty edit plan before accessing browser media APIs", 
     /inga klipp/
   );
 });
+
+test("selects multiple non-overlapping moments from a 10-second source", () => {
+  const frames = [
+    { time: 0, score: 0.2, sceneChange: false },
+    { time: 1.5, score: 0.9, sceneChange: false },
+    { time: 3, score: 0.3, sceneChange: false },
+    { time: 4.5, score: 0.2, sceneChange: true },
+    { time: 6, score: 0.8, sceneChange: false },
+    { time: 7.5, score: 0.2, sceneChange: false },
+    { time: 9, score: 0.1, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 10, {
+    minShotSeconds: 1.5, maxShotSeconds: 6, targetSeconds: 30
+  });
+  assert.ok(clips.length >= 2);
+  assert.ok(clips.every(clip => clip.end - clip.start >= 1.5));
+  assert.ok(clips.every((clip, index) => index === 0 || clip.start >= clips[index - 1].end));
+  const total = clips.reduce((sum, clip) => sum + clip.end - clip.start, 0);
+  assert.ok(total <= 7.001);
+});
+
+test("keeps a short source as a single short edit rather than inventing extra shots", () => {
+  const frames = [
+    { time: 0, score: 0.7, sceneChange: false },
+    { time: 1, score: 0.9, sceneChange: false },
+    { time: 2, score: 0.8, sceneChange: false }
+  ];
+  const clips = director.selectCandidates(frames, 2.57, {
+    minShotSeconds: 1.5, maxShotSeconds: 6, targetSeconds: 30
+  });
+  assert.equal(clips.length, 1);
+  assert.ok(clips[0].end <= 2.57);
+});
