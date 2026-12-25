@@ -636,7 +636,11 @@
         ctx2d.fillText("VO",brandX+firstWidth,brandY);
         ctx2d.restore();
         ctx2d.restore();
-        if(!preview.paused&&!preview.ended&&preview.currentTime<trimEnd)raf=requestAnimationFrame(draw);
+        if(imageSlideStartedAt!==null){
+          const elapsed=(performance.now()-imageSlideStartedAt)/1000;
+          if(elapsed>=imageTotalSeconds){if(recorder.state!=="inactive")recorder.stop();}
+          else raf=requestAnimationFrame(draw);
+        }else if(!preview.paused&&!preview.ended&&preview.currentTime<trimEnd)raf=requestAnimationFrame(draw);
       };
       preview.pause();
       preview.currentTime=trimStart;
@@ -645,17 +649,26 @@
       recorder.start(250);
       await preview.play();
       draw();
-      const stopAtTrim=()=>{if(preview.currentTime>=trimEnd&&recorder.state!=="inactive"){preview.pause();recorder.stop();}};
+      const beginImageSequence=()=>{
+        if(recorder.state==="inactive")return;
+        if(storyBitmaps.length){
+          preview.pause();
+          if(imageSlideStartedAt===null){imageSlideStartedAt=performance.now();cancelAnimationFrame(raf);draw();}
+        }else recorder.stop();
+      };
+      const stopAtTrim=()=>{if(preview.currentTime>=trimEnd)beginImageSequence();};
       preview.addEventListener("timeupdate",stopAtTrim);
-      preview.onended=()=>{if(recorder.state!=="inactive")recorder.stop();};
+      preview.onended=beginImageSequence;
       const blob=await done;
       clearInterval(musicTimer);cancelAnimationFrame(raf);
       preview.removeEventListener("timeupdate",stopAtTrim);
+      preview.onended=null;
       stream.getTracks().forEach(track=>track.stop());
+      storyBitmaps.forEach(bitmap=>{if(typeof bitmap.close==="function")bitmap.close();});
       if(blob.size>maxBytes){selectedFile=originalFile;throw new Error("Den färdiga videon blev större än 20 MB. Välj kortare video eller exportera utan musik.");}
       const ext=blob.type==="video/mp4"?"mp4":"webm";
       selectedFile=new File([blob],"begavo-studio."+ext,{type:blob.type});
-      selectedDuration=trimEnd-trimStart;studioRendered=true;
+      selectedDuration=trimEnd-trimStart+imageTotalSeconds;studioRendered=true;
       preview.onloadedmetadata=()=>setStatus("Färdig i "+exportQuality+"p och 30 bilder/sekund! Klippet är trimmat och har ljud, filter och övergång. Du kan spara eller publicera.");
       preview.src=URL.createObjectURL(blob);preview.load();
       const finalSaved=await saveFinalDraft();
@@ -666,6 +679,7 @@
       if(recorder&&recorder.state!=="inactive")recorder.stop();
       if(musicTimer)clearInterval(musicTimer);
       if(canvasStream)canvasStream.getTracks().forEach(track=>track.stop());
+      storyBitmaps.forEach(bitmap=>{if(typeof bitmap.close==="function")bitmap.close();});
       selectedFile=originalFile;
       console.error("BEGAVO video export:",error);
       setStatus(error.message||"Exporten misslyckades.",true);
