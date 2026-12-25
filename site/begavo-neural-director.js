@@ -741,6 +741,7 @@
       const meanBrightness = brightnessSum / divisor;
       const brightnessVariance = Math.max(0, brightnessSquareSum / divisor - meanBrightness * meanBrightness);
       const brightnessStability = clamp(1 - Math.sqrt(brightnessVariance) * 2.5, 0, 1);
+      const meanColorBalance = colorBalanceSum.map(sum => sum / divisor);
       const colorBalanceVariance = colorBalanceSum.reduce((total, sum, channel) => {
         const meanBalance = sum / divisor;
         return total + Math.max(0, colorBalanceSquareSum[channel] / divisor - meanBalance * meanBalance);
@@ -771,7 +772,7 @@
         sceneChangeStrength * 0.05 + (hasSceneChange ? 0.05 : 0) - exposureClipping * 0.08 - (1 - brightnessStability) * 0.04 - (1 - colorBalanceStability) * 0.03, 0, 1
       );
       const signature = signatureSum ? signatureSum.map(value => value / divisor) : null;
-      return { start, end, score, motion, colorfulness, detail, brightnessStability, colorBalanceStability, visualChangeCoherence, shadowClipping, highlightClipping, exposureClipping, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
+      return { start, end, score, motion, colorfulness, detail, brightnessStability, colorBalanceStability, meanColorBalance, visualChangeCoherence, shadowClipping, highlightClipping, exposureClipping, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -783,6 +784,8 @@
       if (chosen.some(item => candidate.start < item.end && candidate.end > item.start)) continue;
       // Avoid repeatedly selecting near-identical 4x4 luminance compositions.
       // This is a coarse visual diversity hint, not semantic scene recognition.
+      if (candidate.meanColorBalance && chosen.some(item => item.meanColorBalance &&
+        candidate.meanColorBalance.reduce((sum, value, index) => sum + Math.abs(value - item.meanColorBalance[index]), 0) / 3 < 0.035)) continue;
       if (candidate.signature && chosen.some(item => item.signature &&
         candidate.signature.reduce((sum, value, index) => sum + Math.abs(value - item.signature[index]), 0) /
           Math.max(1, Math.min(candidate.signature.length, item.signature.length)) < 0.018)) continue;
