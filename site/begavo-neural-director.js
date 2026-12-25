@@ -271,6 +271,40 @@
     }
   }
 
+  function selectCandidates(frames, duration, config) {
+    // Shorter source videos receive shorter shots, so a 10-second test can
+    // produce multiple independent moments instead of one 6-second block.
+    const shotWindow = Math.min(config.maxShotSeconds, Math.max(config.minShotSeconds, duration / 3));
+    const targetBudget = Math.min(config.targetSeconds, duration * 0.7);
+    const candidates = frames.map(frame => {
+      const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
+      const end = Math.min(duration, start + shotWindow);
+      let sum = 0, count = 0;
+      for (const sample of frames) {
+        if (sample.time >= start && sample.time <= end) { sum += sample.score; count++; }
+      }
+      return { start, end, score: sum / Math.max(1, count), sceneChange: frame.sceneChange };
+    }).filter(item => item.end - item.start >= config.minShotSeconds);
+    candidates.sort((a, b) => b.score - a.score || a.start - b.start);
+
+    const chosen = [];
+    let durationUsed = 0;
+    for (const candidate of candidates) {
+      const remaining = targetBudget - durationUsed;
+      if (remaining < config.minShotSeconds - 0.001) break;
+      if (chosen.some(item => candidate.start < item.end && candidate.end > item.start)) continue;
+      const available = candidate.end - candidate.start;
+      const length = Math.min(available, remaining);
+      if (length < config.minShotSeconds - 0.001) continue;
+      chosen.push({
+        ...candidate,
+        end: Number((candidate.start + length).toFixed(3))
+      });
+      durationUsed += length;
+    }
+    return chosen.sort((a, b) => a.start - b.start);
+  }
+
   async function analyze(file, options = {}) {
     if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) throw new TypeError("Välj en videofil först.");
     const config = normalizeOptions(options);
@@ -304,21 +338,7 @@
         frames.push({ time, score, signature: metrics.signature, sceneChange: frameDifference(frames.at(-1), metrics) >= config.sceneCutThreshold });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
-      const candidates = frames.map(frame => {
-        const start = Math.max(0, frame.time - config.minShotSeconds / 2);
-        const end = Math.min(video.duration, start + config.maxShotSeconds);
-        let sum = 0, count = 0;
-        for (const sample of frames) if (sample.time >= start && sample.time <= end) { sum += sample.score; count++; }
-        return { start, end, score: sum / Math.max(1, count), sceneChange: frame.sceneChange };
-      }).filter(item => item.end - item.start >= config.minShotSeconds);
-      candidates.sort((a, b) => b.score - a.score);
-      const chosen = []; let duration = 0;
-      for (const candidate of candidates) {
-        if (duration >= config.targetSeconds) break;
-        if (chosen.some(item => candidate.start < item.end && candidate.end > item.start)) continue;
-        chosen.push(candidate); duration += candidate.end - candidate.start;
-      }
-      chosen.sort((a, b) => a.start - b.start);
+      const chosen = selectCandidates(frames, video.duration, config);
       const clips = chosen.map((item, index) => ({
         id: "shot-" + (index + 1), sourceStart: Number(item.start.toFixed(3)),
         sourceEnd: Number(item.end.toFixed(3)), duration: Number((item.end - item.start).toFixed(3)),
