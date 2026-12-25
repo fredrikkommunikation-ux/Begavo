@@ -40,6 +40,9 @@ test("local director provides varied story templates and useful shot direction",
   assert.match(source, /purpose:/);
   assert.match(source, /accessibility:/);
   assert.match(source, /export_guidance:/);
+  assert.match(source, /visual_analysis_advice:/);
+  assert.match(source, /brightness_variation > 0\.35/);
+  assert.doesNotMatch(source, /\\\\n/);
 });
 
 test("scene durations add up exactly to the requested runtime", () => {
