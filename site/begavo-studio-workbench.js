@@ -80,6 +80,7 @@
       <button class="bw-btn" type="button" data-dictate>🎤 Diktera textning</button>
       <button class="bw-btn" type="button" data-add-title>Lägg till textning</button>
       <button class="bw-btn" type="button" data-export-srt>Hämta textning (.srt)</button>
+      <span class="bw-muted">Röstinmatning använder webbläsarens talfunktion och kan kräva mikrofonåtkomst. Kontrollera texten innan du lägger till den.</span>
       <button class="bw-btn primary" type="button" data-export>Rendera färdig video</button>
     </div>
     <div class="bw-progress" role="progressbar" aria-label="Exportförlopp" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-progress><span></span></div>
