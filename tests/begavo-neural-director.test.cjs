@@ -93,7 +93,12 @@ test("requires both live video and audio tracks for export", () => {
   assert.throws(() => director.validateCaptureTracks({
     getVideoTracks: () => [{ readyState: "ended" }],
     getAudioTracks: () => [track()]
-  }), /avslutades/);
+  }), /inte aktivt/);
+  assert.throws(() => director.validateCaptureTracks({
+    getVideoTracks: () => [{ readyState: "unknown" }],
+    getAudioTracks: () => [track()]
+  }), /inte aktivt/);
+  assert.throws(() => director.validateCaptureTracks({}), /ogiltig/);
 });
 
 test("renderer refuses an empty edit plan before accessing browser media APIs", async () => {
