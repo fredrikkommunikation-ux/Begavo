@@ -25,6 +25,9 @@ test("supports additional cinematic effect families", () => {
   assert.equal(vfx.plan("Make the motorcycle catch fire").effect, "fire");
   assert.equal(vfx.plan("Create a cinematic explosion").effect, "explosion");
   assert.equal(vfx.plan("Add lightning and energy around the subject").effect, "energy");
+  assert.equal(vfx.plan("Create a giant water splash").effect, "water");
+  assert.equal(vfx.plan("Show a realistic car collision").effect, "collision");
+  assert.equal(vfx.plan("Fill the scene with drifting smoke").effect, "smoke");
   assert.equal(vfx.plan("Förvandla bilen till en robot").effect, "transformation");
   assert.equal(vfx.plan("Lägg blixtar och energi runt motivet").effect, "energy");
 });
