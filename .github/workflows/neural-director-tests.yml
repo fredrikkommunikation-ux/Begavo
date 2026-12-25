@@ -68,15 +68,15 @@ jobs:
           import json
           from pathlib import Path
           notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          scan = "".join(notebook["cells"][9].get("source", []))
-          download = "".join(notebook["cells"][8].get("source", []))
+          scan = "".join(notebook["cells"][8].get("source", []))
+          download = "".join(notebook["cells"][9].get("source", []))
           assert "worker_base + '/api/neural-director/moderate'" in scan
           assert "scanned_frames += 1" in scan
           assert "if scanned_frames != 49" in scan
           assert "video_approved = True" in scan
           assert scan.index("video_approved = True") < scan.index("display(Video")
           assert "video_approved" in download
-          assert "opencv-python-headless" in "".join(notebook["cells"][2].get("source", []))
+          assert "opencv-python-headless" in "".join(notebook["cells"][3].get("source", []))
           print("Every generated frame is moderated before preview/download")
           PY
       - name: Validate GPU worker frame-by-frame moderation
