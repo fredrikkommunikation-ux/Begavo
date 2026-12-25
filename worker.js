@@ -155,6 +155,107 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/neural-director/generate") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
+      const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+      const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
+      if (!imageDataUrl || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5_600_000) {
+        return json({ error: "Ladda upp en PNG-, JPEG- eller WebP-bild på högst 4 MB." }, 413);
+      }
+      if (!prompt || prompt.length > 1600) return json({ error: "Beskriv vad som ska hända (högst 1 600 tecken)." }, 400);
+      if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll." }, 422);
+      try {
+        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        if (!verdict.approved) return json({
+          error: verdict.unavailable
+            ? "Säkerhetskontrollen är inte ansluten. Videogenereringen stoppades."
+            : "Bilden eller instruktionen kunde inte godkännas."
+        }, verdict.unavailable ? 503 : 422);
+      } catch {
+        return json({ error: "Säkerhetskontrollen misslyckades. Ingen video startades." }, 503);
+      }
+      if (!env.NEURAL_VIDEO_API_URL || !env.NEURAL_VIDEO_API_KEY) {
+        return json({ error: "BEGAVO:s kostnadsfria GPU-motor är ännu inte ansluten. Ingen betald tjänst används och ingen debitering kan starta." }, 503);
+      }
+      try {
+        const base = new URL(env.NEURAL_VIDEO_API_URL);
+        if (base.protocol !== "https:") return json({ error: "Videomotorn måste använda en säker HTTPS-anslutning." }, 503);
+        const response = await fetch(new URL("/v1/jobs", base), {
+          method: "POST",
+          headers: {
+            "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY,
+            "content-type": "application/json"
+          },
+          body: JSON.stringify({
+            model: "wan2.2-ti2v-5b",
+            task: "image-to-video",
+            prompt,
+            imageDataUrl,
+            durationSeconds: 5,
+            resolution: "720p",
+            outputModeration: "all-frames-required"
+          })
+        });
+        const job = await response.json().catch(() => null);
+        if (!response.ok || !job || typeof job.id !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(job.id)) {
+          return json({ error: "Videomotorn kunde inte starta jobbet. Ingen reservtjänst aktiveras." }, 502);
+        }
+        return json({ jobId: job.id, status: job.status || "queued" }, 202);
+      } catch {
+        return json({ error: "BEGAVO kunde inte nå den konfigurerade GPU-motorn." }, 503);
+      }
+    }
+
+    if (url.pathname.startsWith("/api/neural-director/jobs/")) {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      const match = /^\/api\/neural-director\/jobs\/([A-Za-z0-9_-]{1,128})(\/video)?$/.exec(url.pathname);
+      if (!match) return json({ error: "Ogiltigt jobb-ID." }, 400);
+      if (!env.NEURAL_VIDEO_API_URL || !env.NEURAL_VIDEO_API_KEY) return json({ error: "Videomotorn är inte ansluten." }, 503);
+      try {
+        const base = new URL(env.NEURAL_VIDEO_API_URL);
+        if (base.protocol !== "https:") return json({ error: "Osäker motoradress." }, 503);
+        const jobResponse = await fetch(new URL("/v1/jobs/" + match[1], base), {
+          headers: { "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY },
+          cache: "no-store"
+        });
+        const job = await jobResponse.json().catch(() => null);
+        if (!jobResponse.ok || !job) return json({ error: "Kunde inte läsa videokön." }, 502);
+        if (!match[2]) {
+          if (job.status === "failed") return json({ status: "failed", error: "Videogenereringen misslyckades." });
+          const safe = job.status === "completed" &&
+            job.moderation?.approved === true &&
+            job.moderation?.coverage === "all_frames" &&
+            Number.isInteger(job.moderation?.scannedFrames) &&
+            job.moderation.scannedFrames > 0;
+          return json({ status: safe ? "completed" : job.status === "completed" ? "blocked" : String(job.status || "processing") });
+        }
+        const safe = job.status === "completed" &&
+          job.moderation?.approved === true &&
+          job.moderation?.coverage === "all_frames" &&
+          Number.isInteger(job.moderation?.scannedFrames) &&
+          job.moderation.scannedFrames > 0;
+        if (!safe || typeof job.videoUrl !== "string") return json({ error: "Videon har inte godkänts bildruta för bildruta." }, 403);
+        const videoUrl = new URL(job.videoUrl);
+        if (videoUrl.origin !== base.origin || videoUrl.protocol !== "https:") return json({ error: "Videoutdata kom från en otillåten adress." }, 403);
+        const videoResponse = await fetch(videoUrl, { headers: { "authorization": "Bearer " + env.NEURAL_VIDEO_API_KEY } });
+        const type = videoResponse.headers.get("content-type") || "";
+        if (!videoResponse.ok || !/^video\/(mp4|webm)$/.test(type)) return json({ error: "Videofilen kunde inte hämtas säkert." }, 502);
+        return new Response(videoResponse.body, {
+          status: 200,
+          headers: {
+            "content-type": type,
+            "cache-control": "private, no-store",
+            "x-content-type-options": "nosniff",
+            "content-disposition": 'inline; filename="begavo-ai-video.' + (type.includes("webm") ? "webm" : "mp4") + '"'
+          }
+        });
+      } catch {
+        return json({ error: "Videomotorn kunde inte svara på jobbstatus." }, 503);
+      }
+    }
+
     if (url.pathname === "/api/neural-director/plan") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       const origin = request.headers.get("Origin");
