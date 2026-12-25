@@ -96,6 +96,7 @@
     const clip = {
       id: input.id || makeId("clip"),
       assetId: String(input.assetId),
+      mediaType: input.mediaType === "image" ? "image" : "video",
       name: String(input.name || "Videoklipp").slice(0, 120),
       duration,
       inPoint,
@@ -106,6 +107,18 @@
     const index = Number.isInteger(input.index) ? Math.max(0, Math.min(next.clips.length, input.index)) : next.clips.length;
     next.clips.splice(index, 0, clip);
     return refreshTimeline(next);
+  }
+
+  function addImageClip(project, input) {
+    const duration = Number(input?.duration) || 4;
+    return addClip(project, {
+      ...input,
+      mediaType: "image",
+      duration,
+      inPoint: 0,
+      outPoint: duration,
+      name: input?.name || "Stillbild"
+    });
   }
 
   function splitClip(project, clipId, atSeconds) {
@@ -264,6 +277,21 @@
     ctx.restore();
   }
 
+  function drawImageCover(ctx, bitmap, width, height, filter) {
+    const scale = Math.max(width / bitmap.width, height / bitmap.height);
+    const sw = width / scale, sh = height / scale;
+    const sx = (bitmap.width - sw) / 2, sy = (bitmap.height - sh) / 2;
+    const filters = {
+      none: "none", vivid: "saturate(1.35) contrast(1.08)",
+      warm: "sepia(.22) saturate(1.2)", mono: "grayscale(1)",
+      cinematic: "contrast(1.18) saturate(.82)"
+    };
+    ctx.save();
+    ctx.filter = filters[filter] || "none";
+    ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
+    ctx.restore();
+  }
+
   function drawOverlays(ctx, project, time, width, height) {
     const active = project.overlays.filter(item => time >= item.start && time <= item.end);
     active.forEach(item => {
@@ -336,6 +364,29 @@
         const clip = project.clips[index];
         const asset = await loadAsset(clip.assetId);
         if (!asset?.blob) throw new Error("En videofil saknas i projektet: " + clip.name);
+        if (clip.mediaType === "image") {
+          if (typeof createImageBitmap !== "function") {
+            throw new Error("Stillbildsrendering stöds inte i den här webbläsaren.");
+          }
+          const bitmap = await createImageBitmap(asset.blob);
+          const clipDuration = clip.outPoint - clip.inPoint;
+          const clipStart = performance.now();
+          await new Promise((resolve, reject) => {
+            const frame = () => {
+              if (cancelled) { reject(new Error("Exporten avbröts.")); return; }
+              const localElapsed = Math.min(clipDuration, (performance.now() - clipStart) / 1000);
+              drawImageCover(ctx, bitmap, canvas.width, canvas.height, clip.filter);
+              drawOverlays(ctx, project, elapsed + localElapsed, canvas.width, canvas.height);
+              if (typeof options.onProgress === "function") options.onProgress(Math.min(1, (elapsed + localElapsed) / total));
+              if (localElapsed >= clipDuration) { resolve(); return; }
+              requestAnimationFrame(frame);
+            };
+            requestAnimationFrame(frame);
+          });
+          bitmap.close?.();
+          elapsed += clipDuration;
+          continue;
+        }
         const url = URL.createObjectURL(asset.blob);
         objectUrls.push(url);
         const video = document.createElement("video");
@@ -571,6 +622,7 @@
     exportProject,
     createProject,
     addClip,
+    addImageClip,
     splitClip,
     moveClip,
     removeClip,
