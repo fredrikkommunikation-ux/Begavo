@@ -161,8 +161,8 @@
     const audioTracks = stream.getAudioTracks();
     if (!videoTracks.length) throw new Error("Renderingen saknar bildspår.");
     if (!audioTracks.length) throw new Error("Renderingen saknar ljudspår.");
-    if ([...videoTracks, ...audioTracks].some(track => track.readyState === "ended")) {
-      throw new Error("Ett bild- eller ljudspår avslutades före inspelningen.");
+    if ([...videoTracks, ...audioTracks].some(track => track.readyState !== "live")) {
+      throw new Error("Ett bild- eller ljudspår är inte aktivt inför inspelningen.");
     }
     return { videoTracks, audioTracks };
   }
