@@ -107,6 +107,21 @@ test("Cloudflare AI Clef 2 approves only a clearly safe text and image", async (
   assert.ok(calls.some(call => call.input.images?.length === 1));
 });
 
+test("Cloudflare Clef 2 uses the documented Noul probability object and a conservative tolerance", async () => {
+  for (const [probability, expectedStatus] of [[0.005, 200], [0.02, 422]]) {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ kind: "director-input", prompt: "A normal car driving down a road." })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: { probability } } }; } }
+    });
+    assert.equal(response.status, expectedStatus, "unsafe probability " + probability);
+    assert.equal((await response.json()).approved, expectedStatus === 200);
+  }
+});
+
 test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", async () => {
   for (const answer of [0.2, null, "safe", {}]) {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
