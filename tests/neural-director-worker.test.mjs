@@ -310,9 +310,12 @@ test("image-to-storyboard plan moderates the image, prompt and generated scenes"
     title: "Fiskmåsens flygtur",
     logline: "En fiskmås berättar och lyfter mot havet.",
     style: "Varm, lekfull och filmisk.",
+    continuity: "Samma fiskmås med grå vingar och gul näbb i båda scenerna.",
+    language: "sv-SE",
+    totalDurationSeconds: 12,
     scenes: [
-      { title: "Börjar tala", action: "Fiskmåsen rör näbben och talar.", camera: "Långsam närbild.", sound: "Svensk berättarröst.", effects: "Naturlig näbbrörelse.", transition: "Mjuk klippning.", renderPrompt: "A seagull speaks to camera, natural beak motion.", negativePrompt: "No flicker, no extra beaks." },
-      { title: "Lyfter", action: "Fiskmåsen breder ut vingarna och flyger mot havet.", camera: "Kameran följer fågeln.", sound: "Vingar och havsbris.", effects: "Realistisk fjäder- och vingrörelse.", transition: "Uttoning.", renderPrompt: "The same seagull takes off and flies over the ocean.", negativePrompt: "No morphing, no duplicate bird." }
+      { title: "Börjar tala", durationSeconds: 5, action: "Fiskmåsen rör näbben och talar.", camera: "Långsam närbild.", sound: "Lugn havsbris.", voiceover: "Hej! Följ med mig på en flygtur.", dialogue: "Hej!", effects: "Naturlig näbbrörelse.", transition: "Mjuk klippning.", renderPrompt: "A seagull speaks to camera, natural beak motion.", negativePrompt: "No flicker, no extra beaks." },
+      { title: "Lyfter", durationSeconds: 7, action: "Fiskmåsen breder ut vingarna och flyger mot havet.", camera: "Kameran följer fågeln.", sound: "Vingar och havsbris.", voiceover: "Nu flyger vi mot horisonten.", dialogue: "", effects: "Realistisk fjäder- och vingrörelse.", transition: "Uttoning.", renderPrompt: "The same seagull takes off and flies over the ocean.", negativePrompt: "No morphing, no duplicate bird." }
     ]
   };
   const env = {
@@ -331,7 +334,12 @@ test("image-to-storyboard plan moderates the image, prompt and generated scenes"
   const body = await response.json();
   assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.plan.scenes.length, 2);
-  assert.match(body.plan.scenes[0].sound, /berättarröst/);
+  assert.equal(body.plan.language, "sv-SE");
+  assert.equal(body.plan.totalDurationSeconds, 12);
+  assert.match(body.plan.continuity, /Samma fiskmås/);
+  assert.equal(body.plan.scenes[0].durationSeconds, 5);
+  assert.match(body.plan.scenes[0].voiceover, /flygtur/);
+  assert.equal(body.plan.scenes[0].dialogue, "Hej!");
   assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 3);
   assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
 });
