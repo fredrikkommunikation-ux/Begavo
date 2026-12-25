@@ -77,16 +77,16 @@
     if (!adapter || typeof adapter.infer !== "function") return { status: "unavailable", observations: [], manifest: null };
     const manifest = normalizeModelManifest(adapter.manifest);
     if (!manifest) return { status: "rejected", observations: [], manifest: null };
-    const raw = await adapter.infer(input, { signal, apiVersion: MODEL_API_VERSION });
-    checkAbort(signal);
-    const observations = normalizeModelObservations(raw, duration);
-    // Only an exact, reviewed model id/version/hash can be activated. The
-    // adapter cannot self-certify its own weights via a manifest boolean.
+    // Qualification is checked before invoking adapter code. Unreviewed
+    // adapters must not execute inference or consume device resources.
     const qualificationKey = QUALIFIED_MODEL_WEIGHTS.get(manifest.id);
     const suppliedHash = String(adapter.manifest.weightsSha256 || "").toLowerCase();
     const verified = Boolean(qualificationKey && qualificationKey.version === manifest.version &&
       qualificationKey.sha256 === suppliedHash && qualificationKey.license === manifest.license);
     if (!verified) return { status: "unverified", manifest, observations: [], weightsVerified: false };
+    const raw = await adapter.infer(input, { signal, apiVersion: MODEL_API_VERSION });
+    checkAbort(signal);
+    const observations = normalizeModelObservations(raw, duration);
     return { status: "complete", manifest, observations, weightsVerified: true };
   }
 
