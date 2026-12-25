@@ -43,7 +43,7 @@ test("accepts only versioned local model manifests and known capabilities", () =
 
 test("validates and bounds local model observations", async () => {
   const result = await director.runLocalModel({
-    manifest: { id: "local-detector", version: "1.0", runtime: "local", capabilities: ["object"], weightsVerified: false },
+    manifest: { id: "local-detector", version: "1.0", runtime: "local", capabilities: ["object"], weightsVerified: true },
     infer: async (_input, options) => {
       assert.equal(options.apiVersion, 1);
       return { observations: [
@@ -58,7 +58,22 @@ test("validates and bounds local model observations", async () => {
   assert.equal(result.observations.length, 1);
   assert.equal(result.observations[0].timestamp, 2.123);
   assert.equal(result.observations[0].trackId, "track-1");
+  assert.equal(result.weightsVerified, true);
+});
+
+test("does not activate unverified model weights for ranking", async () => {
+  const result = await director.runLocalModel({
+    manifest: { id: "unverified-detector", version: "0.1", runtime: "local", capabilities: ["object"], weightsVerified: false },
+    infer: async () => [{ task: "object", label: "person", timestamp: 1, confidence: 0.99 }]
+  }, {}, 5);
+  assert.equal(result.status, "unverified");
   assert.equal(result.weightsVerified, false);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.observations)), []);
+});
+
+test("passes measured contrast into the model adapter frame input", () => {
+  assert.match(source, /contrast: metrics\.contrast/);
+  assert.match(source, /contrast: frame\.contrast/);
 });
 
 test("rejects malformed local model adapters and honors cancellation", async () => {
