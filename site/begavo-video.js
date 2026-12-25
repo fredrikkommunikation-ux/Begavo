@@ -440,6 +440,78 @@
     </div>
   `;
   if(editStage)editStage.insertBefore(aiEditPanel,editStage.firstChild);
+  // AI-filmregi: skapa en modererad scenplan direkt från en stillbild och en enkel instruktion.
+  const storyPanel=document.createElement("section");
+  storyPanel.className="begavo-ai-edit-panel begavo-story-panel";
+  storyPanel.innerHTML=`
+    <div class="begavo-ai-edit-heading"><span>✦ SKAPA FILM FRÅN EN BILD</span><small>Planering inom gratis AI-kvot</small></div>
+    <p>Ladda upp en bild och berätta vad som ska hända. BEGAVO bygger en scen-för-scen-plan med rörelse, kamera, ljud och berättarröst.</p>
+    <label for="begavoStoryImage">Din bild</label>
+    <input id="begavoStoryImage" type="file" accept="image/jpeg,image/png,image/webp" />
+    <label for="begavoStoryPrompt">Vad ska hända?</label>
+    <textarea id="begavoStoryPrompt" maxlength="1600" rows="3" placeholder="Exempel: En fiskmås börjar tala med svensk berättarröst och flyger sedan ut över havet."></textarea>
+    <button type="button" data-story-run>✦ Skapa filmplan</button>
+    <p class="begavo-ai-edit-status" data-story-status role="status" aria-live="polite">Detta skapar en regiplan – själva genererade videon och rösten är ännu inte anslutna.</p>
+    <div data-story-result hidden><h3 data-story-title></h3><p data-story-logline></p><ol data-story-scenes></ol></div>
+  `;
+  if(editStage)editStage.insertBefore(storyPanel,editStage.firstChild);
+  const storyInput=storyPanel.querySelector("#begavoStoryImage");
+  const storyPrompt=storyPanel.querySelector("#begavoStoryPrompt");
+  const storyRun=storyPanel.querySelector("[data-story-run]");
+  const storyStatus=storyPanel.querySelector("[data-story-status]");
+  const storyResult=storyPanel.querySelector("[data-story-result]");
+  const storyStyle=document.createElement("style");
+  storyStyle.textContent=`
+    #begavo-video-editor .begavo-story-panel input[type=file]{display:block;width:100%;margin:8px 0 14px;color:#fff}
+    #begavo-video-editor .begavo-story-panel [data-story-run]{width:100%;min-height:48px;margin-top:10px;border:1px solid #b78a38;border-radius:10px;background:linear-gradient(120deg,#f1d49b,#c9974e);color:#17120a;font-weight:900;padding:10px}
+    #begavo-video-editor .begavo-story-panel [data-story-result]{margin-top:14px;color:#e5eaf0}
+    #begavo-video-editor .begavo-story-panel [data-story-scenes]{padding-left:22px}
+    #begavo-video-editor .begavo-story-panel [data-story-scenes] li{margin:12px 0;padding:10px;border:1px solid #43536a;border-radius:10px;background:#0d1622}
+    #begavo-video-editor .begavo-story-panel [data-story-scenes] p{margin:5px 0}
+  `;
+  document.head.appendChild(storyStyle);
+  storyRun.addEventListener("click",async()=>{
+    const file=storyInput.files?.[0],prompt=storyPrompt.value.trim();
+    if(!file){storyStatus.textContent="Välj en bild först.";return;}
+    if(!prompt){storyStatus.textContent="Skriv vad som ska hända i filmen.";return;}
+    if(file.size>4*1024*1024){storyStatus.textContent="Bilden får vara högst 4 MB.";return;}
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type)){storyStatus.textContent="Välj en JPG-, PNG- eller WebP-bild.";return;}
+    storyRun.disabled=true;storyResult.hidden=true;storyStatus.textContent="Läser bilden och kontrollerar instruktionen…";
+    try{
+      const bitmap=await createImageBitmap(file);
+      const scale=Math.min(1,1280/bitmap.width,1280/bitmap.height);
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      canvas.getContext("2d").drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
+      const imageDataUrl=canvas.toDataURL("image/jpeg",.84);
+      storyStatus.textContent="BEGAVO AI-regissör skapar scenerna…";
+      const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),90000);
+      let response,payload;
+      try{
+        response=await fetch("/api/neural-director/plan",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({prompt,imageDataUrl}),signal:controller.signal,cache:"no-store"});
+        payload=await response.json().catch(()=>null);
+      }finally{clearTimeout(timeout);}
+      if(!response.ok||!payload?.plan?.scenes?.length)throw new Error(payload?.error||("Filmplanen kunde inte skapas (HTTP "+response.status+")."));
+      const plan=payload.plan;
+      storyPanel.querySelector("[data-story-title]").textContent=plan.title||"Din film";
+      storyPanel.querySelector("[data-story-logline]").textContent=plan.logline||"";
+      const list=storyPanel.querySelector("[data-story-scenes]");
+      list.replaceChildren();
+      plan.scenes.forEach((scene,index)=>{
+        const li=document.createElement("li"),heading=document.createElement("strong");
+        heading.textContent=(index+1)+". "+(scene.title||"Scen");
+        li.appendChild(heading);
+        for(const [label,value] of [["Händelse",scene.action],["Kamera",scene.camera],["Ljud/berättarröst",scene.sound],["Effekter",scene.effects]]){
+          if(!value)continue;const p=document.createElement("p");p.textContent=label+": "+value;li.appendChild(p);
+        }
+        list.appendChild(li);
+      });
+      storyResult.hidden=false;
+      storyStatus.textContent="Filmplan klar. Scenerna är planerade, men videorendering och röstgenerering är ännu inte kopplade.";
+    }catch(error){storyStatus.textContent=error.name==="AbortError"?"AI-regissören tog för lång tid. Försök igen.":(error.message||"Filmplanen kunde inte skapas.");}
+    finally{storyRun.disabled=false;}
+  });
+
   const aiEditStyle=document.createElement("style");
   aiEditStyle.textContent=`
     #begavo-video-editor .begavo-ai-edit-panel{margin:12px 0 18px;padding:14px;border:1px solid rgba(220,184,112,.58);border-radius:14px;background:linear-gradient(145deg,#172231,#101722)}
