@@ -38,7 +38,7 @@
         "Lägg brandljus på närliggande ytor, skuggor och realistiska reflexer.",
         "Hantera ocklusioner så att eld hamnar bakom och framför rätt delar."
       ];
-    } else if (includes(normalized, [/explod|detoner|spräng|smäll/])) {
+    } else if (includes(normalized, [/explos|detoner|spräng|smäll/])) {
       effect = "explosion";
       label = "Filmiskt explosionsförlopp";
       layers = ["subject-isolation", "motion-tracking", "flash", "debris-simulation", "smoke-volume", "shockwave-distortion", "dynamic-lighting", "shadow-pass", "temporal-consistency"];
