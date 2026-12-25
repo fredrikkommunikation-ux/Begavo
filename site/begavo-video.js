@@ -2,6 +2,7 @@
 (() => {
   const section = document.getElementById("begavo-video-hub");
   if (!section) return;
+  const videoEngine = window.BEGAVOVideoEngine || null;
   // Gör genvägen till videoflödet tydlig på både mobil och desktop.
   if (!document.getElementById("begavo-video-browse-visibility")) {
     const style = document.createElement("style");
@@ -20,6 +21,7 @@
   const loginHint = section.querySelector("[data-video-login]");
   const refreshFeedBtn = section.querySelector("[data-refresh-feed]");
   let selectedFile = null;
+  let aiIntent = "create";
   let selectedDuration = 0;
   let studioRendered = false;
   let audioContext = null;
@@ -39,7 +41,7 @@
     if(!selectedFile)return;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
+      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,prompt:form.querySelector("#begavoPromptDescription")?.value||"",savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");const store=tx.objectStore("drafts");store.put({...values,kind:"original"},"original");store.delete("final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       return true;
@@ -51,12 +53,12 @@
       const values=await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readonly");const store=tx.objectStore("drafts");const req=store.get("final");req.onsuccess=()=>{if(req.result){resolve(req.result);return;}const original=store.get("original");original.onsuccess=()=>{if(original.result){resolve(original.result);return;}const legacy=store.get("current");legacy.onsuccess=()=>resolve(legacy.result);legacy.onerror=()=>reject(legacy.error);};original.onerror=()=>reject(original.error);};req.onerror=()=>reject(req.error);});
       db.close();
       if(!values?.file)return;
-      selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
+      selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});aiIntent="edit";
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
-      preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
-        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
+      preview.hidden=false;
+      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoPromptDescription","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
+        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoPromptDescription:"prompt",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=(id==="begavoAIEffect"&&["portraitGlow","soft"].includes(values[key]))?"none":values[key];
       });
       preview.onloadedmetadata=()=>{
@@ -65,6 +67,9 @@
         updateFaceStickerPreview();
         setStatus("Ditt videoutkast har återställts från den här enheten. Fortsätt redigera eller publicera.");
       };
+      preview.onerror=()=>setStatus("Utkastet finns kvar på enheten, men videon kan inte förhandsvisas i den här webbläsaren.",true);
+      preview.src=URL.createObjectURL(selectedFile);
+      preview.load();
     }catch(error){console.warn("BEGAVO local draft restore:",error);}
   }
   const bucket = "begavo-videos";
@@ -73,13 +78,221 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const getClient = () => { try { return typeof supabaseClient !== "undefined" ? supabaseClient : null; } catch (_) { return null; } };
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
+  const promptDescription=section.querySelector("#begavoPromptDescription");
+  const voicePromptButton=section.querySelector("[data-voice-prompt]");
+  const aiPlanButton=section.querySelector("[data-ai-plan]");
+  const aiPlanResult=section.querySelector("[data-ai-plan-result]");
+  const aiAnalyzeVideo=section.querySelector("[data-ai-analyze-video]");
+  let latestAiPlan=null;
+  const promptStorageKey="begavo-studio-ai-prompt";
+  try{const savedPrompt=localStorage.getItem(promptStorageKey);if(promptDescription&&savedPrompt)promptDescription.value=savedPrompt;}catch(_){}
+  const persistPrompt=()=>{try{localStorage.setItem(promptStorageKey,promptDescription?.value||"");}catch(_){};saveDraft();};
+  if(promptDescription){promptDescription.addEventListener("input",persistPrompt);promptDescription.addEventListener("change",persistPrompt);}
+  async function analyzeAiVideoLocally(file){
+    if(!file)return null;
+    const objectUrl=URL.createObjectURL(file);
+    const video=document.createElement("video");
+    video.muted=true;video.preload="auto";video.playsInline=true;video.src=objectUrl;
+    try{
+      await new Promise((resolve,reject)=>{
+        const timeout=setTimeout(()=>reject(new Error("Videon hann inte läsas in för lokal analys.")),12000);
+        video.onloadedmetadata=()=>{clearTimeout(timeout);resolve();};
+        video.onerror=()=>{clearTimeout(timeout);reject(new Error("Videon kunde inte läsas för lokal analys."));};
+        video.load();
+      });
+      const duration=Number.isFinite(video.duration)?video.duration:0;
+      if(!duration)return null;
+      const times=[.15,.4,.65,.9].map(part=>Math.max(0,Math.min(duration-.05,duration*part)));
+      const canvas=document.createElement("canvas");
+      canvas.width=24;canvas.height=24;
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      if(!context)return null;
+      const samples=[];
+      for(const time of [...new Set(times.map(t=>Math.round(t*10)/10))]){
+        await new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(new Error("En bildruta kunde inte läsas.")),6000);
+          video.onseeked=()=>{clearTimeout(timeout);resolve();};
+          video.onerror=()=>{clearTimeout(timeout);reject(new Error("En bildruta kunde inte läsas."));};
+          video.currentTime=time;
+        });
+        context.drawImage(video,0,0,24,24);
+        const pixels=context.getImageData(0,0,24,24).data;
+        let luminance=0,saturation=0;
+        for(let i=0;i<pixels.length;i+=4){
+          const r=pixels[i]/255,g=pixels[i+1]/255,b=pixels[i+2]/255;
+          const max=Math.max(r,g,b),min=Math.min(r,g,b);
+          luminance+=(.2126*r+.7152*g+.0722*b);
+          saturation+=max===0?0:(max-min)/max;
+        }
+        const count=pixels.length/4;
+        samples.push({brightness:luminance/count,saturation:saturation/count});
+      }
+      const average=key=>samples.reduce((sum,item)=>sum+item[key],0)/samples.length;
+      const brightnesses=samples.map(item=>item.brightness);
+      return {average_brightness:average("brightness"),average_saturation:average("saturation"),brightness_variation:Math.max(...brightnesses)-Math.min(...brightnesses),samples:samples.length};
+    }finally{
+      video.pause();video.removeAttribute("src");video.load();URL.revokeObjectURL(objectUrl);
+    }
+  }
+  if(aiPlanButton)aiPlanButton.addEventListener("click",async()=>{
+    const prompt=promptDescription?.value.trim()||"";
+    if(prompt.length<4){setStatus("Skriv eller prata in vad du vill skapa först.",true);promptDescription?.focus();return;}
+    const client=getClient();
+    if(!client){setStatus("AI-assistenten kan inte ansluta just nu. Försök igen senare.",true);return;}
+    aiPlanButton.disabled=true;
+    const originalLabel=aiPlanButton.textContent;
+    aiPlanButton.textContent="✨ AI-regissören planerar…";
+    if(aiPlanResult){aiPlanResult.hidden=false;aiPlanResult.textContent="AI:n bygger din filmidé. Det kan ta en liten stund.";}
+    try{
+      const {data:{session}}=await client.auth.getSession();
+      if(!session){throw new Error("Logga in för att använda AI-regissören.");}
+      let visualAnalysis=null;
+      if(selectedFile&&aiAnalyzeVideo?.checked){
+        setStatus("Analyserar ljus och färger lokalt på din enhet…");
+        visualAnalysis=await analyzeAiVideoLocally(selectedFile);
+      }
+      const {data,error}=await client.functions.invoke("begavo-video-assist",{
+        body:{prompt,mode:selectedFile?"edit":aiIntent,video:{duration_seconds:selectedDuration},visual_analysis:visualAnalysis}
+      });
+      if(error)throw error;
+      if(!data?.success||!data?.plan)throw new Error(data?.error||"AI-planen kunde inte skapas.");
+      const plan=data.plan;
+      latestAiPlan=plan;
+      const shots=Array.isArray(plan.shots)?plan.shots:[];
+      const shotHtml=shots.map((shot,index)=>"<li><strong>"+esc(shot.seconds)+" s · "+esc(shot.visual)+"</strong><br>"+esc(shot.camera)+"<br>"+(shot.on_screen_text?"Text: "+esc(shot.on_screen_text):"")+"</li>").join("");
+      const steps=Array.isArray(plan.edit_steps)?plan.edit_steps:[];
+      const stepHtml=steps.map(step=>"<li>"+esc(step)+"</li>").join("");
+      const directorHtml=[["Öppning",plan.hook],["Färggradering",plan.color_grade],["Klipprytm",plan.editing_rhythm],["Övergångar",plan.transition_style],["Ljuddesign",plan.sound_design],["Avslut",plan.call_to_action]].filter(([,value])=>String(value||"").trim()).map(([label,value])=>"<p><strong>"+esc(label)+":</strong> "+esc(value)+"</p>").join("");
+      aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+directorHtml+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar. Välj vad du vill använda – dina ändringar kan granskas och justeras innan export.</p><div class='begavo-ai-plan-actions'><button type='button' data-apply-ai-plan>✨ Använd redigeringsförslagen</button><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button></div>";
+      aiPlanResult.dataset.generationPrompt=plan.generation_prompt||"";
+      if(Array.isArray(plan.questions)&&plan.questions.length)aiPlanResult.insertAdjacentHTML("beforeend","<p><strong>För ännu bättre resultat:</strong> "+plan.questions.map(esc).join(" · ")+"</p>");
+      setStatus("Din filmplan är klar"+(visualAnalysis?" efter lokal analys av "+visualAnalysis.samples+" bildrutor":"")+". Ingen bild skickades till extern AI.");
+      saveDraft();
+    }catch(error){
+      if(aiPlanResult){aiPlanResult.textContent=error?.message||"AI-assistenten är inte tillgänglig just nu.";}
+      setStatus(error?.message||"AI-assistenten kunde inte skapa en plan.",true);
+    }finally{
+      aiPlanButton.disabled=false;aiPlanButton.textContent=originalLabel;
+    }
+  });
+  aiPlanResult?.addEventListener("click",event=>{
+    if(event.target?.closest("[data-use-ai-prompt]")){
+      const improved=aiPlanResult.dataset.generationPrompt||"";
+      if(improved&&promptDescription){promptDescription.value=improved;persistPrompt();setStatus("Den förbättrade instruktionen har lagts in. Du kan ändra den när du vill.");}
+      return;
+    }
+    if(event.target?.closest("[data-apply-ai-plan]")){
+      if(!latestAiPlan){setStatus("Skapa först en AI-filmplan.",true);return;}
+      const plan=latestAiPlan;
+      const setValue=(id,value)=>{
+        const control=section.querySelector("#"+id);
+        if(!control||![...control.options].some(option=>option.value===value))return false;
+        control.value=value;
+        control.dispatchEvent(new Event("change",{bubbles:true}));
+        control.dispatchEvent(new Event("input",{bubbles:true}));
+        return true;
+      };
+      const style=String(plan.visual_style||"").toLowerCase();
+      const grade=String(plan.color_grade||"").toLowerCase();
+      const rhythm=String(plan.editing_rhythm||"").toLowerCase();
+      const transitionStyle=String(plan.transition_style||"").toLowerCase();
+      const mood=String(plan.music_mood||"").toLowerCase();
+      const steps=(Array.isArray(plan.edit_steps)?plan.edit_steps:[]).join(" ").toLowerCase();
+      const visualMap=[
+        [/noir|svartvit|black.?and.?white/,"mono","none"],
+        [/neon|cyber|sci.?fi/,"none","neon"],
+        [/retro|vintage|80.?tal/,"none","retro80"],
+        [/pastell|dream|dröm/,"none","dream"],
+        [/sunset|solnedgång|golden|varm/,"warm","none"],
+        [/teal|cinema|filmisk|cinematic/,"cinema","none"],
+        [/horror|skräck/,"mono","noir"]
+      ];
+      for(const [pattern,filter,effect] of visualMap){if(pattern.test(style+" "+grade)){setValue("begavoVideoFilter",filter);setValue("begavoAIEffect",effect);break;}}
+      const musicMap=[
+        [/cinematic|epic|trailer|storslagen|dramatisk/,"cinematic"],
+        [/upbeat|glad|energi|pop/,"upbeat"],
+        [/electro|elektron|pulse|modern/,"electronic"],
+        [/ambient|dream|drömsk|lugn/,"ambient"],
+        [/lo.?fi|chill/,"lofi"],
+        [/acoustic|akustisk|varm|mjukt/,"acoustic"],
+        [/corporate|reklam|positiv|presentation/,"corporate"],
+        [/funk|groove|rytm/,"funk"]
+      ];
+      for(const [pattern,value] of musicMap){if(pattern.test(mood)){setValue("begavoSoundtrack",value);break;}}
+      const ratio=String(plan.aspect_ratio||"");
+      setValue("begavoAspectRatio",ratio==="9:16"?"portrait":ratio==="1:1"?"square":ratio==="16:9"?"landscape":"portrait");
+      if(/slow.?motion|slow motion|långsam|dramatic pause|långsamt/.test(steps+" "+style+" "+rhythm))setValue("begavoPlaybackSpeed","0.75");
+      else if(/fast.?cut|snabbt tempo|rapid|högt tempo|snabba klipp/.test(steps+" "+style+" "+rhythm))setValue("begavoPlaybackSpeed","1.25");
+      if(/fade|toning|mjuk övergång|dissolve/.test(steps+" "+transitionStyle))setValue("begavoTransition","fade");
+      const firstText=(Array.isArray(plan.shots)?plan.shots:[]).map(shot=>String(shot.on_screen_text||"").trim()).find(Boolean)||String(plan.hook||"").trim();
+      const overlay=section.querySelector("#begavoOverlayText");
+      if(firstText&&overlay){overlay.value=firstText.slice(0,70);overlay.dispatchEvent(new Event("change",{bubbles:true}));}
+      const title=section.querySelector("#begavoVideoTitle");
+      if(title&&plan.title&&!title.value)title.value=String(plan.title).slice(0,80);
+      const advanced=section.querySelector(".begavo-advanced");
+      if(advanced)advanced.open=true;
+      updateVisualPreview();
+      saveDraft();
+      setStatus("AI-förslagen har lagts in i redigeraren. Kontrollera förhandsvisningen och finjustera innan du exporterar.");
+    }
+  });
+  if(voicePromptButton)voicePromptButton.addEventListener("click",()=>{
+    const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SpeechRecognition){setStatus("Röstinmatning stöds inte i den här webbläsaren. Skriv instruktionen i rutan i stället.",true);return;}
+    const recognition=new SpeechRecognition();
+    recognition.lang=(document.documentElement.lang||"sv").toLowerCase().startsWith("sv")?"sv-SE":(document.documentElement.lang||"en-US");
+    recognition.interimResults=false;recognition.continuous=false;
+    voicePromptButton.disabled=true;voicePromptButton.textContent="🎙️ Lyssnar…";
+    recognition.onresult=event=>{
+      const spoken=Array.from(event.results||[]).map(result=>result[0]?.transcript||"").join(" ").trim();
+      if(spoken){promptDescription.value=(promptDescription.value.trim()?promptDescription.value.trim()+" ":"")+spoken;persistPrompt();setStatus("Din talade instruktion är infogad. Läs igenom och ändra texten om du vill.");}
+    };
+    recognition.onerror=event=>setStatus(event.error==="not-allowed"?"Mikrofonåtkomst nekades. Tillåt mikrofonen i webbläsaren eller skriv instruktionen.":"Kunde inte tolka talet. Försök igen eller skriv instruktionen.",true);
+    recognition.onend=()=>{voicePromptButton.disabled=false;voicePromptButton.textContent="🎙️ Prata in instruktion";};
+    try{recognition.start();setStatus("Lyssnar. Beskriv videon eller ändringen du vill göra.");}
+    catch(error){voicePromptButton.disabled=false;voicePromptButton.textContent="🎙️ Prata in instruktion";setStatus("Kunde inte starta mikrofonen. Kontrollera mikrofontillståndet.",true);}
+  });
   const studioStages=[...section.querySelectorAll("[data-studio-stage]")];
+  const captureStage=section.querySelector('[data-studio-stage="capture"]');
+  const thumbnailButton=document.createElement("button");
+  thumbnailButton.type="button";
+  thumbnailButton.className="begavo-video-thumbnail";
+  thumbnailButton.hidden=true;
+  thumbnailButton.setAttribute("aria-label","Öppna videon för förhandsgranskning och redigering");
+  thumbnailButton.innerHTML='<video muted playsinline preload="metadata"></video><span>▶ Öppna videon · Förhandsgranska och redigera</span>';
+  const sourcePicker=captureStage?.querySelector(".begavo-video-source");
+  if(sourcePicker)sourcePicker.insertAdjacentElement("afterend",thumbnailButton);
+  const thumbnailVideo=thumbnailButton.querySelector("video");
+  let thumbnailUrl=null;
+  function showVideoThumbnail(file){
+    if(!file||!thumbnailVideo)return;
+    if(thumbnailUrl)URL.revokeObjectURL(thumbnailUrl);
+    thumbnailUrl=URL.createObjectURL(file);
+    thumbnailVideo.src=thumbnailUrl;
+    thumbnailVideo.load();
+    thumbnailButton.hidden=false;
+  }
+  thumbnailButton.addEventListener("click",()=>{if(selectedFile){aiIntent="edit";showStudioStage("edit");}});
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
+    const exportActions=section.querySelector(".begavo-primary-finish");
+    if(exportActions)exportActions.hidden=name==="edit"&&!selectedFile;
+    const aiConsentLabel=aiAnalyzeVideo?.closest("label");if(aiConsentLabel)aiConsentLabel.hidden=!selectedFile;
     if(typeof enableSaveVideo==="function")enableSaveVideo();
-    if(saveOriginalButton){saveOriginalButton.hidden=!selectedFile||name!=="capture";saveOriginalButton.disabled=!selectedFile;}
+    if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   }
+  section.querySelector("[data-start-ai-prompt]")?.addEventListener("click",()=>{
+    aiIntent="create";
+    selectedFile=null;
+    preview.pause();
+    preview.removeAttribute("src");
+    preview.hidden=true;
+    const input=section.querySelector("#begavoPromptDescription");
+    showStudioStage("edit");
+    setStatus("Beskriv din idé. AI-regissören hjälper dig att göra en filmplan.");
+    input?.focus();
+  });
   async function saveFinalDraft(){
     if(!selectedFile)return false;
     try{
@@ -97,36 +310,48 @@
       return true;
     }catch(error){console.warn("BEGAVO final draft save:",error);return false;}
   }
-  function stopBeat(){ if(beatTimer){clearInterval(beatTimer);beatTimer=null;} if(audioContext){audioContext.close().catch(()=>{});audioContext=null;} }
-  function playOriginalBeat(preset){
-    stopBeat();
-    if(!preset || preset==="none") return;
-    const Ctx=window.AudioContext||window.webkitAudioContext;
-    if(!Ctx) return;
-    audioContext=new Ctx();
-    const ctx=audioContext;
-    const master=ctx.createGain(); master.gain.value=.12; master.connect(ctx.destination);
-    const patterns={
-      pulse:[110,0,165,0,110,0,196,0],
-      calm:[220,0,261.63,0,196,0,261.63,0],
-      electro:[55,0,82.4,0,110,0,82.4,0]
-    };
-    const notes=patterns[preset]||patterns.pulse;
+  function stopBeat(){if(beatTimer){clearInterval(beatTimer);beatTimer=null;}if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}}
+  // Original BEGAVO music beds are synthesized in-browser: no third-party recordings or samples.
+  const originalMusicStyles={
+    cinematic:{bpm:82,wave:"sine",notes:[261.63,329.63,392,329.63,293.66,349.23,440,349.23],bass:65.41},
+    upbeat:{bpm:112,wave:"triangle",notes:[392,493.88,587.33,493.88,440,523.25,659.25,523.25],bass:98},
+    electronic:{bpm:124,wave:"sawtooth",notes:[110,164.81,220,164.81,123.47,185,246.94,185],bass:55},
+    ambient:{bpm:68,wave:"sine",notes:[523.25,659.25,783.99,659.25,440,554.37,659.25,554.37],bass:110},
+    lofi:{bpm:86,wave:"triangle",notes:[293.66,349.23,440,392,261.63,329.63,392,349.23],bass:73.42},
+    acoustic:{bpm:96,wave:"sine",notes:[329.63,392,493.88,392,293.66,349.23,440,349.23],bass:82.41},
+    corporate:{bpm:104,wave:"triangle",notes:[392,493.88,587.33,659.25,523.25,587.33,659.25,783.99],bass:98},
+    funk:{bpm:108,wave:"square",notes:[146.83,196,220,293.66,174.61,220,261.63,349.23],bass:73.42},
+    pulse:{bpm:100,wave:"triangle",notes:[110,0,165,0,110,0,196,0],bass:55},
+    calm:{bpm:72,wave:"sine",notes:[220,0,261.63,0,196,0,261.63,0],bass:110},
+    electro:{bpm:120,wave:"sawtooth",notes:[55,0,82.4,0,110,0,82.4,0],bass:55}
+  };
+  function startOriginalMusic(ctx,preset,destination,volume=.18){
+    const style=originalMusicStyles[preset];if(!style||!ctx||!destination)return null;
+    const master=ctx.createGain();master.gain.value=volume;master.connect(destination);
     let step=0;
-    const hit=()=>{
-      const now=ctx.currentTime, freq=notes[step%notes.length];
-      if(freq){
-        const osc=ctx.createOscillator(), gain=ctx.createGain();
-        osc.type=preset==="calm"?"sine":"triangle";
-        osc.frequency.setValueAtTime(freq,now);
-        gain.gain.setValueAtTime(.0001,now);
-        gain.gain.exponentialRampToValueAtTime(.22,now+.025);
-        gain.gain.exponentialRampToValueAtTime(.0001,now+.24);
-        osc.connect(gain);gain.connect(master);osc.start(now);osc.stop(now+.26);
+    const tick=()=>{
+      const now=ctx.currentTime,frequency=style.notes[step%style.notes.length];
+      if(frequency){
+        const osc=ctx.createOscillator(),env=ctx.createGain();osc.type=style.wave;osc.frequency.setValueAtTime(frequency,now);
+        env.gain.setValueAtTime(.0001,now);env.gain.exponentialRampToValueAtTime(.22,now+.025);env.gain.exponentialRampToValueAtTime(.0001,now+.19);
+        osc.connect(env);env.connect(master);osc.start(now);osc.stop(now+.21);
+      }
+      if(step%4===0){
+        const bass=ctx.createOscillator(),bassEnv=ctx.createGain();bass.type="sine";bass.frequency.setValueAtTime(style.bass,now);
+        bassEnv.gain.setValueAtTime(.0001,now);bassEnv.gain.exponentialRampToValueAtTime(.16,now+.018);bassEnv.gain.exponentialRampToValueAtTime(.0001,now+.28);
+        bass.connect(bassEnv);bassEnv.connect(master);bass.start(now);bass.stop(now+.3);
+        const kick=ctx.createOscillator(),kickEnv=ctx.createGain();kick.type="sine";kick.frequency.setValueAtTime(105,now);kick.frequency.exponentialRampToValueAtTime(42,now+.12);
+        kickEnv.gain.setValueAtTime(.0001,now);kickEnv.gain.exponentialRampToValueAtTime(.12,now+.008);kickEnv.gain.exponentialRampToValueAtTime(.0001,now+.14);
+        kick.connect(kickEnv);kickEnv.connect(master);kick.start(now);kick.stop(now+.15);
       }
       step++;
     };
-    hit(); beatTimer=setInterval(hit,300);
+    tick();return setInterval(tick,60000/style.bpm/2);
+  }
+  function playOriginalBeat(preset){
+    stopBeat();if(!preset||preset==="none")return;
+    const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;
+    audioContext=new Ctx();beatTimer=startOriginalMusic(audioContext,preset,audioContext.destination,.14);
   }
   async function loadFeed(){
     const client=getClient();
@@ -192,23 +417,32 @@
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
+    if(selectedFile)aiIntent="edit";
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
     if(typeof enableSaveVideo==="function")enableSaveVideo();
     selectedDuration=0;studioRendered=false;
     if(!selectedFile){showStudioStage("capture");return;}
     if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
-    preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+    preview.hidden=false;
     showStudioStage("capture");
-    saveDraft().then(saved=>setStatus(saved?"Videon är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Videon är vald. Spara originalet på mobilen för att fortsätta."));
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
+      if(!Number.isFinite(selectedDuration)||selectedDuration<=0){setStatus("Videons längd kunde inte läsas. Välj en annan videofil.",true);return;}
       if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;enableSaveVideo();showStudioStage("capture");return;}
       section.querySelector("#begavoTrimStart").value="0";
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
       updateVisualPreview();
+      showVideoThumbnail(selectedFile);
+      showStudioStage("capture");
+       setStatus("Videon är klar. Tryck på miniatyren för att förhandsgranska och redigera.");
     };
-    preview.onerror=()=>setStatus("Videon är vald och sparad, men mobilen kan inte visa en förhandsvisning av formatet här.",true);
+    preview.onerror=()=>setStatus("Utkastet är sparat på enheten, men videon kan inte läsas i den här webbläsaren. Prova ett MP4-klipp.",true);
+    preview.src=URL.createObjectURL(selectedFile);
+    preview.load();
+    saveDraft().then(saved=>{
+      if(!saved)setStatus("Videon är vald, men utkastet kunde inte sparas automatiskt.",true);
+    });
   });
   
   const cameraPanel=section.querySelector("[data-camera-panel]");
@@ -218,7 +452,7 @@
   const recordStop=section.querySelector("[data-record-stop]");
   const cameraClose=section.querySelector("[data-camera-close]");
   const cameraSwitch=section.querySelector("[data-camera-switch]");
-  let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null;
+  let cameraStream=null, cameraRecorder=null, cameraChunks=[], cameraTimer=null, cameraElapsedTimer=null, cameraRecordingStartedAt=0, recordedDurationSeconds=0;
   let cameraRecordingStream=null, cameraRenderCanvas=null, cameraRenderFrame=0;
   let cameraFacingMode="user";
   function stopCameraRender(){
@@ -282,6 +516,7 @@
   }
   function closeCamera(){
     if(cameraTimer){clearTimeout(cameraTimer);cameraTimer=null;}
+    if(cameraElapsedTimer){clearInterval(cameraElapsedTimer);cameraElapsedTimer=null;}
     if(cameraRecorder&&cameraRecorder.state!=="inactive")cameraRecorder.stop();
     if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
     stopCameraRender();
@@ -332,35 +567,47 @@
   });
   recordStart.addEventListener("click",()=>{
     if(!cameraStream)return;
-    const types=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
-    const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    const mimeType=videoEngine?.chooseMimeType(["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"])||"";
     try{
       cameraChunks=[];
       const recordingStream=createCameraRecordingStream();
-      cameraRecorder=new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
+      cameraRecorder=videoEngine?videoEngine.createRecorder(recordingStream,mimeType?{mimeType}:{}):new MediaRecorder(recordingStream,mimeType?{mimeType}:undefined);
       cameraRecorder.ondataavailable=event=>{if(event.data?.size)cameraChunks.push(event.data);};
       cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
       cameraRecorder.onstop=()=>{
+        if(cameraElapsedTimer){clearInterval(cameraElapsedTimer);cameraElapsedTimer=null;}
+        recordedDurationSeconds=Math.min(60,Math.max(recordedDurationSeconds,(performance.now()-cameraRecordingStartedAt)/1000));
         const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||"video/webm"});
         closeCamera();
         if(blob.size>maxBytes){setStatus("Inspelningen blev större än 20 MB. Spela in ett kortare klipp.",true);return;}
         if(!blob.size){setStatus("Ingen video spelades in. Försök igen.",true);return;}
         selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
         if(typeof enableSaveVideo==="function")enableSaveVideo();
-        selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
+        selectedDuration=0;studioRendered=false;preview.hidden=false;
         showStudioStage("capture");
-        saveDraft().then(saved=>setStatus(saved?"Inspelningen är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Inspelningen finns i Studio. Spara originalet på mobilen för att fortsätta."));
         preview.onloadedmetadata=()=>{
-          selectedDuration=preview.duration;
-          if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();showStudioStage("capture");setStatus("Videon måste vara högst 60 sekunder.",true);return;}
+          selectedDuration=Number.isFinite(preview.duration)&&preview.duration>0?preview.duration:recordedDurationSeconds;
+          if(!Number.isFinite(selectedDuration)||selectedDuration<=0){setStatus("Videon kunde inte läsas. Prova att spela in igen.",true);return;}
+          selectedDuration=Math.min(60,selectedDuration);
+          if(selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();showStudioStage("capture");setStatus("Videon måste vara högst 60 sekunder.",true);return;}
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
+          showVideoThumbnail(selectedFile);
+          showStudioStage("capture");
+           setStatus("Din video är klar. Tryck på miniatyren för att förhandsgranska och redigera.");
         };
-        preview.onerror=()=>setStatus("Inspelningen är sparad. Förhandsvisningen stöds inte av mobilen, men du kan fortfarande spara filen.",true);
+        preview.onerror=()=>setStatus("Inspelningen finns sparad som utkast, men mobilen kan inte läsa videon. Försök med en annan inspelning.",true);
+        preview.src=URL.createObjectURL(selectedFile);
+        preview.load();
+        saveDraft().then(saved=>{if(!saved)setStatus("Inspelningen är klar, men utkastet kunde inte sparas automatiskt.",true);});
       };
+      cameraRecordingStartedAt=performance.now();recordedDurationSeconds=0;
+      const timerLabel=section.querySelector("[data-record-timer]");
+      if(timerLabel)timerLabel.textContent="00:00 / 01:00";
       cameraRecorder.start(250);recordStart.disabled=true;recordStop.disabled=false;cameraSwitch.disabled=true;
-      setStatus("Spelar in… Max 60 sekunder.");
+      cameraElapsedTimer=setInterval(()=>{recordedDurationSeconds=Math.min(60,(performance.now()-cameraRecordingStartedAt)/1000);if(timerLabel){const seconds=Math.floor(recordedDurationSeconds);timerLabel.textContent=String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0")+" / 01:00";}},200);
+      setStatus("Spelar in…");
       cameraTimer=setTimeout(()=>{if(cameraRecorder?.state==="recording"){setStatus("60 sekunder uppnådda. Sparar inspelningen.");cameraRecorder.stop();}},60000);
     }catch(error){stopCameraRender();setStatus("Kunde inte starta inspelningen med livefilter på den här enheten. Välj en videofil i stället eller försök igen.",true);}
   });
@@ -459,18 +706,7 @@
       const originalGain=ctx.createGain();originalGain.gain.value=originalVolume;
       studioPreviewSource.connect(originalGain);originalGain.connect(audioDestination);originalGain.connect(ctx.destination);
       if(preset!=="none"){
-        const musicGain=ctx.createGain();musicGain.gain.value=musicVolume;musicGain.connect(audioDestination);
-        const patterns={pulse:[110,0,165,0,110,0,196,0],calm:[220,0,261.63,0,196,0,261.63,0],electro:[55,0,82.4,0,110,0,82.4,0]};
-        const notes=patterns[preset]||patterns.pulse;let beat=0;
-        const hit=()=>{
-          const freq=notes[beat%notes.length],now=ctx.currentTime;beat++;
-          if(!freq)return;
-          const osc=ctx.createOscillator(),gain=ctx.createGain();
-          osc.type=preset==="calm"?"sine":"triangle";osc.frequency.setValueAtTime(freq,now);
-          gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.65,now+.025);gain.gain.exponentialRampToValueAtTime(.0001,now+.23);
-          osc.connect(gain);gain.connect(musicGain);osc.start(now);osc.stop(now+.25);
-        };
-        hit();musicTimer=setInterval(hit,300);
+        musicTimer=startOriginalMusic(ctx,preset,audioDestination,musicVolume);
       }
       const canvas=document.createElement("canvas");
       const canvasSizes=exportQuality==="1080"?{portrait:[1080,1920],square:[1080,1080],landscape:[1920,1080]}:{portrait:[720,1280],square:[720,720],landscape:[1280,720]};
@@ -478,10 +714,10 @@
       const ctx2d=canvas.getContext("2d");
       canvasStream=canvas.captureStream(30);
       const stream=new MediaStream([...canvasStream.getVideoTracks(),...audioDestination.stream.getAudioTracks()]);
-      const mimeTypes=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"];
-      const mimeType=mimeTypes.find(type=>MediaRecorder.isTypeSupported(type));
+      const mimeType=videoEngine?.chooseMimeType()||["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm","video/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
       if(!mimeType)throw new Error("Den här webbläsaren kan inte exportera video i ett format BEGAVO stöder.");
-      recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:exportQuality==="1080"?2400000:1400000,audioBitsPerSecond:128000});
+      const recorderOptions={mimeType,videoBitsPerSecond:exportQuality==="1080"?2400000:1400000,audioBitsPerSecond:128000};
+      recorder=videoEngine?videoEngine.createRecorder(stream,recorderOptions):new MediaRecorder(stream,recorderOptions);
       const chunks=[];
       const done=new Promise((resolve,reject)=>{
         recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data);};
@@ -536,7 +772,7 @@
         }
         // Permanent, discreet BEGAVO brand mark embedded in every exported video.
         ctx2d.save();
-        ctx2d.globalAlpha=.88;
+        ctx2d.globalAlpha=.68;
         ctx2d.font="900 27px Arial,Helvetica,sans-serif";
         ctx2d.textAlign="left";
         ctx2d.textBaseline="middle";
@@ -809,7 +1045,7 @@
     if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
-  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showStudioStage(studioRendered?"finish":"capture");if(saveOriginalButton)saveOriginalButton.hidden=studioRendered;}});
+  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showVideoThumbnail(selectedFile);showStudioStage("capture");if(saveOriginalButton)saveOriginalButton.hidden=true;setStatus("Ditt videoutkast finns kvar. Tryck på miniatyren för att fortsätta.");}});
   const client=getClient();
   if(client){
     client.auth.onAuthStateChange(()=>updateAuth());
