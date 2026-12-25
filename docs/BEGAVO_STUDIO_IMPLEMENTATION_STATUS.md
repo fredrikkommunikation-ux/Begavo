@@ -12,7 +12,7 @@ This branch is private development work and is not wired into the public BEGAVO 
 - Export timed text overlays as a UTF-8 SubRip (.srt) subtitle file.
 - Still-image scenes display correctly in the workbench preview.
 - Portrait, landscape and square export layouts.
-- Local project and media-asset storage using IndexedDB.
+- Local project and media-asset storage using IndexedDB; removing a timeline clip preserves its source asset so split segments and other drafts are not broken.
 - Reopen the most recently saved local draft.
 - User-supplied audio tracks with volume and fade metadata.
 - Microphone-recorded voiceover saved as a local audio track after an explicit browser permission prompt.
