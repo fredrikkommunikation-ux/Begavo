@@ -312,11 +312,8 @@ export default {
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. Ingen video startades." }, 503);
       }
-      if (!env.NEURAL_VIDEO_API_URL || !env.NEURAL_VIDEO_API_KEY) {
-        return json({ error: "BEGAVO:s kostnadsfria GPU-motor är ännu inte ansluten. Ingen betald tjänst används och ingen debitering kan starta." }, 503);
-      }
-      // No external GPU/video provider is permitted. Do not reserve quota until a
-      // genuinely free Cloudflare-native video model and frame scanner are verified.
+      // No external GPU or video provider is permitted. Do not reserve quota until a
+      // genuinely free Cloudflare-native video model and complete frame scanner are verified.
       return json({
         error: "Cloudflare Workers AI har ännu ingen verifierad kostnadsfri videogenereringsmodell ansluten till BEGAVO. Ingen extern GPU används och ingen kvot förbrukas.",
         videoGenerationAvailable: false,
