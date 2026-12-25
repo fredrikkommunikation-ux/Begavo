@@ -83,6 +83,7 @@
   const aiPlanButton=section.querySelector("[data-ai-plan]");
   const aiPlanResult=section.querySelector("[data-ai-plan-result]");
   const aiAnalyzeVideo=section.querySelector("[data-ai-analyze-video]");
+  let latestAiPlan=null;
   const promptStorageKey="begavo-studio-ai-prompt";
   try{const savedPrompt=localStorage.getItem(promptStorageKey);if(promptDescription&&savedPrompt)promptDescription.value=savedPrompt;}catch(_){}
   const persistPrompt=()=>{try{localStorage.setItem(promptStorageKey,promptDescription?.value||"");}catch(_){};saveDraft();};
@@ -147,11 +148,12 @@
       if(error)throw error;
       if(!data?.success||!data?.plan)throw new Error(data?.error||"AI-planen kunde inte skapas.");
       const plan=data.plan;
+      latestAiPlan=plan;
       const shots=Array.isArray(plan.shots)?plan.shots:[];
       const shotHtml=shots.map((shot,index)=>"<li><strong>"+esc(shot.seconds)+" s · "+esc(shot.visual)+"</strong><br>"+esc(shot.camera)+"<br>"+(shot.on_screen_text?"Text: "+esc(shot.on_screen_text):"")+"</li>").join("");
       const steps=Array.isArray(plan.edit_steps)?plan.edit_steps:[];
       const stepHtml=steps.map(step=>"<li>"+esc(step)+"</li>").join("");
-      aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar, men själva videon har ännu inte renderats.</p><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button>";
+      aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar. Välj vad du vill använda – dina ändringar kan granskas och justeras innan export.</p><div class='begavo-ai-plan-actions'><button type='button' data-apply-ai-plan>✨ Använd redigeringsförslagen</button><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button></div>";
       aiPlanResult.dataset.generationPrompt=plan.generation_prompt||"";
       if(Array.isArray(plan.questions)&&plan.questions.length)aiPlanResult.insertAdjacentHTML("beforeend","<p><strong>För ännu bättre resultat:</strong> "+plan.questions.map(esc).join(" · ")+"</p>");
       setStatus("Din AI-filmplan är klar"+(frames.length?" efter analys av "+frames.length+" stillbilder":"")+". Du kan finslipa instruktionen och fortsätta.");
@@ -167,6 +169,58 @@
     if(event.target?.closest("[data-use-ai-prompt]")){
       const improved=aiPlanResult.dataset.generationPrompt||"";
       if(improved&&promptDescription){promptDescription.value=improved;persistPrompt();setStatus("Den förbättrade instruktionen har lagts in. Du kan ändra den när du vill.");}
+      return;
+    }
+    if(event.target?.closest("[data-apply-ai-plan]")){
+      if(!latestAiPlan){setStatus("Skapa först en AI-filmplan.",true);return;}
+      const plan=latestAiPlan;
+      const setValue=(id,value)=>{
+        const control=section.querySelector("#"+id);
+        if(!control||![...control.options].some(option=>option.value===value))return false;
+        control.value=value;
+        control.dispatchEvent(new Event("change",{bubbles:true}));
+        control.dispatchEvent(new Event("input",{bubbles:true}));
+        return true;
+      };
+      const style=String(plan.visual_style||"").toLowerCase();
+      const mood=String(plan.music_mood||"").toLowerCase();
+      const steps=(Array.isArray(plan.edit_steps)?plan.edit_steps:[]).join(" ").toLowerCase();
+      const visualMap=[
+        [/noir|svartvit|black.?and.?white/,"mono","none"],
+        [/neon|cyber|sci.?fi/,"none","neon"],
+        [/retro|vintage|80.?tal/,"none","retro80"],
+        [/pastell|dream|dröm/,"none","dream"],
+        [/sunset|solnedgång|golden|varm/,"warm","none"],
+        [/teal|cinema|filmisk|cinematic/,"cinema","none"],
+        [/horror|skräck/,"mono","noir"]
+      ];
+      for(const [pattern,filter,effect] of visualMap){if(pattern.test(style)){setValue("begavoVideoFilter",filter);setValue("begavoAIEffect",effect);break;}}
+      const musicMap=[
+        [/cinematic|epic|trailer|storslagen|dramatisk/,"cinematic"],
+        [/upbeat|glad|energi|pop/,"upbeat"],
+        [/electro|elektron|pulse|modern/,"electronic"],
+        [/ambient|dream|drömsk|lugn/,"ambient"],
+        [/lo.?fi|chill/,"lofi"],
+        [/acoustic|akustisk|varm|mjukt/,"acoustic"],
+        [/corporate|reklam|positiv|presentation/,"corporate"],
+        [/funk|groove|rytm/,"funk"]
+      ];
+      for(const [pattern,value] of musicMap){if(pattern.test(mood)){setValue("begavoSoundtrack",value);break;}}
+      const ratio=String(plan.aspect_ratio||"");
+      setValue("begavoAspectRatio",ratio==="9:16"?"portrait":ratio==="1:1"?"square":ratio==="16:9"?"landscape":"portrait");
+      if(/slow.?motion|slow motion|långsam|dramatic pause/.test(steps+" "+style))setValue("begavoPlaybackSpeed","0.75");
+      else if(/fast.?cut|snabbt tempo|rapid|högt tempo/.test(steps+" "+style))setValue("begavoPlaybackSpeed","1.25");
+      if(/fade|toning|mjuk övergång/.test(steps))setValue("begavoTransition","fade");
+      const firstText=(Array.isArray(plan.shots)?plan.shots:[]).map(shot=>String(shot.on_screen_text||"").trim()).find(Boolean);
+      const overlay=section.querySelector("#begavoOverlayText");
+      if(firstText&&overlay){overlay.value=firstText.slice(0,70);overlay.dispatchEvent(new Event("change",{bubbles:true}));}
+      const title=section.querySelector("#begavoVideoTitle");
+      if(title&&plan.title&&!title.value)title.value=String(plan.title).slice(0,80);
+      const advanced=section.querySelector(".begavo-advanced");
+      if(advanced)advanced.open=true;
+      updateVisualPreview();
+      saveDraft();
+      setStatus("AI-förslagen har lagts in i redigeraren. Kontrollera förhandsvisningen och finjustera innan du exporterar.");
     }
   });
   if(voicePromptButton)voicePromptButton.addEventListener("click",()=>{
