@@ -77,6 +77,17 @@ function json(data, status = 200) {
   });
 }
 
+function allowedOrigin(request) {
+  const origin = request.headers.get("Origin");
+  if (!origin) return true;
+  try {
+    const host = new URL(origin).hostname;
+    return host === "begavo.se" || host === "www.begavo.se" || host.endsWith(".workers.dev") || host === "localhost";
+  } catch {
+    return false;
+  }
+}
+
 function extractText(result) {
   return result?.choices?.[0]?.message?.content ||
     result?.response ||
@@ -113,6 +124,16 @@ function parsePlan(raw) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/neural-director/status") {
+      if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      return json({
+        moderationConfigured: Boolean(env.MODERATION_API_URL && env.MODERATION_API_KEY),
+        videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
+        ready: Boolean(env.MODERATION_API_URL && env.MODERATION_API_KEY && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
+        freeOnly: true
+      });
+    }
+
     if (url.pathname === "/api/neural-director/moderate") {
       if (request.method !== "POST") return json({ error: "Method not allowed", approved: false }, 405);
       const origin = request.headers.get("Origin");
@@ -157,6 +178,7 @@ export default {
 
     if (url.pathname === "/api/neural-director/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
