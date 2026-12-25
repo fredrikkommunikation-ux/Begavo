@@ -214,6 +214,16 @@
         failures.push(error);
       }
     }
+    // Some mobile browsers accept MediaRecorder(stream) but reject an
+    // explicit MIME options object. Let the browser choose its default as a
+    // final compatibility fallback, then preserve the recorder's reported type.
+    try {
+      const recorder = new Recorder(stream);
+      const mimeType = String(recorder.mimeType || "video/webm");
+      return { recorder, mimeType };
+    } catch (error) {
+      failures.push(error);
+    }
     const detail = failures.length ? " (" + String(failures[failures.length - 1]?.message || "okänt formatfel") + ")" : "";
     throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat." + detail);
   }
