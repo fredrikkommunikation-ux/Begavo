@@ -89,12 +89,14 @@
   function frameMetrics(ctx, width, height) {
     const pixels = ctx.getImageData(0, 0, width, height).data;
     const gray = new Float32Array(width * height);
-    let sum = 0, sum2 = 0, edge = 0, chromaSum = 0;
+    let sum = 0, sum2 = 0, edge = 0, chromaSum = 0, shadowPixels = 0, highlightPixels = 0;
     for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
       const p = (y * width + x) * 4;
       const red = pixels[p], green = pixels[p + 1], blue = pixels[p + 2];
       const value = .2126 * red + .7152 * green + .0722 * blue;
       gray[y * width + x] = value; sum += value; sum2 += value * value;
+      if (value <= 12) shadowPixels++;
+      if (value >= 243) highlightPixels++;
       chromaSum += (Math.max(red, green, blue) - Math.min(red, green, blue)) / 255;
     }
     for (let y = 1; y < height - 1; y += 2) for (let x = 1; x < width - 1; x += 2) {
@@ -118,6 +120,8 @@
     return {
       brightness: mean / 255,
       colorfulness: clamp(chromaSum / count, 0, 1),
+      shadowClipping: clamp(shadowPixels / count, 0, 1),
+      highlightClipping: clamp(highlightPixels / count, 0, 1),
       contrast: Math.sqrt(variance) / 128,
       detail: clamp(edge / Math.max(1, count / 4) / 48, 0, 1),
       signature
@@ -641,12 +645,16 @@
     const motionConsistency = clamp(finite(clip.motionConsistency, 0), 0, 1);
     const sceneChangeStrength = clamp(finite(clip.sceneChangeStrength, 0), 0, 1);
     const colorfulness = clamp(finite(clip.colorfulness, 0), 0, 1);
+    const shadowClipping = clamp(finite(clip.shadowClipping, 0), 0, 1);
+    const highlightClipping = clamp(finite(clip.highlightClipping, 0), 0, 1);
     const audioEnergy = clamp(finite(clip.audioEnergy, 0), 0, 1);
     const audioTransient = clamp(finite(clip.audioTransient, 0), 0, 1);
     const rhythmAlignment = clamp(finite(clip.rhythmAlignment, 0), 0, 1);
     const evidence = [];
     if (score >= 0.65) evidence.push("Högt samlat bildbetyg");
     if (colorfulness >= 0.35) evidence.push("Tydlig färgvariation");
+    if (shadowClipping >= 0.3) evidence.push("Många mycket mörka bildpartier");
+    if (highlightClipping >= 0.15) evidence.push("Risk för utfrätta ljusa partier");
     if (visualConsistency >= 0.8) evidence.push("Jämn bildkvalitet");
     if (motion >= 0.35) evidence.push("Synlig rörelse");
     if (sceneChangeStrength >= 0.35) evidence.push("Tydlig visuell övergång");
@@ -668,13 +676,15 @@
     const candidates = frames.map(frame => {
       const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
       const end = Math.min(duration, start + shotWindow);
-      let qualitySum = 0, qualitySquareSum = 0, colorfulnessSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, signatureSum = null;
+      let qualitySum = 0, qualitySquareSum = 0, colorfulnessSum = 0, shadowClippingSum = 0, highlightClippingSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, sceneChangeStrengthSum = 0, sceneChangeStrengthMax = 0, count = 0, signatureSum = null;
       for (const sample of frames) {
         if (sample.time >= start && sample.time <= end) {
           const qualityValue = clamp(finite(sample.score, 0), 0, 1);
           const motionValue = clamp(finite(sample.motion, 0), 0, 1);
           qualitySum += qualityValue;
           colorfulnessSum += clamp(finite(sample.colorfulness, 0), 0, 1);
+          shadowClippingSum += clamp(finite(sample.shadowClipping, 0), 0, 1);
+          highlightClippingSum += clamp(finite(sample.highlightClipping, 0), 0, 1);
           qualitySquareSum += qualityValue * qualityValue;
           motionSum += motionValue;
           motionSquareSum += motionValue * motionValue;
@@ -693,6 +703,9 @@
       const quality = qualitySum / divisor;
       const motion = motionSum / divisor;
       const colorfulness = colorfulnessSum / divisor;
+      const shadowClipping = shadowClippingSum / divisor;
+      const highlightClipping = highlightClippingSum / divisor;
+      const exposureClipping = clamp(shadowClipping + highlightClipping, 0, 1);
       const qualityVariance = Math.max(0, qualitySquareSum / divisor - quality * quality);
       const motionVariance = Math.max(0, motionSquareSum / divisor - motion * motion);
       // Prefer shots whose visual quality and movement remain coherent,
@@ -708,10 +721,10 @@
       const score = clamp(
         quality * 0.58 + colorfulness * 0.04 + motion * 0.13 + visualConsistency * 0.10 +
         motionConsistency * 0.01 + audioEnergy * 0.05 + audioTransient * 0.05 +
-        sceneChangeStrength * 0.05 + (hasSceneChange ? 0.05 : 0), 0, 1
+        sceneChangeStrength * 0.05 + (hasSceneChange ? 0.05 : 0) - exposureClipping * 0.08, 0, 1
       );
       const signature = signatureSum ? signatureSum.map(value => value / divisor) : null;
-      return { start, end, score, motion, colorfulness, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
+      return { start, end, score, motion, colorfulness, shadowClipping, highlightClipping, exposureClipping, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChangeStrength, signature, sceneChange: hasSceneChange, sampleCount: count };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -784,7 +797,7 @@
         const audioEnergy = audioEnergies ? clamp(finite(audioEnergies[i], 0), 0, 1) : 0;
         const audioTransient = audioEnergies ? clamp(audioEnergy - previousAudioEnergy, 0, 1) : 0;
         previousAudioEnergy = audioEnergy;
-        frames.push({ time, score, motion, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
+        frames.push({ time, score, motion, colorfulness: metrics.colorfulness, shadowClipping: metrics.shadowClipping, highlightClipping: metrics.highlightClipping, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const ranked = selectCandidates(frames, video.duration, config);
@@ -803,6 +816,9 @@
         score: Number(item.score.toFixed(3)),
         motion: Number(item.motion.toFixed(3)),
         colorfulness: Number(finite(item.colorfulness, 0).toFixed(3)),
+        shadowClipping: Number(finite(item.shadowClipping, 0).toFixed(3)),
+        highlightClipping: Number(finite(item.highlightClipping, 0).toFixed(3)),
+        exposureClipping: Number(finite(item.exposureClipping, 0).toFixed(3)),
         visualConsistency: Number(item.visualConsistency.toFixed(3)),
         motionConsistency: Number(item.motionConsistency.toFixed(3)),
         audioEnergy: Number(item.audioEnergy.toFixed(3)),
@@ -816,7 +832,7 @@
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
-        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "colorfulness", "visual-change", "temporal-consistency", "audio-energy", "audio-transient", "rhythm-estimate"] : ["exposure", "contrast", "detail", "colorfulness", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), estimatedBpm: audioRhythm.bpm, rhythmConfidence: audioRhythm.confidence, videoUploaded: false, remoteInferenceUsed: false },
+        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "colorfulness", "exposure-clipping", "visual-change", "temporal-consistency", "audio-energy", "audio-transient", "rhythm-estimate"] : ["exposure", "contrast", "detail", "colorfulness", "exposure-clipping", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), estimatedBpm: audioRhythm.bpm, rhythmConfidence: audioRhythm.confidence, videoUploaded: false, remoteInferenceUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
         note: audioEnergies ? "Förslag baserat på bildkvalitet, visuella förändringar, tidsmässig konsekvens och lokal ljudintensitet. Ljudtoppar och en försiktig rytmuppskattning är inte taligenkänning eller fullständig musikförståelse. Granska klippen före export." : "Förslag baserat på bildkvalitet, grova visuella förändringar och tidsmässig konsekvens. Ljudanalys kunde inte användas på den här enheten eller filen. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Granska klippen före export."
       };
