@@ -3,7 +3,7 @@
  */
 (() => {
   "use strict";
-  const VERSION = "0.1.0";
+  const VERSION = "0.2.0";
   const MIME_PREFERENCES = [
     "video/webm;codecs=vp9,opus",
     "video/webm;codecs=vp8,opus",
