@@ -342,3 +342,24 @@ test("connects local Neural Director analysis to the BEGAVO Studio editor", () =
 test("clears Neural Director suggestions when a new source video is selected", () => {
   assert.match(studioSource, /fileInput\.addEventListener\("change",\(\)=>\{\s*neuralAnalysis=null;\s*neuralResults\.replaceChildren\(\)/);
 });
+
+
+test("offers selectable Neural Director clips and renders a multi-clip montage inside Studio", () => {
+  assert.match(studioSource, /selectedNeuralClips=new Set\(result\.clips\.map\(clip=>clip\.id\)\)/);
+  assert.match(studioSource, /Ta med i montaget/);
+  assert.match(studioSource, /director\.createRenderPlan\(\{source:neuralAnalysis\.source,clips:selected\}\)/);
+  assert.match(studioSource, /director\.renderPlanToBlob\(sourceFile,plan/);
+  assert.match(studioSource, /progress\.phase==="rendering"/);
+  assert.match(studioSource, /saveFinalDraft\(\)/);
+});
+
+test("supports cancelling montage rendering and cleans up its output URL", () => {
+  assert.match(studioSource, /neuralRenderController=new AbortController\(\)/);
+  assert.match(studioSource, /neuralCancelButton\.onclick=\(\)=>neuralRenderController\?\.abort\(\)/);
+  assert.match(studioSource, /window\.addEventListener\("pagehide"/);
+  assert.match(studioSource, /URL\.revokeObjectURL\(neuralOutputUrl\)/);
+});
+
+test("restores the original preview when saving a rendered montage fails", () => {
+  assert.match(studioSource, /if\(!saved\)\{\s*selectedFile=sourceFile;\s*studioRendered=false;\s*preview\.src=previousPreviewSrc;\s*preview\.load\(\);/);
+});
