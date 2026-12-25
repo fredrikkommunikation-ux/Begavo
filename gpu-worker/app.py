@@ -44,7 +44,7 @@ def cleanup_jobs():
     expired = []
     with jobs_lock:
         for key, job in list(jobs.items()):
-            if now - job.get("created_at", now) > JOB_TTL_SECONDS:
+            if job.get("status") in {"completed", "failed"} and now - job.get("created_at", now) > JOB_TTL_SECONDS:
                 expired.append(job.get("video_path"))
                 jobs.pop(key, None)
     for value in expired:
@@ -117,10 +117,10 @@ def run_job(job_id: str, body: JobRequest):
         image = Image.open(input_path).convert("RGB").resize((832, 480))
         with render_lock:
             with jobs_lock:
-                jobs[job_id] = {"status": "loading"}
+                jobs[job_id]["status"] = "loading"
             pipe = get_pipeline()
             with jobs_lock:
-                jobs[job_id] = {"status": "processing"}
+                jobs[job_id]["status"] = "processing"
             from diffsynth.utils.data import save_video
             prompt = body.prompt
             negative_prompt = "low quality, blurry, flicker, duplicate subject, deformed parts, extra objects, text, watermark, nudity, sexual content"
@@ -162,6 +162,11 @@ def run_job(job_id: str, body: JobRequest):
                 "moderation": {"approved": True, "coverage": "all_frames", "scannedFrames": scanned},
             }
     except Exception as exc:
+        try:
+            if "output_path" in locals():
+                output_path.unlink(missing_ok=True)
+        except Exception:
+            pass
         with jobs_lock:
             jobs[job_id] = {"status": "failed", "created_at": jobs.get(job_id, {}).get("created_at", time.time()), "error": str(exc)[:300]}
     finally:
@@ -196,6 +201,8 @@ def create_job(body: JobRequest, authorization: str | None = Header(default=None
         raise HTTPException(503, "A public HTTPS base URL is required")
     if body.model != "wan2.2-ti2v-5b" or body.task != "image-to-video" or body.outputModeration != "all-frames-required":
         raise HTTPException(400, "Unsupported or unsafe job configuration")
+    if body.resolution != "480p":
+        raise HTTPException(400, "This free GPU worker currently supports 480p output only")
     if not body.prompt.strip():
         raise HTTPException(400, "Prompt is required")
     job_id = uuid.uuid4().hex
