@@ -179,6 +179,23 @@ test("exports timed text overlays as valid SubRip captions", () => {
     "1\n00:00:01,250 --> 00:00:03,500\nHej BEGAVO\n\n2\n00:00:04,000 --> 00:00:05,125\nNästa rad\n");
 });
 
+test("edits timed captions without mutating the source project", () => {
+  let project = engine.addTextOverlay(engine.createProject(), {
+    id: "caption-edit", text: "Old text", start: 0, end: 2, position: "bottom"
+  });
+  const changed = engine.updateTextOverlay(project, "caption-edit", {
+    text: "New text", start: 1, end: 4, position: "top"
+  });
+  assert.equal(changed.overlays[0].text, "New text");
+  assert.equal(changed.overlays[0].start, 1);
+  assert.equal(changed.overlays[0].end, 4);
+  assert.equal(changed.overlays[0].position, "top");
+  assert.equal(project.overlays[0].text, "Old text");
+  assert.throws(() => engine.updateTextOverlay(project, "caption-edit", {
+    text: "Invalid", start: 3, end: 2
+  }), RangeError);
+});
+
 test("removes a caption overlay without changing the source project", () => {
   let project = engine.addTextOverlay(engine.createProject(), {
     id: "caption-one", text: "Ta bort mig", start: 0, end: 2
