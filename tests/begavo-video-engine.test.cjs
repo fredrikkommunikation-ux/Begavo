@@ -170,3 +170,11 @@ test("gives still-image scenes a subtle Ken Burns motion by default and allows d
   });
   assert.equal(still.clips[0].motion, "none");
 });
+
+test("exports timed text overlays as valid SubRip captions", () => {
+  let project = engine.createProject();
+  project = engine.addTextOverlay(project, {text:"Hej BEGAVO",start:1.25,end:3.5,position:"bottom"});
+  project = engine.addTextOverlay(project, {text:"Nästa rad",start:4,end:5.125,position:"center"});
+  assert.equal(engine.exportSrt(project),
+    "1\\n00:00:01,250 --> 00:00:03,500\\nHej BEGAVO\\n\\n2\\n00:00:04,000 --> 00:00:05,125\\nNästa rad\\n");
+});
