@@ -262,6 +262,8 @@
     const visualFilter = [filterMap[String(options.filter || "none")] || "none", effectMap[String(options.effect || "none")] || ""].filter(Boolean).join(" ");
     const overlayText = String(options.overlayText || "").trim().slice(0, 120);
     const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
+    const soundtrack = String(options.soundtrack || "none");
+    const musicVolume = clamp(finite(options.musicVolume, 0.35), 0, 1);
     const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
     const validated = createRenderPlan(plan);
     if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
@@ -277,7 +279,7 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null;
+    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null, musicNodes = [];
     const onTrackEnded = () => controller.abort();
     const cleanup = () => {
       if (captureTracks) captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
@@ -290,6 +292,11 @@
       }
       canvasStream?.getTracks().forEach(track => track.stop());
       audioDestination?.stream.getTracks().forEach(track => track.stop());
+      musicNodes.forEach(node => {
+        try { node.stop(); } catch (_) {}
+        try { node.disconnect(); } catch (_) {}
+      });
+      musicNodes = [];
       try { sourceNode?.disconnect(); } catch (_) {}
       try { video.pause(); video.removeAttribute("src"); video.load(); } catch (_) {}
       if (canvas) { canvas.width = 1; canvas.height = 1; }
@@ -318,6 +325,35 @@
       audioDestination = audioContext.createMediaStreamDestination();
       sourceNode = audioContext.createMediaElementSource(video);
       sourceNode.connect(audioDestination);
+      const musicPatterns = {
+        pulse: [110,0,165,0,110,0,196,0],
+        calm: [220,0,261.63,0,196,0,261.63,0],
+        electro: [55,0,82.4,0,110,0,82.4,0]
+      };
+      const notes = musicPatterns[soundtrack];
+      if (notes && musicVolume > 0) {
+        const musicGain = audioContext.createGain();
+        musicGain.gain.value = musicVolume;
+        musicGain.connect(audioDestination);
+        musicNodes.push(musicGain);
+        for (let beat = 0; beat * .3 < validated.outputDuration; beat++) {
+          const frequency = notes[beat % notes.length];
+          if (!frequency) continue;
+          const oscillator = audioContext.createOscillator();
+          const envelope = audioContext.createGain();
+          const startAt = audioContext.currentTime + beat * .3;
+          oscillator.type = soundtrack === "calm" ? "sine" : "triangle";
+          oscillator.frequency.setValueAtTime(frequency, startAt);
+          envelope.gain.setValueAtTime(.0001, startAt);
+          envelope.gain.exponentialRampToValueAtTime(.65, startAt + .025);
+          envelope.gain.exponentialRampToValueAtTime(.0001, startAt + .23);
+          oscillator.connect(envelope);
+          envelope.connect(musicGain);
+          oscillator.start(startAt);
+          oscillator.stop(startAt + .25);
+          musicNodes.push(oscillator, envelope);
+        }
+      }
       canvasStream = canvas.captureStream(fps);
       const stream = new window.MediaStream([
         ...canvasStream.getVideoTracks(),
