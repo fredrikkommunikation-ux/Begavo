@@ -23,6 +23,8 @@ MODERATION_URL = os.getenv("MODERATION_API_URL", "").rstrip("/")
 MODERATION_KEY = os.getenv("MODERATION_API_KEY", "")
 MAX_IMAGE_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(4 * 1024 * 1024)))
 JOB_TIMEOUT_SECONDS = int(os.getenv("JOB_TIMEOUT_SECONDS", "1800"))
+JOB_TTL_SECONDS = int(os.getenv("JOB_TTL_SECONDS", "7200"))
+MAX_ACTIVE_JOBS = int(os.getenv("MAX_ACTIVE_JOBS", "2"))
 jobs: dict[str, dict[str, Any]] = {}
 jobs_lock = threading.Lock()
 render_lock = threading.Lock()
@@ -36,6 +38,23 @@ class JobRequest(BaseModel):
     durationSeconds: int = Field(default=5, ge=1, le=5)
     resolution: str = "480p"
     outputModeration: str = "all-frames-required"
+
+def cleanup_jobs():
+    now = time.time()
+    expired = []
+    with jobs_lock:
+        for key, job in list(jobs.items()):
+            if now - job.get("created_at", now) > JOB_TTL_SECONDS:
+                expired.append(job.get("video_path"))
+                jobs.pop(key, None)
+    for value in expired:
+        if value:
+            try:
+                path = Path(value).resolve()
+                if OUTPUT_DIR in path.parents:
+                    path.unlink(missing_ok=True)
+            except Exception:
+                pass
 
 def auth(value: str | None):
     if not TOKEN or not value or not secrets.compare_digest(value, f"Bearer {TOKEN}"):
@@ -138,12 +157,13 @@ def run_job(job_id: str, body: JobRequest):
         with jobs_lock:
             jobs[job_id] = {
                 "status": "completed",
+                "created_at": jobs[job_id].get("created_at", time.time()),
                 "video_path": str(output_path),
                 "moderation": {"approved": True, "coverage": "all_frames", "scannedFrames": scanned},
             }
     except Exception as exc:
         with jobs_lock:
-            jobs[job_id] = {"status": "failed", "error": str(exc)[:300]}
+            jobs[job_id] = {"status": "failed", "created_at": jobs.get(job_id, {}).get("created_at", time.time()), "error": str(exc)[:300]}
     finally:
         try:
             if "input_path" in locals():
@@ -166,19 +186,31 @@ def health():
 @app.post("/v1/jobs", status_code=202)
 def create_job(body: JobRequest, authorization: str | None = Header(default=None)):
     auth(authorization)
+    cleanup_jobs()
+    if not torch.cuda.is_available():
+        raise HTTPException(503, "No CUDA GPU is available")
+    if not MODERATION_URL or not MODERATION_KEY:
+        raise HTTPException(503, "Full-video moderation is not configured")
+    public_url = os.getenv("PUBLIC_BASE_URL", "")
+    if not public_url.startswith("https://"):
+        raise HTTPException(503, "A public HTTPS base URL is required")
     if body.model != "wan2.2-ti2v-5b" or body.task != "image-to-video" or body.outputModeration != "all-frames-required":
         raise HTTPException(400, "Unsupported or unsafe job configuration")
     if not body.prompt.strip():
         raise HTTPException(400, "Prompt is required")
     job_id = uuid.uuid4().hex
     with jobs_lock:
-        jobs[job_id] = {"status": "queued"}
+        active = sum(1 for job in jobs.values() if job.get("status") in {"queued", "loading", "processing"})
+        if active >= MAX_ACTIVE_JOBS:
+            raise HTTPException(429, "GPU queue is full; try again later")
+        jobs[job_id] = {"status": "queued", "created_at": time.time()}
     threading.Thread(target=run_job, args=(job_id, body), daemon=True).start()
     return {"id": job_id, "status": "queued"}
 
 @app.get("/v1/jobs/{job_id}")
 def get_job(job_id: str, authorization: str | None = Header(default=None)):
     auth(authorization)
+    cleanup_jobs()
     with jobs_lock:
         job = jobs.get(job_id)
     if not job:
