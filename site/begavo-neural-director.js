@@ -182,6 +182,7 @@
     };
     try {
       await waitFor(video, "loadedmetadata", () => video.readyState >= 1, 15000, signal);
+      if (video.readyState < 2) await waitFor(video, "loadeddata", () => video.readyState >= 2, 15000, signal);
       if (!Number.isFinite(video.duration) || Math.abs(video.duration - validated.sourceDuration) > 0.25) {
         throw new Error("Redigeringsplanen hör inte till den valda videons längd.");
       }
