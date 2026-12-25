@@ -77,7 +77,10 @@
     const raw = await adapter.infer(input, { signal, apiVersion: MODEL_API_VERSION });
     checkAbort(signal);
     const observations = normalizeModelObservations(raw, duration);
-    return { status: "complete", manifest, observations, weightsVerified: manifest.weightsVerified };
+    // Unverified weights may be tested in isolation, but must never influence
+    // clip ranking or be presented as an active AI model in the product.
+    if (!manifest.weightsVerified) return { status: "unverified", manifest, observations: [], weightsVerified: false };
+    return { status: "complete", manifest, observations, weightsVerified: true };
   }
 
   const DEFAULTS = Object.freeze({
@@ -1193,7 +1196,7 @@
         const audioEnergy = audioEnergies ? clamp(finite(audioEnergies[i], 0), 0, 1) : 0;
         const audioTransient = audioEnergies ? clamp(audioEnergy - previousAudioEnergy, 0, 1) : 0;
         previousAudioEnergy = audioEnergy;
-        frames.push({ time, score, brightness: metrics.brightness, colorBalance: metrics.colorBalance, motion, visualChangeCoherence: changeMetrics.coherence, colorfulness: metrics.colorfulness, detail: metrics.detail, shadowClipping: metrics.shadowClipping, highlightClipping: metrics.highlightClipping, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
+        frames.push({ time, score, brightness: metrics.brightness, contrast: metrics.contrast, colorBalance: metrics.colorBalance, motion, visualChangeCoherence: changeMetrics.coherence, colorfulness: metrics.colorfulness, detail: metrics.detail, shadowClipping: metrics.shadowClipping, highlightClipping: metrics.highlightClipping, audioEnergy, audioTransient, signature: metrics.signature, sceneChange, sceneChangeStrength });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       let modelResult = { status: "unavailable", observations: [], manifest: null, weightsVerified: false };
@@ -1253,7 +1256,7 @@
       }));
       const edl = {
         version: 1, engine: modelResult.status === "complete" ? "BEGAVO hybrid local model + heuristic prototype" : "BEGAVO local heuristic prototype",
-        isAiModel: modelResult.status === "complete", model: modelResult.manifest ? {
+        isAiModel: modelResult.status === "complete" && modelResult.weightsVerified === true, model: modelResult.manifest ? {
           id: modelResult.manifest.id, version: modelResult.manifest.version,
           runtime: modelResult.manifest.runtime, license: modelResult.manifest.license,
           weightsVerified: modelResult.weightsVerified, status: modelResult.status
