@@ -193,6 +193,11 @@ test("checks browser media recording capabilities before rendering", () => {
   }), false);
 });
 
+test("aborts rendering immediately when MediaRecorder reports an error", () => {
+  assert.match(source, /recorder\.onerror = \(\) => \{\s*recorderFailure = new Error\("Videofilen kunde inte skapas\."\);\s*controller\.abort\(\);\s*reject\(recorderFailure\);\s*\};/);
+  assert.match(source, /if \(recorderFailure\) throw recorderFailure;/);
+});
+
 test("revalidates capture tracks after ended listeners are attached and before recording", () => {
   const listenerAt = source.indexOf('track.addEventListener("ended", onTrackEnded');
   const revalidateAt = source.indexOf("captureTracks = validateCaptureTracks(stream)", listenerAt);
