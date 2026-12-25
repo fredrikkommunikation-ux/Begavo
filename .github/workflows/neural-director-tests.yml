@@ -6,9 +6,11 @@ on:
       - "feature/neural-director-*"
     paths:
       - "site/begavo-neural-director.js"
+      - "site/begavo-vfx-director.js"
       - "site/begavo-video.js"
       - "neural-director-test.html"
       - "tests/begavo-neural-director.test.cjs"
+      - "tests/begavo-vfx-director.test.cjs"
       - "tests/neural-director-benchmark-manifest.test.cjs"
       - "tests/neural-director-ranker-training.test.cjs"
       - "tests/fixtures/neural-director-benchmark-manifest.json"
@@ -18,11 +20,14 @@ on:
   pull_request:
     branches:
       - "feature/neural-director-local-analysis"
+      - "feature/neural-director-voice-brief"
     paths:
       - "site/begavo-neural-director.js"
+      - "site/begavo-vfx-director.js"
       - "site/begavo-video.js"
       - "neural-director-test.html"
       - "tests/begavo-neural-director.test.cjs"
+      - "tests/begavo-vfx-director.test.cjs"
       - "tests/neural-director-benchmark-manifest.test.cjs"
       - "tests/neural-director-ranker-training.test.cjs"
       - "tests/fixtures/neural-director-benchmark-manifest.json"
@@ -47,4 +52,4 @@ jobs:
       - name: Validate rights-aware benchmark manifest
         run: node scripts/validate-neural-director-benchmark.cjs
       - name: Run isolated Neural Director tests
-        run: node --test tests/begavo-neural-director.test.cjs tests/neural-director-benchmark-manifest.test.cjs tests/neural-director-ranker-training.test.cjs
+        run: node --test tests/begavo-neural-director.test.cjs tests/begavo-vfx-director.test.cjs tests/neural-director-benchmark-manifest.test.cjs tests/neural-director-ranker-training.test.cjs
