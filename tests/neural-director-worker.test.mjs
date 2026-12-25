@@ -98,8 +98,8 @@ test("Cloudflare AI Clef 2 approves only a clearly safe text and image", async (
     method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
     body: JSON.stringify({ kind: "director-input", prompt: "A red moped tips over in a quiet parking lot.", imageDataUrl })
   }), env);
-  assert.equal(response.status, 200);
   const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
   assert.equal(body.approved, true);
   assert.equal(body.coverage, "single_image");
   assert.equal(calls.length, 2);
@@ -124,7 +124,7 @@ test("readiness recognizes the existing Cloudflare AI binding as moderation capa
     AI: { async run() { return { answers: { unsafe: 0 } }; } }
   });
   const body = await response.json();
-  assert.equal(body.moderationConfigured, true);
+  assert.equal(body.moderationConfigured, true, JSON.stringify(body));
   assert.equal(body.ready, false);
   assert.equal(body.freeOnly, true);
 });
