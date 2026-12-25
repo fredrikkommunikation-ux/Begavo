@@ -399,6 +399,51 @@
   }
 
 
+
+  function normalizeMotionFx(value) {
+    return ["none","dust","sparkle","lightSweep"].includes(String(value)) ? String(value) : "none";
+  }
+
+  function drawMotionFx(context, width, height, preset, elapsedSeconds) {
+    const mode = normalizeMotionFx(preset);
+    if (mode === "none") return;
+    const time = Math.max(0, Number(elapsedSeconds) || 0);
+    context.save();
+    if (mode === "lightSweep") {
+      const travel = (time * .22) % 1.6 - .3;
+      const x = travel * width;
+      const beam = context.createLinearGradient(x - width * .22, height * .8, x + width * .22, height * .2);
+      beam.addColorStop(0, "rgba(255,220,160,0)");
+      beam.addColorStop(.5, "rgba(255,238,190,.20)");
+      beam.addColorStop(1, "rgba(255,220,160,0)");
+      context.fillStyle = beam;
+      context.fillRect(0, 0, width, height);
+    } else {
+      const count = mode === "dust" ? 22 : 14;
+      for (let i = 0; i < count; i++) {
+        const seed = i * 2.399963229728653;
+        const x = ((i * .61803398875 + time * (mode === "dust" ? .018 : .009)) % 1) * width;
+        const y = ((i * .38196601125 - time * (mode === "dust" ? .026 : .012) + 2) % 1) * height;
+        const twinkle = .35 + .65 * Math.abs(Math.sin(time * (mode === "dust" ? 1.7 : 3.2) + seed));
+        const radius = mode === "dust" ? 1.2 + (i % 3) * .55 : 1.5 + (i % 2);
+        context.globalAlpha = (mode === "dust" ? .28 : .68) * twinkle;
+        context.fillStyle = mode === "dust" ? "#ffe8bd" : "#fff4d2";
+        context.beginPath();
+        context.arc(x, y, radius, 0, Math.PI * 2);
+        context.fill();
+        if (mode === "sparkle" && i % 3 === 0) {
+          context.strokeStyle = "rgba(255,244,210," + (.45 * twinkle) + ")";
+          context.lineWidth = 1;
+          context.beginPath();
+          context.moveTo(x - radius * 2.8, y); context.lineTo(x + radius * 2.8, y);
+          context.moveTo(x, y - radius * 2.8); context.lineTo(x, y + radius * 2.8);
+          context.stroke();
+        }
+      }
+    }
+    context.restore();
+  }
+
   function normalizeVisualFx(value) {
     return ["none","vignette","grain","lightLeak","glow","scanlines"].includes(String(value)) ? String(value) : "none";
   }
@@ -475,6 +520,7 @@
     const effectMap = { none:"", portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)", dream:"saturate(1.28) brightness(1.12)", neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)", vintage:"sepia(.48) contrast(1.12) saturate(.82)", comic:"contrast(1.55) saturate(1.65)", cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)", sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)", frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)", noir:"grayscale(1) contrast(1.55) brightness(.88)", golden:"sepia(.32) saturate(1.55) brightness(1.12)", teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)", pastel:"saturate(.72) brightness(1.12) contrast(.9)", vivid:"saturate(2.1) contrast(1.15)", matte:"contrast(.88) saturate(.82) brightness(1.06)", retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)", horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)", underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)", heat:"sepia(.42) saturate(2) hue-rotate(-24deg)", moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)", soft:"brightness(1.08) saturate(.88) blur(.08px)",bleach:"grayscale(.25) contrast(1.42) saturate(.72)",arctic:"hue-rotate(185deg) saturate(.82) contrast(1.12) brightness(1.06)",amber:"sepia(.38) saturate(1.48) hue-rotate(-8deg) contrast(1.08)",cyanotype:"grayscale(.7) sepia(.35) hue-rotate(165deg) saturate(1.5) contrast(1.2)",faded:"contrast(.82) saturate(.72) brightness(1.12)",tungsten:"sepia(.24) hue-rotate(-18deg) saturate(1.25) contrast(1.08)",technicolor:"saturate(1.85) contrast(1.22) hue-rotate(-5deg)",xpro:"contrast(1.28) saturate(1.55) hue-rotate(8deg)",emerald:"hue-rotate(75deg) saturate(1.28) contrast(1.12)",rose:"sepia(.18) hue-rotate(315deg) saturate(1.2) brightness(1.06)" };
     const visualFilter = [filterMap[String(options.filter || "none")] || "none", effectMap[String(options.effect || "none")] || ""].filter(Boolean).join(" ");
     const visualFx = normalizeVisualFx(options.visualFx);
+    const motionFx = normalizeMotionFx(options.motionFx);
     const overlayText = String(options.overlayText || "").trim().slice(0, 120);
     const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
     const soundtrack = String(options.soundtrack || "none");
@@ -630,6 +676,7 @@
         paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
         paint.restore();
         if (fxOverlay) paint.drawImage(fxOverlay, 0, 0, width, height);
+        drawMotionFx(paint, width, height, motionFx, elapsed);
         if (overlayText) {
           const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
           paint.fillStyle = "rgba(0,0,0,.52)";
@@ -962,5 +1009,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeMotionFx, drawMotionFx, normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
