@@ -54,7 +54,7 @@ jobs:
           import json
           from pathlib import Path
           notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          setup = "".join(notebook["cells"][2].get("source", []))
+          setup = "".join(notebook["cells"][3].get("source", []))
           expected = "7e0e5171c47404a6d1fc26f994253f7bd1adf2f3"
           assert expected in setup, "DiffSynth commit is not pinned"
           assert "DIFFSYNTH_DOWNLOAD_SOURCE'] = 'modelscope'" in setup
@@ -68,7 +68,7 @@ jobs:
           import json
           from pathlib import Path
           notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          scan = "".join(notebook["cells"][7].get("source", []))
+          scan = "".join(notebook["cells"][9].get("source", []))
           download = "".join(notebook["cells"][8].get("source", []))
           assert "worker_base + '/api/neural-director/moderate'" in scan
           assert "scanned_frames += 1" in scan
