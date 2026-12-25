@@ -1325,7 +1325,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <p class="begavo-video-sub"><strong>Din video är redo.</strong> Spara den på mobilen direkt, eller välj att publicera den på BEGAVO.</p><button type="button" data-open-publish>Publicera på BEGAVO</button>
    <p class="begavo-video-sub"><strong>Gör den till din</strong> – välj filter om du vill. Resten sköter Studio.</p>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
-   <p class="begavo-video-sub">Ansiktsspårning körs lokalt i webbläsaren när videon spelas. Filterdekorationen följer ansiktet i förhandsvisningen; exportspårning byggs vidare i nästa steg.</p>
+   <p class="begavo-video-sub">Ansiktsfilter i montageexport använder webbläsarens inbyggda ansiktsdetektering när den finns. All detektering sker lokalt. Om enheten saknar stödet exporteras videon utan ansiktsdekoration.</p>
    <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
    <div class="begavo-video-edit-grid">
     <label>Start (sekunder)<input id="begavoTrimStart" type="number" min="0" step="0.1" value="0"></label>
