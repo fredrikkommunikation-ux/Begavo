@@ -88,39 +88,48 @@
   try{const savedPrompt=localStorage.getItem(promptStorageKey);if(promptDescription&&savedPrompt)promptDescription.value=savedPrompt;}catch(_){}
   const persistPrompt=()=>{try{localStorage.setItem(promptStorageKey,promptDescription?.value||"");}catch(_){};saveDraft();};
   if(promptDescription){promptDescription.addEventListener("input",persistPrompt);promptDescription.addEventListener("change",persistPrompt);}
-  async function captureAiVideoFrames(file){
-    if(!file)return [];
+  async function analyzeAiVideoLocally(file){
+    if(!file)return null;
     const objectUrl=URL.createObjectURL(file);
     const video=document.createElement("video");
     video.muted=true;video.preload="auto";video.playsInline=true;video.src=objectUrl;
     try{
       await new Promise((resolve,reject)=>{
-        const timeout=setTimeout(()=>reject(new Error("Videon hann inte läsas in för AI-analys.")),12000);
+        const timeout=setTimeout(()=>reject(new Error("Videon hann inte läsas in för lokal analys.")),12000);
         video.onloadedmetadata=()=>{clearTimeout(timeout);resolve();};
-        video.onerror=()=>{clearTimeout(timeout);reject(new Error("Videon kunde inte läsas för AI-analys."));};
+        video.onerror=()=>{clearTimeout(timeout);reject(new Error("Videon kunde inte läsas för lokal analys."));};
         video.load();
       });
       const duration=Number.isFinite(video.duration)?video.duration:0;
-      if(!duration)return [];
-      const times=[.12,.38,.64,.88].map(part=>Math.max(0,Math.min(duration-.05,duration*part)));
+      if(!duration)return null;
+      const times=[.15,.4,.65,.9].map(part=>Math.max(0,Math.min(duration-.05,duration*part)));
       const canvas=document.createElement("canvas");
-      const context=canvas.getContext("2d");
-      if(!context)return [];
-      const frames=[];
+      canvas.width=24;canvas.height=24;
+      const context=canvas.getContext("2d",{willReadFrequently:true});
+      if(!context)return null;
+      const samples=[];
       for(const time of [...new Set(times.map(t=>Math.round(t*10)/10))]){
         await new Promise((resolve,reject)=>{
-          const timeout=setTimeout(()=>reject(new Error("En videobild kunde inte läsas.")),6000);
+          const timeout=setTimeout(()=>reject(new Error("En bildruta kunde inte läsas.")),6000);
           video.onseeked=()=>{clearTimeout(timeout);resolve();};
-          video.onerror=()=>{clearTimeout(timeout);reject(new Error("Videobilden kunde inte läsas."));};
+          video.onerror=()=>{clearTimeout(timeout);reject(new Error("En bildruta kunde inte läsas."));};
           video.currentTime=time;
         });
-        const scale=Math.min(1,512/Math.max(video.videoWidth,video.videoHeight));
-        canvas.width=Math.max(2,Math.round(video.videoWidth*scale));
-        canvas.height=Math.max(2,Math.round(video.videoHeight*scale));
-        context.drawImage(video,0,0,canvas.width,canvas.height);
-        frames.push(canvas.toDataURL("image/jpeg",.55));
+        context.drawImage(video,0,0,24,24);
+        const pixels=context.getImageData(0,0,24,24).data;
+        let luminance=0,saturation=0;
+        for(let i=0;i<pixels.length;i+=4){
+          const r=pixels[i]/255,g=pixels[i+1]/255,b=pixels[i+2]/255;
+          const max=Math.max(r,g,b),min=Math.min(r,g,b);
+          luminance+=(.2126*r+.7152*g+.0722*b);
+          saturation+=max===0?0:(max-min)/max;
+        }
+        const count=pixels.length/4;
+        samples.push({brightness:luminance/count,saturation:saturation/count});
       }
-      return frames;
+      const average=key=>samples.reduce((sum,item)=>sum+item[key],0)/samples.length;
+      const brightnesses=samples.map(item=>item.brightness);
+      return {average_brightness:average("brightness"),average_saturation:average("saturation"),brightness_variation:Math.max(...brightnesses)-Math.min(...brightnesses),samples:samples.length};
     }finally{
       video.pause();video.removeAttribute("src");video.load();URL.revokeObjectURL(objectUrl);
     }
@@ -137,13 +146,13 @@
     try{
       const {data:{session}}=await client.auth.getSession();
       if(!session){throw new Error("Logga in för att använda AI-regissören.");}
-      let frames=[];
+      let visualAnalysis=null;
       if(selectedFile&&aiAnalyzeVideo?.checked){
-        setStatus("Förbereder några stillbilder för AI-analys…");
-        frames=await captureAiVideoFrames(selectedFile);
+        setStatus("Analyserar ljus och färger lokalt på din enhet…");
+        visualAnalysis=await analyzeAiVideoLocally(selectedFile);
       }
       const {data,error}=await client.functions.invoke("begavo-video-assist",{
-        body:{prompt,mode:selectedFile?"edit":aiIntent,video:{duration_seconds:selectedDuration},frames}
+        body:{prompt,mode:selectedFile?"edit":aiIntent,video:{duration_seconds:selectedDuration},visual_analysis:visualAnalysis}
       });
       if(error)throw error;
       if(!data?.success||!data?.plan)throw new Error(data?.error||"AI-planen kunde inte skapas.");
@@ -157,7 +166,7 @@
       aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+directorHtml+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar. Välj vad du vill använda – dina ändringar kan granskas och justeras innan export.</p><div class='begavo-ai-plan-actions'><button type='button' data-apply-ai-plan>✨ Använd redigeringsförslagen</button><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button></div>";
       aiPlanResult.dataset.generationPrompt=plan.generation_prompt||"";
       if(Array.isArray(plan.questions)&&plan.questions.length)aiPlanResult.insertAdjacentHTML("beforeend","<p><strong>För ännu bättre resultat:</strong> "+plan.questions.map(esc).join(" · ")+"</p>");
-      setStatus("Din AI-filmplan är klar"+(frames.length?" efter analys av "+frames.length+" stillbilder":"")+". Du kan finslipa instruktionen och fortsätta.");
+      setStatus("Din filmplan är klar"+(visualAnalysis?" efter lokal analys av "+visualAnalysis.samples+" bildrutor":"")+". Ingen bild skickades till extern AI.");
       saveDraft();
     }catch(error){
       if(aiPlanResult){aiPlanResult.textContent=error?.message||"AI-assistenten är inte tillgänglig just nu.";}
