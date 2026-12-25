@@ -93,7 +93,7 @@
   }
 
   function createRenderPlan(edl) {
-    if (!edl || !Number.isFinite(edl.source?.duration) || !Array.isArray(edl.clips)) {
+    if (!edl || !Number.isFinite(edl.source?.duration) || edl.source.duration <= 0 || !Array.isArray(edl.clips)) {
       throw new TypeError("Redigeringsunderlaget är ogiltigt.");
     }
     const sourceDuration = edl.source.duration;
@@ -104,6 +104,11 @@
       }
       return { id: String(clip.id || "shot-" + (index + 1)), sourceStart: start, sourceEnd: end, duration: Number((end - start).toFixed(3)) };
     }).sort((a, b) => a.sourceStart - b.sourceStart);
+    const ids = new Set();
+    for (const clip of clips) {
+      if (ids.has(clip.id)) throw new TypeError("Klippens ID måste vara unika.");
+      ids.add(clip.id);
+    }
     for (let i = 1; i < clips.length; i++) {
       if (clips[i].sourceStart < clips[i - 1].sourceEnd - .001) throw new RangeError("Klippförslagen överlappar.");
     }
