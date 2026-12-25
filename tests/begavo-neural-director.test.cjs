@@ -696,3 +696,22 @@ test("explains exposure clipping without treating it as semantic scene understan
   assert.ok(result.evidence.includes("Risk för utfrätta ljusa partier"));
   assert.doesNotMatch(JSON.stringify(result), /person|objekt|ansikte|igenkänning/i);
 });
+
+
+test("carries measured image detail into clip proposals and explains it cautiously", () => {
+  const frames = Array.from({ length: 8 }, (_, index) => ({
+    time: index * 1.5, score: 0.7, motion: 0.2,
+    detail: index < 4 ? 0.6 : 0.04, colorfulness: 0.2,
+    sceneChange: false
+  }));
+  const clips = director.selectCandidates(frames, 12, {
+    minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 8
+  });
+  assert.ok(clips.length > 0);
+  assert.ok(clips.every(clip => clip.detail >= 0 && clip.detail <= 1));
+  const clear = director.assessClipEvidence({ score: 0.7, detail: 0.6 });
+  const sparse = director.assessClipEvidence({ score: 0.5, detail: 0.08 });
+  assert.ok(clear.evidence.includes("Synliga bilddetaljer"));
+  assert.ok(sparse.evidence.includes("Få synliga bilddetaljer"));
+  assert.doesNotMatch(JSON.stringify([clear, sparse]), /autofokus|skärpa garanterad|ansikte|objekt/i);
+});
