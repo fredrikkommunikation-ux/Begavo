@@ -178,3 +178,12 @@ test("exports timed text overlays as valid SubRip captions", () => {
   assert.equal(engine.exportSrt(project),
     "1\n00:00:01,250 --> 00:00:03,500\nHej BEGAVO\n\n2\n00:00:04,000 --> 00:00:05,125\nNästa rad\n");
 });
+
+test("removes a caption overlay without changing the source project", () => {
+  let project = engine.addTextOverlay(engine.createProject(), {
+    id: "caption-one", text: "Ta bort mig", start: 0, end: 2
+  });
+  const changed = engine.removeTextOverlay(project, "caption-one");
+  assert.equal(changed.overlays.length, 0);
+  assert.equal(project.overlays.length, 1);
+});
