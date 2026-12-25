@@ -152,7 +152,7 @@
   async function analyzeAudioLocally(file, duration, times, signal) {
     // Decode only modest local files; skip audio on large/long sources to
     // avoid excessive PCM memory use on phones. Visual analysis always works.
-    if (!file || file.size > 20 * 1024 * 1024 || duration > 180) return null;
+    if (!file || file.size > 12 * 1024 * 1024 || duration > 60) return null;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
     let context;
@@ -164,6 +164,7 @@
       if (typeof context.decodeAudioData !== "function") return null;
       const decoded = await context.decodeAudioData(encoded);
       checkAbort(signal);
+      if (decoded.length * Math.max(1, decoded.numberOfChannels || 1) > 6000000) return null;
       return times.map(time => audioWindowEnergy(decoded, time));
     } catch (_) {
       // Audio is an optional signal; codec/device failures must not block
@@ -663,7 +664,7 @@
         motionConsistency: Number(item.motionConsistency.toFixed(3)),
         audioEnergy: Number(item.audioEnergy.toFixed(3)),
         audioTransient: Number(item.audioTransient.toFixed(3)),
-        reason: item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
+        reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
