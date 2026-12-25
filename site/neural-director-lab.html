@@ -94,7 +94,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <h2 style="margin:0 0 8px">Din filmplan</h2>
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
-<div class="actions"><button id="copy" type="button">Kopiera filmplan</button></div>
+<div class="actions"><button id="copy" type="button">Kopiera filmplan</button><button id="generateVideo" class="primary" type="button">✦ Skapa riktig AI-video</button></div>
+<div class="status" id="videoJobStatus" aria-live="polite">När en kostnadsfri GPU-motor är ansluten kan BEGAVO skapa en riktig video från din bild.</div>
+<video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
 <p class="hint">AI:n skapar en regiplan och VFX-instruktioner. Själva videorenderingen och genereringen av nya bildrutor är nästa utvecklingssteg.</p>
 </section>
 <footer>BEGAVO Neural Director · AI-baserad filmplanering · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
@@ -168,6 +170,41 @@ async function makePlan(){
  }
  finally{button.disabled=false;button.textContent='✦ Skapa filmplan';}
 }
+async function generateVideo(){
+ const file=$('imageFile').files&&$('imageFile').files[0],prompt=idea.value.trim();
+ const statusEl=$('videoJobStatus'),button=$('generateVideo'),output=$('generatedVideo');
+ output.hidden=true;output.removeAttribute('src');statusEl.textContent='';
+ if(!file){statusEl.textContent='Ladda upp en bild först.';return;}
+ if(!prompt){statusEl.textContent='Beskriv vad som ska hända i videon först.';return;}
+ if(file.size>4*1024*1024||!/^image\/(png|jpeg|webp)$/.test(file.type)){statusEl.textContent='Välj PNG, JPEG eller WebP på högst 4 MB.';return;}
+ if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
+ button.disabled=true;statusEl.textContent='Kontrollerar bild och instruktion…';
+ try{
+  const imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(file);});
+  await requireModeration({kind:'director-input',prompt,imageDataUrl});
+  statusEl.textContent='Skickar jobbet till BEGAVO:s egen videomotor…';
+  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data||!data.jobId)throw new Error((data&&data.error)||'Videomotorn kunde inte starta.');
+  statusEl.textContent='Videon skapas…';
+  const deadline=Date.now()+10*60*1000;
+  while(Date.now()<deadline){
+   await new Promise(resolve=>setTimeout(resolve,3000));
+   const poll=await fetch('/api/neural-director/jobs/'+encodeURIComponent(data.jobId),{cache:'no-store'});
+   const state=await poll.json().catch(()=>null);
+   if(!poll.ok||!state)throw new Error((state&&state.error)||'Kunde inte läsa jobbstatus.');
+   if(state.status==='failed'||state.status==='blocked')throw new Error(state.error||'Videon stoppades av säkerhetskontrollen.');
+   if(state.status==='completed'){
+    output.src='/api/neural-director/jobs/'+encodeURIComponent(data.jobId)+'/video';
+    output.hidden=false;statusEl.textContent='AI-videon är klar och har godkänts av bildrutekontrollen.';return;
+   }
+   statusEl.textContent='Videon skapas säkert… '+String(state.status||'bearbetar');
+  }
+  throw new Error('Videon tar längre tid än väntat. Jobbet kan kontrolleras igen senare.');
+ }catch(error){statusEl.textContent=error.message||'Videogenereringen kunde inte starta.';}
+ finally{button.disabled=false;}
+}
+$('generateVideo').addEventListener('click',generateVideo);
 $('make').addEventListener('click',makePlan);
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
