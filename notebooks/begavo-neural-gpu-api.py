@@ -1,4 +1,4 @@
-import os, io, time, uuid, base64, threading, subprocess, shutil
+import os, io, time, uuid, base64, threading, subprocess, shutil, re, hmac
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from fastapi import FastAPI, Header, HTTPException
@@ -15,6 +15,20 @@ JOBS = {}
 LOCK = threading.Lock()
 POOL = ThreadPoolExecutor(max_workers=1)
 API_TOKEN = os.environ["BEGAVO_GPU_API_TOKEN"]
+MAX_PROMPT_CHARS = 1600
+BLOCKED_PROMPT_PATTERNS = [
+    r"porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit",
+    r"nakenhet|naken|nudity|nude|erotisk|erotik|sexscen|sexuell[a]? handlingar",
+    r"blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch",
+    r"prostitution|incest|bestiality|rape fantasy|sexuell exploatering",
+]
+
+
+def blocked_prompt(value):
+    text = str(value or "")
+    return any(re.search(pattern, text, re.IGNORECASE) for pattern in BLOCKED_PROMPT_PATTERNS)
+
+
 PUBLIC_BASE = os.environ.get("BEGAVO_GPU_PUBLIC_BASE", "")
 WORKER_BASE = os.environ["BEGAVO_WORKER_BASE"].rstrip("/")
 OUT_DIR = Path("/content/begavo-api-jobs")
@@ -36,7 +50,8 @@ class JobRequest(BaseModel):
     outputModeration: str = "all-frames-required"
 
 def auth(value):
-    if value != "Bearer " + API_TOKEN:
+    expected = "Bearer " + API_TOKEN
+    if not isinstance(value, str) or not hmac.compare_digest(value, expected):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
 def moderate(payload):
@@ -53,8 +68,10 @@ def run_job(job_id, request_data):
     try:
         prompt = request_data["prompt"].strip()
         data_url = request_data["imageDataUrl"]
-        if not prompt or len(prompt) > 1600 or len(data_url) > 5_600_000:
+        if not prompt or len(prompt) > MAX_PROMPT_CHARS or len(data_url) > 5_600_000:
             raise RuntimeError("Invalid prompt or image size")
+        if blocked_prompt(prompt):
+            raise RuntimeError("BEGAVO does not generate pornographic or sexually explicit content")
         moderate({"kind":"director-input","prompt":prompt})
         moderate({"kind":"image","imageDataUrl":data_url})
         head, encoded = data_url.split(",", 1)
@@ -142,6 +159,14 @@ def run_job(job_id, request_data):
 @APP.post("/v1/jobs")
 def create_job(body: JobRequest, authorization: str = Header(default="")):
     auth(authorization)
+    if not body.prompt or len(body.prompt) > MAX_PROMPT_CHARS:
+        raise HTTPException(status_code=400, detail="Prompt must contain 1 to 1600 characters")
+    if blocked_prompt(body.prompt):
+        raise HTTPException(status_code=422, detail="BEGAVO does not generate pornographic or sexually explicit content")
+    if body.durationSeconds < 3 or body.durationSeconds > 10:
+        raise HTTPException(status_code=400, detail="Requested duration must be between 3 and 10 seconds")
+    if not re.fullmatch(r"data:image/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+", body.imageDataUrl or "") or len(body.imageDataUrl) > 5_600_000:
+        raise HTTPException(status_code=413, detail="A valid PNG, JPEG or WebP image up to 4 MB is required")
     if body.model != "wan2.2-ti2v-5b" or body.task != "image-to-video" or body.outputModeration != "all-frames-required":
         raise HTTPException(status_code=400, detail="Unsupported job contract")
     job_id = uuid.uuid4().hex
