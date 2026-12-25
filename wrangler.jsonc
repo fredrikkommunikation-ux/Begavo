@@ -4,7 +4,9 @@
   "main": "worker.js",
   "account_id": "1e2d202ec882a869603d8ccda93d9cf6",
   "compatibility_date": "2026-12-04",
-  "previews": {},
+  "previews": {
+    "ai": { "binding": "AI" }
+  },
   "build": {
     "command": "cp global-marketplace.html site/global-marketplace.html && cp begavo-indexnow-key.txt site/begavo-indexnow-key.txt && node .github/scripts/generate-international-category-pages.mjs && cd site && node ../.github/scripts/generate-ad-seo-pages.mjs"
   },
