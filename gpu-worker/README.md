@@ -18,7 +18,7 @@ The Cloudflare Worker in `worker.js` already speaks this job API using `NEURAL_V
 - DiffSynth-Studio installed from its official repository.
 - Model weights retrieved via ModelScope; this adapter does not use Hugging Face.
 - A secure HTTPS endpoint in front of this API. Never expose the API directly without TLS and the bearer token.
-- A BEGAVO moderation endpoint URL, for example `https://begavo.se/api/neural-director/moderate`. The Worker contains an optional Cloudflare Workers AI Clef 2 integration, but it is **disabled by default**. Cloudflare's current Clef 2 model page lists input-token pricing ($0.24 per million input tokens); do not assume the general Workers AI free allowance covers this model. Keep `NEURAL_AI_FREE_TIER_CONFIRMED=false` unless the exact account/model billing treatment is independently confirmed to be free. Do not enable paid billing for this project.
+- A BEGAVO moderation endpoint URL, for example `https://begavo.se/api/neural-director/moderate`. The Worker uses Cloudflare Workers AI Clef 2 only while `NEURAL_AI_FREE_TIER_CONFIRMED=true`. The account must remain on **Workers Free**: Cloudflare includes 10,000 Neurons per day at no charge, and requests stop when the daily allowance is exhausted. Do not upgrade to Workers Paid or add paid credits. Clef 2 is metered at 21,818 Neurons per million input tokens, so keep usage within the daily free allocation.
 
 Free Google Colab is temporary, quota-limited and interactive. It is suitable for experiments, not a persistent public GPU endpoint. No paid compute is configured or activated by this project.
 
@@ -45,7 +45,7 @@ Set these as environment variables or protected runtime secrets:
 
 - `BEGAVO_GPU_TOKEN`: long random bearer token shared with Cloudflare Worker secret `NEURAL_VIDEO_API_KEY`.
 - `PUBLIC_BASE_URL`: public HTTPS base URL for this worker; used to form the video URL.
-- `MODERATION_API_URL`: exact BEGAVO moderation endpoint URL (`https://begavo.se/api/neural-director/moderate`). `MODERATION_API_KEY` is not required for this route. The built-in Clef 2 integration is disabled by default to avoid unverified model charges.
+- `MODERATION_API_URL`: exact BEGAVO moderation endpoint URL (`https://begavo.se/api/neural-director/moderate`). `MODERATION_API_KEY` is not required for this route. The built-in Clef 2 integration is enabled only for the confirmed Workers Free plan; keep the account on Free so requests stop at the free daily limit.
 - Optional: `MODELSCOPE_CACHE`, `OUTPUT_DIR`, `MAX_UPLOAD_BYTES`, `JOB_TIMEOUT_SECONDS`, `PORT`.
 
 Start with:
