@@ -618,7 +618,7 @@
     const candidates = frames.map(frame => {
       const start = clamp(frame.time - shotWindow / 2, 0, Math.max(0, duration - shotWindow));
       const end = Math.min(duration, start + shotWindow);
-      let qualitySum = 0, qualitySquareSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, count = 0;
+      let qualitySum = 0, qualitySquareSum = 0, motionSum = 0, motionSquareSum = 0, sceneChanges = 0, count = 0, signatureSum = null;
       for (const sample of frames) {
         if (sample.time >= start && sample.time <= end) {
           const qualityValue = clamp(finite(sample.score, 0), 0, 1);
@@ -628,6 +628,10 @@
           motionSum += motionValue;
           motionSquareSum += motionValue * motionValue;
           if (sample.sceneChange) sceneChanges++;
+          if (Array.isArray(sample.signature) && sample.signature.length) {
+            if (!signatureSum) signatureSum = Array(sample.signature.length).fill(0);
+            sample.signature.forEach((value, index) => { if (index < signatureSum.length) signatureSum[index] += clamp(finite(value, 0), 0, 1); });
+          }
           count++;
         }
       }
@@ -650,7 +654,8 @@
         motionConsistency * 0.01 + audioEnergy * 0.05 + audioTransient * 0.05 +
         (hasSceneChange ? 0.05 : 0), 0, 1
       );
-      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, sceneChange: hasSceneChange };
+      const signature = signatureSum ? signatureSum.map(value => value / divisor) : null;
+      return { start, end, score, motion, visualConsistency, motionConsistency, audioEnergy, audioTransient, signature, sceneChange: hasSceneChange };
     }).filter(item => item.end - item.start >= config.minShotSeconds);
     candidates.sort((a, b) => b.score - a.score || a.start - b.start);
 
@@ -660,6 +665,11 @@
       const remaining = targetBudget - durationUsed;
       if (remaining < config.minShotSeconds - 0.001) break;
       if (chosen.some(item => candidate.start < item.end && candidate.end > item.start)) continue;
+      // Avoid repeatedly selecting near-identical 4x4 luminance compositions.
+      // This is a coarse visual diversity hint, not semantic scene recognition.
+      if (candidate.signature && chosen.some(item => item.signature &&
+        candidate.signature.reduce((sum, value, index) => sum + Math.abs(value - item.signature[index]), 0) /
+          Math.max(1, Math.min(candidate.signature.length, item.signature.length)) < 0.018)) continue;
       const available = candidate.end - candidate.start;
       const length = Math.min(available, remaining);
       if (length < config.minShotSeconds - 0.001) continue;
