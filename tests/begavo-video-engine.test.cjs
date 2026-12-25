@@ -34,7 +34,7 @@ vm.runInNewContext(
 );
 const engine = sandbox.window.BEGAVOVideoEngine;
 
-test("creates a clean local-first project", () => {
+test("creates a clean local-first project with a versioned schema", () => {
   const project = engine.createProject({ id: "p1", title: "Testfilm" });
   assert.equal(project.id, "p1");
   assert.equal(project.schemaVersion, 1);
