@@ -55,5 +55,7 @@ jobs:
           node-version: 20
       - name: Validate rights-aware benchmark manifest
         run: node scripts/validate-neural-director-benchmark.cjs
+      - name: Syntax-check local preview renderer
+        run: node --check site/begavo-local-3d-preview.js
       - name: Run isolated Neural Director tests
         run: node --test tests/begavo-neural-director.test.cjs tests/begavo-vfx-director.test.cjs tests/begavo-scene-graph.test.cjs tests/neural-director-benchmark-manifest.test.cjs tests/neural-director-ranker-training.test.cjs
