@@ -89,17 +89,27 @@ function makePlan(){
  if(water) effects.push('Partiklar, regn eller vattenstänk med realistisk rörelse');
  if(sci) effects.push('Atmosfäriska ljusfenomen och diskreta fantasy-/sci-fi-element');
  if(!effects.length) effects.push('Djup, atmosfär och subtila ljusförändringar utan att överdriva scenen');
- const shots=[
-  ['01 · ETABLERING','Bred, stabil öppningsbild som visar platsen och huvudmotivet. Långsam kamerainåkning.'],
-  ['02 · DETALJ','Närbild på den viktigaste detaljen. Kort skärpedjup och kontrollerad fokusförflyttning.'],
-  ['03 · HÄNDELSEN',action?'Följ rörelsen med mjuk tracking-kamera. Behåll motivet tydligt i bild och bygg upp tempot.':'Låt händelsen utvecklas gradvis med en tydlig kamerarörelse och ett visuellt fokus.'],
-  ['04 · EFFEKT OCH LJUD',effects.join('. ')+'. Lägg effektljud synkroniserat med händelsen och behåll begripligt originalljud.'],
-  ['05 · FINAL','Avsluta med en stark, lättläst komposition. Håll slutbilden en kort stund så att ögonblicket landar.']
- ];
- if(vehicle) shots[1][1]='Detalj på fordonets material, hjul, strålkastare eller motor. Kameran rör sig nära utan att tappa motivets form.';
- if(night) shots[0][1]+=' Bevara detaljer i skuggorna och använd riktat kantljus.';
- if(fire) shots[3][1]+=' Eld och explosioner ska vara visuella filmeffekter, inte instruktioner för verklig skadegörelse.';
- $('summary').textContent='Regissörens tolkning: '+prompt+' · Föreslagen rytm: 5 scener, tydlig stegring och stark final.';
+ // Dela upp berättelsen efter verkliga händelsebyten – aldrig ett fast antal scener.
+ const beats=prompt
+  .replace(/\s+(sedan|därefter|plötsligt|samtidigt|under tiden|till slut|efteråt|när|medan|before|after|then|suddenly|meanwhile|finally|while)\s+/gi,'. $1 ')
+  .split(/[.!?;]+/).map(x=>x.trim()).filter(x=>x.length>2);
+ const sceneBeats=beats.length?beats:[prompt];
+ const shots=[];
+ shots.push(['ÖPPNING · MILJÖ','Etablera plats, tid, stämning och huvudmotiv med en bred filmisk bild. '+(night?'Använd riktat kantljus och bevara detaljer i skuggorna.':'Bygg djup med förgrund, motiv och bakgrund.')]);
+ sceneBeats.forEach((beat,index)=>{
+  const n=String(index+1).padStart(2,'0');
+  let direction='Visa just detta berättelseögonblick tydligt. Välj kameravinkel och bildutsnitt efter handlingen och håll kontinuitet med föregående scen.';
+  if(index%3===0) direction='Följ händelsen med en mjuk tracking-rörelse och bygg upp tempot utan att tappa motivet.';
+  if(index%3===1) direction='Växla till en uttrycksfull närbild eller detaljbild. Styr fokus mot det som är viktigast i ögonblicket.';
+  if(index%3===2) direction='Använd en dynamisk vinkel och låt rörelsen spela ut i bild med realistisk rörelseoskärpa.';
+  if(vehicle) direction+=' Bevara fordonets form, proportioner och detaljer mellan bildrutorna.';
+  if(fire) direction+=' Eld, gnistor och explosioner behandlas som visuella filmeffekter, inte instruktioner för verklig skadegörelse.';
+  if(water) direction+=' Simulera vatten, regn och stänk med trovärdig fysik och ljusreflektioner.';
+  shots.push(['SCEN '+n+' · '+beat,direction]);
+ });
+ if(effects.length) shots.push(['VISUELLA EFFEKTER OCH LJUD',effects.join('. ')+'. Synka effektljud med händelserna och bevara begripligt originalljud.']);
+ shots.push(['FINAL · EFTERKLANG','Avsluta när berättelsens naturliga klimax är nått. Låt sista bilden andas och knyt ihop filmens visuella uttryck.']);
+ $('summary').textContent='Regissörens tolkning: '+prompt+' · '+shots.length+' scener/sekvenser skapade utifrån berättelsens händelser. Antalet anpassas automatiskt – ingen fast femscensgräns.';
  $('shots').innerHTML=shots.map(s=>'<div class="shot"><strong>'+safeText(s[0])+'</strong><p>'+safeText(s[1])+'</p></div>').join('')+'<div class="shot"><strong>VISUELL STIL</strong><p>Filmiskt ljus, konsekvent färggradering, naturlig rörelseoskärpa och stabil kontinuitet mellan klippen.</p><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">Effekter</span>';
  lastPlan='BEGAVO NEURAL DIRECTOR\n'+prompt+'\n\n'+shots.map(s=>s[0]+'\n'+s[1]).join('\n\n')+'\n\nVISUELL STIL\nFilmiskt ljus, konsekvent färggradering, naturlig rörelseoskärpa och stabil kontinuitet.';
  result.style.display='block';status.textContent='Filmplan skapad lokalt. Ingen video har laddats upp.';
