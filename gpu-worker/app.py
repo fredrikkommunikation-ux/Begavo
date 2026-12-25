@@ -110,8 +110,8 @@ def get_pipeline():
 
 def moderate_every_frame(video_path: Path, expected_frames: int) -> int:
     """Fail closed unless every decoded frame is accepted by strict image moderation."""
-    if not MODERATION_URL or not MODERATION_KEY:
-        raise RuntimeError("Frame moderation service is not configured")
+    if not MODERATION_URL:
+        raise RuntimeError("BEGAVO frame moderation URL is not configured")
     import cv2
     from io import BytesIO
 
@@ -127,23 +127,19 @@ def moderate_every_frame(video_path: Path, expected_frames: int) -> int:
             rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             buffer = BytesIO()
             Image.fromarray(rgb).save(buffer, format="JPEG", quality=85, optimize=True)
+            import base64
+            frame_data_url = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
             response = requests.post(
-                MODERATION_URL + "/v1/image?workflow=strict",
-                headers={
-                    "Authorization": f"Bearer {MODERATION_KEY}",
-                    "Content-Type": "image/jpeg",
-                },
-                data=buffer.getvalue(),
+                MODERATION_URL,
+                json={"kind": "image", "imageDataUrl": frame_data_url},
                 timeout=30,
             )
             response.raise_for_status()
             verdict = response.json()
-            unchecked = verdict.get("unchecked")
             if (
-                verdict.get("status") != "success"
-                or verdict.get("summary", {}).get("action") != "accept"
-                or not isinstance(unchecked, list)
-                or len(unchecked) != 0
+                verdict.get("approved") is not True
+                or verdict.get("coverage") != "single_image"
+                or verdict.get("scannedFrames") != 1
             ):
                 raise RuntimeError(f"Generated frame {scanned + 1} was not approved")
             scanned += 1
@@ -215,7 +211,7 @@ def health():
         "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
         "cuda": torch.cuda.is_available(),
         "modelLoaded": pipeline is not None,
-        "moderationConfigured": bool(MODERATION_URL and MODERATION_KEY),
+        "moderationConfigured": bool(MODERATION_URL),
         "freeOnly": True,
     }
 
@@ -225,8 +221,8 @@ def create_job(body: JobRequest, authorization: str | None = Header(default=None
     cleanup_jobs()
     if not torch.cuda.is_available():
         raise HTTPException(503, "No CUDA GPU is available")
-    if not MODERATION_URL or not MODERATION_KEY:
-        raise HTTPException(503, "Full-video moderation is not configured")
+    if not MODERATION_URL:
+        raise HTTPException(503, "BEGAVO frame moderation is not configured")
     public_url = os.getenv("PUBLIC_BASE_URL", "")
     if not public_url.startswith("https://"):
         raise HTTPException(503, "A public HTTPS base URL is required")
