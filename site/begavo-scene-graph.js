@@ -68,11 +68,11 @@
 
   function normalizeShot(shot, index, projectDuration) {
     if (!shot || typeof shot !== "object") return null;
-    const start = clamp(shot.start, 0, projectDuration);
-    const duration = clamp(shot.duration, 0.1, Math.min(LIMITS.duration, projectDuration - start || LIMITS.duration));
+    const start = clamp(shot.start, 0, Math.max(0, projectDuration - 0.1));
+    const duration = clamp(shot.duration, 0.1, Math.min(LIMITS.duration, projectDuration - start));
     const camera = normalizeCamera(shot.camera || {});
     const layers = (Array.isArray(shot.layers) ? shot.layers : [])
-      .slice(0, LIMITS.layers).map(normalizeLayer).filter(Boolean);
+      .slice(0, LIMITS.layers).map((layer, layerIndex) => normalizeLayer(layer, layerIndex, duration)).filter(Boolean);
     return {
       id: id(shot.id, "shot-" + (index + 1)),
       name: text(shot.name || "Shot " + (index + 1), 120),
