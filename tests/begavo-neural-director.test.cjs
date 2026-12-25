@@ -44,3 +44,20 @@ test("accepts an empty plan without inventing clips", () => {
   assert.equal(plan.clips.length, 0);
   assert.equal(plan.outputDuration, 0);
 });
+
+test("rejects a zero-length source", () => {
+  assert.throws(() => director.createRenderPlan({
+    source: { duration: 0 },
+    clips: []
+  }), /ogiltigt/);
+});
+
+test("rejects duplicate clip identifiers", () => {
+  assert.throws(() => director.createRenderPlan({
+    source: { duration: 10 },
+    clips: [
+      { id: "same", sourceStart: 1, sourceEnd: 3 },
+      { id: "same", sourceStart: 5, sourceEnd: 7 }
+    ]
+  }), /unika/);
+});
