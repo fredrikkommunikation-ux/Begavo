@@ -149,7 +149,7 @@
       version: 1, sourceDuration,
       outputDuration: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
       clips: Object.freeze(clips.map(Object.freeze)),
-      renderer: "pending-integration"
+      renderer: "canvas-mediarecorder"
     });
   }
 
