@@ -18,7 +18,7 @@ The Cloudflare Worker in `worker.js` already speaks this job API using `NEURAL_V
 - DiffSynth-Studio installed from its official repository.
 - Model weights retrieved via ModelScope; this adapter does not use Hugging Face.
 - A secure HTTPS endpoint in front of this API. Never expose the API directly without TLS and the bearer token.
-- A BEGAVO moderation endpoint URL, for example `https://begavo.se/api/neural-director/moderate`. The Worker can use its existing Cloudflare Workers AI `AI` binding with Clef 2 to inspect prompt text and each frame. The binding has a daily free allocation; keep the account on the Free plan and do not enable paid billing.
+- A BEGAVO moderation endpoint URL, for example `https://begavo.se/api/neural-director/moderate`. The Worker can use its existing Cloudflare Workers AI `AI` binding with Clef 2 to inspect prompt text and each frame. The binding has a daily free allocation of 10,000 Neurons. On a Cloudflare Free plan, requests stop when the daily allocation is exhausted. Do not upgrade or enable paid billing for this project.
 
 Free Google Colab is temporary, quota-limited and interactive. It is suitable for experiments, not a persistent public GPU endpoint. No paid compute is configured or activated by this project.
 
@@ -54,10 +54,10 @@ Start with:
 python gpu-worker/app.py
 ```
 
-The service listens on port 8000 by default. Keep the bearer token private. Configure the Cloudflare Worker URL and secret only after a trusted HTTPS endpoint and the moderation service have been tested.
+The service listens on port 8000 by default. Keep the bearer token private. Configure the Cloudflare Worker URL and secret only after a trusted HTTPS endpoint has been tested. The BEGAVO moderation URL is the full `/api/neural-director/moderate` endpoint.
 
 ## Safety and release status
 
-This adapter does not moderate prompts or input images; BEGAVO's Cloudflare Worker performs those checks before submitting a job. This adapter requires a separate complete-video frame scanner before a video can become completed or downloadable. If the scanner is absent, unavailable, incomplete, or rejects any frame, the job fails closed.
+This adapter does not moderate prompts or input images; BEGAVO's Cloudflare Worker performs those checks before submitting a job. This adapter sends all 49 decoded frames to BEGAVO's `/api/neural-director/moderate` endpoint. The Cloudflare Worker uses its configured Workers AI binding with Clef 2 for the individual image checks. If the endpoint is absent, unavailable, incomplete, or rejects any frame, the job fails closed.
 
 This code change connects the API implementation to Wan 2.2, but does not itself provision a GPU host, HTTPS tunnel, moderation provider, Cloudflare secrets, or production deployment. A successful static code check is not proof of an end-to-end rendered MP4.
