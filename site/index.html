@@ -1332,8 +1332,9 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
      <button type="button" data-voice-prompt>🎙️ Prata in instruktion</button>
      <button type="button" data-ai-plan>✨ Låt AI skapa en filmplan</button>
     </div>
+    <label class="begavo-ai-consent"><input type="checkbox" data-ai-analyze-video> Låt AI analysera några stillbilder ur min valda video för att ge bättre redigeringsförslag.</label>
     <div data-ai-plan-result class="begavo-ai-plan-result" aria-live="polite" hidden></div>
-    <p class="begavo-video-sub">AI-regissören gör en konkret filmplan och en färdig instruktion för videogeneratorn. Själva videorenderingen kopplas in separat – inget låtsas vara färdig film.</p>
+    <p class="begavo-video-sub">När du ber AI:n om hjälp skickas din instruktion till AI-tjänsten. Stillbilder skickas bara om du aktivt kryssar i rutan ovan. AI-regissören gör en filmplan – själva videorenderingen kopplas in separat.</p>
    </div>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Filtren är frivilliga och ändrar inte ditt ansikte eller din kropp.</p>
@@ -1398,6 +1399,8 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 #begavo-video-editor .begavo-ai-start{display:block;width:100%;min-height:54px;margin:12px 0;padding:12px 16px;border:1px solid #8292a8;border-radius:12px;background:#1b2b40;color:#fff;font-size:16px;font-weight:900}
 #begavo-video-editor .begavo-prompt-studio{display:grid;gap:8px;padding:12px;margin:12px 0;border:1px solid #53657c;border-radius:12px;background:#0b1420}
 #begavo-video-editor .begavo-ai-prompt-actions{display:grid;grid-template-columns:1fr;gap:8px}
+#begavo-video-editor .begavo-ai-consent{display:flex;align-items:flex-start;gap:9px;color:#dbe4ef;font-size:14px;line-height:1.4}
+#begavo-video-editor .begavo-ai-consent input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}
 #begavo-video-editor .begavo-ai-plan-result{padding:12px;border:1px solid #53657c;border-radius:10px;background:#111e2c;color:#fff}
 #begavo-video-editor .begavo-ai-plan-result h3{margin:0 0 8px;font-size:16px}
 #begavo-video-editor .begavo-ai-plan-result ol{padding-left:22px}
