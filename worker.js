@@ -205,7 +205,7 @@ function parsePlan(raw) {
 
 
 async function directorAccessToken(request) {
-  const match = /^Bearer\\s+(.+)$/i.exec(request.headers.get("authorization") || "");
+  const match = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") || "");
   return match ? match[1].trim() : "";
 }
 
