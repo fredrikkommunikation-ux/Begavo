@@ -622,3 +622,39 @@ test("shows evidence level and supporting signals beside each suggested Studio c
   assert.match(studioSource, /clip\.evidence\.join\(" · "\)/);
   assert.match(studioSource, /details\.append\(heading,reason,evidence\)/);
 });
+
+
+test("measures color variation locally and distinguishes colorful frames from grayscale", () => {
+  const colorfulPixels = new Uint8ClampedArray([
+    255, 0, 0, 255, 0, 255, 0, 255,
+    0, 0, 255, 255, 255, 255, 0, 255
+  ]);
+  const grayPixels = new Uint8ClampedArray([
+    80, 80, 80, 255, 120, 120, 120, 255,
+    160, 160, 160, 255, 200, 200, 200, 255
+  ]);
+  const contextFor = pixels => ({ getImageData: () => ({ data: pixels }) });
+  const colorful = director.frameMetrics(contextFor(colorfulPixels), 2, 2);
+  const grayscale = director.frameMetrics(contextFor(grayPixels), 2, 2);
+  assert.ok(colorful.colorfulness > 0.5);
+  assert.equal(grayscale.colorfulness, 0);
+});
+
+test("uses color variation as a bounded supporting signal in clip selection", () => {
+  const clips = director.selectCandidates([
+    { time: 0, score: 0.6, motion: 0.2, colorfulness: 0.9 },
+    { time: 1.5, score: 0.6, motion: 0.2, colorfulness: 0.9 },
+    { time: 3, score: 0.6, motion: 0.2, colorfulness: 0.1 },
+    { time: 4.5, score: 0.6, motion: 0.2, colorfulness: 0.1 },
+    { time: 6, score: 0.6, motion: 0.2, colorfulness: 0.1 },
+    { time: 7.5, score: 0.6, motion: 0.2, colorfulness: 0.1 }
+  ], 9, { minShotSeconds: 1.5, maxShotSeconds: 3, targetSeconds: 30 });
+  assert.ok(clips.every(clip => clip.colorfulness >= 0 && clip.colorfulness <= 1));
+  assert.ok(clips.some(clip => clip.colorfulness > 0.5));
+});
+
+test("explains color variation without implying object recognition", () => {
+  const result = director.assessClipEvidence({ score: 0.7, visualConsistency: 0.8, colorfulness: 0.8 });
+  assert.ok(result.evidence.includes("Tydlig färgvariation"));
+  assert.doesNotMatch(JSON.stringify(result), /person|objekt|igenkänning/i);
+});
