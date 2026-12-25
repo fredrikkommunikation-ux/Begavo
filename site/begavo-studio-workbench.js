@@ -43,7 +43,7 @@
     <div class="bw-actions">
       <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>
       <button class="bw-btn" type="button" data-add-image>▧ Lägg till bild</button>
-      <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>
+      <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>\n      <button class="bw-btn" type="button" data-record-voice>🎙️ Spela in berättarröst</button>
       <button class="bw-btn" type="button" data-save>Spara utkast</button>
       <button class="bw-btn" type="button" data-open-draft>Öppna senaste utkast</button>
       <input type="file" accept="video/*" multiple hidden data-video-input>
@@ -81,7 +81,7 @@
   let activeClipId = null;
   let activeVideoUrl = null;
   let exportedUrl = null;
-  let exportController = null;
+  let exportController = null;\n  let voiceRecorder = null;\n  let voiceStream = null;\n  let voiceChunks = [];
   const $ = selector => root.querySelector(selector);
   const status = (message, error = false) => {
     const node = $("[data-status]");
@@ -192,6 +192,56 @@
     }
     refresh();event.target.value = "";
   });
+  $("[data-record-voice]").addEventListener("click", async () => {
+    const button = $("[data-record-voice]");
+    if (voiceRecorder && voiceRecorder.state === "recording") {
+      voiceRecorder.stop();
+      button.disabled = true;
+      button.textContent = "Bearbetar inspelning…";
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      status("Ljudinspelning stöds inte i den här webbläsaren.",true);return;
+    }
+    try {
+      voiceStream = await navigator.mediaDevices.getUserMedia({audio:true});
+      const preferred = ["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type => MediaRecorder.isTypeSupported?.(type));
+      voiceRecorder = new MediaRecorder(voiceStream, preferred ? {mimeType:preferred} : undefined);
+      voiceChunks = [];
+      voiceRecorder.ondataavailable = event => { if (event.data?.size) voiceChunks.push(event.data); };
+      voiceRecorder.onerror = () => {
+        status("Berättarrösten kunde inte spelas in.",true);
+        voiceStream?.getTracks().forEach(track => track.stop());
+        voiceStream = null;voiceRecorder = null;
+        button.disabled = false;button.textContent = "🎙️ Spela in berättarröst";
+      };
+      voiceRecorder.onstop = async () => {
+        try {
+          const blob = new Blob(voiceChunks,{type:voiceRecorder?.mimeType || "audio/webm"});
+          if (!blob.size) throw new Error("Inspelningen blev tom. Försök igen.");
+          const file = new File([blob],"begavo-berattarröst."+((blob.type||"").includes("mp4")?"m4a":"webm"),{type:blob.type});
+          const audio = document.createElement("audio");
+          const url = URL.createObjectURL(file);audio.src=url;
+          await new Promise((resolve,reject)=>{audio.onloadedmetadata=resolve;audio.onerror=()=>reject(new Error("Ljudinspelningen kunde inte läsas."));audio.load();});
+          const assetId = await engine.saveAsset(file);
+          project = engine.addAudioTrack(project,{assetId,name:"Berättarröst",duration:audio.duration,volume:1,loop:false});
+          URL.revokeObjectURL(url);
+          status("Berättarrösten är tillagd som ett separat ljudspår.");
+        } catch(error) { status(error.message || "Berättarrösten kunde inte sparas.",true); }
+        finally {
+          voiceStream?.getTracks().forEach(track=>track.stop());
+          voiceStream=null;voiceRecorder=null;voiceChunks=[];
+          button.disabled=false;button.textContent="🎙️ Spela in berättarröst";
+        }
+      };
+      voiceRecorder.start(250);
+      button.textContent = "■ Stoppa inspelning";
+      status("Spelar in berättarröst. Tryck på Stoppa när du är klar.");
+    } catch(error) {
+      status(error.name === "NotAllowedError" ? "Mikrofonåtkomst nekades. Tillåt mikrofonen eller använd en uppladdad ljudfil." : "Mikrofonen kunde inte startas.",true);
+      voiceStream?.getTracks().forEach(track=>track.stop());voiceStream=null;
+    }
+  });
   $("[data-audio-input]").addEventListener("change", async event => {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -273,7 +323,7 @@
     } catch(error) { status(error.message || "Exporten misslyckades.",true); }
     finally { exportController=null;button.textContent="Rendera färdig video"; }
   });
-  window.addEventListener("beforeunload", () => {
+  window.addEventListener("beforeunload", () => {\n    voiceRecorder?.state === "recording" && voiceRecorder.stop();\n    voiceStream?.getTracks().forEach(track => track.stop());
     if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
     if (exportedUrl) URL.revokeObjectURL(exportedUrl);
   }, { once:true });
