@@ -68,7 +68,13 @@ def run_job(job_id, request_data):
         expected_frames = len(frames)
         if expected_frames < 1:
             raise RuntimeError("The video model returned no frames")
-        save_video(frames, str(path), fps=15, quality=5)
+        requested_duration = int(request_data.get("durationSeconds", 5))
+        if requested_duration < 3 or requested_duration > 10:
+            raise RuntimeError("Requested duration must be between 3 and 10 seconds")
+        # Preserve Wan's generated frame count and set playback FPS so the MP4 duration
+        # matches the requested duration instead of silently turning 49 frames into ~3.3s.
+        output_fps = expected_frames / float(requested_duration)
+        save_video(frames, str(path), fps=output_fps, quality=5)
         del frames
         torch.cuda.empty_cache()
         import cv2
@@ -115,6 +121,7 @@ def run_job(job_id, request_data):
 
         with LOCK:
             JOBS[job_id].update(status="completed", moderation={"approved":True,"coverage":"all_frames","scannedFrames":scanned},
+                                durationSeconds=round(expected_frames / output_fps, 3), outputFps=round(output_fps, 3),
                                 videoUrl=PUBLIC_BASE + "/v1/jobs/" + job_id + "/video",
                                 drivePath=drive_path, driveSaveError=drive_save_error)
     except Exception as exc:
