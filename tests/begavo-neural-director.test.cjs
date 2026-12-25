@@ -280,6 +280,21 @@ test("uses motion hints to rank moments and keeps scene changes separate", () =>
   assert.ok(clips.some(clip => clip.sceneChange), "scene changes should be tracked independently");
 });
 
+test("estimates a steady local audio beat grid", () => {
+  const energies = Array(140).fill(0.08);
+  for (let i = 5; i < energies.length; i += 5) energies[i] = 0.95;
+  const rhythm = director.estimateAudioRhythm(energies, 10);
+  assert.equal(rhythm.bpm, 120);
+  assert.ok(rhythm.confidence >= 0.35);
+  assert.ok(rhythm.beatTimes.length > 3);
+});
+
+test("does not invent a tempo when audio peaks are too sparse", () => {
+  const rhythm = director.estimateAudioRhythm([0, 0, 0, 0, 0, 0, 0, 0], 10);
+  assert.equal(rhythm.bpm, null);
+  assert.equal(rhythm.confidence, 0);
+});
+
 test("measures local audio-window energy without browser audio playback", () => {
   const samples = new Float32Array(48000);
   for (let i = 0; i < samples.length; i++) samples[i] = i % 2 ? 0.25 : -0.25;
