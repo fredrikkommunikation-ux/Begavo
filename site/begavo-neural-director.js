@@ -120,6 +120,135 @@
     });
   }
 
+  async function renderPlanToBlob(file, plan, options = {}) {
+    if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) {
+      throw new TypeError("Välj en videofil först.");
+    }
+    const signal = options.signal;
+    const onProgress = typeof options.onProgress === "function" ? options.onProgress : null;
+    const width = Math.round(clamp(finite(options.width, 720), 240, 1920));
+    const height = Math.round(clamp(finite(options.height, 1280), 240, 1920));
+    const fps = Math.round(clamp(finite(options.fps, 30), 12, 60));
+    const timeoutMs = Math.round(clamp(finite(options.timeoutMs, 120000), 5000, 900000));
+    const validated = createRenderPlan(plan);
+    if (!validated.clips.length) throw new RangeError("Redigeringsplanen innehåller inga klipp.");
+    if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+      throw new Error("Videorendering stöds inte i den här webbläsaren.");
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) throw new Error("Ljudmixning stöds inte i den här webbläsaren.");
+    const url = URL.createObjectURL(file);
+    const video = document.createElement("video");
+    video.preload = "auto";
+    video.playsInline = true;
+    video.muted = false;
+    video.src = url;
+    let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
+    let sourceNode, chunks = [], stopped = false;
+    const cleanup = () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (timeoutId) clearTimeout(timeoutId);
+      if (recorder && recorder.state !== "inactive") {
+        try { recorder.stop(); } catch (_) {}
+      }
+      canvasStream?.getTracks().forEach(track => track.stop());
+      audioDestination?.stream.getTracks().forEach(track => track.stop());
+      try { sourceNode?.disconnect(); } catch (_) {}
+      try { video.pause(); video.removeAttribute("src"); video.load(); } catch (_) {}
+      if (canvas) { canvas.width = 1; canvas.height = 1; }
+      URL.revokeObjectURL(url);
+      if (audioContext && audioContext.state !== "closed") audioContext.close().catch(() => {});
+    };
+    try {
+      await waitFor(video, "loadedmetadata", () => video.readyState >= 1, 15000, signal);
+      if (!Number.isFinite(video.duration) || Math.abs(video.duration - validated.sourceDuration) > 0.25) {
+        throw new Error("Redigeringsplanen hör inte till den valda videons längd.");
+      }
+      const ctx = document.createElement("canvas");
+      canvas = ctx;
+      canvas.width = width; canvas.height = height;
+      const paint = canvas.getContext("2d");
+      if (!paint) throw new Error("Canvas-rendering stöds inte.");
+      audioContext = new AudioCtx();
+      await audioContext.resume();
+      audioDestination = audioContext.createMediaStreamDestination();
+      sourceNode = audioContext.createMediaElementSource(video);
+      sourceNode.connect(audioDestination);
+      canvasStream = canvas.captureStream(fps);
+      const stream = new MediaStream([
+        ...canvasStream.getVideoTracks(),
+        ...audioDestination.stream.getAudioTracks()
+      ]);
+      const candidates = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+      const mimeType = candidates.find(type => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) throw new Error("Webbläsaren saknar ett kompatibelt inspelningsformat.");
+      recorder = new MediaRecorder(stream, { mimeType });
+      const finished = new Promise((resolve, reject) => {
+        recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
+        recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
+        recorder.onstop = () => {
+          stopped = true;
+          const blob = new Blob(chunks, { type: mimeType.split(";")[0] });
+          if (blob.size) resolve(blob);
+          else reject(new Error("Renderingen skapade en tom videofil."));
+        };
+      });
+      const abort = () => {
+        if (recorder && recorder.state !== "inactive") recorder.stop();
+      };
+      signal?.addEventListener("abort", abort, { once: true });
+      timeoutId = setTimeout(() => abort(), timeoutMs);
+      recorder.start(250);
+      const drawFrame = () => {
+        paint.fillStyle = "#05080d";
+        paint.fillRect(0, 0, width, height);
+        const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
+        const w = video.videoWidth * scale, h = video.videoHeight * scale;
+        paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
+      };
+      for (let index = 0; index < validated.clips.length; index++) {
+        checkAbort(signal);
+        const clip = validated.clips[index];
+        await seekTo(video, clip.sourceStart, { seekTimeoutMs: 12000 }, signal);
+        await video.play();
+        await new Promise((resolve, reject) => {
+          let lastTime = video.currentTime;
+          let stalledAt = performance.now();
+          const tick = () => {
+            if (signal?.aborted) { reject(abortError()); return; }
+            if (video.currentTime >= clip.sourceEnd - 0.015 || video.ended) {
+              video.pause(); drawFrame(); resolve(); return;
+            }
+            if (video.currentTime > lastTime + 0.001) {
+              lastTime = video.currentTime; stalledAt = performance.now();
+            } else if (performance.now() - stalledAt > 10000) {
+              reject(new Error("Videon stannade under renderingen.")); return;
+            }
+            drawFrame();
+            if (onProgress) {
+              try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (index + video.currentTime - clip.sourceStart) / Math.max(.001, validated.outputDuration) }); } catch (_) {}
+            }
+            rafId = requestAnimationFrame(tick);
+          };
+          rafId = requestAnimationFrame(tick);
+        });
+        video.pause();
+      }
+      checkAbort(signal);
+      recorder.stop();
+      const blob = await finished;
+      signal?.removeEventListener("abort", abort);
+      if (onProgress) { try { onProgress({ phase: "complete", ratio: 1, blobBytes: blob.size }); } catch (_) {} }
+      return blob;
+    } catch (error) {
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      if (signal?.aborted) throw abortError();
+      throw error;
+    } finally {
+      cleanup();
+    }
+  }
+
   async function analyze(file, options = {}) {
     if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) throw new TypeError("Välj en videofil först.");
     const config = normalizeOptions(options);
@@ -190,5 +319,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, createRenderPlan, renderPlanToBlob, defaults: DEFAULTS });
 })();
