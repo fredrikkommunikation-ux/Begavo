@@ -35,6 +35,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Parse-check Cloudflare Worker
+        run: node --check worker.js
       - name: Parse-check local Neural Video Engine
         run: node --check site/neural-video-engine.js
       - name: Extract and parse-check Neural Director browser script
