@@ -1107,6 +1107,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 @media(max-width:600px){.nav-videos{order:0}.begavo-video-top-actions{width:100%}.begavo-video-top-actions button{flex:1}}
 </style>
 
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Bebas+Neue&family=Caveat:wght@400;700&family=Dancing+Script:wght@400;700&family=DM+Sans:wght@400;700&family=Inter:wght@400;700;900&family=Lora:wght@400;700&family=Merriweather:wght@400;700&family=Montserrat:wght@400;700;900&family=Nunito:wght@400;700;900&family=Open+Sans:wght@400;700&family=Oswald:wght@400;700&family=Pacifico&family=Playfair+Display:wght@400;700;900&family=Poppins:wght@400;700;900&family=Raleway:wght@400;700;900&family=Roboto:wght@400;700;900&family=Space+Mono:wght@400;700&family=Ubuntu:wght@400;700&display=swap" rel="stylesheet">
 </head>
 <body>
 <header class="site-header">
@@ -1320,7 +1321,16 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <p class="begavo-video-sub"><strong>Gör den till din</strong> – välj filter om du vill. Resten sköter Studio.</p>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
    <p class="begavo-video-sub">Ansiktsspårning körs lokalt i webbläsaren när videon spelas. Filterdekorationen följer ansiktet i förhandsvisningen; exportspårning byggs vidare i nästa steg.</p>
-   <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary><label>Text på videon<input id="begavoOverlayText" maxlength="70" placeholder="Exempel: Säljes – redo för ny ägare"></label>
+   <details class="begavo-advanced"><summary>Fler redigeringsval (valfritt)</summary>
+   <label>Exakt text på videon<input id="begavoOverlayText" maxlength="120" placeholder="Skriv exakt text som ska synas"></label>
+   <label>Typsnitt<select id="begavoTextFont">
+    <option value="Inter">Inter – modern och tydlig</option><option value="Roboto">Roboto</option><option value="Open Sans">Open Sans</option><option value="Montserrat">Montserrat – kraftfull</option><option value="Poppins">Poppins – rund och modern</option><option value="Oswald">Oswald – smal rubrik</option><option value="Bebas Neue">Bebas Neue – filmisk rubrik</option><option value="Playfair Display">Playfair Display – elegant serif</option><option value="Merriweather">Merriweather – klassisk serif</option><option value="Lora">Lora</option><option value="DM Sans">DM Sans</option><option value="Nunito">Nunito</option><option value="Raleway">Raleway</option><option value="Ubuntu">Ubuntu</option><option value="Archivo Black">Archivo Black – extra fet</option><option value="Anton">Anton – affisch</option><option value="Dancing Script">Dancing Script – handskriven</option><option value="Pacifico">Pacifico – lekfull</option><option value="Caveat">Caveat – handstil</option><option value="Space Mono">Space Mono – monospace</option><option value="Arial">Arial</option><option value="Georgia">Georgia</option><option value="Impact">Impact</option><option value="Courier New">Courier New</option>
+   </select></label>
+   <div class="begavo-video-edit-grid">
+    <label>Textstorlek<select id="begavoTextSize"><option value="small">Liten</option><option value="medium" selected>Normal</option><option value="large">Stor</option><option value="xlarge">Extra stor</option></select></label>
+    <label>Textfärg<input id="begavoTextColor" type="color" value="#ffffff" aria-label="Textfärg"></label>
+    <label>Textjustering<select id="begavoTextAlign"><option value="center">Centrerad</option><option value="left">Vänster</option><option value="right">Höger</option></select></label>
+   </div>
    <div class="begavo-video-edit-grid">
     <label>Start (sekunder)<input id="begavoTrimStart" type="number" min="0" step="0.1" value="0"></label>
     <label>Slut (sekunder)<input id="begavoTrimEnd" type="number" min="0" step="0.1" placeholder="Videons slut"></label>
