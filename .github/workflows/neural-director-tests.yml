@@ -9,6 +9,7 @@ on:
       - "site/neural-video-engine.js"
       - "site/neural-director-lab.html"
       - "worker.js"
+      - "gpu-worker/**"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
@@ -33,6 +34,12 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Parse-check BEGAVO GPU worker
+        run: python -m py_compile gpu-worker/app.py
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
