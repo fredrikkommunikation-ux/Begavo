@@ -11,7 +11,8 @@ This branch is private development work and is not wired into the public BEGAVO 
 - Portrait, landscape and square export layouts.
 - Local project and media-asset storage using IndexedDB.
 - Reopen the most recently saved local draft.
-- User-supplied audio tracks with volume and fade metadata.\n- Microphone-recorded voiceover saved as a local audio track after an explicit browser permission prompt.
+- User-supplied audio tracks with volume and fade metadata.
+- Microphone-recorded voiceover saved as a local audio track after an explicit browser permission prompt.
 - Local MediaRecorder rendering to a browser-supported WebM format, including original audio where Web Audio is available.
 - Export progress, cancellation and a downloadable rendered result.
 - Separate library-track admission checks requiring explicit license metadata.
