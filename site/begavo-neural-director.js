@@ -398,6 +398,64 @@
     return { videoTracks, audioTracks };
   }
 
+
+  function normalizeVisualFx(value) {
+    return ["none","vignette","grain","lightLeak","glow","scanlines"].includes(String(value)) ? String(value) : "none";
+  }
+
+  function createVisualFxOverlay(width, height, preset) {
+    if (preset === "none") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    if (preset === "vignette") {
+      const radius = Math.max(width, height) * .72;
+      const gradient = ctx.createRadialGradient(width * .5, height * .48, Math.min(width, height) * .12, width * .5, height * .48, radius);
+      gradient.addColorStop(0, "rgba(0,0,0,0)");
+      gradient.addColorStop(.58, "rgba(0,0,0,.04)");
+      gradient.addColorStop(1, "rgba(0,0,0,.62)");
+      ctx.fillStyle = gradient;
+      ctx.fillRect(0, 0, width, height);
+    } else if (preset === "grain") {
+      const tile = document.createElement("canvas");
+      tile.width = 192; tile.height = 192;
+      const noise = tile.getContext("2d");
+      if (!noise) return null;
+      const pixels = noise.createImageData(tile.width, tile.height);
+      for (let i = 0; i < pixels.data.length; i += 4) {
+        const value = Math.floor(Math.random() * 256);
+        pixels.data[i] = value; pixels.data[i + 1] = value; pixels.data[i + 2] = value; pixels.data[i + 3] = 255;
+      }
+      noise.putImageData(pixels, 0, 0);
+      ctx.globalAlpha = .14;
+      ctx.fillStyle = ctx.createPattern(tile, "repeat");
+      ctx.fillRect(0, 0, width, height);
+      ctx.globalAlpha = 1;
+    } else if (preset === "lightLeak" || preset === "glow") {
+      const warm = ctx.createRadialGradient(width * .08, height * .12, 0, width * .08, height * .12, Math.max(width, height) * .78);
+      warm.addColorStop(0, preset === "lightLeak" ? "rgba(255,154,70,.38)" : "rgba(255,224,166,.26)");
+      warm.addColorStop(.42, preset === "lightLeak" ? "rgba(255,100,35,.12)" : "rgba(255,220,160,.07)");
+      warm.addColorStop(1, "rgba(255,120,40,0)");
+      ctx.fillStyle = warm; ctx.fillRect(0, 0, width, height);
+      if (preset === "glow") {
+        const cool = ctx.createRadialGradient(width * .88, height * .78, 0, width * .88, height * .78, Math.max(width, height) * .62);
+        cool.addColorStop(0, "rgba(110,170,255,.16)"); cool.addColorStop(1, "rgba(110,170,255,0)");
+        ctx.fillStyle = cool; ctx.fillRect(0, 0, width, height);
+      }
+    } else if (preset === "scanlines") {
+      const tile = document.createElement("canvas");
+      tile.width = 2; tile.height = 4;
+      const lines = tile.getContext("2d");
+      if (!lines) return null;
+      lines.fillStyle = "rgba(0,0,0,.34)"; lines.fillRect(0, 0, 2, 1);
+      ctx.fillStyle = ctx.createPattern(tile, "repeat");
+      ctx.fillRect(0, 0, width, height);
+    }
+    return canvas;
+  }
+
   async function renderPlanToBlob(file, plan, options = {}) {
     if (!(file instanceof Blob) || !String(file.type).startsWith("video/")) {
       throw new TypeError("Välj en videofil först.");
@@ -416,6 +474,7 @@
     const filterMap = { none:"none", warm:"sepia(.28) saturate(1.2) contrast(1.04)", mono:"grayscale(1) contrast(1.12)", cinema:"contrast(1.18) saturate(1.15) brightness(.94)", bright:"brightness(1.12) saturate(1.18)" };
     const effectMap = { none:"", portraitGlow:"brightness(1.12) saturate(1.35) contrast(1.08)", dream:"saturate(1.28) brightness(1.12)", neon:"saturate(1.9) contrast(1.35) hue-rotate(12deg)", vintage:"sepia(.48) contrast(1.12) saturate(.82)", comic:"contrast(1.55) saturate(1.65)", cyber:"hue-rotate(165deg) saturate(1.65) contrast(1.18)", sunset:"sepia(.22) saturate(1.65) hue-rotate(-12deg)", frost:"hue-rotate(175deg) saturate(.72) brightness(1.12)", noir:"grayscale(1) contrast(1.55) brightness(.88)", golden:"sepia(.32) saturate(1.55) brightness(1.12)", teal:"hue-rotate(155deg) saturate(1.3) contrast(1.12)", pastel:"saturate(.72) brightness(1.12) contrast(.9)", vivid:"saturate(2.1) contrast(1.15)", matte:"contrast(.88) saturate(.82) brightness(1.06)", retro80:"sepia(.18) hue-rotate(-18deg) saturate(1.8) contrast(1.15)", horror:"grayscale(.45) contrast(1.6) brightness(.78) sepia(.18)", underwater:"hue-rotate(175deg) saturate(1.25) brightness(.94)", heat:"sepia(.42) saturate(2) hue-rotate(-24deg)", moon:"grayscale(.5) hue-rotate(190deg) brightness(1.18) contrast(1.12)", soft:"brightness(1.08) saturate(.88) blur(.08px)",bleach:"grayscale(.25) contrast(1.42) saturate(.72)",arctic:"hue-rotate(185deg) saturate(.82) contrast(1.12) brightness(1.06)",amber:"sepia(.38) saturate(1.48) hue-rotate(-8deg) contrast(1.08)",cyanotype:"grayscale(.7) sepia(.35) hue-rotate(165deg) saturate(1.5) contrast(1.2)",faded:"contrast(.82) saturate(.72) brightness(1.12)",tungsten:"sepia(.24) hue-rotate(-18deg) saturate(1.25) contrast(1.08)",technicolor:"saturate(1.85) contrast(1.22) hue-rotate(-5deg)",xpro:"contrast(1.28) saturate(1.55) hue-rotate(8deg)",emerald:"hue-rotate(75deg) saturate(1.28) contrast(1.12)",rose:"sepia(.18) hue-rotate(315deg) saturate(1.2) brightness(1.06)" };
     const visualFilter = [filterMap[String(options.filter || "none")] || "none", effectMap[String(options.effect || "none")] || ""].filter(Boolean).join(" ");
+    const visualFx = normalizeVisualFx(options.visualFx);
     const overlayText = String(options.overlayText || "").trim().slice(0, 120);
     const textPosition = ["top","center","bottom"].includes(options.textPosition) ? options.textPosition : "bottom";
     const soundtrack = String(options.soundtrack || "none");
@@ -560,6 +619,7 @@
       finishedPromise.catch(() => {});
       timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       recorder.start(250);
+      const fxOverlay = createVisualFxOverlay(width, height, visualFx);
       const drawFrame = (clipIndex, elapsed, remaining) => {
         paint.fillStyle = "#05080d";
         paint.fillRect(0, 0, width, height);
@@ -569,6 +629,7 @@
         paint.filter = visualFilter;
         paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
         paint.restore();
+        if (fxOverlay) paint.drawImage(fxOverlay, 0, 0, width, height);
         if (overlayText) {
           const bandY = textPosition === "top" ? Math.round(height * .07) : textPosition === "center" ? Math.round(height * .42) : Math.round(height * .82);
           paint.fillStyle = "rgba(0,0,0,.52)";
@@ -901,5 +962,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ normalizeVisualFx, assessClipEvidence, frameMetrics, frameChangeMetrics, analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, planTransitions, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
