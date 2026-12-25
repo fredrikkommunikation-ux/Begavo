@@ -102,7 +102,7 @@
       inPoint,
       outPoint: Math.min(duration, outPoint),
       playbackRate: Math.max(0.25, Math.min(4, Number(input.playbackRate) || 1)),
-      filter: String(input.filter || "none")
+      filter: String(input.filter || "none"),\n      transitionIn: Math.max(0, Math.min(2, Number(input.transitionIn ?? 0.25))),\n      transitionOut: Math.max(0, Math.min(2, Number(input.transitionOut ?? 0.25)))
     };
     const index = Number.isInteger(input.index) ? Math.max(0, Math.min(next.clips.length, input.index)) : next.clips.length;
     next.clips.splice(index, 0, clip);
@@ -290,6 +290,20 @@
     ctx.filter = filters[filter] || "none";
     ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height);
     ctx.restore();
+  }
+
+  function drawTransition(ctx, elapsed, duration, transitionIn, transitionOut, width, height) {
+    let opacity = 0;
+    if (transitionIn > 0 && elapsed < transitionIn) opacity = Math.max(opacity, 1 - elapsed / transitionIn);
+    const remaining = duration - elapsed;
+    if (transitionOut > 0 && remaining < transitionOut) opacity = Math.max(opacity, 1 - Math.max(0, remaining) / transitionOut);
+    if (opacity > 0) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, opacity);
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
   }
 
   function drawOverlays(ctx, project, time, width, height) {
