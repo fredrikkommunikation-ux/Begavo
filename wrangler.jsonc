@@ -21,6 +21,6 @@
     "not_found_handling": "404-page"
   },
   "vars": {
-    "NEURAL_AI_FREE_TIER_CONFIRMED": "true"
+    "NEURAL_AI_FREE_TIER_CONFIRMED": "false"
   }
 }
