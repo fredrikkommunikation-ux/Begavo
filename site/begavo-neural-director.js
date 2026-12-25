@@ -205,6 +205,33 @@
       }
     }
   }
+  function snapClipsToBeats(clips, beatTimes, confidence, duration, toleranceSeconds = 0.18) {
+    if (!Array.isArray(clips) || !Array.isArray(beatTimes) || confidence < 0.35 || !beatTimes.length) {
+      return (clips || []).map(clip => ({ ...clip, rhythmSnapped: false }));
+    }
+    const beats = beatTimes.filter(time => Number.isFinite(time) && time >= 0 && time <= duration).sort((a, b) => a - b);
+    if (!beats.length) return clips.map(clip => ({ ...clip, rhythmSnapped: false }));
+    const tolerance = clamp(finite(toleranceSeconds, 0.18), 0, 0.35);
+    const ordered = clips.map(clip => ({ ...clip })).sort((a, b) => a.start - b.start);
+    return ordered.map((clip, index) => {
+      const length = clip.end - clip.start;
+      let nearest = null, distance = Infinity;
+      for (const beat of beats) {
+        const delta = Math.abs(beat - clip.start);
+        if (delta < distance) { nearest = beat; distance = delta; }
+      }
+      if (nearest === null || distance > tolerance) return { ...clip, rhythmSnapped: false };
+      const shift = nearest - clip.start;
+      const start = nearest, end = start + length;
+      const previousEnd = index > 0 ? ordered[index - 1].end : 0;
+      const nextStart = index < ordered.length - 1 ? ordered[index + 1].start : duration;
+      if (start < 0 || end > duration + 0.001 || start < previousEnd - 0.001 || end > nextStart + 0.001) {
+        return { ...clip, rhythmSnapped: false };
+      }
+      return { ...clip, start: Number(start.toFixed(3)), end: Number(end.toFixed(3)), rhythmSnapped: Math.abs(shift) > 0.001 };
+    });
+  }
+
   function normalizeOptions(options) {
     const c = { ...DEFAULTS, ...options };
     c.sampleRate = clamp(finite(c.sampleRate, DEFAULTS.sampleRate), .25, 4);
@@ -684,7 +711,8 @@
         frames.push({ time, score, motion, audioEnergy, audioTransient, signature: metrics.signature, sceneChange });
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
-      const chosen = selectCandidates(frames, video.duration, config);
+      const ranked = selectCandidates(frames, video.duration, config);
+      const chosen = snapClipsToBeats(ranked, audioRhythm.beatTimes, audioRhythm.confidence, video.duration);
       if (audioRhythm.confidence >= 0.35 && audioRhythm.beatTimes.length) {
         for (const clip of chosen) {
           const nearest = audioRhythm.beatTimes.reduce((best, beat) => Math.min(best, Math.abs(beat - clip.start)), Infinity);
@@ -702,7 +730,7 @@
         motionConsistency: Number(item.motionConsistency.toFixed(3)),
         audioEnergy: Number(item.audioEnergy.toFixed(3)),
         audioTransient: Number(item.audioTransient.toFixed(3)),
-        rhythmAlignment: Number(item.rhythmAlignment.toFixed(3)),
+        rhythmAlignment: Number(item.rhythmAlignment.toFixed(3)), rhythmSnapped: Boolean(item.rhythmSnapped),
         reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
@@ -721,5 +749,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, snapClipsToBeats, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
