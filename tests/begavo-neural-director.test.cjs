@@ -289,6 +289,33 @@ test("estimates a steady local audio beat grid", () => {
   assert.ok(rhythm.beatTimes.length > 3);
 });
 
+test("snaps montage clip boundaries to a confident beat grid without changing duration", () => {
+  const clips = [
+    { id: "a", start: 1.08, end: 2.58 },
+    { id: "b", start: 4.12, end: 5.62 }
+  ];
+  const snapped = director.snapClipsToBeats(clips, [1, 2, 3, 4, 5], 0.8, 8);
+  assert.equal(snapped[0].start, 1);
+  assert.equal(snapped[1].start, 4);
+  assert.equal(snapped[0].end - snapped[0].start, 1.58);
+  assert.equal(snapped[1].end - snapped[1].start, 1.62);
+  assert.ok(snapped.every(clip => clip.rhythmSnapped));
+  assert.ok(snapped[0].end <= snapped[1].start);
+});
+
+test("keeps original clip timing when rhythm confidence is low or snapping would overlap", () => {
+  const clips = [
+    { id: "a", start: 1.08, end: 2.58 },
+    { id: "b", start: 2.65, end: 4.15 }
+  ];
+  const lowConfidence = director.snapClipsToBeats(clips, [1, 2, 3], 0.2, 6);
+  assert.equal(lowConfidence[0].start, 1.08);
+  assert.equal(lowConfidence[0].rhythmSnapped, false);
+  const overlapRisk = director.snapClipsToBeats(clips, [1, 2.5, 3], 0.9, 6, 0.2);
+  assert.equal(overlapRisk[0].start, 1.08);
+  assert.equal(overlapRisk[0].rhythmSnapped, false);
+});
+
 test("does not invent a tempo when audio peaks are too sparse", () => {
   const rhythm = director.estimateAudioRhythm([0, 0, 0, 0, 0, 0, 0, 0], 10);
   assert.equal(rhythm.bpm, null);
