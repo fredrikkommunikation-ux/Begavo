@@ -498,7 +498,10 @@
       const reason=document.createElement("p");
       reason.textContent=clip.reason+" · "+clip.duration.toFixed(1)+" sek";
       reason.style.cssText="margin:4px 0 0;color:#b8c2d0;font-size:.85rem";
-      details.append(heading,reason);
+      const evidence=document.createElement("p");
+      evidence.textContent=(clip.evidenceLabel||"Underlag ej bedömt")+(Array.isArray(clip.evidence)&&clip.evidence.length?" · "+clip.evidence.join(" · "):"");
+      evidence.style.cssText="margin:4px 0 0;color:#d9c58f;font-size:.8rem";
+      details.append(heading,reason,evidence);
       const choose=document.createElement("label");
       choose.style.cssText="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:.9rem";
       const checkbox=document.createElement("input");
