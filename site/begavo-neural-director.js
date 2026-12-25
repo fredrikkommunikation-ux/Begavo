@@ -325,6 +325,10 @@
       captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
         track.addEventListener("ended", onTrackEnded, { once: true });
       });
+      // Recheck after listeners are attached: a track may end between the
+      // initial validation and listener registration on slower mobile devices.
+      captureTracks = validateCaptureTracks(stream);
+      checkAbort(signal);
       finishedPromise = new Promise((resolve, reject) => {
         recorder.ondataavailable = event => { if (event.data?.size) chunks.push(event.data); };
         recorder.onerror = () => reject(new Error("Videofilen kunde inte skapas."));
