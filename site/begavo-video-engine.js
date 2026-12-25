@@ -151,6 +151,44 @@
     return refreshTimeline(next);
   }
 
+  // Deterministic local edit assistant: suggestions only; never changes the user's timeline.
+  function suggestEditPlan(project, options = {}) {
+    assertProject(project);
+    const clips = project.clips.map((clip, index) => {
+      const name = String(clip.name || "").toLowerCase();
+      const duration = Math.max(0, (Number(clip.outPoint) - Number(clip.inPoint)) / Math.max(0.25, Number(clip.playbackRate) || 1));
+      const hasIntroCue = /intro|start|öppning|overview|översikt|front|wide|helbild/.test(name);
+      const hasDetailCue = /detail|detalj|close|närbild|interior|interiör/.test(name);
+      const hasEndCue = /end|slut|final|avslut/.test(name);
+      const tooLong = duration > 8;
+      return { id: clip.id, originalIndex: index, name: clip.name, duration, hasIntroCue, hasDetailCue, hasEndCue, tooLong };
+    });
+    if (!clips.length) return { recommendations: [], proposedOrder: [], estimatedDuration: 0, changed: false };
+    const scored = clips.map(item => ({
+      ...item,
+      score: (item.hasIntroCue ? -30 : 0) + (item.hasEndCue ? 30 : 0) +
+        (item.hasDetailCue ? 8 : 0) + (item.originalIndex * 0.01)
+    }));
+    const ordered = scored.slice().sort((a,b) => a.score - b.score);
+    const target = Math.max(10, Math.min(60, Number(options.targetSeconds) || 30));
+    const recommendations = [];
+    if (!clips.some(item => item.hasIntroCue)) recommendations.push("Överväg att börja med en tydlig översiktsbild som visar vad filmen handlar om.");
+    if (!clips.some(item => item.hasDetailCue)) recommendations.push("Lägg gärna in en närbild som visar en viktig detalj.");
+    if (!clips.some(item => item.hasEndCue)) recommendations.push("Avsluta med en stark helbild eller en tydlig slutbild.");
+    if (clips.some(item => item.tooLong)) recommendations.push("Några klipp är längre än 8 sekunder. Prova att korta dem för ett jämnare tempo.");
+    const estimatedDuration = clips.reduce((sum,item) => sum + item.duration,0);
+    if (estimatedDuration > target) recommendations.push("Filmen är längre än måltiden. Korta klippen eller välj de starkaste ögonblicken.");
+    if (estimatedDuration < target * 0.55) recommendations.push("Filmen är kort i förhållande till måltiden. Lägg bara till material som tillför något.");
+    return {
+      recommendations,
+      proposedOrder: ordered.map(item => item.id),
+      estimatedDuration: Math.round(estimatedDuration * 10) / 10,
+      targetSeconds: target,
+      changed: ordered.some((item,index) => item.id !== clips[index].id),
+      note: "Förslag från BEGAVO:s lokala regelmotor. Tidslinjen ändras inte förrän användaren själv väljer att använda förslaget."
+    };
+  }
+
   function removeClip(project, clipId) {
     assertProject(project);
     const next = clone(project);
@@ -806,6 +844,7 @@
     addImageClip,
     splitClip,
     moveClip,
+    suggestEditPlan,
     removeClip,
     setClipTrim,
     addTextOverlay,
