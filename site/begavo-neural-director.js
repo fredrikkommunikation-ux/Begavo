@@ -243,6 +243,11 @@
         const scale = Math.min(width / video.videoWidth, height / video.videoHeight);
         const w = video.videoWidth * scale, h = video.videoHeight * scale;
         paint.drawImage(video, (width - w) / 2, (height - h) / 2, w, h);
+        const opacity = transitionOpacity(elapsed, remaining, clipIndex, validated.clips.length, transitionSeconds);
+        if (opacity > 0) {
+          paint.fillStyle = "rgba(0, 0, 0, " + opacity.toFixed(3) + ")";
+          paint.fillRect(0, 0, width, height);
+        }
       };
       let completedSeconds = 0;
       for (let index = 0; index < validated.clips.length; index++) {
@@ -263,7 +268,7 @@
             } else if (performance.now() - stalledAt > 10000) {
               reject(new Error("Videon stannade under renderingen.")); return;
             }
-            drawFrame();
+            drawFrame(index, video.currentTime - clip.sourceStart, clip.sourceEnd - video.currentTime);
             if (onProgress) {
               try { onProgress({ phase: "rendering", clip: index + 1, clips: validated.clips.length, ratio: (completedSeconds + video.currentTime - clip.sourceStart) / Math.max(.001, validated.outputDuration) }); } catch (_) {}
             }
