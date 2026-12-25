@@ -52,15 +52,17 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
 (() => {
  const $ = id => document.getElementById(id);
  const fileInput=$("file"), source=$("source"), analyze=$("analyze"), render=$("render"), cancel=$("cancel");
- let file=null, edl=null, controller=null, outputUrl=null;
+ let file=null, edl=null, controller=null, outputUrl=null, sourceUrl=null;
  const say=t=>$("status").textContent=t;
  const details=t=>$("details").textContent=t;
  function resetOutput(){if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=null;$("output").removeAttribute("src");$("download").hidden=true;}
  fileInput.addEventListener("change",()=>{
   file=fileInput.files&&fileInput.files[0];edl=null;render.disabled=true;resetOutput();
-  if(!file){analyze.disabled=true;return}
-  if(!file.type.startsWith("video/")){say("Välj en videofil.");return}
-  source.src=URL.createObjectURL(file);analyze.disabled=false;
+  if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null}
+  source.pause();source.removeAttribute("src");source.load();
+  if(!file){analyze.disabled=true;say("Välj en videofil.");return}
+  if(!file.type.startsWith("video/")){analyze.disabled=true;say("Välj en videofil.");return}
+  sourceUrl=URL.createObjectURL(file);source.src=sourceUrl;analyze.disabled=false;
   details("Fil: "+file.name+"\nStorlek: "+(file.size/1048576).toFixed(1)+" MB\nFormat: "+file.type);
   say("Video vald. Redo för analys.");
  });
@@ -89,7 +91,11 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
   finally{controller=null;render.disabled=!edl;cancel.disabled=true;analyze.disabled=false}
  });
  cancel.addEventListener("click",()=>{if(controller){cancel.disabled=true;say("Avbryter…");controller.abort()}});
- window.addEventListener("pagehide",()=>{if(controller)controller.abort();if(outputUrl)URL.revokeObjectURL(outputUrl)});
+ window.addEventListener("pagehide",()=>{
+  if(controller)controller.abort();
+  if(sourceUrl){URL.revokeObjectURL(sourceUrl);sourceUrl=null}
+  if(outputUrl){URL.revokeObjectURL(outputUrl);outputUrl=null}
+ });
 })();
 </script>
 </body></html>
