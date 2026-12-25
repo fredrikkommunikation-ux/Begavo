@@ -81,6 +81,15 @@ def run_job(job_id, request_data):
         capture = cv2.VideoCapture(str(path))
         if not capture.isOpened():
             raise RuntimeError("Generated MP4 could not be decoded")
+        encoded_fps = float(capture.get(cv2.CAP_PROP_FPS))
+        encoded_frame_count = int(capture.get(cv2.CAP_PROP_FRAME_COUNT))
+        if encoded_fps <= 0 or encoded_frame_count != expected_frames:
+            capture.release()
+            raise RuntimeError("Encoded MP4 frame count or frame rate is invalid")
+        encoded_duration = encoded_frame_count / encoded_fps
+        if abs(encoded_duration - requested_duration) > 0.25:
+            capture.release()
+            raise RuntimeError("Encoded MP4 duration does not match the requested duration")
         scanned = 0
         try:
             while True:
@@ -121,7 +130,7 @@ def run_job(job_id, request_data):
 
         with LOCK:
             JOBS[job_id].update(status="completed", moderation={"approved":True,"coverage":"all_frames","scannedFrames":scanned},
-                                durationSeconds=round(expected_frames / output_fps, 3), outputFps=round(output_fps, 3),
+                                durationSeconds=round(encoded_duration, 3), outputFps=round(encoded_fps, 3),
                                 videoUrl=PUBLIC_BASE + "/v1/jobs/" + job_id + "/video",
                                 drivePath=drive_path, driveSaveError=drive_save_error)
     except Exception as exc:
