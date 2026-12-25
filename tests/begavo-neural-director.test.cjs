@@ -10,6 +10,48 @@ const director = windowStub.BEGAVO_NeuralDirector;
 const testPage = fs.readFileSync(require("node:path").join(__dirname, "../neural-director-test.html"), "utf8");
 const studioSource = fs.readFileSync(require("node:path").join(__dirname, "../site/begavo-video.js"), "utf8");
 
+test("accepts only versioned local model manifests and known capabilities", () => {
+  const valid = director.normalizeModelManifest({
+    id: "begavo-vision-small", version: "0.1.0", runtime: "local",
+    capabilities: ["scene", "object", "unknown"], license: "Apache-2.0", weightsVerified: true
+  });
+  assert.equal(valid.apiVersion, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(valid.capabilities)), ["scene", "object"]);
+  assert.equal(director.normalizeModelManifest({ id: "remote", version: "1", runtime: "remote", capabilities: ["scene"] }), null);
+  assert.equal(director.normalizeModelManifest({ id: "bad", version: "1", runtime: "local", capabilities: ["emotion-inference"] }), null);
+});
+
+test("validates and bounds local model observations", async () => {
+  const result = await director.runLocalModel({
+    manifest: { id: "local-detector", version: "1.0", runtime: "local", capabilities: ["object"], weightsVerified: false },
+    infer: async (_input, options) => {
+      assert.equal(options.apiVersion, 1);
+      return { observations: [
+        { task: "object", label: "bicycle", timestamp: 2.12345, confidence: .94, trackId: "track-1" },
+        { task: "object", label: "invalid-time", timestamp: 99, confidence: .8 },
+        { task: "unknown", label: "invalid-task", timestamp: 1, confidence: .9 },
+        { task: "scene", label: "invalid-confidence", timestamp: 1, confidence: 1.4 }
+      ] };
+    }
+  }, { frame: "test" }, 10);
+  assert.equal(result.status, "complete");
+  assert.equal(result.observations.length, 1);
+  assert.equal(result.observations[0].timestamp, 2.123);
+  assert.equal(result.observations[0].trackId, "track-1");
+  assert.equal(result.weightsVerified, false);
+});
+
+test("rejects malformed local model adapters and honors cancellation", async () => {
+  assert.equal((await director.runLocalModel(null, {}, 5)).status, "unavailable");
+  assert.equal((await director.runLocalModel({ manifest: { runtime: "remote" }, infer() {} }, {}, 5)).status, "rejected");
+  const controller = new AbortController();
+  controller.abort();
+  await assert.rejects(() => director.runLocalModel({
+    manifest: { id: "local-test", version: "1", runtime: "local", capabilities: ["scene"] },
+    infer: async () => []
+  }, {}, 5, controller.signal), { name: "AbortError" });
+});
+
 test("creates a sorted render plan with exact output duration", () => {
   const plan = director.createRenderPlan({
     source: { duration: 20 },
