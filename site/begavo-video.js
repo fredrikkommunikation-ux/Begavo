@@ -451,6 +451,7 @@
 
   let neuralEnginePromise=null;
   let neuralAnalysis=null;
+  let neuralSourceFile=null;
   let neuralAnalysisController=null;
   let neuralRenderController=null;
   let neuralOutputUrl=null;
@@ -553,6 +554,7 @@
         if(progress.phase==="analyzing")neuralStatus.textContent="Analyserar bildruta "+progress.completed+" av "+progress.total+"…";
       }});
       if(selectedFile!==sourceAtStart)return;
+      neuralSourceFile=sourceAtStart;
       showNeuralClips(neuralAnalysis);
       neuralStatus.textContent="Analysen är klar. "+neuralAnalysis.clips.length+" klippförslag skapades lokalt.";
     }catch(error){
@@ -565,7 +567,10 @@
   });
   neuralMontageButton.addEventListener("click",async()=>{
     if(!selectedFile||!neuralAnalysis||!selectedNeuralClips.size)return;
-    const sourceFile=selectedFile;
+    const sourceFile=neuralSourceFile||selectedFile;
+    const previousSelectedFile=selectedFile;
+    const previousDuration=selectedDuration;
+    const previousStudioRendered=studioRendered;
     const selected=neuralAnalysis.clips.filter(clip=>selectedNeuralClips.has(clip.id));
     neuralRenderController?.abort();
     neuralRenderController=new AbortController();
@@ -584,7 +589,7 @@
       const sizes=quality===1080?{portrait:[1080,1920],square:[1080,1080],landscape:[1920,1080]}:{portrait:[720,1280],square:[720,720],landscape:[1280,720]};
       const [width,height]=sizes[ratio]||sizes.portrait;
       neuralStatus.textContent="Förbereder montage…";
-      await saveDraft();
+      if(previousSelectedFile===sourceFile)await saveDraft();
       const blob=await director.renderPlanToBlob(sourceFile,plan,{
         width,height,fps:30,transitionSeconds:.18,timeoutMs:300000,signal,
         filter:section.querySelector("#begavoVideoFilter").value,
@@ -612,8 +617,9 @@
       preview.load();
       const saved=await saveFinalDraft();
       if(!saved){
-        selectedFile=sourceFile;
-        studioRendered=false;
+        selectedFile=previousSelectedFile;
+        selectedDuration=previousDuration;
+        studioRendered=previousStudioRendered;
         preview.src=previousPreviewSrc;
         preview.load();
         URL.revokeObjectURL(nextUrl);
@@ -640,6 +646,7 @@
     neuralAnalysisController?.abort();
     neuralRenderController?.abort();
     neuralAnalysis=null;
+    neuralSourceFile=null;
     selectedNeuralClips.clear();
     neuralMontageButton.disabled=true;
     neuralMontageButton.textContent="Skapa montage av valda klipp";
