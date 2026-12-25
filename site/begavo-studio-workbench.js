@@ -49,6 +49,7 @@
       <button class="bw-btn" type="button" data-record-voice>🎙️ Spela in berättarröst</button>
       <button class="bw-btn" type="button" data-save>Spara utkast</button>
       <button class="bw-btn" type="button" data-open-draft>Öppna senaste utkast</button>
+      <span class="bw-muted" data-autosave role="status">Sparar ändringar automatiskt</span>
       <input type="file" accept="video/*" multiple hidden data-video-input>
       <input type="file" accept="audio/*" hidden data-audio-input>
       <input type="file" accept="image/*" multiple hidden data-image-input>
@@ -96,6 +97,7 @@
   let voiceStream = null;
   let voiceChunks = [];
   let captionRecognition = null;
+  let autosaveTimer = null;
   const $ = selector => root.querySelector(selector);
   const status = (message, error = false) => {
     const node = $("[data-status]");
@@ -107,6 +109,19 @@
     const percent = Math.max(0, Math.min(100, Math.round(value * 100)));
     bar.setAttribute("aria-valuenow", String(percent));
     bar.firstElementChild.style.width = percent + "%";
+  };
+  const scheduleAutosave = () => {
+    const indicator = $("[data-autosave]");
+    if (indicator) indicator.textContent = "Sparar ändringar…";
+    clearTimeout(autosaveTimer);
+    autosaveTimer = setTimeout(async () => {
+      try {
+        await engine.saveProject(project);
+        if (indicator) indicator.textContent = "Utkast sparat på enheten";
+      } catch (_) {
+        if (indicator) indicator.textContent = "Automatisk sparning kunde inte genomföras";
+      }
+    }, 700);
   };
   const activeClip = () => project.clips.find(clip => clip.id === activeClipId) || project.clips[0] || null;
   const refresh = () => {
@@ -178,6 +193,7 @@
       volume.addEventListener("input", () => {
         project = engine.setAudioTrackVolume(project, track.id, Number(volume.value) / 100);
         label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s · " + volume.value + "%";
+        scheduleAutosave();
       });
       const remove = document.createElement("button");
       remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
@@ -190,6 +206,7 @@
       audioList.appendChild(row);
     });
     if (!project.audioTracks.length) audioList.innerHTML = '<div class="bw-muted">Dina musik- och berättarröstspår visas här.</div>';
+    scheduleAutosave();
   };
   async function loadPreview(clip) {
     if (!clip) return;
@@ -357,7 +374,7 @@
       refresh();status("Klippet har delats vid pauspositionen.");
     } catch(error) { status(error.message,true); }
   });
-  $("[data-ratio]").addEventListener("change",event => { project.aspectRatio = event.target.value; });
+  $("[data-ratio]").addEventListener("change",event => { project.aspectRatio = event.target.value; scheduleAutosave(); });
   $("[data-dictate]").addEventListener("click", () => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
