@@ -861,7 +861,7 @@ test("validates and renders deterministic time-based motion effects", () => {
     beginPath(){}, arc(){calls.push("arc");}, fill(){calls.push("fill");}, moveTo(){}, lineTo(){}, stroke(){},
     set globalAlpha(v){}, set fillStyle(v){}, set strokeStyle(v){}, set lineWidth(v){}
   };
-  director.drawMotionFx(ctx, 720, 1280, "dust", 1.25);
+  director.drawMotionFx(ctx, 720, 1280, "dust", 1.25, 0.8, 0.7);
   assert.ok(calls.includes("arc"));
   calls.length=0;
   director.drawMotionFx(ctx, 720, 1280, "lightSweep", 2.5);
