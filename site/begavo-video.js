@@ -231,7 +231,8 @@
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
       updateVisualPreview();
       showVideoThumbnail(selectedFile);
-      setStatus("Videon är redo. Lägg till ett filter om du vill, eller gör videon klar.");
+      showStudioStage("capture");
+       setStatus("Videon är klar. Tryck på miniatyren för att förhandsgranska och redigera.");
     };
     preview.onerror=()=>setStatus("Utkastet är sparat på enheten, men videon kan inte läsas i den här webbläsaren. Prova ett MP4-klipp.",true);
     preview.src=URL.createObjectURL(selectedFile);
@@ -391,7 +392,8 @@
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
           showVideoThumbnail(selectedFile);
-          setStatus("Din video är redo. Lägg till ett filter om du vill, eller gör videon klar.");
+          showStudioStage("capture");
+           setStatus("Din video är klar. Tryck på miniatyren för att förhandsgranska och redigera.");
         };
         preview.onerror=()=>setStatus("Inspelningen finns sparad som utkast, men mobilen kan inte läsa videon. Försök med en annan inspelning.",true);
         preview.src=URL.createObjectURL(selectedFile);
