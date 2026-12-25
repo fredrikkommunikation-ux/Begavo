@@ -15,11 +15,15 @@
   const closeBtn = section.querySelector("[data-close-editor]");
   const form = section.querySelector("form");
   const fileInput = section.querySelector("#begavoVideoFile");
+  const storyImageInput = section.querySelector("#begavoStoryImages");
+  const storyBriefInput = section.querySelector("#begavoStoryBrief");
+  const storyImageStatus = section.querySelector("#begavoStoryImageStatus");
   const preview = section.querySelector("#begavoVideoPreview");
   const status = section.querySelector("[data-video-status]");
   const loginHint = section.querySelector("[data-video-login]");
   const refreshFeedBtn = section.querySelector("[data-refresh-feed]");
   let selectedFile = null;
+  let selectedImages = [];
   let selectedDuration = 0;
   let studioRendered = false;
   let audioContext = null;
@@ -39,7 +43,7 @@
     if(!selectedFile)return;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,textFont:form.querySelector("#begavoTextFont").value,textSize:form.querySelector("#begavoTextSize").value,textColor:form.querySelector("#begavoTextColor").value,textAlign:form.querySelector("#begavoTextAlign").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
+      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,textFont:form.querySelector("#begavoTextFont").value,textSize:form.querySelector("#begavoTextSize").value,textColor:form.querySelector("#begavoTextColor").value,textAlign:form.querySelector("#begavoTextAlign").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,storyImages:selectedImages,storyBrief:storyBriefInput.value,savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");const store=tx.objectStore("drafts");store.put({...values,kind:"original"},"original");store.delete("final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       return true;
@@ -51,6 +55,9 @@
       const values=await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readonly");const store=tx.objectStore("drafts");const req=store.get("final");req.onsuccess=()=>{if(req.result){resolve(req.result);return;}const original=store.get("original");original.onsuccess=()=>{if(original.result){resolve(original.result);return;}const legacy=store.get("current");legacy.onsuccess=()=>resolve(legacy.result);legacy.onerror=()=>reject(legacy.error);};original.onerror=()=>reject(original.error);};req.onerror=()=>reject(req.error);});
       db.close();
       if(!values?.file)return;
+      selectedImages=Array.isArray(values.storyImages)?values.storyImages:[];
+      storyBriefInput.value=values.storyBrief||"";
+      storyImageStatus.textContent=selectedImages.length?selectedImages.length+" bilder återställda från utkastet.":"Inga bilder valda.";
       selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
@@ -221,6 +228,19 @@
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   });
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
+
+  storyImageInput.addEventListener("change",async()=>{
+    const files=[...(storyImageInput.files||[])];
+    if(files.length>8){storyImageInput.value="";setStatus("Du kan lägga till högst 8 bilder åt gången.",true);return;}
+    if(files.some(file=>!file.type.startsWith("image/"))){storyImageInput.value="";setStatus("Välj endast bildfiler.",true);return;}
+    if(files.some(file=>file.size>8*1024*1024)){storyImageInput.value="";setStatus("Varje bild får vara högst 8 MB.",true);return;}
+    selectedImages=files;
+    storyImageStatus.textContent=files.length?files.length+" bilder valda – visas efter videoklippet i vald ordning.":"Inga bilder valda.";
+    studioRendered=false;
+    await saveDraft();
+    setStatus(files.length?"Bilderna är tillagda. Beskriv hur de ska visas och skapa sedan den färdiga videon.":"Bildvalet är rensat.");
+  });
+  storyBriefInput.addEventListener("input",()=>{studioRendered=false;saveDraft();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
