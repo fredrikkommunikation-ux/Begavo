@@ -21,7 +21,7 @@ A genuine diffusion-based video model cannot be hosted for free by a static webs
 
 ## Delivery sequence
 - [ ] Keep the existing local prototype isolated and clearly labelled.
-- [x] Add fail-closed client gates for image use, director image/prompt requests, and sampled video export; server moderation endpoint remains to be implemented and verified.
+- [x] Add fail-closed client gates for image use, director image/prompt requests, and full-video export; server moderation endpoint remains to be implemented and verified.
 - [ ] Build a provider-neutral job API and ComfyUI adapter, disabled until a GPU endpoint is configured.
 - [ ] Verify Wan 2.2 TI2V-5B checkpoint and dependency licenses; record exact hashes and notices.
 - [ ] Add automated tests for prompt/image moderation failures, timeouts, quota exhaustion, and output moderation.
