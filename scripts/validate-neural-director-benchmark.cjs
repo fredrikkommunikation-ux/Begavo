@@ -10,6 +10,21 @@ const REQUIRED_FIELDS = [
   "hasSpeech", "hasMusic", "language", "rightsReference",
   "annotationVersion", "split"
 ];
+const FORBIDDEN_KEYS = new Set([
+  "name", "fullName", "email", "phone", "address", "faceImage",
+  "faceEmbedding", "rawTranscript", "sourceUrl", "mediaUrl", "downloadUrl"
+]);
+const DIRECT_IDENTIFIER = /(?:https?:\/\/|www\.)|[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?\d[\d ()-]{7,}\d)/i;
+
+function containsForbiddenMetadata(value, pathName = "case") {
+  if (!value || typeof value !== "object") return false;
+  for (const [key, child] of Object.entries(value)) {
+    if (FORBIDDEN_KEYS.has(key)) return true;
+    if (DIRECT_IDENTIFIER.test(key)) return true;
+    if (child && typeof child === "object" && containsForbiddenMetadata(child, `${pathName}.${key}`)) return true;
+  }
+  return false;
+}
 
 function validateBenchmarkManifest(manifest) {
   const errors = [];
@@ -34,16 +49,21 @@ function validateBenchmarkManifest(manifest) {
   }
 
   const ids = new Set();
+  const mediaSplits = new Map();
   for (const [index, item] of manifest.cases.entries()) {
     const prefix = `cases[${index}]`;
     if (!item || typeof item !== "object" || Array.isArray(item)) {
       fail(`${prefix} must be an object.`);
       continue;
     }
+    if (containsForbiddenMetadata(item)) {
+      fail(`${prefix} contains direct identifiers, source URLs or prohibited personal/media fields.`);
+    }
     for (const field of REQUIRED_FIELDS) {
       if (!(field in item)) fail(`${prefix} is missing ${field}.`);
     }
-    if (typeof item.caseId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(item.caseId)) {
+    if (typeof item.caseId !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,79}$/.test(item.caseId) ||
+        DIRECT_IDENTIFIER.test(item.caseId)) {
       fail(`${prefix}.caseId must be an opaque identifier (1–80 safe characters).`);
     } else if (ids.has(item.caseId)) {
       fail(`${prefix}.caseId must be unique.`);
@@ -52,6 +72,13 @@ function validateBenchmarkManifest(manifest) {
     }
     if (typeof item.mediaSha256 !== "string" || !/^[a-f0-9]{64}$/i.test(item.mediaSha256)) {
       fail(`${prefix}.mediaSha256 must be a 64-character SHA-256 hex digest.`);
+    } else if (SPLITS.has(item.split)) {
+      const priorSplit = mediaSplits.get(item.mediaSha256);
+      if (priorSplit && priorSplit !== item.split) {
+        fail(`${prefix}.mediaSha256 leaks the same source media across dataset splits.`);
+      } else {
+        mediaSplits.set(item.mediaSha256, item.split);
+      }
     }
     if (!Number.isFinite(item.durationSeconds) || item.durationSeconds <= 0 || item.durationSeconds > 86400) {
       fail(`${prefix}.durationSeconds must be greater than 0 and at most 86400.`);
@@ -64,12 +91,13 @@ function validateBenchmarkManifest(manifest) {
     for (const flag of ["hasSpeech", "hasMusic"]) {
       if (typeof item[flag] !== "boolean") fail(`${prefix}.${flag} must be boolean.`);
     }
-    if (typeof item.language !== "string" || item.language.length > 35) {
-      fail(`${prefix}.language must be a short language tag or empty string.`);
+    if (typeof item.language !== "string" || item.language.length > 35 ||
+        (item.language && !/^[a-zA-Z]{2,3}(?:-[a-zA-Z0-9]{2,8})*$/.test(item.language))) {
+      fail(`${prefix}.language must be a short BCP-47 language tag or empty string.`);
     }
     if (typeof item.rightsReference !== "string" || !item.rightsReference.trim() ||
-        item.rightsReference.length > 200) {
-      fail(`${prefix}.rightsReference must identify documented consent or license evidence.`);
+        item.rightsReference.length > 200 || DIRECT_IDENTIFIER.test(item.rightsReference)) {
+      fail(`${prefix}.rightsReference must be an opaque reference to documented consent or license evidence, not a URL or personal identifier.`);
     }
     if (typeof item.annotationVersion !== "string" || !item.annotationVersion.trim() ||
         item.annotationVersion.length > 40) {
