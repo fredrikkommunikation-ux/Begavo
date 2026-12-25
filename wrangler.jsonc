@@ -21,6 +21,8 @@
     "not_found_handling": "404-page"
   },
   "vars": {
-    "NEURAL_AI_FREE_TIER_CONFIRMED": "true"
+    "NEURAL_AI_FREE_TIER_CONFIRMED": "true",
+    "SUPABASE_URL": "https://sgbtdwfiijfwfykolobn.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl"
   }
 }
