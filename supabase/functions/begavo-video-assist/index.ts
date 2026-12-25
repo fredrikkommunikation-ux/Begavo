@@ -91,8 +91,8 @@ Deno.serve(async (req: Request) => {
     const prompt = typeof body?.prompt === "string" ? body.prompt.trim().slice(0, 2000) : "";
     const mode = body?.mode === "edit" ? "edit" : "create";
     const videoDuration = Number(body?.video?.duration_seconds);
-    const frames = Array.isArray(body?.frames)
-      ? body.frames.filter((value: unknown) => typeof value === "string" && value.startsWith("data:image/jpeg;base64,") && value.length <= 550_000).slice(0, 4)
+    const frames: string[] = Array.isArray(body?.frames)
+      ? body.frames.filter((value: unknown): value is string => typeof value === "string" && value.startsWith("data:image/jpeg;base64,") && value.length <= 550_000).slice(0, 4)
       : [];
     if (prompt.length < 4) return json({ error: "Skriv eller prata in lite mer om videon du vill skapa." }, 400);
 
