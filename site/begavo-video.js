@@ -200,13 +200,15 @@
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
     preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
     showStudioStage("capture");
-    saveDraft().then(saved=>setStatus(saved?"Videon är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Videon är vald. Spara originalet på mobilen för att fortsätta."));
+    saveDraft().then(saved=>setStatus(saved?"Videon är sparad som utkast på den här enheten.":"Videon är vald."));
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
       if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;enableSaveVideo();showStudioStage("capture");return;}
       section.querySelector("#begavoTrimStart").value="0";
       section.querySelector("#begavoTrimEnd").value=String(Math.min(preview.duration,60));
       updateVisualPreview();
+      showStudioStage("edit");
+      setStatus("Videon är redo. Lägg till ett filter om du vill, eller gör videon klar.");
     };
     preview.onerror=()=>setStatus("Videon är vald och sparad, men mobilen kan inte visa en förhandsvisning av formatet här.",true);
   });
@@ -349,13 +351,15 @@
         if(typeof enableSaveVideo==="function")enableSaveVideo();
         selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
         showStudioStage("capture");
-        saveDraft().then(saved=>setStatus(saved?"Inspelningen är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Inspelningen finns i Studio. Spara originalet på mobilen för att fortsätta."));
+        saveDraft().then(saved=>setStatus(saved?"Inspelningen är sparad som utkast på den här enheten.":"Inspelningen är klar."));
         preview.onloadedmetadata=()=>{
           selectedDuration=preview.duration;
           if(!Number.isFinite(selectedDuration)||selectedDuration>maxDuration){selectedFile=null;selectedDuration=0;preview.hidden=true;enableSaveVideo();showStudioStage("capture");setStatus("Videon måste vara högst 60 sekunder.",true);return;}
           section.querySelector("#begavoTrimStart").value="0";
           section.querySelector("#begavoTrimEnd").value=String(Math.min(selectedDuration,60));
           updateVisualPreview();
+          showStudioStage("edit");
+          setStatus("Din video är redo. Lägg till ett filter om du vill, eller gör videon klar.");
         };
         preview.onerror=()=>setStatus("Inspelningen är sparad. Förhandsvisningen stöds inte av mobilen, men du kan fortfarande spara filen.",true);
       };
