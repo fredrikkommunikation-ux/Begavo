@@ -139,3 +139,12 @@ test("keeps personal audio uploads separate from the BEGAVO licensed library", (
   assert.equal(project.audioTracks[0].sourceType, "user-upload");
   assert.equal(project.audioTracks[0].license, null);
 });
+
+test("supports still-image clips as timed video scenes", () => {
+  const project = engine.addImageClip(engine.createProject(), {
+    id: "image-scene", assetId: "still-1", name: "Stillbild", duration: 5
+  });
+  assert.equal(project.clips[0].mediaType, "image");
+  assert.equal(project.clips[0].outPoint, 5);
+  assert.equal(project.duration, 5);
+});
