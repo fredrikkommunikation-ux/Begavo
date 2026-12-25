@@ -43,7 +43,8 @@
     <div class="bw-actions">
       <button class="bw-btn primary" type="button" data-add-video>＋ Lägg till video</button>
       <button class="bw-btn" type="button" data-add-image>▧ Lägg till bild</button>
-      <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>\n      <button class="bw-btn" type="button" data-record-voice>🎙️ Spela in berättarröst</button>
+      <button class="bw-btn" type="button" data-add-audio>♪ Lägg till egen musik</button>
+      <button class="bw-btn" type="button" data-record-voice>🎙️ Spela in berättarröst</button>
       <button class="bw-btn" type="button" data-save>Spara utkast</button>
       <button class="bw-btn" type="button" data-open-draft>Öppna senaste utkast</button>
       <input type="file" accept="video/*" multiple hidden data-video-input>
@@ -81,7 +82,10 @@
   let activeClipId = null;
   let activeVideoUrl = null;
   let exportedUrl = null;
-  let exportController = null;\n  let voiceRecorder = null;\n  let voiceStream = null;\n  let voiceChunks = [];
+  let exportController = null;
+  let voiceRecorder = null;
+  let voiceStream = null;
+  let voiceChunks = [];
   const $ = selector => root.querySelector(selector);
   const status = (message, error = false) => {
     const node = $("[data-status]");
@@ -323,7 +327,9 @@
     } catch(error) { status(error.message || "Exporten misslyckades.",true); }
     finally { exportController=null;button.textContent="Rendera färdig video"; }
   });
-  window.addEventListener("beforeunload", () => {\n    voiceRecorder?.state === "recording" && voiceRecorder.stop();\n    voiceStream?.getTracks().forEach(track => track.stop());
+  window.addEventListener("beforeunload", () => {
+    voiceRecorder?.state === "recording" && voiceRecorder.stop();
+    voiceStream?.getTracks().forEach(track => track.stop());
     if (activeVideoUrl) URL.revokeObjectURL(activeVideoUrl);
     if (exportedUrl) URL.revokeObjectURL(exportedUrl);
   }, { once:true });
