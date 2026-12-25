@@ -329,35 +329,6 @@
       });
       recorder.start(1000);
 
-      const audioNodes = [];
-      if (audioContext && audioDestination) {
-        for (const track of project.audioTracks) {
-          const asset = await loadAsset(track.assetId);
-          if (!asset?.blob) continue;
-          const decoded = await audioContext.decodeAudioData(await asset.blob.arrayBuffer());
-          const source = audioContext.createBufferSource();
-          const gain = audioContext.createGain();
-          source.buffer = decoded;
-          source.loop = Boolean(track.loop);
-          gain.gain.value = Math.max(0, Math.min(1, Number(track.volume) || 0));
-          source.connect(gain).connect(audioDestination);
-          const start = audioContext.currentTime + Math.max(0, Number(track.start) || 0);
-          const duration = Math.max(0.1, Number(track.duration) || decoded.duration);
-          if (track.fadeIn > 0) {
-            gain.gain.setValueAtTime(0, start);
-            gain.gain.linearRampToValueAtTime(track.volume, start + Math.min(track.fadeIn, duration));
-          }
-          if (track.fadeOut > 0) {
-            const fadeAt = Math.max(start, start + duration - track.fadeOut);
-            gain.gain.setValueAtTime(track.volume, fadeAt);
-            gain.gain.linearRampToValueAtTime(0, start + duration);
-          }
-          source.start(start, 0);
-          source.stop(start + duration);
-          audioNodes.push(source);
-        }
-      }
-
       let elapsed = 0;
       const total = project.duration || 0.1;
       for (let index = 0; index < project.clips.length; index++) {
@@ -397,7 +368,36 @@
           video.addEventListener("error", fail, { once: true });
           if (Math.abs(video.currentTime - clip.inPoint) < 0.02) ready();
         });
-        await video.play();
+        if (index === 0) {\n      const audioNodes = [];
+      if (audioContext && audioDestination) {
+        for (const track of project.audioTracks) {
+          const asset = await loadAsset(track.assetId);
+          if (!asset?.blob) continue;
+          const decoded = await audioContext.decodeAudioData(await asset.blob.arrayBuffer());
+          const source = audioContext.createBufferSource();
+          const gain = audioContext.createGain();
+          source.buffer = decoded;
+          source.loop = Boolean(track.loop);
+          gain.gain.value = Math.max(0, Math.min(1, Number(track.volume) || 0));
+          source.connect(gain).connect(audioDestination);
+          const start = audioContext.currentTime + Math.max(0, Number(track.start) || 0);
+          const duration = Math.max(0.1, Number(track.duration) || decoded.duration);
+          if (track.fadeIn > 0) {
+            gain.gain.setValueAtTime(0, start);
+            gain.gain.linearRampToValueAtTime(track.volume, start + Math.min(track.fadeIn, duration));
+          }
+          if (track.fadeOut > 0) {
+            const fadeAt = Math.max(start, start + duration - track.fadeOut);
+            gain.gain.setValueAtTime(track.volume, fadeAt);
+            gain.gain.linearRampToValueAtTime(0, start + duration);
+          }
+          source.start(start, 0);
+          source.stop(start + duration);
+          audioNodes.push(source);
+        }
+      }
+
+        }\n        await video.play();
         const clipDuration = (clip.outPoint - clip.inPoint) / video.playbackRate;
         const clipStart = performance.now();
         await new Promise((resolve, reject) => {
