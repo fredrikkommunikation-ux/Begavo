@@ -383,6 +383,32 @@
             throw new Error("Stillbildsrendering stöds inte i den här webbläsaren.");
           }
           const bitmap = await createImageBitmap(asset.blob);
+          if (index === 0 && audioContext && audioDestination) {
+            for (const track of project.audioTracks) {
+              const audioAsset = await loadAsset(track.assetId);
+              if (!audioAsset?.blob) continue;
+              const decoded = await audioContext.decodeAudioData(await audioAsset.blob.arrayBuffer());
+              const source = audioContext.createBufferSource();
+              const gain = audioContext.createGain();
+              source.buffer = decoded;
+              source.loop = Boolean(track.loop);
+              gain.gain.value = Math.max(0, Math.min(1, Number(track.volume) || 0));
+              source.connect(gain).connect(audioDestination);
+              const start = audioContext.currentTime + Math.max(0, Number(track.start) || 0);
+              const duration = Math.max(0.1, Number(track.duration) || decoded.duration);
+              if (track.fadeIn > 0) {
+                gain.gain.setValueAtTime(0, start);
+                gain.gain.linearRampToValueAtTime(track.volume, start + Math.min(track.fadeIn, duration));
+              }
+              if (track.fadeOut > 0) {
+                const fadeAt = Math.max(start, start + duration - track.fadeOut);
+                gain.gain.setValueAtTime(track.volume, fadeAt);
+                gain.gain.linearRampToValueAtTime(0, start + duration);
+              }
+              source.start(start, 0);
+              source.stop(start + duration);
+            }
+          }
           const clipDuration = clip.outPoint - clip.inPoint;
           const clipStart = performance.now();
           await new Promise((resolve, reject) => {
