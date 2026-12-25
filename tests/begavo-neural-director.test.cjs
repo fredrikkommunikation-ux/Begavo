@@ -390,3 +390,9 @@ test("mixes optional Studio soundtrack with the original montage audio", () => {
   assert.match(studioSource, /soundtrack:section\.querySelector\("#begavoSoundtrack"\)\.value/);
   assert.match(studioSource, /musicVolume:Math\.max\(0,Math\.min\(1/);
 });
+
+
+test("starts montage soundtrack at the first clip instead of during source seeking", () => {
+  assert.match(source, /await playWithAbort\(video, signal\);\s*if \(index === 0\) scheduleMusic\(\)/);
+  assert.match(source, /const musicStartAt = audioContext\.currentTime \+ \.05/);
+});
