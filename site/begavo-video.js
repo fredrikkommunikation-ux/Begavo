@@ -20,6 +20,7 @@
   const loginHint = section.querySelector("[data-video-login]");
   const refreshFeedBtn = section.querySelector("[data-refresh-feed]");
   let selectedFile = null;
+  let aiIntent = "create";
   let selectedDuration = 0;
   let studioRendered = false;
   let audioContext = null;
@@ -51,7 +52,7 @@
       const values=await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readonly");const store=tx.objectStore("drafts");const req=store.get("final");req.onsuccess=()=>{if(req.result){resolve(req.result);return;}const original=store.get("original");original.onsuccess=()=>{if(original.result){resolve(original.result);return;}const legacy=store.get("current");legacy.onsuccess=()=>resolve(legacy.result);legacy.onerror=()=>reject(legacy.error);};original.onerror=()=>reject(original.error);};req.onerror=()=>reject(req.error);});
       db.close();
       if(!values?.file)return;
-      selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});
+      selectedFile=values.file instanceof File?values.file:new File([values.file],"begavo-utkast.webm",{type:values.file.type||"video/webm"});aiIntent="edit";
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
       preview.hidden=false;
@@ -78,7 +79,52 @@
   const setStatus = (message, error=false) => { status.textContent = message; status.dataset.error = error ? "1" : "0"; };
   const promptDescription=section.querySelector("#begavoPromptDescription");
   const voicePromptButton=section.querySelector("[data-voice-prompt]");
-  if(promptDescription){promptDescription.addEventListener("input",()=>saveDraft());promptDescription.addEventListener("change",()=>saveDraft());}
+  const aiPlanButton=section.querySelector("[data-ai-plan]");
+  const aiPlanResult=section.querySelector("[data-ai-plan-result]");
+  const promptStorageKey="begavo-studio-ai-prompt";
+  try{const savedPrompt=localStorage.getItem(promptStorageKey);if(promptDescription&&savedPrompt)promptDescription.value=savedPrompt;}catch(_){}
+  const persistPrompt=()=>{try{localStorage.setItem(promptStorageKey,promptDescription?.value||"");}catch(_){};saveDraft();};
+  if(promptDescription){promptDescription.addEventListener("input",persistPrompt);promptDescription.addEventListener("change",persistPrompt);}
+  if(aiPlanButton)aiPlanButton.addEventListener("click",async()=>{
+    const prompt=promptDescription?.value.trim()||"";
+    if(prompt.length<4){setStatus("Skriv eller prata in vad du vill skapa först.",true);promptDescription?.focus();return;}
+    const client=getClient();
+    if(!client){setStatus("AI-assistenten kan inte ansluta just nu. Försök igen senare.",true);return;}
+    aiPlanButton.disabled=true;
+    const originalLabel=aiPlanButton.textContent;
+    aiPlanButton.textContent="✨ AI-regissören planerar…";
+    if(aiPlanResult){aiPlanResult.hidden=false;aiPlanResult.textContent="AI:n bygger din filmidé. Det kan ta en liten stund.";}
+    try{
+      const {data:{session}}=await client.auth.getSession();
+      if(!session){throw new Error("Logga in för att använda AI-regissören.");}
+      const {data,error}=await client.functions.invoke("begavo-video-assist",{
+        body:{prompt,mode:selectedFile?"edit":aiIntent,video:{duration_seconds:selectedDuration}}
+      });
+      if(error)throw error;
+      if(!data?.success||!data?.plan)throw new Error(data?.error||"AI-planen kunde inte skapas.");
+      const plan=data.plan;
+      const shots=Array.isArray(plan.shots)?plan.shots:[];
+      const shotHtml=shots.map((shot,index)=>"<li><strong>"+esc(shot.seconds)+" s · "+esc(shot.visual)+"</strong><br>"+esc(shot.camera)+"<br>"+(shot.on_screen_text?"Text: "+esc(shot.on_screen_text):"")+"</li>").join("");
+      const steps=Array.isArray(plan.edit_steps)?plan.edit_steps:[];
+      const stepHtml=steps.map(step=>"<li>"+esc(step)+"</li>").join("");
+      aiPlanResult.innerHTML="<h3>🎬 "+esc(plan.title)+"</h3><p>"+esc(plan.summary)+"</p><p><strong>Format:</strong> "+esc(plan.aspect_ratio)+" · <strong>Längd:</strong> "+esc(plan.duration_seconds)+" sekunder</p><p><strong>Stil:</strong> "+esc(plan.visual_style)+"</p><p><strong>Musikkänsla:</strong> "+esc(plan.music_mood)+"</p>"+(plan.voiceover?"<p><strong>Berättarröst:</strong> "+esc(plan.voiceover)+"</p>":"")+(shotHtml?"<strong>Scener</strong><ol>"+shotHtml+"</ol>":"")+(stepHtml?"<strong>Redigeringsförslag</strong><ol>"+stepHtml+"</ol>":"")+"<p><strong>Viktigt:</strong> AI-planen är klar, men själva videon har ännu inte renderats.</p><button type='button' data-use-ai-prompt>Använd den förbättrade AI-instruktionen</button>";
+      aiPlanResult.dataset.generationPrompt=plan.generation_prompt||"";
+      if(Array.isArray(plan.questions)&&plan.questions.length)aiPlanResult.insertAdjacentHTML("beforeend","<p><strong>För ännu bättre resultat:</strong> "+plan.questions.map(esc).join(" · ")+"</p>");
+      setStatus("Din AI-filmplan är klar. Du kan finslipa instruktionen och fortsätta.");
+      saveDraft();
+    }catch(error){
+      if(aiPlanResult){aiPlanResult.textContent=error?.message||"AI-assistenten är inte tillgänglig just nu.";}
+      setStatus(error?.message||"AI-assistenten kunde inte skapa en plan.",true);
+    }finally{
+      aiPlanButton.disabled=false;aiPlanButton.textContent=originalLabel;
+    }
+  });
+  aiPlanResult?.addEventListener("click",event=>{
+    if(event.target?.closest("[data-use-ai-prompt]")){
+      const improved=aiPlanResult.dataset.generationPrompt||"";
+      if(improved&&promptDescription){promptDescription.value=improved;persistPrompt();setStatus("Den förbättrade instruktionen har lagts in. Du kan ändra den när du vill.");}
+    }
+  });
   if(voicePromptButton)voicePromptButton.addEventListener("click",()=>{
     const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SpeechRecognition){setStatus("Röstinmatning stöds inte i den här webbläsaren. Skriv instruktionen i rutan i stället.",true);return;}
@@ -88,7 +134,7 @@
     voicePromptButton.disabled=true;voicePromptButton.textContent="🎙️ Lyssnar…";
     recognition.onresult=event=>{
       const spoken=Array.from(event.results||[]).map(result=>result[0]?.transcript||"").join(" ").trim();
-      if(spoken){promptDescription.value=(promptDescription.value.trim()?promptDescription.value.trim()+" ":"")+spoken;saveDraft();setStatus("Din talade instruktion är infogad. Läs igenom och ändra texten om du vill.");}
+      if(spoken){promptDescription.value=(promptDescription.value.trim()?promptDescription.value.trim()+" ":"")+spoken;persistPrompt();setStatus("Din talade instruktion är infogad. Läs igenom och ändra texten om du vill.");}
     };
     recognition.onerror=event=>setStatus(event.error==="not-allowed"?"Mikrofonåtkomst nekades. Tillåt mikrofonen i webbläsaren eller skriv instruktionen.":"Kunde inte tolka talet. Försök igen eller skriv instruktionen.",true);
     recognition.onend=()=>{voicePromptButton.disabled=false;voicePromptButton.textContent="🎙️ Prata in instruktion";};
@@ -115,13 +161,26 @@
     thumbnailVideo.load();
     thumbnailButton.hidden=false;
   }
-  thumbnailButton.addEventListener("click",()=>{if(selectedFile)showStudioStage("edit");});
+  thumbnailButton.addEventListener("click",()=>{if(selectedFile){aiIntent="edit";showStudioStage("edit");}});
   function showStudioStage(name){
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
+    const exportActions=section.querySelector(".begavo-primary-finish");
+    if(exportActions)exportActions.hidden=name==="edit"&&!selectedFile;
     if(typeof enableSaveVideo==="function")enableSaveVideo();
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   }
+  section.querySelector("[data-start-ai-prompt]")?.addEventListener("click",()=>{
+    aiIntent="create";
+    selectedFile=null;
+    preview.pause();
+    preview.removeAttribute("src");
+    preview.hidden=true;
+    const input=section.querySelector("#begavoPromptDescription");
+    showStudioStage("edit");
+    setStatus("Beskriv din idé. AI-regissören hjälper dig att göra en filmplan.");
+    input?.focus();
+  });
   async function saveFinalDraft(){
     if(!selectedFile)return false;
     try{
@@ -246,6 +305,7 @@
   closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
+    if(selectedFile)aiIntent="edit";
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
     if(typeof enableSaveVideo==="function")enableSaveVideo();
     selectedDuration=0;studioRendered=false;
