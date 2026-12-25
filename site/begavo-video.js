@@ -587,6 +587,10 @@
       await saveDraft();
       const blob=await director.renderPlanToBlob(sourceFile,plan,{
         width,height,fps:30,transitionSeconds:.18,timeoutMs:300000,signal,
+        filter:section.querySelector("#begavoVideoFilter").value,
+        effect:section.querySelector("#begavoAIEffect").value,
+        overlayText:section.querySelector("#begavoOverlayText").value,
+        textPosition:section.querySelector("#begavoTextPosition").value,
         onProgress:progress=>{
           if(progress.phase==="rendering")neuralStatus.textContent="Skapar montage · klipp "+progress.clip+" av "+progress.clips+" · "+Math.round(progress.ratio*100)+" %";
         }
