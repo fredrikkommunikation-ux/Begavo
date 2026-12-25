@@ -279,7 +279,7 @@
     video.muted = false;
     video.src = url;
     let canvas, canvasStream, audioContext, audioDestination, recorder, rafId, timeoutId;
-    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null, musicNodes = [];
+    let sourceNode, chunks = [], finishedPromise = null, captureTracks = null, recorderFailure = null, musicNodes = [], musicScheduled = false;
     const onTrackEnded = () => controller.abort();
     const cleanup = () => {
       if (captureTracks) captureTracks.videoTracks.concat(captureTracks.audioTracks).forEach(track => {
@@ -325,7 +325,9 @@
       audioDestination = audioContext.createMediaStreamDestination();
       sourceNode = audioContext.createMediaElementSource(video);
       sourceNode.connect(audioDestination);
-      const musicPatterns = {
+      const scheduleMusic = () => {
+        if (musicScheduled) return;
+        musicScheduled = true;
         pulse: [110,0,165,0,110,0,196,0],
         calm: [220,0,261.63,0,196,0,261.63,0],
         electro: [55,0,82.4,0,110,0,82.4,0]
@@ -354,6 +356,7 @@
           musicNodes.push(oscillator, envelope);
         }
       }
+      };
       canvasStream = canvas.captureStream(fps);
       const stream = new window.MediaStream([
         ...canvasStream.getVideoTracks(),
@@ -440,6 +443,7 @@
         const clip = validated.clips[index];
         await seekTo(video, clip.sourceStart, { seekTimeoutMs: 12000 }, signal);
         await playWithAbort(video, signal);
+        if (index === 0) scheduleMusic();
         await new Promise((resolve, reject) => {
           let lastTime = video.currentTime;
           let stalledAt = performance.now();
