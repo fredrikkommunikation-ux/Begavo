@@ -12,9 +12,12 @@ on:
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
-      - "feature/neural-director-local-analysis"
+      - main
     paths:
       - "site/begavo-neural-director.js"
+      - "site/neural-video-engine.js"
+      - "site/neural-director-lab.html"
+      - "docs/neural-video-engine-free-stack.md"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
@@ -34,3 +37,7 @@ jobs:
           node-version: 20
       - name: Parse-check local Neural Video Engine
         run: node --check site/neural-video-engine.js
+      - name: Extract and parse-check Neural Director browser script
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
+          node --check /tmp/neural-director-inline.js
