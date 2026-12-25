@@ -1,29 +1,37 @@
-# BEGAVO Video API — private development
+# BEGAVO Video API — cost-safe private development
 
-The first server-side API foundation lives in `workers/begavo-video-api.js`.
+The API route is currently a **fail-closed stub** in `workers/begavo-video-api.js`.
 
-## Safety defaults
+## Verified safety behavior in this code
 
-- Generation is OFF unless `BEGAVO_VIDEO_ENABLED=true`.
-- A server-side `BEGAVO_VIDEO_TOKEN` is required. Never put this token in browser JavaScript.
-- The model must be explicitly configured and allow-listed.
-- Prompts are validated and are not written to logs.
-- The endpoint is not deployed or connected to the public Studio.
+- Every generation request returns HTTP 503.
+- The request body is not parsed.
+- There is no model allow-list, AI binding use, provider credential, GPU call, storage write, queue, or outbound network request.
+- No third-party video provider can be invoked by this worker code.
+- Unknown routes and methods are rejected.
+- Browser origins are restricted to the BEGAVO website; CORS is not authentication.
+- Responses are marked no-store and noindex.
 
-## Provider and cost decision
+## Preview warning
 
-Do not enable a video model until the owner has approved the provider and cost model. Cloudflare's current model catalogue includes third-party video models, but these are not free: its published examples list xAI Grok Imagine Video at $0.05/second for 480p and $0.07/second for 720p, and Vidu Q3 Turbo at $0.04/second for 540p and $0.06/second for 720p. Cloudflare Workers AI has a free daily allocation for some inference, but that does not make third-party video generation free.
+Cloudflare Worker Preview URLs are public by default unless Cloudflare Access is configured. Do not put secrets or private data in preview settings, and do not treat an obscure URL as access control. The preview should remain a harmless disabled stub until access is protected.
 
-The API therefore has a hard off-switch and makes no generation calls by default.
+## Cost policy
 
-## Next engineering steps
+- Keep the Cloudflare account on the Free plan.
+- Never switch to Workers Paid, enable paid AI models, buy credits, rent a GPU, create billable resources, or enable recurring services without the owner's explicit approval.
+- Cloudflare Workers Free has finite daily request/CPU limits. Reaching a free limit should cause requests to fail, not trigger an upgrade.
+- Workers AI has a daily free allocation, but paid usage can apply on paid plans and some models require billing. A free allowance is not a guarantee of unlimited free generation.
+- No external text-to-video provider is approved for use.
 
-1. Decide on a genuinely free, commercially usable generation route or explicitly approve a per-second provider budget.
-2. Add an authenticated server-to-server bridge from BEGAVO's existing Supabase auth; never expose the API token or service-role credentials to the browser.
-3. Add image-to-video and video-edit/extend operations after the first text-to-video path is tested.
-4. Integrate the text/voice prompt UI in Studio only after the backend path is secure and cost-approved.
-5. Test generation, output retrieval, mobile playback, export and failure recovery before any public launch.
+## Next free-first engineering work
 
-## Current scope
+1. Build browser-side editing with native media APIs and FFmpeg only where it can run within the user's device/browser limits.
+2. Add local prompt/storyboard helpers that do not call paid inference APIs.
+3. Keep uploads, storage and exports local to the device by default.
+4. Evaluate open-weight video models only for a machine the owner already controls; do not rent compute.
+5. Before any future server-side generation, require a separate security review, verified commercial licence, explicit cost ceiling, quotas, and owner approval.
 
-This is backend groundwork only. It does not yet generate videos, it is not deployed, and the public BEGAVO Video entry points remain hidden during development.
+## Current status
+
+A Cloudflare Preview deployment was reported by the GitHub PR bot. That means a preview URL exists; it does not mean generation is enabled. The worker code in this branch is deliberately non-generative and makes no provider calls.
