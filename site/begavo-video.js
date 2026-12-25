@@ -39,7 +39,7 @@
     if(!selectedFile)return;
     try{
       const db=await openDraftDb();
-      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
+      const values={file:selectedFile,title:form.querySelector("#begavoVideoTitle").value,caption:form.querySelector("#begavoVideoCaption").value,overlay:form.querySelector("#begavoOverlayText").value,filter:form.querySelector("#begavoVideoFilter").value,effect:form.querySelector("#begavoAIEffect").value,soundtrack:form.querySelector("#begavoSoundtrack").value,transition:form.querySelector("#begavoTransition").value,trimStart:form.querySelector("#begavoTrimStart").value,trimEnd:form.querySelector("#begavoTrimEnd").value,aspectRatio:form.querySelector("#begavoAspectRatio").value,playbackSpeed:form.querySelector("#begavoPlaybackSpeed").value,textPosition:form.querySelector("#begavoTextPosition").value,textFont:form.querySelector("#begavoTextFont").value,textSize:form.querySelector("#begavoTextSize").value,textColor:form.querySelector("#begavoTextColor").value,textAlign:form.querySelector("#begavoTextAlign").value,originalVolume:form.querySelector("#begavoOriginalVolume").value,musicVolume:form.querySelector("#begavoMusicVolume").value,faceFilter:form.querySelector("#begavoFaceFilter").value,exportQuality:form.querySelector("#begavoExportQuality").value,savedAt:Date.now()};
       await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");const store=tx.objectStore("drafts");store.put({...values,kind:"original"},"original");store.delete("final");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});
       db.close();
       return true;
@@ -55,8 +55,8 @@
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
-        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
+      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoTextFont","begavoTextSize","begavoTextColor","begavoTextAlign","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
+        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoTextFont:"textFont",begavoTextSize:"textSize",begavoTextColor:"textColor",begavoTextAlign:"textAlign",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=(id==="begavoAIEffect"&&["portraitGlow","soft"].includes(values[key]))?"none":values[key];
       });
       preview.onloadedmetadata=()=>{
@@ -470,6 +470,10 @@
     const exportQuality=section.querySelector("#begavoExportQuality").value==="720"?"720":"1080";
     const playbackSpeed=Math.max(.5,Math.min(2,Number(section.querySelector("#begavoPlaybackSpeed").value)||1));
     const textPosition=section.querySelector("#begavoTextPosition").value;
+    const textFont=section.querySelector("#begavoTextFont").value;
+    const textSize=section.querySelector("#begavoTextSize").value;
+    const textColor=section.querySelector("#begavoTextColor").value;
+    const textAlign=section.querySelector("#begavoTextAlign").value;
     const originalVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoOriginalVolume").value)/100));
     const musicVolume=Math.max(0,Math.min(1,Number(section.querySelector("#begavoMusicVolume").value)/100));
     if(trimEnd<=trimStart||trimEnd-trimStart>maxDuration){setStatus("Kontrollera klippets start och slut.",true);exportButton.disabled=false;return;}
@@ -557,13 +561,16 @@
           }
         }
         if(overlay){
+          const sizeScale={small:.024,medium:.033,large:.045,xlarge:.058}[textSize]||.033;
+          const fontWeight=["Anton","Archivo Black","Bebas Neue","Impact"].includes(textFont)?"400":"700";
           ctx2d.fillStyle="rgba(0,0,0,.52)";const bandY=textPosition==="top"?Math.round(ch*.07):textPosition==="center"?Math.round(ch*.42):Math.round(ch*.82);
           ctx2d.fillRect(cw*.035,bandY,cw*.93,ch*.13);
-          ctx2d.fillStyle="#f1ce86";ctx2d.font=`bold ${Math.round(ch*.033)}px Arial`;ctx2d.textAlign="center";
-          const words=overlay.split(/\s+/);let line="",lines=[];
+          ctx2d.fillStyle=textColor;ctx2d.font=`${fontWeight} ${Math.round(ch*sizeScale)}px "${textFont}", sans-serif`;ctx2d.textAlign=textAlign;
+          const words=overlay.split(/\\s+/);let line="",lines=[];
           for(const word of words){const test=line?line+" "+word:word;if(ctx2d.measureText(test).width>cw*.86&&line){lines.push(line);line=word;}else line=test;}
           if(line)lines.push(line);
-          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,cw/2,bandY+ch*.055+i*ch*.045));
+          const x=textAlign==="left"?cw*.075:textAlign==="right"?cw*.925:cw/2;
+          lines.slice(0,2).forEach((value,i)=>ctx2d.fillText(value,x,bandY+ch*.055+i*ch*.045));
         }
         // Permanent, discreet BEGAVO brand mark embedded in every exported video.
         ctx2d.save();
@@ -715,7 +722,7 @@
   faceFilterControl.addEventListener("input",()=>{updateFaceStickerPreview();saveDraft();});
   faceFilterControl.addEventListener("change",updateFaceStickerPreview);
   updateFaceStickerPreview();
-  ["#begavoVideoTitle","#begavoVideoCaption","#begavoOverlayText","#begavoVideoFilter","#begavoAIEffect","#begavoSoundtrack","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
+  ["#begavoVideoTitle","#begavoVideoCaption","#begavoOverlayText","#begavoTextFont","#begavoTextSize","#begavoTextColor","#begavoTextAlign","#begavoVideoFilter","#begavoAIEffect","#begavoSoundtrack","#begavoTransition","#begavoTrimStart","#begavoTrimEnd"].forEach(selector=>{
     const control=section.querySelector(selector);
     control.addEventListener("input",()=>{updateVisualPreview();saveDraft();});
     control.addEventListener("change",saveDraft);
