@@ -204,6 +204,40 @@
         label.textContent = (index + 1) + ". " + track.name + " · " + Number(track.duration).toFixed(1) + " s · " + volume.value + "%";
         scheduleAutosave(true);
       });
+      const fadeIn = document.createElement("input");
+      fadeIn.type = "number";fadeIn.min = "0";fadeIn.max = String(track.duration);fadeIn.step = "0.1";
+      fadeIn.value = String(Number(track.fadeIn) || 0);
+      fadeIn.title = "Tona in ljudet (sekunder)";
+      fadeIn.setAttribute("aria-label", "Tona in " + track.name + " i sekunder");
+      fadeIn.style.cssText = "width:76px;min-width:64px;padding:8px;border-radius:8px";
+      fadeIn.addEventListener("change", () => {
+        try {
+          project = engine.setAudioTrackFades(project, track.id, Number(fadeIn.value), Number(fadeOut.value));
+          fadeIn.value = String(project.audioTracks.find(item => item.id === track.id).fadeIn);
+          scheduleAutosave(true);
+          status("Ljudets intoning har uppdaterats.");
+        } catch (error) { status(error.message, true); }
+      });
+      const fadeOut = document.createElement("input");
+      fadeOut.type = "number";fadeOut.min = "0";fadeOut.max = String(track.duration);fadeOut.step = "0.1";
+      fadeOut.value = String(Number(track.fadeOut) || 0);
+      fadeOut.title = "Tona ut ljudet (sekunder)";
+      fadeOut.setAttribute("aria-label", "Tona ut " + track.name + " i sekunder");
+      fadeOut.style.cssText = "width:76px;min-width:64px;padding:8px;border-radius:8px";
+      fadeOut.addEventListener("change", () => {
+        try {
+          project = engine.setAudioTrackFades(project, track.id, Number(fadeIn.value), Number(fadeOut.value));
+          fadeOut.value = String(project.audioTracks.find(item => item.id === track.id).fadeOut);
+          scheduleAutosave(true);
+          status("Ljudets uttoning har uppdaterats.");
+        } catch (error) { status(error.message, true); }
+      });
+      const fadeInLabel = document.createElement("label");
+      fadeInLabel.textContent = "In (s)";fadeInLabel.appendChild(fadeIn);
+      const fadeOutLabel = document.createElement("label");
+      fadeOutLabel.textContent = "Ut (s)";fadeOutLabel.appendChild(fadeOut);
+      fadeInLabel.style.cssText = "display:flex;align-items:center;gap:4px;font-size:12px";
+      fadeOutLabel.style.cssText = "display:flex;align-items:center;gap:4px;font-size:12px";
       const remove = document.createElement("button");
       remove.type = "button";remove.className = "bw-btn";remove.textContent = "Ta bort";
       remove.addEventListener("click", () => {
@@ -211,7 +245,7 @@
         refresh();
         status("Ljudspåret har tagits bort från filmen. Originalfilen finns kvar i utkastet.");
       });
-      row.append(label, volume, remove);
+      row.append(label, volume, fadeInLabel, fadeOutLabel, remove);
       audioList.appendChild(row);
     });
     if (!project.audioTracks.length) audioList.innerHTML = '<div class="bw-muted">Dina musik- och berättarröstspår visas här.</div>';
