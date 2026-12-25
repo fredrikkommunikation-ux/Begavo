@@ -328,22 +328,24 @@
       const scheduleMusic = () => {
         if (musicScheduled) return;
         musicScheduled = true;
-        pulse: [110,0,165,0,110,0,196,0],
-        calm: [220,0,261.63,0,196,0,261.63,0],
-        electro: [55,0,82.4,0,110,0,82.4,0]
-      };
-      const notes = musicPatterns[soundtrack];
-      if (notes && musicVolume > 0) {
+        const musicPatterns = {
+          pulse: [110,0,165,0,110,0,196,0],
+          calm: [220,0,261.63,0,196,0,261.63,0],
+          electro: [55,0,82.4,0,110,0,82.4,0]
+        };
+        const notes = musicPatterns[soundtrack];
+        if (!notes || musicVolume <= 0) return;
         const musicGain = audioContext.createGain();
         musicGain.gain.value = musicVolume;
         musicGain.connect(audioDestination);
         musicNodes.push(musicGain);
+        const musicStartAt = audioContext.currentTime + .05;
         for (let beat = 0; beat * .3 < validated.outputDuration; beat++) {
           const frequency = notes[beat % notes.length];
           if (!frequency) continue;
           const oscillator = audioContext.createOscillator();
           const envelope = audioContext.createGain();
-          const startAt = audioContext.currentTime + beat * .3;
+          const startAt = musicStartAt + beat * .3;
           oscillator.type = soundtrack === "calm" ? "sine" : "triangle";
           oscillator.frequency.setValueAtTime(frequency, startAt);
           envelope.gain.setValueAtTime(.0001, startAt);
@@ -355,7 +357,6 @@
           oscillator.stop(startAt + .25);
           musicNodes.push(oscillator, envelope);
         }
-      }
       };
       canvasStream = canvas.captureStream(fps);
       const stream = new window.MediaStream([
