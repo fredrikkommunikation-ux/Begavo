@@ -73,7 +73,7 @@
   function refreshTimeline(project) {
     let cursor = 0;
     project.clips = project.clips.map((clip, index) => {
-      const duration = Math.max(0, clip.outPoint - clip.inPoint);
+      const duration = Math.max(0, (clip.outPoint - clip.inPoint) / Math.max(0.25, Number(clip.playbackRate) || 1));
       const next = { ...clip, order: index, timelineStart: cursor, timelineEnd: cursor + duration };
       cursor += duration;
       return next;
@@ -176,6 +176,39 @@
       end,
       position: ["top", "center", "bottom"].includes(input.position) ? input.position : "bottom"
     });
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  function addAudioTrack(project, input) {
+    assertProject(project);
+    const next = clone(project);
+    const start = Math.max(0, Number(input?.start) || 0);
+    const duration = Number(input?.duration);
+    const volume = Number(input?.volume ?? 1);
+    if (!input?.assetId || !Number.isFinite(duration) || duration <= 0 ||
+        !Number.isFinite(volume) || volume < 0 || volume > 1) {
+      throw new RangeError("BEGAVO Timeline: kontrollera ljudspårets källa, längd och volym.");
+    }
+    next.audioTracks.push({
+      id: input.id || makeId("audio"),
+      assetId: String(input.assetId),
+      name: String(input.name || "Ljudspår").slice(0, 120),
+      start,
+      duration,
+      volume,
+      loop: Boolean(input.loop),
+      fadeIn: Math.max(0, Number(input.fadeIn) || 0),
+      fadeOut: Math.max(0, Number(input.fadeOut) || 0)
+    });
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  function removeAudioTrack(project, trackId) {
+    assertProject(project);
+    const next = clone(project);
+    next.audioTracks = next.audioTracks.filter(track => track.id !== trackId);
     next.updatedAt = new Date().toISOString();
     return next;
   }
