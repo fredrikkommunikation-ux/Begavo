@@ -226,6 +226,7 @@ def get_job(job_id: str, authorization: str | None = Header(default=None)):
 @app.get("/v1/jobs/{job_id}/video")
 def get_video(job_id: str, authorization: str | None = Header(default=None)):
     auth(authorization)
+    cleanup_jobs()
     with jobs_lock:
         job = jobs.get(job_id)
     if not job or job.get("status") != "completed" or job.get("moderation", {}).get("coverage") != "all_frames":
