@@ -39,52 +39,37 @@ test("video moderation fails closed when provider is not configured", async () =
   assert.equal((await response.json()).approved, false);
 });
 
-test("video moderation accepts only a complete successful all-frame scan", async () => {
+test("video moderation remains blocked until Cloudflare can scan every frame", async () => {
+  let externalCalled = false;
   const originalFetch = globalThis.fetch;
-  let calledUrl = "";
-  globalThis.fetch = async (url, init) => {
-    calledUrl = String(url);
-    assert.equal(init.method, "POST");
-    assert.equal(init.headers.authorization, "Bearer test-secret");
-    return new Response(JSON.stringify({
-      status: "success",
-      summary: { action: "accept" },
-      unchecked: [],
-      scannedFrames: 49
-    }), { status: 200, headers: { "content-type": "application/json" } });
-  };
+  globalThis.fetch = async () => { externalCalled = true; throw new Error("External moderation is forbidden"); };
   try {
     const response = await worker.fetch(makeVideoRequest(), {
       MODERATION_API_URL: "https://moderator.example",
       MODERATION_API_KEY: "test-secret"
     });
-    assert.equal(calledUrl, "https://moderator.example/v1/video");
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      approved: true,
-      coverage: "all_frames",
-      scannedFrames: 49
-    });
+    assert.equal(response.status, 503);
+    const body = await response.json();
+    assert.equal(body.approved, false);
+    assert.equal(body.coverage, "none");
+    assert.equal(externalCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("video moderation rejects incomplete scans even when provider says accept", async () => {
+test("video moderation never trusts an external provider or incomplete frame coverage", async () => {
+  let externalCalled = false;
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    status: "success",
-    summary: { action: "accept" },
-    unchecked: [17],
-    scannedFrames: 48
-  }), { status: 200, headers: { "content-type": "application/json" } });
+  globalThis.fetch = async () => { externalCalled = true; throw new Error("External moderation is forbidden"); };
   try {
     const response = await worker.fetch(makeVideoRequest(), {
       MODERATION_API_URL: "https://moderator.example",
       MODERATION_API_KEY: "test-secret"
     });
-    assert.ok([422, 503].includes(response.status));
+    assert.equal(response.status, 503);
     assert.equal((await response.json()).approved, false);
+    assert.equal(externalCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -452,31 +437,20 @@ test("job status refuses unauthenticated callers before contacting GPU", async (
 });
 
 
-test("storyboard and AI edit-plan routes do not call Workers AI unless Free is explicitly confirmed", async () => {
+test("storyboard and AI edit-plan routes stay blocked when Cloudflare Free is not confirmed", async () => {
   let called = false;
-  const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    if (String(url).endsWith("/v1/text") || String(url).endsWith("/v1/image?workflow=strict")) {
-      return new Response(JSON.stringify({ status: "success", summary: { action: "accept" }, unchecked: [] }), { status: 200, headers: { "content-type": "application/json" } });
-    }
-    throw new Error("Unexpected network call");
-  };
   const env = {
-    MODERATION_API_URL: "https://moderator.example",
-    MODERATION_API_KEY: "test-secret",
     AI: { async run() { called = true; return { choices: [{ message: { content: "{}" } }] }; } }
   };
-  try {
-    for (const [path, body] of [
-      ["/api/neural-director/plan", { prompt: "A harmless cinematic scene." }],
-      ["/api/neural-director/edit-plan", { prompt: "Improve this harmless clip.", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 10 }]
-    ]) {
-      const response = await worker.fetch(new Request("https://begavo.se" + path, {
-        method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" }, body: JSON.stringify(body)
-      }), env);
-      assert.equal(response.status, 503);
-      assert.match((await response.json()).error, /Free-planen är inte bekräftad/);
-    }
-    assert.equal(called, false);
-  } finally { globalThis.fetch = originalFetch; }
+  for (const [path, body] of [
+    ["/api/neural-director/plan", { prompt: "A harmless cinematic scene." }],
+    ["/api/neural-director/edit-plan", { prompt: "Improve this harmless clip.", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 10 }]
+  ]) {
+    const response = await worker.fetch(new Request("https://begavo.se" + path, {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" }, body: JSON.stringify(body)
+    }), env);
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /Säkerhetskontrollen/);
+  }
+  assert.equal(called, false);
 });
