@@ -34,6 +34,7 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
 <small id="micStatus" role="status">Mikrofonen är frivillig. Du kan alltid skriva i rutan.</small>
 <p class="muted">Obs: videon analyseras lokalt. Webbläsarens taligenkänning kan däremot behandlas av webbläsarens eller enhetens tal-tjänst och omfattas inte av samma lokala garanti.</p>
 <div id="briefPlan" class="muted">Ingen instruktion vald – standardinställningar används.</div>
+<div id="vfxPlan" class="panel muted" aria-live="polite" style="margin-top:12px">Skriv en visuell effekt, exempelvis ”Låt mopeden börja brinna realistiskt”, för att se regissörens effektplan. Effekten genereras inte ännu.</div>
 </div>
 <p><button id="analyze" disabled>Analysera lokalt</button></p>
 </div>
@@ -58,11 +59,12 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
 </div>
 <script>window.__BEGAVO_NEURAL_DIRECTOR_ENABLED__ = true;</script>
 <script src="https://raw.githubusercontent.com/fredrikkommunikation-ux/Begavo/feature/neural-director-voice-brief/site/begavo-neural-director.js"></script>
+<script src="https://raw.githubusercontent.com/fredrikkommunikation-ux/Begavo/feature/neural-director-vfx-planner/site/begavo-vfx-director.js"></script>
 <script>
 (() => {
  const $ = id => document.getElementById(id);
  const fileInput=$("file"), source=$("source"), analyze=$("analyze"), render=$("render"), cancel=$("cancel");
- const briefInput=$("directorBrief"), mic=$("mic"), micStatus=$("micStatus"), briefPlan=$("briefPlan");
+ const briefInput=$("directorBrief"), mic=$("mic"), micStatus=$("micStatus"), briefPlan=$("briefPlan"), vfxPlan=$("vfxPlan");
  let file=null, edl=null, controller=null, outputUrl=null, sourceUrl=null, recognition=null;
  function directorSettings(text, duration){
   const words=String(text||"").toLocaleLowerCase("sv-SE");
@@ -85,9 +87,13 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
  }
  function refreshBrief(){
   const text=briefInput.value.trim();
-  if(!text){briefPlan.textContent="Ingen instruktion vald – standardinställningar används.";return;}
+  if(!text){briefPlan.textContent="Ingen instruktion vald – standardinställningar används.";vfxPlan.textContent="Skriv en visuell effekt, exempelvis ”Låt mopeden börja brinna realistiskt”, för att se regissörens effektplan. Effekten genereras inte ännu.";return;}
   const plan=directorSettings(text,source.duration);
   briefPlan.textContent="Testets redigeringsprofil: "+(plan.tags.length?plan.tags.join(" · "):"standardtempo")+". Instruktionen påverkar klipplängd och urvalstempo, inte motiv eller berättelse.";
+  if(window.BEGAVO_VFXDirector){
+   const effect=window.BEGAVO_VFXDirector.plan(text,{duration:source.duration});
+   vfxPlan.textContent="Effektplan: "+effect.label+" · "+effect.layers.length+" lager. "+effect.requirements.join(" ")+ " Status: endast planering – ingen genererad effekt ännu.";
+  }
  }
  briefInput.addEventListener("input",refreshBrief);
  mic.addEventListener("click",()=>{
@@ -112,7 +118,7 @@ progress{width:100%;height:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;
   if(!file.type.startsWith("video/")){analyze.disabled=true;say("Välj en videofil.");return}
   sourceUrl=URL.createObjectURL(file);source.src=sourceUrl;analyze.disabled=false;
   details("Fil: "+file.name+"\nStorlek: "+(file.size/1048576).toFixed(1)+" MB\nFormat: "+file.type);
-  say("Video vald. Redo för analys.");
+  say("Video vald. Redo för analys.");refreshBrief();
  });
  analyze.addEventListener("click",async()=>{
   if(!file||!window.BEGAVO_NeuralDirector){say("Kunde inte läsa in testmotorn. Ladda om testsidan.");return}
