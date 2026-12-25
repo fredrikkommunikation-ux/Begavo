@@ -1,0 +1,34 @@
+name: BEGAVO Neural Director tests
+
+on:
+  push:
+    branches:
+      - "feature/neural-director-*"
+    paths:
+      - "site/begavo-neural-director.js"
+      - "tests/begavo-neural-director.test.cjs"
+      - ".github/workflows/neural-director-tests.yml"
+  pull_request:
+    branches:
+      - "feature/neural-director-local-analysis"
+    paths:
+      - "site/begavo-neural-director.js"
+      - "tests/begavo-neural-director.test.cjs"
+      - ".github/workflows/neural-director-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  neural-director-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run isolated Neural Director tests
+        run: node --test tests/begavo-neural-director.test.cjs
