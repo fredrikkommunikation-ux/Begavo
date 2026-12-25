@@ -1,19 +1,16 @@
-name: BEGAVO Neural Video Engine checks
+name: BEGAVO Neural Director Cloudflare checks
 
 on:
   push:
     branches:
-      - "feature/neural-director-*"
+      - "feature/universal-neural-director-dec25"
     paths:
+      - "worker.js"
+      - "wrangler.jsonc"
       - "site/begavo-neural-director.js"
       - "site/neural-video-engine.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
-      - "worker.js"
-      - "site/begavo-video.js"
-      - "gpu-worker/**"
-      - "notebooks/begavo-free-gpu-engine.ipynb"
-      - "notebooks/begavo-neural-gpu-api.py"
       - "tests/neural-director-worker.test.mjs"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
@@ -21,15 +18,14 @@ on:
     branches:
       - main
     paths:
+      - "worker.js"
+      - "wrangler.jsonc"
       - "site/begavo-neural-director.js"
       - "site/neural-video-engine.js"
+      - "site/begavo-video.js"
       - "site/neural-director-lab.html"
-      - "docs/neural-video-engine-free-stack.md"
-      - "worker.js"
-      - "gpu-worker/**"
-      - "notebooks/begavo-free-gpu-engine.ipynb"
-      - "notebooks/begavo-neural-gpu-api.py"
       - "tests/neural-director-worker.test.mjs"
+      - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
 
@@ -37,83 +33,15 @@ permissions:
   contents: read
 
 jobs:
-  neural-video-engine-check:
+  neural-director-cloudflare-check:
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Parse-check BEGAVO GPU worker
-        run: python -m py_compile gpu-worker/app.py
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Validate pinned ModelScope runtime
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          setup = "".join(notebook["cells"][3].get("source", []))
-          expected = "7e0e5171c47404a6d1fc26f994253f7bd1adf2f3"
-          assert expected in setup, "DiffSynth commit is not pinned"
-          assert "DIFFSYNTH_DOWNLOAD_SOURCE'] = 'modelscope'" in setup
-          assert "'checkout', '--detach', 'FETCH_HEAD'" in setup
-          assert "import os, importlib.util, subprocess" in setup
-          assert "MODELSCOPE_CACHE" in setup and "DIFFSYNTH_MODEL_BASE_PATH" in setup
-          print("Pinned DiffSynth commit and ModelScope runtime validated")
-          PY
-      - name: Validate connected Wan 2.2 job adapter and full-frame moderation
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          cells = ["".join(c.get("source", [])) for c in notebook["cells"]]
-          setup = next(c for c in cells if "trycloudflare" in c and "BEGAVO_GPU_API_TOKEN" in c)
-          assert "cloudflared" in setup and "BEGAVO_GPU_API_TOKEN" in setup
-          assert "trycloudflare" in setup and "PUBLIC_BASE = BEGAVO_GPU_PUBLIC_BASE" in setup
-          assert "NEURAL_VIDEO_API_URL" in setup and "NEURAL_VIDEO_API_KEY" in setup
-          api = Path("notebooks/begavo-neural-gpu-api.py").read_text()
-          assert '@APP.post("/v1/jobs")' in api
-          assert '@APP.get("/v1/jobs/{job_id}")' in api
-          assert '@APP.get("/v1/jobs/{job_id}/video")' in api
-          assert 'moderate({"kind":"director-input"' in api
-          assert 'moderate({"kind":"image"' in api
-          assert "while True:" in api and "scanned += 1" in api
-          assert "if scanned != expected_frames" in api
-          assert '"coverage":"all_frames"' in api
-          assert 'JOBS[job_id].update(status="failed"' in api
-          assert 'path.unlink(missing_ok=True)' in api
-          print("Colab API bridge, authenticated jobs and all-generated-frame moderation validated")
-          PY
-      - name: Syntax-check executable notebook Python cells and GPU adapter
-        run: |
-          python - <<'PY'
-          import ast, json, py_compile
-          from pathlib import Path
-          notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          for index in (1, 2, 5, 6):
-              ast.parse("".join(notebook["cells"][index].get("source", [])), filename=f"notebook-cell-{index}")
-          py_compile.compile("notebooks/begavo-neural-gpu-api.py", doraise=True)
-          print("Executable Python cells and BEGAVO GPU adapter parse successfully")
-          PY
-      - name: Validate GPU worker frame-by-frame moderation
-        run: |
-          python - <<'PY'
-          from pathlib import Path
-          source = Path("gpu-worker/app.py").read_text()
-          assert "def moderate_every_frame(" in source
-          assert "json={\"kind\": \"image\", \"imageDataUrl\": frame_data_url}" in source
-          assert "scanned != expected_frames" in source
-          assert "moderate_every_frame(output_path, expected_frames=49)" in source
-          assert "Generated frame" in source
-          print("GPU worker routes every expected output frame through BEGAVO moderation")
-          PY
+          node-version: 24
       - name: Parse-check Cloudflare Worker
         run: node --check worker.js
       - name: Run Neural Director Worker safety tests
