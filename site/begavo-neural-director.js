@@ -47,7 +47,8 @@
 
   function attachModelEvidence(candidates, observations) {
     if (!Array.isArray(candidates)) return [];
-    const valid = Array.isArray(observations) ? observations : [];
+    const maxCandidateEnd = candidates.reduce((max, candidate) => Math.max(max, finite(candidate?.end, 0)), 0);
+    const valid = normalizeModelObservations(observations, maxCandidateEnd);
     return candidates.map(candidate => {
       const matched = valid.filter(item => item.timestamp >= candidate.start && item.timestamp <= candidate.end);
       const taskBest = new Map();
