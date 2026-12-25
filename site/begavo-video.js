@@ -451,6 +451,22 @@
 
   let neuralEnginePromise=null;
   let neuralAnalysis=null;
+  let neuralAnalysisController=null;
+  let neuralRenderController=null;
+  let neuralOutputUrl=null;
+  let selectedNeuralClips=new Set();
+  const neuralMontageButton=document.createElement("button");
+  neuralMontageButton.type="button";
+  neuralMontageButton.textContent="Skapa montage av valda klipp";
+  neuralMontageButton.disabled=true;
+  neuralMontageButton.style.cssText="display:block;width:100%;min-height:46px;margin:12px 0 4px;padding:11px 14px;border:0;border-radius:10px;background:#d9b45b;color:#171717;font-weight:800";
+  const neuralCancelButton=document.createElement("button");
+  neuralCancelButton.type="button";
+  neuralCancelButton.textContent="Avbryt";
+  neuralCancelButton.hidden=true;
+  neuralCancelButton.style.cssText="min-height:40px;padding:8px 12px;border:1px solid #8794a5;border-radius:9px;background:transparent;color:#fff";
+  neuralPanel.insertBefore(neuralMontageButton,neuralResults);
+  neuralPanel.insertBefore(neuralCancelButton,neuralResults);
   function loadNeuralDirector(){
     if(window.BEGAVO_NeuralDirector)return Promise.resolve(window.BEGAVO_NeuralDirector);
     if(neuralEnginePromise)return neuralEnginePromise;
@@ -469,6 +485,9 @@
   }
   function showNeuralClips(result){
     neuralResults.replaceChildren();
+    selectedNeuralClips=new Set(result.clips.map(clip=>clip.id));
+    neuralMontageButton.disabled=!selectedNeuralClips.size;
+    neuralMontageButton.textContent="Skapa montage av "+selectedNeuralClips.size+" valda klipp";
     result.clips.forEach((clip,index)=>{
       const card=document.createElement("div");
       card.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid #354354";
@@ -479,6 +498,19 @@
       reason.textContent=clip.reason+" · "+clip.duration.toFixed(1)+" sek";
       reason.style.cssText="margin:4px 0 0;color:#b8c2d0;font-size:.85rem";
       details.append(heading,reason);
+      const choose=document.createElement("label");
+      choose.style.cssText="display:flex;align-items:center;gap:7px;margin-top:8px;font-size:.9rem";
+      const checkbox=document.createElement("input");
+      checkbox.type="checkbox";
+      checkbox.checked=true;
+      checkbox.addEventListener("change",()=>{
+        if(checkbox.checked)selectedNeuralClips.add(clip.id);
+        else selectedNeuralClips.delete(clip.id);
+        neuralMontageButton.disabled=!selectedNeuralClips.size;
+        neuralMontageButton.textContent="Skapa montage av "+selectedNeuralClips.size+" valda klipp";
+      });
+      choose.append(checkbox,document.createTextNode("Ta med i montaget"));
+      details.appendChild(choose);
       const apply=document.createElement("button");
       apply.type="button";
       apply.textContent="Använd klippet";
@@ -508,14 +540,19 @@
   }
   neuralAnalyze.addEventListener("click",async()=>{
     if(!selectedFile){neuralStatus.textContent="Välj en video först.";return;}
+    neuralAnalysisController?.abort();
+    neuralAnalysisController=new AbortController();
+    const sourceAtStart=selectedFile;
     neuralAnalyze.disabled=true;
+    neuralMontageButton.disabled=true;
     neuralResults.replaceChildren();
     neuralStatus.textContent="Startar lokal analys…";
     try{
       const director=await loadNeuralDirector();
-      neuralAnalysis=await director.analyze(selectedFile,{onProgress:progress=>{
+      neuralAnalysis=await director.analyze(sourceAtStart,{signal:neuralAnalysisController.signal,onProgress:progress=>{
         if(progress.phase==="analyzing")neuralStatus.textContent="Analyserar bildruta "+progress.completed+" av "+progress.total+"…";
       }});
+      if(selectedFile!==sourceAtStart)return;
       showNeuralClips(neuralAnalysis);
       neuralStatus.textContent="Analysen är klar. "+neuralAnalysis.clips.length+" klippförslag skapades lokalt.";
     }catch(error){
@@ -523,12 +560,86 @@
       neuralStatus.textContent=error.message||"Analysen kunde inte genomföras.";
     }finally{
       neuralAnalyze.disabled=false;
+      neuralAnalysisController=null;
+    }
+  });
+  neuralMontageButton.addEventListener("click",async()=>{
+    if(!selectedFile||!neuralAnalysis||!selectedNeuralClips.size)return;
+    const sourceFile=selectedFile;
+    const selected=neuralAnalysis.clips.filter(clip=>selectedNeuralClips.has(clip.id));
+    neuralRenderController?.abort();
+    neuralRenderController=new AbortController();
+    const signal=neuralRenderController.signal;
+    neuralMontageButton.disabled=true;
+    neuralAnalyze.disabled=true;
+    neuralCancelButton.hidden=false;
+    neuralCancelButton.onclick=()=>neuralRenderController?.abort();
+    try{
+      const director=await loadNeuralDirector();
+      const plan=director.createRenderPlan({source:neuralAnalysis.source,clips:selected});
+      if(plan.outputDuration>maxDuration)throw new Error("Montaget blir längre än BEGAVO:s nuvarande 60-sekundersgräns.");
+      const quality=section.querySelector("#begavoExportQuality").value==="720"?720:1080;
+      const ratio=section.querySelector("#begavoAspectRatio").value;
+      const sizes=quality===1080?{portrait:[1080,1920],square:[1080,1080],landscape:[1920,1080]}:{portrait:[720,1280],square:[720,720],landscape:[1280,720]};
+      const [width,height]=sizes[ratio]||sizes.portrait;
+      neuralStatus.textContent="Förbereder montage…";
+      await saveDraft();
+      const blob=await director.renderPlanToBlob(sourceFile,plan,{
+        width,height,fps:30,transitionSeconds:.18,timeoutMs:300000,signal,
+        onProgress:progress=>{
+          if(progress.phase==="rendering")neuralStatus.textContent="Skapar montage · klipp "+progress.clip+" av "+progress.clips+" · "+Math.round(progress.ratio*100)+" %";
+        }
+      });
+      if(signal.aborted)throw new DOMException("Renderingen avbröts.","AbortError");
+      if(blob.size>maxBytes)throw new Error("Montaget blev större än 20 MB. Välj färre eller kortare klipp och försök igen.");
+      const extension=blob.type==="video/mp4"?"mp4":"webm";
+      const renderedFile=new File([blob],"begavo-neural-montage."+extension,{type:blob.type||"video/webm"});
+      selectedFile=renderedFile;
+      selectedDuration=plan.outputDuration;
+      studioRendered=true;
+      const nextUrl=URL.createObjectURL(blob);
+      const previousOutputUrl=neuralOutputUrl;
+      neuralOutputUrl=nextUrl;
+      preview.src=nextUrl;
+      preview.load();
+      const saved=await saveFinalDraft();
+      if(!saved){
+        selectedFile=sourceFile;
+        studioRendered=false;
+        URL.revokeObjectURL(nextUrl);
+        neuralOutputUrl=previousOutputUrl;
+        throw new Error("Montaget skapades men kunde inte sparas i utkastet. Originalvideon är kvar.");
+      }
+      if(previousOutputUrl)URL.revokeObjectURL(previousOutputUrl);
+      enableSaveVideo();
+      showStudioStage("finish");
+      setStatus("Neural Director skapade ett montage med "+plan.clips.length+" klipp. Du kan granska, spara eller publicera.");
+      neuralStatus.textContent="Montaget är klart · "+plan.clips.length+" klipp · "+plan.outputDuration.toFixed(1)+" sekunder.";
+    }catch(error){
+      console.error("BEGAVO Neural Director montage:",error);
+      neuralStatus.textContent=error.name==="AbortError"?"Montaget avbröts. Originalvideon är kvar.":(error.message||"Montaget kunde inte skapas.");
+    }finally{
+      neuralRenderController=null;
+      neuralMontageButton.disabled=!selectedNeuralClips.size;
+      neuralAnalyze.disabled=false;
+      neuralCancelButton.hidden=true;
     }
   });
   fileInput.addEventListener("change",()=>{
+    neuralAnalysisController?.abort();
+    neuralRenderController?.abort();
     neuralAnalysis=null;
+    selectedNeuralClips.clear();
+    neuralMontageButton.disabled=true;
+    neuralMontageButton.textContent="Skapa montage av valda klipp";
     neuralResults.replaceChildren();
+    if(neuralOutputUrl){URL.revokeObjectURL(neuralOutputUrl);neuralOutputUrl=null;}
     neuralStatus.textContent=selectedFile?"Redo att analysera den valda videon lokalt.":"Redo när du har valt en video.";
+  });
+  window.addEventListener("pagehide",()=>{
+    neuralAnalysisController?.abort();
+    neuralRenderController?.abort();
+    if(neuralOutputUrl){URL.revokeObjectURL(neuralOutputUrl);neuralOutputUrl=null;}
   });
 
   exportButton.addEventListener("click",async()=>{
