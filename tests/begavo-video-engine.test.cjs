@@ -159,3 +159,14 @@ test("stores playback and transition decisions on clips", () => {
   assert.equal(project.clips[0].transitionIn, 0.5);
   assert.equal(project.clips[0].transitionOut, 0.75);
 });
+
+test("gives still-image scenes a subtle Ken Burns motion by default and allows disabling it", () => {
+  const moving = engine.addImageClip(engine.createProject(), {
+    id: "moving-image", assetId: "still-motion", duration: 6
+  });
+  assert.equal(moving.clips[0].motion, "ken-burns");
+  const still = engine.addImageClip(engine.createProject(), {
+    id: "still-image", assetId: "still-static", duration: 6, motion: "none"
+  });
+  assert.equal(still.clips[0].motion, "none");
+});
