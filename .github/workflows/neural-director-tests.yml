@@ -6,6 +6,8 @@ on:
       - "feature/neural-director-*"
     paths:
       - "site/begavo-neural-director.js"
+      - "site/neural-video-engine.js"
+      - "site/neural-director-lab.html"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
@@ -30,5 +32,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Parse-check local Neural Video Engine
+        run: node --check site/neural-video-engine.js
       - name: Run isolated Neural Director tests
         run: node --test tests/begavo-neural-director.test.cjs
