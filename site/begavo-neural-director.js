@@ -149,6 +149,35 @@
     return clamp(Math.sqrt(squareSum / Math.max(1, count)) * 4, 0, 1);
   }
 
+  function estimateAudioRhythm(energies, sampleRate) {
+    if (!Array.isArray(energies) || energies.length < 8 || !Number.isFinite(sampleRate) || sampleRate <= 0) {
+      return { bpm: null, confidence: 0, beatTimes: [] };
+    }
+    const values = energies.map(value => clamp(finite(value, 0), 0, 1));
+    const average = values.reduce((sum, value) => sum + value, 0) / values.length;
+    const peaks = [];
+    for (let i = 1; i < values.length - 1; i++) {
+      if (values[i] >= values[i - 1] && values[i] > values[i + 1] && values[i] > average * 1.25) peaks.push(i / sampleRate);
+    }
+    if (peaks.length < 3) return { bpm: null, confidence: 0, beatTimes: [] };
+    const intervals = [];
+    for (let i = 1; i < peaks.length; i++) {
+      const interval = peaks[i] - peaks[i - 1];
+      if (interval >= 0.333 && interval <= 1.0) intervals.push(interval);
+    }
+    if (intervals.length < 2) return { bpm: null, confidence: 0, beatTimes: [] };
+    intervals.sort((a, b) => a - b);
+    const median = intervals[Math.floor(intervals.length / 2)];
+    const bpm = Math.round(60 / median);
+    if (bpm < 60 || bpm > 180) return { bpm: null, confidence: 0, beatTimes: [] };
+    const tolerance = median * 0.22;
+    const consistent = intervals.filter(value => Math.abs(value - median) <= tolerance).length;
+    const confidence = clamp((consistent / intervals.length) * Math.min(1, intervals.length / 6), 0, 1);
+    const beatTimes = [];
+    for (let time = peaks[0]; time <= values.length / sampleRate; time += median) beatTimes.push(Number(time.toFixed(3)));
+    return { bpm, confidence: Number(confidence.toFixed(3)), beatTimes };
+  }
+
   async function analyzeAudioLocally(file, duration, times, signal) {
     // Decode only modest local files; skip audio on large/long sources to
     // avoid excessive PCM memory use on phones. Visual analysis always works.
@@ -635,6 +664,7 @@
       const frames = [];
       const sampleTimes = Array.from({ length: total }, (_, i) => Math.min(Math.max(0, video.duration - .05), i * interval));
       const audioEnergies = await analyzeAudioLocally(file, video.duration, sampleTimes, signal);
+      const audioRhythm = audioEnergies ? estimateAudioRhythm(audioEnergies, config.sampleRate) : { bpm: null, confidence: 0, beatTimes: [] };
       let previousAudioEnergy = 0;
       for (let i = 0; i < total; i++) {
         checkAbort(signal);
@@ -655,6 +685,14 @@
         if (onProgress) { try { onProgress({ phase: "analyzing", completed: i + 1, total, ratio: (i + 1) / total }); } catch (_) {} }
       }
       const chosen = selectCandidates(frames, video.duration, config);
+      if (audioRhythm.confidence >= 0.35 && audioRhythm.beatTimes.length) {
+        for (const clip of chosen) {
+          const nearest = audioRhythm.beatTimes.reduce((best, beat) => Math.min(best, Math.abs(beat - clip.start)), Infinity);
+          clip.rhythmAlignment = clamp(1 - nearest / 0.25, 0, 1);
+        }
+      } else {
+        for (const clip of chosen) clip.rhythmAlignment = 0;
+      }
       const clips = chosen.map((item, index) => ({
         id: "shot-" + (index + 1), sourceStart: Number(item.start.toFixed(3)),
         sourceEnd: Number(item.end.toFixed(3)), duration: Number((item.end - item.start).toFixed(3)),
@@ -664,14 +702,15 @@
         motionConsistency: Number(item.motionConsistency.toFixed(3)),
         audioEnergy: Number(item.audioEnergy.toFixed(3)),
         audioTransient: Number(item.audioTransient.toFixed(3)),
+        rhythmAlignment: Number(item.rhythmAlignment.toFixed(3)),
         reason: item.audioTransient >= 0.3 ? "Tydlig ljudhändelse nära klippet" : item.sceneChange ? "Visuellt scenbyte nära klippet" : item.motion >= 0.35 ? "Synlig rörelse mellan bildrutorna" : "Relativt tydlig och balanserad bild"
       }));
       const edl = {
         version: 1, engine: "BEGAVO local heuristic prototype", isAiModel: false,
         source: { name: file.name || "video", duration: Number(video.duration.toFixed(3)), width: video.videoWidth, height: video.videoHeight },
-        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "visual-change", "temporal-consistency", "audio-energy", "audio-transient"] : ["exposure", "contrast", "detail", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), videoUploaded: false, remoteInferenceUsed: false },
+        analysis: { sampledFrames: frames.length, sampleRate: config.sampleRate, signals: audioEnergies ? ["exposure", "contrast", "detail", "visual-change", "temporal-consistency", "audio-energy", "audio-transient", "rhythm-estimate"] : ["exposure", "contrast", "detail", "visual-change", "temporal-consistency"], audioAnalyzed: Boolean(audioEnergies), estimatedBpm: audioRhythm.bpm, rhythmConfidence: audioRhythm.confidence, videoUploaded: false, remoteInferenceUsed: false },
         clips, totalSuggestedSeconds: Number(clips.reduce((sum, clip) => sum + clip.duration, 0).toFixed(3)),
-        note: audioEnergies ? "Förslag baserat på bildkvalitet, visuella förändringar, tidsmässig konsekvens och lokal ljudintensitet. Ljudtoppar är inte taligenkänning eller musik-/taktförståelse. Granska klippen före export." : "Förslag baserat på bildkvalitet, grova visuella förändringar och tidsmässig konsekvens. Ljudanalys kunde inte användas på den här enheten eller filen. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Granska klippen före export."
+        note: audioEnergies ? "Förslag baserat på bildkvalitet, visuella förändringar, tidsmässig konsekvens och lokal ljudintensitet. Ljudtoppar och en försiktig rytmuppskattning är inte taligenkänning eller fullständig musikförståelse. Granska klippen före export." : "Förslag baserat på bildkvalitet, grova visuella förändringar och tidsmässig konsekvens. Ljudanalys kunde inte användas på den här enheten eller filen. Rörelsevärdet är en enkel proxy, inte optiskt flöde. Granska klippen före export."
       };
       edl.renderPlan = createRenderPlan(edl);
       if (onProgress) { try { onProgress({ phase: "complete", completed: total, total, ratio: 1 }); } catch (_) {} }
@@ -682,5 +721,5 @@
     }
   }
 
-  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
+  window.BEGAVO_NeuralDirector = Object.freeze({ analyze, analyzeAudioLocally, audioWindowEnergy, estimateAudioRhythm, createRenderPlan, renderPlanToBlob, selectCandidates, transitionOpacity, validateCaptureTracks, supportsMediaRendering, resumeAudioContext, createCompatibleRecorder, defaults: DEFAULTS });
 })();
