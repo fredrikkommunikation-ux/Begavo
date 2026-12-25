@@ -66,6 +66,34 @@
         "Matcha ljusspill, reflektioner och exponering i omgivningen.",
         "Håll form och intensitet stabila mellan bildrutorna."
       ];
+    } else if (includes(normalized, [/vatten|våg|tsunami|stänk|vattenfall|water|wave|splash|flood|rain/])) {
+      effect = "water";
+      label = "Vatten- och vätskesimulering";
+      layers = ["subject-isolation", "motion-tracking", "fluid-simulation", "splash-and-droplets", "foam-and-spray", "refraction", "caustics", "wet-surface-reflections", "temporal-consistency"];
+      requirements = [
+        "Förankra vattenkällan i scenens geometri och rörelse.",
+        "Skapa sammanhängande vätskeflöde, stänk, droppar och skum.",
+        "Matcha brytning, reflexer, våta ytor och kontakt med omgivningen.",
+        "Bevara vätskans riktning och volym mellan bildrutorna."
+      ];
+    } else if (includes(normalized, [/krock|kollision|kollider|crash|collision|impact|smash|träff/])) {
+      effect = "collision";
+      label = "Filmiskt kollision- och impactförlopp";
+      layers = ["object-tracking", "impact-timing", "controlled-deformation", "debris-and-glass", "dust-and-particles", "camera-shake", "contact-shadows", "temporal-consistency"];
+      requirements = [
+        "Spåra de berörda objekten och fastställ kontaktpunkten.",
+        "Synkronisera deformation, partiklar och kamerareaktion med kontakten.",
+        "Matcha skuggor, material och rörelse utan att ändra orelaterade delar av scenen."
+      ];
+    } else if (includes(normalized, [/rök|dimma|dis|smoke|fog|mist/])) {
+      effect = "smoke";
+      label = "Volymetrisk rök och dimma";
+      layers = ["source-tracking", "volumetric-fluid", "turbulence", "wind-direction", "depth-occlusion", "light-scattering", "temporal-consistency"];
+      requirements = [
+        "Förankra rökens källa och följ vindriktningen genom scenen.",
+        "Skapa volym, turbulens och djup med korrekt ljusspridning.",
+        "Hantera ocklusioner så att röken passerar bakom och framför rätt objekt."
+      ];
     }
 
     return Object.freeze({
