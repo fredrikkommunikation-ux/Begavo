@@ -852,7 +852,7 @@
     if(event.target.tagName==="VIDEO")feed.querySelectorAll("video").forEach(v=>{if(v!==event.target)v.pause();});
   },true);
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopBeat();});
-  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showVideoThumbnail(selectedFile);showStudioStage("capture");if(saveOriginalButton)saveOriginalButton.hidden=true;}});
+  updateAuth();loadFeed();restoreDraft().then(()=>{if(selectedFile){showVideoThumbnail(selectedFile);showStudioStage("capture");if(saveOriginalButton)saveOriginalButton.hidden=true;setStatus("Ditt videoutkast finns kvar. Tryck på miniatyren för att fortsätta.");}});
   const client=getClient();
   if(client){
     client.auth.onAuthStateChange(()=>updateAuth());
