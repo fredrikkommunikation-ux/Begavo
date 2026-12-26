@@ -2710,34 +2710,44 @@ async function loadAds() {
     // och har verifierad originalkälla. Databasens RLS kontrollerar även giltighetstid.
     let permittedExternalAds = [];
     try {
-      const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
-        status: "eq.approved",
-        permission_confirmed: "eq.true",
-        source_verification_status: "eq.verified",
-        order: "starts_at.desc",
-        limit: "1000"
-      });
-      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
-        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
-      });
-      if (externalResponse.ok) {
-        permittedExternalAds = (await externalResponse.json()).map(item => ({
-          ...item,
-          created_at: item.starts_at || item.created_at,
-          id: "external:" + item.id,
-          is_external: true,
-          seller_type: "business",
-          rubrik: item.title,
-          kategori: item.category,
-          ort: item.location,
-          bild_url: item.image_url,
-          bilder: item.image_url ? [item.image_url] : [],
-          pris: item.price
-        }));
-      } else {
-        console.warn("BEGAVO kunde inte hämta verifierade partnerannonser:", externalResponse.status);
+      // Hämta partnerannonser i mindre sidor. Supabase/PostgREST kan ha
+      // en max_rows-gräns som gör att en begäran på 1000 ändå kapas (tidigare 75).
+      const externalRows = [];
+      const pageSize = 50;
+      for (let offset = 0; offset < 5000; offset += pageSize) {
+        const externalQuery = new URLSearchParams({
+          select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata",
+          status: "eq.approved",
+          permission_confirmed: "eq.true",
+          source_verification_status: "eq.verified",
+          order: "starts_at.desc,id.asc",
+          limit: String(pageSize),
+          offset: String(offset)
+        });
+        const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
+          headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
+        });
+        if (!externalResponse.ok) {
+          throw new Error("Partnerannonser svarade " + externalResponse.status);
+        }
+        const page = await externalResponse.json();
+        if (!Array.isArray(page)) throw new Error("Partnerannonser returnerade ett ogiltigt svar");
+        externalRows.push(...page);
+        if (page.length < pageSize) break;
       }
+      permittedExternalAds = externalRows.map(item => ({
+        ...item,
+        created_at: item.starts_at || item.created_at,
+        id: "external:" + item.id,
+        is_external: true,
+        seller_type: "business",
+        rubrik: item.title,
+        kategori: item.category,
+        ort: item.location,
+        bild_url: item.image_url,
+        bilder: item.image_url ? [item.image_url] : [],
+        pris: item.price
+      }));
     } catch (externalError) {
       console.warn("BEGAVO:s verifierade partnerflöde är tillfälligt otillgängligt:", externalError);
     }
