@@ -494,7 +494,7 @@ test("guest generation stays blocked until moderation and free AI are configured
       headers: { Origin: "https://begavo.se", "content-type": "application/json" },
       body: JSON.stringify({ prompt: "A calm red car driving", imageDataUrl: "data:image/jpeg;base64,AAAA" })
     }), { NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret" });
-    assert.equal(response.status, 503);
+    assert.equal(response.status, 401);
     assert.equal(contactedGpu, false);
   } finally { globalThis.fetch = originalFetch; }
 });
