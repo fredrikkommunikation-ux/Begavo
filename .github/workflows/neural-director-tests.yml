@@ -24,6 +24,8 @@ on:
       - "worker.js"
       - "wrangler.jsonc"
       - "site/**"
+      - "local-engine/**"
+      - "docs/neural-video-engine-free-stack.md"
       - "tests/**"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
