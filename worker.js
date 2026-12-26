@@ -418,7 +418,7 @@ export default {
         scene.title, scene.renderPrompt,
         ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
         ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
-      ].join("\\n")))) return json({ error: "En sekvens stoppades av BEGAVO:s innehållskontroll." }, 422);
+      ].join("\n")))) return json({ error: "En sekvens stoppades av BEGAVO:s innehållskontroll." }, 422);
 
       // Generate story-driven Cloudflare AI keyframes. Each input and each output
       // is checked before release. This is still image-keyframe generation, not native video AI.
@@ -430,7 +430,7 @@ export default {
             scene.renderPrompt,
             ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
             ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
-          ].filter(Boolean).join("\\n");
+          ].filter(Boolean).join("\n");
           const sceneVerdict = await moderateText(sceneSafetyText, env);
           if (!sceneVerdict.approved) return json({
             error: sceneVerdict.unavailable
