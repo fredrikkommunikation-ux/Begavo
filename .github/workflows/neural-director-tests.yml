@@ -11,6 +11,8 @@ on:
       - "worker.js"
       - "wrangler.jsonc"
       - "site/**"
+      - "local-engine/**"
+      - "docs/neural-video-engine-free-stack.md"
       - "tests/**"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
@@ -92,7 +94,7 @@ jobs:
       - name: Parse-check local Wan video companion
         run: python -m py_compile local-engine/server.py
       - name: Test local Wan video companion safety gates
-        run: python -m unittest tests/test_local_video_server.py
+        run: python tests/test_local_video_server.py
       - name: Parse-check BEGAVO Video Studio editor
         run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
