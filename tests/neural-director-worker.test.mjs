@@ -484,17 +484,17 @@ test("video generation refuses when Cloudflare Free is not confirmed", async () 
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("generation refuses unauthenticated callers before contacting GPU", async () => {
+test("guest generation stays blocked until moderation and free AI are configured", async () => {
   let contactedGpu = false;
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => { contactedGpu = true; throw new Error("unexpected network"); };
+  globalThis.fetch = async () => { contactedGpu = true; throw new Error("unexpected external network"); };
   try {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
       method: "POST",
       headers: { Origin: "https://begavo.se", "content-type": "application/json" },
       body: JSON.stringify({ prompt: "A calm red car driving", imageDataUrl: "data:image/jpeg;base64,AAAA" })
     }), { NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret" });
-    assert.equal(response.status, 401);
+    assert.equal(response.status, 503);
     assert.equal(contactedGpu, false);
   } finally { globalThis.fetch = originalFetch; }
 });
