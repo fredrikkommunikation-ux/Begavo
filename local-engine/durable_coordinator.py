@@ -376,7 +376,7 @@ class DurableCoordinator:
                 VALUES (?,?,?,?,?,?,?,?, 'queued',?,?)""", prepared)
         return [row[0] for row in prepared]
 
-    def enqueue(self, *, job_id: str, task_type: str,
+    def enqueue(self, *, job_id: str, task_type: str, model: str,
                 input_ref: str, input_digest: str, required_vram_gib: float = 0,
                 network_policy: str = "any"):
         if not isinstance(job_id, str) or not 1 <= len(job_id) <= 128:
