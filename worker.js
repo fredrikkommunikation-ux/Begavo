@@ -61,7 +61,9 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
 
 async function moderateText(text, env) {
   const aiVerdict = await moderateWithCloudflareAI({ text }, env);
-  if (aiVerdict) return aiVerdict;
+  // An unavailable Clef result is not a verdict: allow the independent text-only
+  // director-model fallback below. Never do this for image moderation.
+  if (aiVerdict && !aiVerdict.unavailable) return aiVerdict;
 
   // Independent text-only fallback: if Clef is temporarily unavailable, ask
   // the already-connected BEGAVO director model to classify the text. Images
