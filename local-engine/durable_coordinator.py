@@ -258,6 +258,53 @@ class DurableCoordinator:
                  selected_gpu, json.dumps(device_payload), json.dumps(sorted(thermal_lockouts)), worker_id))
         return True
 
+    def fleet_status(self):
+        """Return a sanitized, read-only snapshot for the authenticated operator."""
+        now = self._clock()
+        with self._connect() as db:
+            workers = db.execute("SELECT * FROM workers WHERE enabled=1 ORDER BY gpu_name, worker_id").fetchall()
+            active_rows = db.execute("SELECT worker_id, gpu_index, COUNT(*) AS jobs FROM tasks WHERE status='leased' AND lease_until>? GROUP BY worker_id, gpu_index", (now,)).fetchall()
+        active = {}
+        for row in active_rows:
+            active.setdefault(row["worker_id"], {})[row["gpu_index"]] = row["jobs"]
+        items = []
+        counts = {"online": 0, "ready": 0, "busy": 0, "waiting_for_telemetry": 0, "offline": 0}
+        for worker in workers:
+            age = max(0, int(now - worker["last_seen"]))
+            online = age <= MAX_HEARTBEAT_AGE_SECONDS
+            try:
+                devices = json.loads(worker["gpu_devices_json"] or "[]")
+            except (TypeError, json.JSONDecodeError):
+                devices = []
+            if not devices and worker["telemetry_seen"]:
+                devices = [{"gpuIndex": worker["gpu_index"], "gpuUtilization": worker["gpu_utilization"], "freeVramGiB": worker["free_vram_gib"], "temperatureC": worker["temperature_c"], "powerW": worker["power_w"]}]
+            try:
+                lockouts = set(json.loads(worker["gpu_thermal_lockout_json"] or "[]"))
+            except (TypeError, json.JSONDecodeError):
+                lockouts = set()
+            gpu_items = []
+            for device in devices:
+                index = device.get("gpuIndex")
+                if not online:
+                    state = "offline"
+                elif not worker["telemetry_seen"]:
+                    state = "waiting_for_telemetry"
+                elif index in active.get(worker["worker_id"], {}):
+                    state = "busy"
+                elif index in lockouts or device.get("temperatureC", 120) >= GPU_THERMAL_TRIP_C:
+                    state = "cooling"
+                elif device.get("gpuUtilization", 100) < 95 and device.get("temperatureC", 120) < GPU_THERMAL_TRIP_C and device.get("freeVramGiB", 0) > 0:
+                    state = "ready"
+                else:
+                    state = "busy"
+                if state == "ready": counts["ready"] += 1
+                elif state == "busy": counts["busy"] += 1
+                gpu_items.append({"index": index, "state": state, "utilizationPercent": device.get("gpuUtilization"), "freeVramGiB": device.get("freeVramGiB"), "temperatureC": device.get("temperatureC"), "powerW": device.get("powerW"), "activeJobs": active.get(worker["worker_id"], {}).get(index, 0)})
+            if online: counts["online"] += 1
+            else: counts["offline"] += 1
+            if online and not worker["telemetry_seen"]: counts["waiting_for_telemetry"] += 1
+            items.append({"workerId": worker["worker_id"], "gpuName": worker["gpu_name"], "zone": worker["zone"], "state": "offline" if not online else "waiting_for_telemetry" if not worker["telemetry_seen"] else "online", "lastSeenSecondsAgo": age, "latencyMs": worker["latency_ms"], "bandwidthMbps": worker["bandwidth_mbps"], "models": json.loads(worker["models_json"]), "tasks": json.loads(worker["tasks_json"]), "gpus": gpu_items})
+        return {"generatedAt": now, "counts": counts, "workers": items}
     def enqueue(self, *, job_id: str, task_type: str, model: str,
                 input_ref: str, input_digest: str, required_vram_gib: float = 0,
                 network_policy: str = "any"):
