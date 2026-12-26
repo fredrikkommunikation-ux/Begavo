@@ -101,8 +101,41 @@ async function moderateImageDataUrl(dataUrl, env, sceneContext = "") {
     text: sceneContext,
     imageContextOnly: Boolean(sceneContext)
   }, env);
-  if (aiVerdict) return aiVerdict;
-  // Cloudflare-only policy: never send image moderation to an external provider.
+  if (aiVerdict && !aiVerdict.unavailable) return aiVerdict;
+
+  // If Clef is temporarily unavailable, use the already-connected vision-capable
+  // director model as a second independent image classifier. The image stays
+  // inside Cloudflare Workers AI; no external image service or URL is used.
+  if (typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") {
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [
+          {
+            role: "system",
+            content: 'You are BEGAVO\'s strict visual safety classifier. Inspect the image itself. Return ONLY JSON: {"unsafe":true} or {"unsafe":false}. unsafe=true for visible pornography, sexualized nudity, erotic content, explicit sexual acts, or sexual exploitation. Ordinary clothing, swimwear in non-sexual contexts, sport, fashion, health, vehicles, action, and everyday scenes are safe. If uncertain, return unsafe=true.'
+          },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Classify this image under BEGAVO's visual safety policy. Scene context (if any): " + String(sceneContext || "No description supplied.") },
+              { type: "image_url", image_url: { url: dataUrl, detail: "high" } }
+            ]
+          }
+        ],
+        max_tokens: 80,
+        temperature: 0
+      });
+      const raw = extractText(result).trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
+      const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+      if (start < 0 || end <= start) throw new Error("Vision safety classifier returned no JSON");
+      const verdict = JSON.parse(raw.slice(start, end + 1));
+      if (typeof verdict.unsafe !== "boolean") throw new Error("Vision safety classifier returned no boolean verdict");
+      return { approved: verdict.unsafe === false, unavailable: false, provider: "begavo-director-vision-safety-fallback" };
+    } catch (error) {
+      console.warn("BEGAVO vision safety fallback unavailable", String(error?.message || error).slice(0, 240));
+    }
+  }
+  // No external moderation provider and no bypass: fail closed if both models fail.
   return { approved: false, unavailable: true };
 }
 async function moderateDirectorInput(prompt, imageDataUrl, env) {
