@@ -48,13 +48,13 @@ class WorkerRuntimeTests(unittest.TestCase):
         uploaded = []
         def uploader(base, credentials, task_id, path, *, expected_sha256):
             uploaded.append((task_id, Path(path).read_bytes(), expected_sha256))
-            return {"status": "awaiting_moderation"}
+            return {"status": "complete"}
         runtime = WorkerRuntime(
             coordinator="https://coordinator.example",
             credentials=self.credentials, adapter=FakeAdapter(self.output),
             request=self.request, uploader=uploader,
         )
-        self.assertEqual(runtime.execute_one(), "uploaded")
+        self.assertEqual(runtime.execute_one(), "uploaded_and_approved")
         self.assertEqual(uploaded[0][0], TASK_ID)
         self.assertEqual(uploaded[0][1], b"test mp4")
         self.assertEqual(self.calls[0][0], "/v1/gpu/heartbeat")
