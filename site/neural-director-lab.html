@@ -14,6 +14,9 @@ h1{font-size:clamp(28px,6vw,46px);line-height:1.05;margin:12px 0}.lead{color:var
 label{display:block;font-weight:700;margin-bottom:9px}.hint{font-size:13px;color:var(--muted);margin:7px 0 0}
 textarea,input[type=file]{width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px}
 textarea{min-height:130px;resize:vertical}
+#directorLogin input[type=email],#directorLogin input[type=password]{display:block;width:100%;min-height:48px;margin:9px 0;padding:13px;border:1px solid #536171;border-radius:11px;background:#f7f9fc;color:#111;font:inherit}
+#directorLogin label{margin:12px 0 5px}
+
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
 button{border:1px solid #46515d;border-radius:13px;padding:12px 16px;font:700 15px system-ui;cursor:pointer;background:#202a34;color:var(--text)}
 button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}
@@ -86,14 +89,28 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </section>
 <footer>BEGAVO Neural Director · Separat teststudio · Säkerhetskontroll före AI-generering</footer>
 </main>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-window.__BEGAVO_SUPABASE__ = window.supabase.createClient(
- "https://sgbtdwfiijfwfykolobn.supabase.co",
- "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl",
- { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
-);
-(() => {
+async function ensureBegavoAuthClient(){
+ if(window.__BEGAVO_SUPABASE__)return window.__BEGAVO_SUPABASE__;
+ const loadScript=url=>new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=url;script.async=true;
+  script.onload=resolve;script.onerror=()=>reject(new Error('Kunde inte ladda inloggningstjänsten.'));
+  document.head.appendChild(script);
+ });
+ if(!window.supabase?.createClient){
+  try{await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');}
+  catch(_){await loadScript('https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js');}
+ }
+ if(!window.supabase?.createClient)throw new Error('BEGAVO:s inloggningstjänst kunde inte startas. Kontrollera internetanslutningen.');
+ window.__BEGAVO_SUPABASE__=window.supabase.createClient(
+  "https://sgbtdwfiijfwfykolobn.supabase.co",
+  "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl",
+  { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType:'pkce' } }
+ );
+ return window.__BEGAVO_SUPABASE__;
+}
+(()=>{
+
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
@@ -246,16 +263,19 @@ async function makePlan(){
  finally{button.disabled=false;button.textContent='✦ Skapa film';}
 }
 async function getAccessToken(){
- const clients=[window.__BEGAVO_SUPABASE__,window.supabaseClient,window.supabase];
- for(const client of clients){
-  try{const result=await client?.auth?.getSession();const token=result?.data?.session?.access_token;if(token)return token;}catch(e){}
- }
  try{
-  const key='sb-sgbtdwfiijfwfykolobn-auth-token';
-  const stored=localStorage.getItem(key);
-  if(stored){const session=JSON.parse(stored);if(typeof session?.access_token==='string')return session.access_token;}
- }catch(e){}
- return '';
+  const client=await ensureBegavoAuthClient();
+  let result=await client.auth.getSession();
+  let token=result?.data?.session?.access_token||'';
+  if(!token){
+   const refreshed=await client.auth.refreshSession();
+   token=refreshed?.data?.session?.access_token||'';
+  }
+  return token;
+ }catch(error){
+  $('directorLoginStatus').textContent=error.message||'Inloggningen kunde inte startas.';
+  return '';
+ }
 }
 async function renderGeneratedFilm(frames,onProgress=()=>{}){
  if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
@@ -332,14 +352,20 @@ async function generateVideo(){
 }
 $('make').addEventListener('click',async()=>{const created=await makePlan();if(created)await generateVideo();});
 $('directorLoginButton').addEventListener('click',async()=>{
- const button=$('directorLoginButton'),loginStatus=$('directorLoginStatus'),client=window.__BEGAVO_SUPABASE__;
+ const button=$('directorLoginButton'),loginStatus=$('directorLoginStatus');
  const email=$('directorEmail').value.trim(),password=$('directorPassword').value;
- if(!email||!password){loginStatus.textContent='Fyll i e-postadress och lösenord.';return;}
- button.disabled=true;loginStatus.textContent='Loggar in säkert…';
+ if(!email||!password){loginStatus.textContent='Fyll i e-postadress och lösenord till ditt vanliga BEGAVO-konto.';return;}
+ button.disabled=true;loginStatus.textContent='Ansluter säkert till BEGAVO…';
  try{
+  const client=await ensureBegavoAuthClient();
   const {data,error}=await client.auth.signInWithPassword({email,password});
-  if(error||!data?.session?.access_token)throw new Error(error?.message||'Inloggningen kunde inte bekräftas.');
-  $('directorPassword').value='';loginStatus.textContent='Inloggad. Fortsätter filmskapandet…';
+  if(error)throw new Error(error.message||'Inloggningen misslyckades.');
+  let session=data?.session;
+  if(!session?.access_token){
+   const refreshed=await client.auth.getSession();session=refreshed?.data?.session;
+  }
+  if(!session?.access_token)throw new Error('BEGAVO bekräftade inte inloggningen. Kontrollera e-post och lösenord och försök igen.');
+  $('directorPassword').value='';loginStatus.textContent='Inloggad. Kontrollerar kontot och fortsätter…';
   $('directorLogin').hidden=true;await generateVideo();
  }catch(error){loginStatus.textContent=error.message||'Inloggningen misslyckades.';}
  finally{button.disabled=false;}
