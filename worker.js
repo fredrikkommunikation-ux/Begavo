@@ -162,10 +162,41 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
+      const moderationConfigured = Boolean(
+        (typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") ||
+        (env.MODERATION_API_URL && env.MODERATION_API_KEY)
+      );
+      const videoEngineConfigured = Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY);
+      let videoEngineReachable = false;
+      let gpuAvailable = false;
+      if (videoEngineConfigured) {
+        try {
+          const base = new URL(env.NEURAL_VIDEO_API_URL);
+          if (base.protocol === "https:") {
+            const response = await fetch(new URL("/health", base), {
+              method: "GET",
+              headers: { authorization: "Bearer " + env.NEURAL_VIDEO_API_KEY },
+              cache: "no-store",
+              signal: AbortSignal.timeout(2500)
+            });
+            const health = await response.json().catch(() => null);
+            gpuAvailable = response.ok && health?.ok === true && health?.cuda === true;
+            videoEngineReachable = gpuAvailable &&
+              health?.moderationConfigured === true &&
+              health?.freeOnly === true &&
+              health?.engine === "Wan 2.2 TI2V-5B";
+          }
+        } catch {
+          videoEngineReachable = false;
+          gpuAvailable = false;
+        }
+      }
       return json({
-        moderationConfigured: Boolean((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)),
-        videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
-        ready: Boolean(((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)) && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
+        moderationConfigured,
+        videoEngineConfigured,
+        videoEngineReachable,
+        gpuAvailable,
+        ready: moderationConfigured && videoEngineReachable,
         freeOnly: true
       });
     }
