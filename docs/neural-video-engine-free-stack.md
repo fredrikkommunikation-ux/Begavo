@@ -17,21 +17,22 @@ Build a BEGAVO-owned image-to-video workflow: the user describes an action (or d
 6. **Resource limits:** queue jobs, cap duration/resolution/frame count, set per-user concurrency limits, and automatically reject jobs when the free compute quota is exhausted. Never silently incur paid GPU/API costs.
 
 ## Mobile-first free GPU test
-A Colab notebook has been added at `notebooks/begavo-free-gpu-engine.ipynb`. It is designed to open in a phone browser and run in Colab's temporary free GPU runtime. It installs DiffSynth-Studio, obtains Wan 2.2 TI2V-5B through ModelScope, accepts a test image, and attempts a short 832×480 render. It uses a safe fixed moped prompt and downloads the MP4 to the phone. The notebook is an experimental bootstrap, not a deployed BEGAVO service; it has not yet been executed end-to-end in a live Colab GPU session.
+A Colab notebook is available at `notebooks/begavo-free-gpu-engine.ipynb`. The Cloudflare-bridge branch adds the missing service startup: it launches `gpu-worker/app.py`, creates a temporary Cloudflare Quick Tunnel, configures the BEGAVO moderation endpoint, and submits the actual job through the existing Worker API. It then polls the Worker and downloads the MP4 only after all 49 frames are approved. The generated tunnel URL and a random bearer token must still be entered manually as `NEURAL_VIDEO_API_URL` and `NEURAL_VIDEO_API_KEY` in the Cloudflare Worker settings. This branch is code-complete for that handoff, but it has not been run end-to-end in a live Colab GPU session.
 
 Colab explicitly states that free GPU availability and limits fluctuate and are not guaranteed. The notebook must never select a paid plan or purchase compute. A session can end and the user may need to start again. See the [Colab resource limits](https://research.google.com/colaboratory/faq.html).
 
 The Wan 2.2 TI2V-5B reference implementation supports image-to-video and 720p/24 fps, while the notebook deliberately starts at a smaller resolution and frame count. DiffSynth-Studio provides disk/CPU/GPU offload and quantization options for limited VRAM. A free T4/P100 may still fail because of VRAM, disk, RAM, package compatibility, or runtime quota; treat the notebook as a hardware experiment rather than a promise of successful rendering.
 
 ## Honest infrastructure constraint
-A genuine diffusion-based video model cannot be hosted for free by a static website or run reliably on an ordinary phone browser. The official Wan 2.2 TI2V-5B example describes a single-GPU 720p run requiring at least 24 GB VRAM. Until BEGAVO has access to a permitted GPU worker, a Colab notebook is only a temporary test route; it is not a permanent server. The current local 2.5D animation remains the only browser-only fallback. Do not label it as AI-generated video.
+A genuine diffusion-based video model cannot be hosted for free by a static website or run reliably on an ordinary phone browser. Colab provides only a temporary, quota-limited GPU runtime; the Quick Tunnel URL also changes when the runtime restarts. The bridge therefore enables a real end-to-end experiment, not a permanent always-on service. The current local 2.5D animation remains a separate browser-only fallback and must not be labelled as generative AI video.
 
 ## Delivery sequence
 - [x] Keep the existing local prototype isolated and clearly labelled.
 - [x] Add fail-closed client gates for image use, director image/prompt requests, and full-video export; server moderation endpoint remains to be implemented and verified.
 - [x] Add a provider-neutral Worker job API for image-to-video generation and polling. It remains disabled until a free, trusted GPU adapter is configured.
-- [x] Add a mobile-oriented Colab notebook for a free-GPU feasibility test (not yet run end-to-end).
-- [ ] Execute the notebook on an actually assigned free GPU; record GPU model, VRAM, disk use, model download result, render result and elapsed time.
+- [x] Add a mobile-oriented Colab notebook with a Cloudflare Quick Tunnel bridge to the existing GPU worker and Worker job API.
+- [ ] Execute the bridge on an actually assigned free GPU; record GPU model, VRAM, disk use, model download result, render result and elapsed time.
+- [ ] Add the temporary tunnel URL and bearer token to Cloudflare Worker settings; these account-level secrets cannot be set by a repository commit.
 - [ ] Verify Wan 2.2 TI2V-5B checkpoint and dependency licenses; record exact hashes and notices.
 - [ ] Add automated tests for prompt/image moderation failures, timeouts, quota exhaustion, and output moderation.
 - [ ] Enable real generation only after a free, permitted GPU worker is available and the full safety/test suite passes.
@@ -41,8 +42,8 @@ This is a draft development plan only. No production deployment, paid subscripti
 
 ## BEGAVO image-to-video job adapter contract
 The Worker exposes:
-- `POST /api/neural-director/generate`: accepts `{prompt,imageDataUrl}`, re-runs server moderation, then submits a five-second 720p `wan2.2-ti2v-5b` image-to-video job to the configured endpoint.
+- `POST /api/neural-director/generate`: accepts `{prompt,imageDataUrl}`, re-runs server moderation, then submits a five-second 480p `wan2.2-ti2v-5b` image-to-video job to the configured endpoint.
 - `GET /api/neural-director/jobs/{id}`: reports queued/processing/completed/failed. A completed job is only reported as completed when the adapter attests that every generated frame was scanned and approved.
 - `GET /api/neural-director/jobs/{id}/video`: proxies the output only after full-frame approval and only from the configured endpoint's own HTTPS origin.
 
-Configuration is deliberately opt-in through Worker secrets `NEURAL_VIDEO_API_URL` and `NEURAL_VIDEO_API_KEY`. The adapter must implement `POST /v1/jobs` and `GET /v1/jobs/{id}`, accept the request fields shown in the Worker, and return a completed job with `moderation: {approved:true, coverage:"all_frames", scannedFrames:<positive integer>}` and a video URL on the same origin. No endpoint is configured, no GPU is provisioned, and the route returns 503 rather than switching to a paid provider. The browser has a real job/poll/playback flow but it cannot produce a clip until this free GPU service exists.
+Configuration is deliberately opt-in through Worker settings `NEURAL_VIDEO_API_URL` and secret `NEURAL_VIDEO_API_KEY`. The Colab bridge starts the adapter and prints the temporary HTTPS URL plus an ephemeral token for the owner to enter in Cloudflare. The adapter implements `POST /v1/jobs` and `GET /v1/jobs/{id}`, accepts the request fields shown in the Worker, and returns a completed job with `moderation: {approved:true, coverage:"all_frames", scannedFrames:<positive integer>}` and a video URL on the same origin. Until the owner enters those two values and runs the notebook on an assigned free GPU, the production route remains disabled and returns 503 rather than switching to a paid provider.
