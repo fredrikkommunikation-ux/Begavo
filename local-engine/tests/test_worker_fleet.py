@@ -56,7 +56,7 @@ class WorkerFleetTests(unittest.TestCase):
         second_worker, second_token = self.fleet.register(
             enrollment_secret="owner-secret", expected_secret="owner-secret",
             gpu_name="Second GPU", vram_gib=48, supported_models=["Wan2.1-T2V-1.3B"],
-            supported_tasks=["video_shot"], software_version="0.1")
+            supported_tasks=["video_shot"], software_version="0.1", operator_consent=True)
         second = self.fleet.lease_next(second_worker["workerId"], second_token)
         self.assertEqual(second["taskId"], first["taskId"])
         self.assertEqual(second["attempt"], 2)
@@ -91,7 +91,7 @@ class WorkerFleetTests(unittest.TestCase):
         bigger, bigger_token = self.fleet.register(
             enrollment_secret="owner-secret", expected_secret="owner-secret",
             gpu_name="Large GPU", vram_gib=48, supported_models=["Wan2.1-T2V-1.3B"],
-            supported_tasks=["video_shot"], software_version="0.1")
+            supported_tasks=["video_shot"], software_version="0.1", operator_consent=True)
         self.assertIsNotNone(self.fleet.lease_next(bigger["workerId"], bigger_token))
 
     def test_invalid_vram_requirement_is_rejected(self):
