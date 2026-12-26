@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 
 ROOT=Path(__file__).resolve().parent
 OUTPUT_DIR=ROOT/"outputs"
+JOB_STATE_FILE=ROOT/"job-state.json"
 HOST=os.environ.get("BEGAVO_BIND_HOST","127.0.0.1").strip() or "127.0.0.1"
 PORT=int(os.environ.get("BEGAVO_PORT","8765"))
 REMOTE_BIND=HOST not in {"127.0.0.1","localhost","::1"}
@@ -21,6 +22,42 @@ ALLOWED_ORIGINS={
 UNSAFE_PROMPT=re.compile(r"\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit|naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell handling|blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b",re.I)
 JOBS={}
 JOBS_LOCK=threading.Lock()
+
+def persist_jobs_locked():
+ """Atomically persist minimal job metadata across server restarts."""
+ allowed={"jobId","ownerId","status","progress","createdAt","finishedAt","model","totalShots","currentShot","detail","error","videoPath"}
+ snapshot={job_id:{key:value for key,value in job.items() if key in allowed} for job_id,job in list(JOBS.items())[-100:]}
+ temp=JOB_STATE_FILE.with_suffix(".tmp")
+ try:
+  temp.write_text(json.dumps(snapshot,ensure_ascii=False),encoding="utf-8")
+  os.replace(temp,JOB_STATE_FILE)
+ except OSError:
+  temp.unlink(missing_ok=True)
+  raise
+
+def restore_jobs():
+ """Restore completed jobs and fail closed for interrupted work."""
+ if not JOB_STATE_FILE.is_file(): return
+ try:
+  stored=json.loads(JOB_STATE_FILE.read_text(encoding="utf-8"))
+  if not isinstance(stored,dict): return
+  for job_id,job in list(stored.items())[-100:]:
+   if not isinstance(job_id,str) or not re.fullmatch(r"[a-f0-9-]{36}",job_id) or not isinstance(job,dict): continue
+   status=job.get("status")
+   if status in {"queued","generating","moderating"}:
+    job.update(status="failed",progress=0,error="Servern startades om medan jobbet pågick. Starta en ny generering.",finishedAt=time.time())
+    job.pop("videoPath",None)
+   elif status=="complete":
+    video=Path(str(job.get("videoPath",""))).resolve()
+    if video.parent!=OUTPUT_DIR.resolve() or not video.is_file():
+     job.update(status="failed",progress=0,error="Den färdiga videofilen kunde inte återställas.",finishedAt=time.time())
+     job.pop("videoPath",None)
+   else:
+    continue
+   JOBS[job_id]=job
+  persist_jobs_locked()
+ except (OSError,ValueError,TypeError):
+  JOBS.clear()
 
 def env_path(name):
  raw=os.environ.get(name,"").strip()
