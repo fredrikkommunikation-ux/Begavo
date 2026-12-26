@@ -1,3 +1,4 @@
+// BEGAVO Neural Director autonomous creative-direction prompt revision.
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
