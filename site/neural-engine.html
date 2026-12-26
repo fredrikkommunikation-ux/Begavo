@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e"><title>BEGAVO Neural Engine – egen mobilmotor</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#151b22;--line:#303b47;--gold:#e7bd70;--muted:#aab4bf;--text:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26313b 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.45 system-ui,sans-serif}
+main{width:min(720px,100%);margin:auto;padding:18px 14px 42px}.brand{font-weight:900;letter-spacing:.13em}.brand span{color:var(--gold)}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.04;margin:26px 0 8px}.muted,.hint{color:var(--muted)}.hint{font-size:13px}
+.panel{background:linear-gradient(145deg,#171e26,#10151a);border:1px solid var(--line);border-radius:18px;padding:15px;margin:14px 0}
+label{display:block;font-weight:700;margin-bottom:8px}input,textarea,select{width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #3a4652;border-radius:12px;padding:12px;margin:0 0 10px}
+textarea{min-height:78px}button{font:700 15px system-ui;border:1px solid #46515d;border-radius:12px;padding:13px;background:#202a34;color:var(--text);cursor:pointer}
+button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}button:disabled{opacity:.5}
+canvas{display:block;width:100%;aspect-ratio:9/16;background:#050709;border-radius:14px}
+.actions{display:flex;gap:9px;flex-wrap:wrap}.actions button{flex:1}.status{min-height:24px;color:var(--muted);font-size:14px;margin-top:10px}
+video{width:100%;border-radius:12px;margin-top:12px;background:#050709}a{color:var(--gold)}.tag{display:inline-block;border:1px solid #48515b;border-radius:99px;padding:3px 9px;font-size:12px;color:#d9e0e7}
+</style></head>
+<body><main>
+<div class="brand">BEGA<span>VO</span> / NEURAL ENGINE</div>
+<h1>Gör en film.<br><span style="color:var(--gold)">Direkt i mobilen.</span></h1>
+<p class="muted">BEGAVO:s egen lokala videomotor. Ingen GPU-kö, inget konto hos en extern AI-tjänst och ingen uppladdning av din bild.</p>
+<section class="panel">
+<label for="source">1. Välj en bild</label><input id="source" type="file" accept="image/png,image/jpeg,image/webp">
+<p class="hint">En bild räcker. Motorn skapar kamerarörelse, djupkänsla, ljus och filmisk text lokalt på din enhet.</p>
+<label for="prompt">2. Vad ska filmen visa?</label><textarea id="prompt" maxlength="160" placeholder="Exempel: En dramatisk reklamfilm för en klassisk moped."></textarea>
+<label for="motion">3. Välj kamerarörelse</label><select id="motion"><option value="push">Filmisk inzoomning</option><option value="pan">Långsam panorering</option><option value="orbit">Dramatisk sidrörelse</option><option value="handheld">Handhållen filmkänsla</option><option value="rise">Långsam uppåtåkning</option></select>
+<label for="look">4. Filmlook</label><select id="look"><option value="cinema">Hollywood · filmisk</option><option value="warm">Varmt gyllene ljus</option><option value="noir">Noir · svartvit</option><option value="neon">Neon · natt</option><option value="clean">Naturlig</option></select>
+<label for="duration">Längd</label><select id="duration"><option value="5">5 sekunder</option><option value="8" selected>8 sekunder</option><option value="12">12 sekunder</option></select>
+</section>
+<section class="panel">
+<div class="tag">FÖRHANDSVISNING · 9:16</div>
+<canvas id="stage" width="720" height="1280"></canvas>
+<div class="actions" style="margin-top:12px"><button id="preview">▶ Förhandsvisa</button><button id="render" class="primary">✦ Skapa video</button></div>
+<div class="status" id="status" role="status" aria-live="polite">Välj en bild för att börja.</div>
+<video id="result" controls playsinline hidden></video>
+<a id="download" hidden download="begavo-neural-engine.webm">Hämta din video</a>
+</section>
+<p class="hint">Ärlig teknikinfo: den här första egna motorn skapar en färdig film av din bild med animerad kamera, färggradering och grafik. Den skapar inte ännu helt nya AI-bildrutor eller realistiska händelser som inte finns i originalbilden. All bearbetning sker lokalt. Pornografiskt eller sexuellt explicit innehåll stöds inte.</p>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('stage'),ctx=canvas.getContext('2d');
+let image=null,raf=0,objectUrl='',renderUrl='',started=0,previewing=false;
+const forbidden=/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit|naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i;
+function say(s){$('status').textContent=s;}
+function fitCover(img,w,h,scale=1){const r=Math.max(w/img.width,h/img.height)*scale;return {w:img.width*r,h:img.height*r};}
+function draw(t){
+ const w=canvas.width,h=canvas.height;ctx.fillStyle='#080b10';ctx.fillRect(0,0,w,h);
+ if(!image){ctx.fillStyle='#c9a66c';ctx.font='bold 34px system-ui';ctx.textAlign='center';ctx.fillText('BEGAVO NEURAL ENGINE',w/2,h/2);return;}
+ const mode=$('motion').value,look=$('look').value;
+ let p=Math.max(0,Math.min(1,t));
+ let zoom=1.04,dx=0,dy=0,rot=0;
+ if(mode==='push')zoom=1.04+p*.18;
+ if(mode==='pan'){zoom=1.2;dx=(p-.5)*100;}
+ if(mode==='orbit'){zoom=1.17;dx=Math.sin(p*Math.PI)*90;rot=(p-.5)*.035;}
+ if(mode==='rise'){zoom=1.18;dy=(.5-p)*110;}
+ if(mode==='handheld'){zoom=1.17;dx=Math.sin(t*5)*8;dy=Math.cos(t*4.2)*7;rot=Math.sin(t*3)*.008;}
+ const dims=fitCover(image,w,h,zoom);ctx.save();ctx.translate(w/2+dx,h/2+dy);ctx.rotate(rot);
+ ctx.filter=look==='noir'?'grayscale(1) contrast(1.18)':look==='warm'?'sepia(.24) saturate(1.25) contrast(1.08)':look==='neon'?'saturate(1.7) contrast(1.2) hue-rotate(12deg)':look==='cinema'?'saturate(1.12) contrast(1.13)':'none';
+ ctx.drawImage(image,-dims.w/2,-dims.h/2,dims.w,dims.h);ctx.restore();ctx.filter='none';
+ const shade=ctx.createLinearGradient(0,0,0,h);shade.addColorStop(0,'#0009');shade.addColorStop(.24,'#0000');shade.addColorStop(.65,'#0000');shade.addColorStop(1,'#000c');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+ if(look==='warm'){const g=ctx.createRadialGradient(w*.78,h*.18,5,w*.78,h*.18,w*.8);g.addColorStop(0,'#ffc56b22');g.addColorStop(1,'#ffc56b00');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);}
+ const caption=$('prompt').value.trim();if(caption){ctx.fillStyle='#f6e5c4';ctx.font='600 25px system-ui';ctx.textAlign='left';wrap(caption,52,h-150, w-104,34,2);}
+ ctx.fillStyle='#e7bd70';ctx.fillRect(52,h-64,Math.max(4,(w-104)*p),3);
+ ctx.fillStyle='#fff';ctx.font='bold 20px system-ui';ctx.textAlign='left';ctx.fillText('BEGAVO',52,62);
+ ctx.fillStyle='#ffffff99';ctx.font='15px system-ui';ctx.textAlign='right';ctx.fillText('NEW STORIES MOVE',w-52,62);
+}
+function wrap(text,x,y,max,line,maxLines){let words=text.split(/\s+/),row='',n=0;for(const word of words){let test=row?row+' '+word:word;if(ctx.measureText(test).width>max&&row){ctx.fillText(row,x,y+n*line);row=word;n++;if(n>=maxLines-1)break;}else row=test;}if(row)ctx.fillText(row,x,y+n*line);}
+function tick(){if(!previewing)return;const d=Number($('duration').value);let t=((performance.now()-started)/1000)%d;draw(t/d);raf=requestAnimationFrame(tick);}
+$('source').addEventListener('change',()=>{const f=$('source').files[0];if(!f)return;if(!/^image\/(png|jpeg|webp)$/.test(f.type)||f.size>12*1024*1024){say('Välj PNG, JPEG eller WebP på högst 12 MB.');$('source').value='';return;}const url=URL.createObjectURL(f),img=new Image();img.onload=()=>{image=img;draw(0);say('Bilden är klar. Den stannar på din mobil.');};img.onerror=()=>say('Bilden kunde inte öppnas.');img.src=url;});
+$('preview').addEventListener('click',()=>{if(!image){say('Välj en bild först.');return;}cancelAnimationFrame(raf);previewing=!previewing;if(previewing){started=performance.now();$('preview').textContent='Ⅱ Pausa';tick();}else{$('preview').textContent='▶ Förhandsvisa';draw(0);}});
+$('render').addEventListener('click',async()=>{if(!image){say('Välj en bild först.');return;}if(forbidden.test($('prompt').value)){say('BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Ändra texten.');return;}if(!canvas.captureStream||!window.MediaRecorder){say('Videoinspelning stöds inte i den här webbläsaren.');return;}
+ const button=$('render');button.disabled=true;cancelAnimationFrame(raf);previewing=false;$('preview').textContent='▶ Förhandsvisa';
+ const duration=Number($('duration').value),stream=canvas.captureStream(30),types=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+ try{const recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};const done=new Promise((resolve,reject)=>{recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||'video/webm'}));recorder.onerror=()=>reject(new Error('Videoinspelningen misslyckades.'));});
+ recorder.start(250);const start=performance.now();await new Promise(resolve=>{function frame(now){const p=Math.min(1,(now-start)/(duration*1000));draw(p);say('Skapar video… '+Math.round(p*100)+' %');if(p<1)requestAnimationFrame(frame);else resolve();}requestAnimationFrame(frame);});recorder.stop();const blob=await done;stream.getTracks().forEach(t=>t.stop());if(renderUrl)URL.revokeObjectURL(renderUrl);renderUrl=URL.createObjectURL(blob);$('result').src=renderUrl;$('result').hidden=false;$('download').href=renderUrl;$('download').hidden=false;say('Klart! Din video är renderad lokalt på mobilen.');}
+ catch(e){say(e.message||'Kunde inte rendera videon.');}finally{button.disabled=false;draw(0);}
+});
+draw(0);
+})();
+</script></body></html>
