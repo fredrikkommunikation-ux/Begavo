@@ -296,14 +296,19 @@ export default {
         directorPlanningAvailable: cloudflareAIReady,
         videoEngineConfigured: false,
         videoGenerationAvailable: false,
+        nativeVideoModelAvailable: false,
         nativeTextToVideoAvailable: false,
+        storyDrivenSequencePlanning: true,
+        maxStorySequences: 24,
+        performanceCaptureBridgeAvailable: true,
+        performanceCaptureDetectorAvailable: false,
         sceneFrameGenerationAvailable: cloudflareAIReady,
         sceneFrameModel: "@cf/black-forest-labs/flux-1-schnell",
         accountQuotaConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
         ready: false,
         provider: "cloudflare-workers-ai",
         freeOnly: true,
-        videoStatus: "no-verified-free-cloudflare-video-model"
+        videoStatus: "story-driven-keyframes-only-native-video-provider-not-connected"
       });
     }
 
