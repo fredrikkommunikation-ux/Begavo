@@ -10,24 +10,8 @@ on:
     paths:
       - "worker.js"
       - "wrangler.jsonc"
-      - "site/begavo-neural-director.js"
-      - "site/neural-video-engine.js"
-      - "site/neural-motion-engine.js"
-      - "site/neural-character-motion.js"
-      - "site/neural-character-engine.js"
-      - "site/neural-scene-engine.js"
-      - "tests/neural-scene-engine.test.cjs"
-      - "site/neural-object-engine.js"
-      - "site/neural-pose-adapter.js"
-      - "site/begavo-video.js"
-      - "site/neural-director-lab.html"
-      - "tests/neural-director-worker.test.mjs"
-      - "tests/begavo-neural-director.test.cjs"
-      - "tests/neural-motion-engine.test.cjs"
-      - "tests/neural-character-motion.test.cjs"
-      - "tests/neural-character-engine.test.cjs"
-      - "tests/neural-object-engine.test.cjs"
-      - "tests/neural-pose-adapter.test.cjs"
+      - "site/**"
+      - "tests/**"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
@@ -37,22 +21,8 @@ on:
     paths:
       - "worker.js"
       - "wrangler.jsonc"
-      - "site/begavo-neural-director.js"
-      - "site/neural-video-engine.js"
-      - "site/neural-motion-engine.js"
-      - "site/neural-character-engine.js"
-      - "site/neural-character-motion.js"
-      - "site/neural-pose-adapter.js"
-      - "site/begavo-video.js"
-      - "site/neural-scene-engine.js"
-      - "tests/neural-scene-engine.test.cjs"
-      - "site/neural-director-lab.html"
-      - "tests/neural-director-worker.test.mjs"
-      - "tests/neural-character-engine.test.cjs"
-      - "tests/neural-motion-engine.test.cjs"
-      - "tests/neural-character-motion.test.cjs"
-      - "tests/neural-pose-adapter.test.cjs"
-      - "tests/begavo-neural-director.test.cjs"
+      - "site/**"
+      - "tests/**"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
 
@@ -75,25 +45,25 @@ jobs:
         run: node --test tests/neural-director-worker.test.mjs
       - name: Parse-check local Neural Video Engine
         run: node --check site/neural-video-engine.js
-      - name: Parse-check BEGAVO free motion engine
+      - name: Parse-check free 2.5D motion engine
         run: node --check site/neural-motion-engine.js
-      - name: Test BEGAVO free motion engine
+      - name: Test free 2.5D motion engine
         run: node --test tests/neural-motion-engine.test.cjs
-      - name: Parse-check free scene timeline engine
+      - name: Parse-check scene timeline engine
         run: node --check site/neural-scene-engine.js
-      - name: Run free scene timeline tests
+      - name: Test scene timeline engine
         run: node --test tests/neural-scene-engine.test.cjs
       - name: Parse-check articulated character motion rig
         run: node --check site/neural-character-motion.js
       - name: Test articulated character motion rig
         run: node --test tests/neural-character-motion.test.cjs
-      - name: Parse-check free character animation engine
+      - name: Parse-check free character engine
         run: node --check site/neural-character-engine.js
-      - name: Test free character animation engine
+      - name: Test free character engine
         run: node --test tests/neural-character-engine.test.cjs
-      - name: Parse-check free object motion engine
+      - name: Parse-check free object engine
         run: node --check site/neural-object-engine.js
-      - name: Test free object motion engine
+      - name: Test free object engine
         run: node --test tests/neural-object-engine.test.cjs
       - name: Parse-check pose and hand landmark adapter
         run: node --check site/neural-pose-adapter.js
@@ -103,6 +73,5 @@ jobs:
         run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
         run: |
-          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\
-'));"
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("site/neural-director-lab.html","utf8"); const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!scripts.length) throw new Error("No inline script found"); fs.writeFileSync("/tmp/neural-director-inline.js", scripts.map(s=>s[1]).join("\n"));'
           node --check /tmp/neural-director-inline.js
