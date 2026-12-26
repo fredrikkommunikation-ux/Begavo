@@ -17,6 +17,7 @@ on:
   pull_request:
     branches:
       - main
+      - "feature/universal-neural-director-dec25"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
