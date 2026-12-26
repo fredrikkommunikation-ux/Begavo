@@ -70,7 +70,7 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
     approved: false,
     unavailable: true,
     reason: "ai_runtime_error",
-    detail: String(lastError?.message || "Cloudflare Workers AI request failed").replace(/[\\r\\n]+/g, " ").slice(0, 180)
+    detail: String(lastError?.message || "Cloudflare Workers AI request failed").replace(/[\r\n]+/g, " ").slice(0, 180)
   };
 }
 
