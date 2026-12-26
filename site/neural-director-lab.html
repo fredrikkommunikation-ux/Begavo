@@ -256,7 +256,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Videorenderaren kunde inte starta.');
  const stream=canvas.captureStream(24);
  let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null,generatedScore=null;
- const asksForMusic=(scenes||[]).some(scene=>/musik|music|soundtrack|score|orkester|piano|stråkar|hårdrock|rock|ödesmättad|dramatic/i.test(String(scene.sound||'')+' '+String(scene.action||'')));
+ const asksForMusic=/musik|music|soundtrack|score|orkester|piano|stråkar|hårdrock|rock|ödesmättad|dramatic/i.test(idea.value)|| (scenes||[]).some(scene=>/musik|music|soundtrack|score|orkester|piano|stråkar|hårdrock|rock|ödesmättad|dramatic/i.test(String(scene.sound||'')+' '+String(scene.action||'')));
  if(musicFile||asksForMusic){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova Chrome på Android.');
@@ -408,9 +408,9 @@ async function generateVideo(audioContext=null){
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
   statusEl.textContent='Alla fem AI-bilder är godkända. BEGAVO:s kostnadsfria rörelse- och effektmotor renderar filmen lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
   const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
-  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop AI-scener, kamerarörelse, atmosfär och övergångar'+(selectedAudio?' och musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);const url=URL.createObjectURL(blob);
+  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop AI-scener, kamerarörelse, atmosfär och övergångar'+(selectedAudio?' och uppladdat musikspår.':(userAskedMusic?' och lokalt skapad filmmusik.':'.'))),selectedAudio,audioContext,lastPlanData.scenes);const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.hidden=false;
-  statusEl.textContent='Klart! Fem AI-genererade nyckelbilder har blivit en cirka 18 sekunder lång film med BEGAVO:s lokala 2.5D-rörelse- och effektmotor'+(selectedAudio?' med din musik.':' utan musikspår.')+' Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
+  statusEl.textContent='Klart! Fem AI-genererade nyckelbilder har blivit en cirka 18 sekunder lång film med BEGAVO:s lokala 2.5D-rörelse- och effektmotor'+(selectedAudio?' med din musik.':(userAskedMusic?' med lokalt skapad filmmusik.':' utan musikspår.'))+' Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Videon kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och de fem AI-scenerna är sparade i studion. Försök igen efter att felet åtgärdats.');}
  finally{button.disabled=false;}
