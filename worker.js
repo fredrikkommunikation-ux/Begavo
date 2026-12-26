@@ -620,6 +620,7 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
         // a false positive when they name prohibited elements as exclusions.
         const safetyText = [
           plan.title, plan.style, plan.logline, plan.continuity,
+          ...plan.cast.flatMap(person => [person.role, person.appearance, person.wardrobe, person.voiceProfile, person.continuityAnchor]),
           ...plan.scenes.flatMap((scene) => [
             scene.title, scene.action, scene.camera, scene.sound,
             scene.voiceover, scene.dialogue, scene.lyricLine, scene.effects,
