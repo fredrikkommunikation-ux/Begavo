@@ -19,6 +19,9 @@ MAX_TASK_ATTEMPTS = 3
 DEFAULT_LEASE_SECONDS = 180
 HEARTBEAT_TTL_SECONDS = 90
 SUPPORTED_TASKS = {"video_shot", "keyframe", "audio", "moderation"}
+NETWORK_ZONES = {"terrestrial", "orbital"}
+LINK_MODES = {"fiber", "internet", "satellite", "intermittent"}
+NETWORK_POLICIES = {"any", "low_latency", "delay_tolerant"}
 
 
 @dataclass
@@ -31,6 +34,10 @@ class Worker:
     supported_tasks: tuple[str, ...]
     software_version: str
     last_seen: float
+    network_zone: str = "terrestrial"
+    link_mode: str = "internet"
+    round_trip_ms: float = 100.0
+    bandwidth_mbps: float = 100.0
     active_task: str | None = None
     enabled: bool = True
 
@@ -43,6 +50,7 @@ class Task:
     model: str
     payload: dict[str, Any]
     required_vram_gib: float = 0.0
+    network_policy: str = "any"
     status: str = "queued"
     attempts: int = 0
     worker_id: str | None = None
@@ -68,9 +76,21 @@ class WorkerFleet:
 
     def register(self, *, enrollment_secret: str, expected_secret: str,
                  gpu_name: str, vram_gib: float, supported_models: list[str],
-                 supported_tasks: list[str], software_version: str) -> tuple[dict, str]:
+                 supported_tasks: list[str], software_version: str,
+                 network_zone: str = "terrestrial", link_mode: str = "internet",
+                 round_trip_ms: float = 100.0, bandwidth_mbps: float = 100.0,
+                 operator_consent: bool = False) -> tuple[dict, str]:
         if not expected_secret or not secrets.compare_digest(enrollment_secret, expected_secret):
             raise PermissionError("Worker enrollment rejected.")
+        if operator_consent is not True:
+            raise PermissionError("Explicit operator consent is required before enrolling a compute node.")
+        if network_zone not in NETWORK_ZONES or link_mode not in LINK_MODES:
+            raise ValueError("Unsupported network zone or link mode.")
+        if (not isinstance(round_trip_ms, (int, float)) or isinstance(round_trip_ms, bool)
+                or not 0 <= round_trip_ms <= 3_600_000
+                or not isinstance(bandwidth_mbps, (int, float)) or isinstance(bandwidth_mbps, bool)
+                or not 0 < bandwidth_mbps <= 10_000_000):
+            raise ValueError("Invalid network telemetry.")
         if not gpu_name or len(gpu_name) > 120 or not isinstance(vram_gib, (int, float)) or isinstance(vram_gib, bool) or not 0 < vram_gib <= 4096:
             raise ValueError("Invalid GPU capability report.")
         tasks = tuple(sorted(set(supported_tasks) & SUPPORTED_TASKS))
@@ -84,7 +104,8 @@ class WorkerFleet:
             worker_id = str(uuid.uuid4())
             token = secrets.token_urlsafe(32)
             worker = Worker(worker_id, self._token_hash(token), gpu_name, float(vram_gib),
-                            models, tasks, software_version, self._clock())
+                            models, tasks, software_version, self._clock(), network_zone,
+                            link_mode, float(round_trip_ms), float(bandwidth_mbps))
             self._workers[worker_id] = worker
             return self._public_worker(worker), token
 
@@ -103,7 +124,8 @@ class WorkerFleet:
             return True
 
     def enqueue(self, *, job_id: str, task_type: str, model: str, payload: dict,
-                required_vram_gib: float = 0.0) -> str:
+                required_vram_gib: float = 0.0,
+                network_policy: str = "any") -> str:
         if task_type not in SUPPORTED_TASKS or not isinstance(payload, dict):
             raise ValueError("Unsupported task.")
         if not job_id or len(job_id) > 128 or not model or len(model) > 120:
@@ -114,7 +136,7 @@ class WorkerFleet:
         with self._lock:
             task_id = str(uuid.uuid4())
             # Payload is held only with the task, never copied into worker registry.
-            self._tasks[task_id] = Task(task_id, job_id, task_type, model, dict(payload), float(required_vram_gib))
+            self._tasks[task_id] = Task(task_id, job_id, task_type, model, dict(payload), float(required_vram_gib), network_policy)
             return task_id
 
     def lease_next(self, worker_id: str, token: str) -> dict | None:
@@ -130,7 +152,10 @@ class WorkerFleet:
                     continue
                 if (task.task_type not in worker.supported_tasks
                         or task.model not in worker.supported_models
-                        or worker.vram_gib < task.required_vram_gib):
+                        or worker.vram_gib < task.required_vram_gib
+                        or (worker.network_zone == "orbital" and task.network_policy != "delay_tolerant")
+                        or (task.network_policy == "low_latency" and worker.round_trip_ms > 150)
+                        or (task.network_policy == "delay_tolerant" and worker.link_mode not in {"satellite", "intermittent", "internet", "fiber"})):
                     continue
                 task.status = "leased"
                 task.attempts += 1
@@ -142,6 +167,8 @@ class WorkerFleet:
                     "taskType": task.task_type, "model": task.model,
                     "payload": dict(task.payload), "attempt": task.attempts,
                     "leaseUntil": task.lease_until,
+                    "networkZone": worker.network_zone,
+                    "linkMode": worker.link_mode,
                 }
             return None
 
@@ -219,5 +246,8 @@ class WorkerFleet:
             "workerId": worker.worker_id, "gpu": worker.gpu_name,
             "vramGiB": worker.vram_gib, "models": list(worker.supported_models),
             "tasks": list(worker.supported_tasks), "version": worker.software_version,
-            "online": worker.enabled and (time_since := (self._clock() - worker.last_seen)) <= HEARTBEAT_TTL_SECONDS, "busy": bool(worker.active_task),
+            "online": worker.enabled and (self._clock() - worker.last_seen) <= HEARTBEAT_TTL_SECONDS,
+            "networkZone": worker.network_zone, "linkMode": worker.link_mode,
+            "roundTripMs": worker.round_trip_ms, "bandwidthMbps": worker.bandwidth_mbps,
+            "busy": bool(worker.active_task),
         }
