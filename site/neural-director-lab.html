@@ -407,7 +407,7 @@ async function generateVideo(audioContext=null){
     setCreationProgress(70,'Genererar riktig AI-film','Wan2.1 skapar filmsekvenserna en efter en och sammanfogar dem.');
     const job=await localEngine.createJob(shots[0].prompt,{shots});
     const startedAt=Date.now();let jobState=null;
-    while(Date.now()-startedAt<60*60*1000){
+    while(Date.now()-startedAt<3*60*60*1000){
      jobState=await localEngine.getJob(job.jobId);
      if(jobState.status==='complete')break;
      if(jobState.status==='failed')throw new Error(jobState.error||'Den lokala AI-videogenereringen misslyckades.');
@@ -417,7 +417,7 @@ async function generateVideo(audioContext=null){
      setCreationProgress(progress,jobState.status==='moderating'?'Säkerhetskontrollerar varje bildruta':shotLabel,jobState.status==='moderating'?'Ingen film lämnas ut innan samtliga bildrutor är godkända.':'Wan2.1 arbetar lokalt. Förfluten tid: '+Math.floor(elapsed/60000)+' min.');
      await new Promise(resolve=>setTimeout(resolve,3000));
     }
-    if(!jobState||jobState.status!=='complete')throw new Error('Den lokala genereringen tog längre tid än 60 minuter och avbröts.');
+    if(!jobState||jobState.status!=='complete')throw new Error('Den lokala genereringen tog längre tid än tre timmar och avbröts.');
     const localBlob=await localEngine.getVideo(job.jobId);
     if(!localBlob.size)throw new Error('Den lokala motorn returnerade en tom videofil.');
     const localUrl=URL.createObjectURL(localBlob);
