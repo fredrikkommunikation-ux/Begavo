@@ -43,7 +43,7 @@ class EnergyCoreDashboardTests(unittest.TestCase):
         with urlopen(self.base + "/energy-core") as response:
             page = response.read().decode("utf-8")
             self.assertEqual(response.status, 200)
-            self.assertIn("BEGAVO ENERGY CORE", page)
+            self.assertIn("<title>BEGAVO Energy Core</title>", page)
             self.assertIn("/v1/admin/gpu/fleet", page)
             self.assertIn("Nyckeln hålls endast i sidans minne", page)
             self.assertIn("Content-Security-Policy", str(response.headers))
