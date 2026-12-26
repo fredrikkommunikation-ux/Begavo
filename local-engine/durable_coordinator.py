@@ -330,7 +330,36 @@ class DurableCoordinator:
             else: counts["offline"] += 1
             if online and not worker["telemetry_seen"]: counts["waiting_for_telemetry"] += 1
             items.append({"workerId": worker["worker_id"], "gpuName": worker["gpu_name"], "zone": worker["zone"], "state": "offline" if not online else "waiting_for_telemetry" if not worker["telemetry_seen"] else "online", "lastSeenSecondsAgo": age, "latencyMs": worker["latency_ms"], "bandwidthMbps": worker["bandwidth_mbps"], "models": json.loads(worker["models_json"]), "tasks": json.loads(worker["tasks_json"]), "gpus": gpu_items})
-        return {"generatedAt": now, "counts": counts, "workers": items}
+        # Energy Core is a live compute-capacity snapshot, not an electrical
+        # energy source. Only fresh, authenticated GPU telemetry contributes.
+        gpu_rows = [gpu for worker in items if worker["state"] != "offline"
+                    for gpu in worker["gpus"]]
+        online_gpu_rows = [gpu for worker in items if worker["state"] == "online"
+                           for gpu in worker["gpus"]]
+        zones = {"terrestrial": 0, "orbital": 0}
+        for worker in items:
+            if worker["state"] == "online":
+                zones[worker["zone"]] = zones.get(worker["zone"], 0) + 1
+        energy_core = {
+            "mode": ("offline" if not items else
+                     "generating" if counts["busy"] else
+                     "ready" if counts["ready"] else
+                     "standby"),
+            "onlineNodes": counts["online"],
+            "totalNodes": len(items),
+            "gpuUnits": len(gpu_rows),
+            "readyUnits": counts["ready"],
+            "busyUnits": counts["busy"],
+            "coolingUnits": sum(1 for gpu in gpu_rows if gpu["state"] == "cooling"),
+            "offlineUnits": sum(1 for gpu in gpu_rows if gpu["state"] == "offline"),
+            "waitingTelemetryNodes": counts["waiting_for_telemetry"],
+            "activeJobs": sum(gpu["activeJobs"] for gpu in gpu_rows),
+            "freeVramGiB": round(sum((gpu["freeVramGiB"] or 0) for gpu in online_gpu_rows), 2),
+            "measuredPowerW": round(sum((gpu["powerW"] or 0) for gpu in online_gpu_rows), 1),
+            "zones": zones,
+            "telemetryFresh": bool(online_gpu_rows),
+        }
+        return {"generatedAt": now, "counts": counts, "energyCore": energy_core, "workers": items}
     def enqueue_batch(self, *, job_id: str, tasks: list[dict]):
         """Atomically fan out one project into bounded, independently schedulable tasks."""
         if not isinstance(job_id, str) or not 1 <= len(job_id) <= 128:
