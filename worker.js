@@ -37,10 +37,23 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
       }
     };
     if (imageDataUrl) input.images = [imageDataUrl];
-    const result = await env.AI.run("@cf/cloudflare/clef-2", input);
-    const probability = moderationProbability(result?.answers?.unsafe);
-    if (probability === null || probability < 0 || probability > 1) return { approved: false, unavailable: true };
-    return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
+    let lastError = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const result = await env.AI.run("@cf/cloudflare/clef-2", input);
+        const probability = moderationProbability(result?.answers?.unsafe);
+        if (probability === null || probability < 0 || probability > 1) {
+          lastError = new Error("Clef returned no valid safety probability");
+          continue;
+        }
+        return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
+      } catch (error) {
+        lastError = error;
+        console.warn("BEGAVO safety inference attempt failed", { attempt, error: String(error?.message || error).slice(0, 240) });
+      }
+    }
+    if (lastError) console.warn("BEGAVO safety inference unavailable after retry", String(lastError?.message || lastError).slice(0, 240));
+    return { approved: false, unavailable: true };
   } catch {
     return { approved: false, unavailable: true };
   }
