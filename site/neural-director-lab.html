@@ -245,7 +245,7 @@ async function makePlan(){
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
   } finally { clearTimeout(timeout); clearInterval(progressTimer); }
-  if(!response.ok) throw new Error((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'));
+  if(!response.ok) throw new Error(((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'))+(payload&&payload.diagnostic?' ('+payload.diagnostic+')':''));
   if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
   if(!plan||!Array.isArray(plan.scenes)||plan.scenes.length!==5) throw new Error('AI:n returnerade ingen giltig scenplan.');
@@ -275,7 +275,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
-  const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En AI-scen kunde inte laddas.'));img.src=frame.imageDataUrl;
+  const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=frame.imageDataUrl;
  })));
  // Lägre upplösning och bitrate ger stabilare kodning på Android-mobiler.
  const canvas=document.createElement('canvas');canvas.width=540;canvas.height=960;
@@ -482,7 +482,7 @@ function logoEscape(value){
 }
 function buildLogoSvg(description){
  const prompt=String(description||'').trim();
- const named=prompt.match(/(?:namn|text|ordmärke)\\s*[:=]\\s*["“]?([^"”\\n,.;]{1,32})/i);
+ const named=prompt.match(/(?:namn|text|ordmärke)\s*[:=]\s*["“]?([^"”\n,.;]{1,32})/i);
  const brand=(named&&named[1]?named[1]:'BEGAVO').trim().slice(0,28);
  const lower=prompt.toLowerCase();
  const color=/silver|silverfärgad|silvergrå/.test(lower)?'#c7d0d9':/blå|blue|navy/.test(lower)?'#78aee8':/röd|red/.test(lower)?'#e56e68':/grön|green/.test(lower)?'#80c7a2':'#e7bd70';
