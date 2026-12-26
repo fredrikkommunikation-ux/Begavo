@@ -288,6 +288,59 @@ async function directorQuotaRpc(user, env, name, args) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const remoteEngineMatch = url.pathname.match(/^\/api\/neural-director\/remote-engine(?:\/jobs(?:\/([a-f0-9-]{36})(\/video)?)?)?$/);
+    if (remoteEngineMatch) {
+      const remoteBase = String(env.NEURAL_VIDEO_SERVER_URL || "").replace(/\/+$/, "");
+      const remoteToken = String(env.NEURAL_VIDEO_SERVER_TOKEN || "");
+      if (!remoteBase || !remoteToken) return json({ error: "BEGAVO:s egen vide server är inte konfigurerad ännu.", available: false }, 503);
+      const user = await directorAuthenticatedUser(request, env);
+      if (!user) return json({ error: "Logga in för att använda BEGAVO:s videomotor." }, 401);
+      const jobId = remoteEngineMatch[1] || "";
+      const videoSuffix = Boolean(remoteEngineMatch[2]);
+      const headers = { authorization: "Bearer " + remoteToken, "content-type": "application/json" };
+      const upstream = async (path, init = {}) => fetch(remoteBase + path, { ...init, headers: { ...headers, ...(init.headers || {}) }, cache: "no-store", signal: AbortSignal.timeout(30000) });
+      try {
+        if (request.method === "GET" && !jobId) {
+          const response = await upstream("/health");
+          if (!response.ok) return json({ available: false, error: "BEGAVO:s vide server svarade inte korrekt." }, 503);
+          const status = await response.json();
+          return json({ available: Boolean(status.canGenerate), engine: status.engine, model: status.model, inferenceLocation: "begavo-owned-server", reason: status.reason || "" });
+        }
+        if (request.method === "POST" && !jobId) {
+          let body;
+          try { body = await request.json(); } catch { return json({ error: "Ogiltig filmförfrågan." }, 400); }
+          const shots = Array.isArray(body?.shots) ? body.shots : [{ prompt: body?.prompt || "" }];
+          if (!shots.length || shots.length > 24 || shots.some(shot => typeof shot?.prompt !== "string" || !shot.prompt.trim() || shot.prompt.length > 1600)) {
+            return json({ error: "Filmen måste innehålla 1–24 giltiga sekvenser." }, 400);
+          }
+          const combinedPrompt = shots.map(shot => shot.prompt).join("\n");
+          if (blocked(combinedPrompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll." }, 422);
+          const verdict = await moderateDirectorInput(combinedPrompt, null, env);
+          if (!verdict.approved) return json({ error: verdict.unavailable ? "Säkerhetskontrollen är inte tillgänglig. Filmen stoppades." : "Filminstruktionen kunde inte godkännas." }, verdict.unavailable ? 503 : 422);
+          const response = await upstream("/v1/jobs", { method: "POST", body: JSON.stringify({ ...body, shots, ownerId: user.id }) });
+          const payload = await response.json().catch(() => ({}));
+          return json(payload, response.status);
+        }
+        if (request.method === "GET" && jobId) {
+          const response = await upstream("/v1/jobs/" + jobId);
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) return json(payload, response.status);
+          if (payload.ownerId !== user.id) return json({ error: "Jobbet hittades inte." }, 404);
+          if (videoSuffix) {
+            if (payload.status !== "complete") return json({ error: "Filmen är inte färdig och godkänd ännu." }, 409);
+            const video = await upstream("/v1/jobs/" + jobId + "/video");
+            if (!video.ok) return json({ error: "Den godkända filmfilen kunde inte hämtas." }, video.status);
+            return new Response(video.body, { status: 200, headers: { "content-type": "video/mp4", "cache-control": "no-store", "content-disposition": 'attachment; filename="begavo-film.mp4"', "x-content-type-options": "nosniff" } });
+          }
+          delete payload.ownerId;
+          return json(payload);
+        }
+        return json({ error: "Method not allowed." }, 405);
+      } catch (error) {
+        console.warn("BEGAVO remote video server request failed", String(error?.message || error).slice(0, 240));
+        return json({ error: "BEGAVO:s egen vide server är tillfälligt onåbar." }, 503);
+      }
+    }
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       const cloudflareAIReady = typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true";
