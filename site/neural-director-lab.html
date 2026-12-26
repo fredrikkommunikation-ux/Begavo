@@ -28,9 +28,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </head>
 <body>
 <main>
-<header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO</div></header>
+<header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO · FILMPROTOTYP</div></header>
 <h1>Din idé. Din film.</h1>
-<p class="lead">Skriv, prata eller lägg till bild, video eller ljud. AI-regissören tar hand om resten.</p>
+<p class="lead">Skriv, prata eller lägg till material. AI-regissören planerar filmen och skapar en storyboardförhandsvisning. Riktig AI-videogenerering kopplas in när en kostnadsfri modell är verifierad.</p>
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
@@ -45,7 +45,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <div class="actions">
 <button id="mic" type="button">🎙️ Prata</button>
 <button id="clear" type="button">Rensa</button>
-<button id="make" class="primary" type="button">✦ Skapa film</button>
+<button id="make" class="primary" type="button">✦ Skapa förhandsvisning</button>
 </div>
 <div class="status" id="micStatus" aria-live="polite">Skriv eller använd mikrofonen.</div>
 <div id="creationProgress" role="status" aria-live="polite" style="margin:12px 0 16px">
@@ -191,7 +191,7 @@ async function makePlan(){
  if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
- const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
+ const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ Skapar förhandsvisning…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
   const imageDataUrls=[];
   for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
@@ -243,7 +243,7 @@ async function makePlan(){
   errorBox.style.display='block';
   return false;
  }
- finally{button.disabled=false;button.textContent='✦ Skapa film';}
+ finally{button.disabled=false;button.textContent='✦ Skapa förhandsvisning';}
 }
 async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
  if(!Array.isArray(frames)||!frames.length||frames.length!==scenes.length)throw new Error('Filmrenderingen kräver en godkänd bildruta för varje filmsekvens.');
