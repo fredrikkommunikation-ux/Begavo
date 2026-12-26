@@ -29,81 +29,43 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <body>
 <main>
 <header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO</div></header>
-<h1>Börja hur du vill.<br><span style="color:var(--gold)">Regissören tar över.</span></h1>
-<p class="lead">Börja med en bild eller beskriv din idé med text eller röst. AI-regissören analyserar underlaget och gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. AI-regissören skapar alltid exakt fem scener i en sammanhängande filmplan. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
-
-<section class="panel">
-<label for="unifiedFiles">Ladda upp allt till samma projekt</label>
+<h1>Din idé. Din film.</h1>
+<p class="lead">Skriv, prata eller lägg till bild, video eller ljud. AI-regissören tar hand om resten.</p>
+<section class="panel" id="directorPanel">
+<label for="unifiedFiles">Lägg till material (valfritt)</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
-<p class="hint">Välj flera bilder, videor, ljudfiler och musik på en gång. Allt samlas här och följer samma projekt.</p>
-<div class="status" id="unifiedFilesStatus" aria-live="polite">Inget material valt ännu.</div>
+<div class="status" id="unifiedFilesStatus" aria-live="polite">Du kan börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="videoFile" type="file" accept="video/*" hidden>
-<p class="hint">Ladda upp en bild som AI-regissören kan använda som visuellt underlag. BEGAVO:s server måste godkänna både beskrivning och bild innan AI-anropet. Om säkerhetskontrollen inte är ansluten stoppas funktionen.</p>
-<img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:14px;margin-top:12px">
-<div class="status" id="imageStatus" aria-live="polite">Du kan också börja med att beskriva din idé direkt.</div>
-</section>
-
-<section class="panel" id="enginePanel" hidden>
-<label for="engineImage">Egen videomotor – animera en frilagd bild</label>
-<input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg">
-<p class="hint">För bästa resultat: använd en PNG där mopeden eller motivet har transparent bakgrund. Motorn simulerar ett gravitationsfall, skapar ett effektljud och exporterar en kort WebM-video direkt på mobilen. Bilden måste först godkännas av serverns säkerhetskontroll. Detta är en lokal prototyp – inte generativ AI-video.</p>
-<canvas id="engineCanvas" width="960" height="540" style="display:block;width:100%;border-radius:14px;background:#080b0f;margin-top:12px"></canvas>
+<img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:240px;object-fit:contain;border-radius:14px;margin-top:12px">
+<div class="status" id="imageStatus" aria-live="polite" hidden></div>
+<label for="idea">Beskriv filmen – eller lämna tomt om bilden berättar allt</label>
+<textarea id="idea" maxlength="1600" placeholder="Berätta vad du vill se. Du kan också prata in din idé."></textarea>
 <div class="actions">
-<button id="enginePreview" type="button">▶ Förhandsvisa rörelsen</button>
-<button id="engineRender" class="primary" type="button">✦ Skapa video + ljud</button>
-</div>
-<div class="status" id="engineStatus" aria-live="polite">Ladda upp en frilagd bild för att testa den egna rörelsemotorn.</div>
-<a id="engineDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-neural-engine.webm">Ladda ner färdig video</a>
-</section>
-
-<section class="panel">
-<label for="idea">Vad vill du ska hända? (valfritt om du laddat upp en bild)</label>
-<textarea id="idea" maxlength="1600" placeholder="Exempel: Låt mopeden börja brinna och explodera filmiskt. Eller lämna tomt och låt AI-regissören föreslå en idé utifrån bilden."></textarea>
-<div class="actions">
-<button id="mic" type="button">🎙️ Prata in</button>
+<button id="mic" type="button">🎙️ Prata</button>
 <button id="clear" type="button">Rensa</button>
-<button id="make" class="primary" type="button">✦ Skapa filmplan</button>
+<button id="make" class="primary" type="button">✦ Skapa film</button>
 </div>
-<div class="status" id="micStatus" aria-live="polite">Du kan skriva eller använda mikrofonen om webbläsaren stöder taligenkänning. Mikrofonfunktionen kan använda webbläsarens taligenkänningstjänst.</div>
+<div class="status" id="micStatus" aria-live="polite">Skriv eller använd mikrofonen.</div>
 <div class="warning" id="planError" role="alert" style="display:none"></div>
-<div class="warning" id="blocked" role="alert">Den här instruktionen kan inte användas. BEGAVO Neural Director skapar inte pornografiskt eller sexuellt explicit innehåll. Ändra beskrivningen och försök igen.</div>
-</section>
-
-<section class="panel" hidden>
-<label for="videoFile">Videomaterial</label>
-<p class="hint">Videon öppnas lokalt på din enhet. Den laddas inte upp och publiceras inte.</p>
-<video id="preview" controls playsinline hidden></video>
-</section>
-
-<section class="panel">
-<label for="look">Gratis lokal filmlook</label>
-<select id="look" style="width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px">
-<option value="cinema">Hollywood-känsla · filmisk kontrast</option>
-<option value="warm">Varm blockbuster · gyllene ljus</option>
-<option value="noir">Noir · svartvit dramatik</option>
-<option value="neon">Neon · natt och cyberpunk</option>
-<option value="vintage">Vintage · mjuk analog film</option>
-<option value="clean">Naturlig · oförändrad</option>
-</select>
-<div class="actions"><button id="applyLook" type="button">Förhandsvisa look</button><button id="renderLocal" class="primary" type="button">Rendera gratis på mobilen</button></div>
-<p class="hint">Bearbetningen sker lokalt i webbläsaren. Ingen video skickas till en AI-tjänst. Exporten använder WebM när webbläsaren stöder MediaRecorder.</p>
-<div class="render-status" id="renderStatus" aria-live="polite">Välj en filmlook och lägg till en video ovan för att börja.</div>
-<a id="downloadRender" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-neural-director.webm">Ladda ner färdig video</a>
-<canvas id="renderCanvas"></canvas>
-</section>
-
-<section class="panel" id="result" aria-live="polite">
-<h2 style="margin:0 0 8px">Din filmplan</h2>
+<div class="warning" id="blocked" role="alert" style="display:none">BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.</div>
+<div id="result" aria-live="polite" style="display:none;margin-top:18px">
+<h2 style="margin:0 0 8px">Din film</h2>
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
-<div class="actions"><button id="copy" type="button">Kopiera filmplan</button><button id="generateVideo" class="primary" type="button">✦ Skapa riktig AI-video</button></div>
-<div class="status" id="videoJobStatus" aria-live="polite">Fem AI-genererade scenbilder kontrolleras automatiskt och sätts ihop till en rörlig film lokalt på enheten.</div>
-<video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video><a id="generatedVideoDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-ai-film.webm">Ladda ner färdig AI-film</a>
-<p class="hint">Varje scenbild skapas av Cloudflare AI. Kamerarörelse, övergångar och WebM-export görs lokalt på enheten. Detta är fem AI-genererade filmrutor med rörelse – inte en separat text-till-video-diffusionsmodell.</p>
+<div class="status" id="videoJobStatus">Förbereder filmen…</div>
+<video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
+<a id="generatedVideoDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-ai-film.webm">Ladda ner filmen</a>
+</div>
+<div hidden>
+<section id="enginePanel"><canvas id="engineCanvas"></canvas><button id="enginePreview" type="button"></button><button id="engineRender" type="button"></button><div id="engineStatus"></div><a id="engineDownload"></a></section>
+<video id="preview"></video><select id="look"><option value="cinema">cinema</option></select>
+<button id="applyLook" type="button"></button><button id="renderLocal" type="button"></button>
+<div id="renderStatus"></div><a id="downloadRender"></a><canvas id="renderCanvas"></canvas>
+</div>
 </section>
-<footer>BEGAVO Neural Director · AI-baserad filmplanering · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
+<footer>BEGAVO Neural Director · Separat teststudio · Säkerhetskontroll före AI-generering</footer>
 </main>
 <script>
 (() => {
@@ -238,15 +200,17 @@ async function makePlan(){
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' av 5 scener – samma fasta filmstruktur varje gång.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
-  result.style.display='block';status.textContent='AI-filmplan skapad. '+plan.scenes.length+' scener. Ingen video har laddats upp.';
+  result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';
   result.scrollIntoView({behavior:'smooth',block:'start'});
+  return true;
  }catch(error){
   const message=error&&error.name==='AbortError'?'AI-anropet tog för lång tid (90 sekunder). Försök igen.':(error.message||'Ett okänt fel uppstod.');
   status.textContent='Filmplanen kunde inte skapas.';
   errorBox.textContent='AI-regissören svarade inte: '+message+' Kontrollera internetanslutningen och försök igen.';
   errorBox.style.display='block';
+  return false;
  }
- finally{button.disabled=false;button.textContent='✦ Skapa filmplan';}
+ finally{button.disabled=false;button.textContent='✦ Skapa film';}
 }
 async function getAccessToken(){
  const clients=[window.__BEGAVO_SUPABASE__,window.supabaseClient,window.supabase];
@@ -307,7 +271,7 @@ async function renderGeneratedFilm(frames){
  return blob;
 }
 async function generateVideo(){
- const statusEl=$('videoJobStatus'),button=$('generateVideo'),output=$('generatedVideo'),download=$('generatedVideoDownload');
+ const statusEl=$('videoJobStatus'),button=$('make'),output=$('generatedVideo'),download=$('generatedVideoDownload');
  output.hidden=true;output.removeAttribute('src');download.hidden=true;
  if(!lastPlanData||!Array.isArray(lastPlanData.scenes)||lastPlanData.scenes.length!==5){statusEl.textContent='Skapa först en filmplan med exakt fem scener.';return;}
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
@@ -331,8 +295,7 @@ async function generateVideo(){
  }catch(error){statusEl.textContent=error.message||'Videogenereringen kunde inte starta.';}
  finally{button.disabled=false;}
 }
-$('generateVideo').addEventListener('click',generateVideo);
-$('make').addEventListener('click',makePlan);
+$('make').addEventListener('click',async()=>{const created=await makePlan();if(created)await generateVideo();});
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
