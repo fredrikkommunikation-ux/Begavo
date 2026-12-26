@@ -227,14 +227,15 @@ class DurableCoordinator:
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
                     raise ValueError("Invalid GPU telemetry: " + name)
                 current[name] = float(value)
-            seen = 0 if telemetry_available is False else (
-                worker["telemetry_seen"] or int(telemetry_available is True))
+            # A heartbeat without an explicit fresh telemetry sample must not
+            # keep old GPU measurements eligible for new work.
+            seen = int(telemetry_available is True)
             selected_gpu = worker["gpu_index"] if gpu_index is None else gpu_index
-            device_payload = [] if telemetry_available is False else (
+            device_payload = [] if telemetry_available is not True else (
                 normalized_devices if normalized_devices is not None else (
                     [{"gpuIndex": selected_gpu, "gpuUtilization": current["gpu_utilization"],
                       "freeVramGiB": current["free_vram_gib"], "temperatureC": current["temperature_c"],
-                      "powerW": current["power_w"]}] if seen else []))
+                      "powerW": current["power_w"]}]))
             # Thermal hysteresis prevents repeated stop/start cycling near the limit.
             try:
                 thermal_lockouts = set(json.loads(worker["gpu_thermal_lockout_json"] or "[]"))
