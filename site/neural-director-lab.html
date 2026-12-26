@@ -339,6 +339,9 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
     drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
    }
   }
+  if(window.BegavoCharacterEngine&&typeof window.BegavoCharacterEngine.draw==='function'){
+   window.BegavoCharacterEngine.draw(ctx,scenes[sceneIndex]||{},sceneTime,{width:canvas.width,height:canvas.height});
+  }
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
  }
@@ -488,6 +491,7 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();
 </script>
+<script src="/neural-character-engine.js" defer></script>
 <script src="/neural-pose-adapter.js" defer></script>
 <script src="/neural-character-motion.js" defer></script>
 <script src="/neural-motion-engine.js" defer></script>
