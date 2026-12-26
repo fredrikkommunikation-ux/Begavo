@@ -19,32 +19,16 @@ The software and model weights are open source. GPU hosting is not automatically
 
 ## Server setup
 
-1. Provision an Ubuntu 22.04/24.04 host with NVIDIA drivers and a CUDA-compatible GPU. This must be an existing BEGAVO-controlled or genuinely donated/free machine; the repository cannot create free GPU capacity by itself.
-2. Clone this BEGAVO branch onto the host. From the repository root, run `sudo bash local-engine/install-server.sh`. The bootstrap checks NVIDIA/CUDA, installs the open Wan2.1 source and safety scanner, downloads the official ModelScope weights, creates a protected systemd service and generates a private server token. It does not open a public port, rent compute, configure billing or deploy the website.
-3. Review `systemctl status begavo-video-engine` and `journalctl -u begavo-video-engine`. The token is stored root-only in `/etc/begavo-video-engine.env`; never paste it into chat or commit it.
-4. Configure a Cloudflare Tunnel on that same host to forward a private hostname to `http://127.0.0.1:8765`. Keep port 8765 blocked from public ingress.
-5. The Cloudflare Worker must be configured with the tunnel HTTPS URL and the matching token as Worker secrets. Only after those secrets are configured will the signed-in mobile Studio be able to reach the engine.
-
-4. Install Python 3.10/3.11, Git and FFmpeg. The Wan2.1 1.3B model needs roughly 8.2 GiB VRAM according to its upstream model card; more headroom is recommended.
-2. Install Python 3.10/3.11, Git and FFmpeg.
-3. Clone the BEGAVO repository and the official Wan2.1 source. Install the matching PyTorch CUDA build and Wan2.1 requirements.
-4. Download the official Wan2.1 T2V-1.3B weights from ModelScope (not Hugging Face):
-   `modelscope download --model Wan-AI/Wan2.1-T2V-1.3B --local_dir /srv/models/Wan2.1-T2V-1.3B`
-5. Install the local safety scanner from `local-engine/requirements-safety.txt`.
-6. Set environment variables in the server's protected service environment:
-   - `WAN_REPO_DIR=/srv/Wan2.1`
-   - `WAN_MODEL_DIR=/srv/models/Wan2.1-T2V-1.3B`
-   - `BEGAVO_ENABLE_LOCAL_VIDEO=true`
-   - `BEGAVO_BIND_HOST=0.0.0.0`
-   - `BEGAVO_PORT=8765`
-   - `BEGAVO_SERVER_TOKEN=` a long random secret (never commit it)
-7. Start `python local-engine/server.py` as a dedicated unprivileged service account.
-8. Put the server behind HTTPS using a Cloudflare Tunnel or another BEGAVO-controlled TLS reverse proxy. Do not expose port 8765 directly to the public internet. Restrict ingress to the tunnel/proxy. Remote bind mode requires the bearer token for every request.
-9. Set Cloudflare Worker secrets:
-   - `NEURAL_VIDEO_SERVER_URL`: the HTTPS origin of the private tunnel, without a trailing slash.
-   - `NEURAL_VIDEO_SERVER_TOKEN`: exactly the same random secret as `BEGAVO_SERVER_TOKEN`.
-   Keep these as secrets, not plain text variables.
-10. The Worker gateway authenticates the BEGAVO account, screens prompts, sends the user ID to the server, checks job ownership on status/download, and only proxies an MP4 after the server marks the job complete following its full-frame scan.
+1. **Provide a real host.** Use an existing BEGAVO-controlled or genuinely donated/free Ubuntu 22.04/24.04 machine with NVIDIA drivers and a CUDA-compatible GPU. The 1.3B model needs roughly 8.2 GiB VRAM; more headroom is recommended. This repository cannot create free GPU capacity by itself.
+2. **Clone this BEGAVO branch** onto the host. Install Python 3.10/3.11, Git, FFmpeg and NVIDIA drivers first. Install a PyTorch build compatible with the host's CUDA driver if the Wan2.1 requirements do not provide one.
+3. **Run the bootstrap** from the BEGAVO repository root: `sudo bash local-engine/install-server.sh`. It checks NVIDIA/CUDA, installs the open Wan2.1 source and safety scanner, downloads the official ModelScope weights, creates a protected systemd service and generates a private server token. It does not open a public port, rent compute, configure billing or deploy the website.
+4. **Check the service:** `systemctl status begavo-video-engine` and `journalctl -u begavo-video-engine`. The token is stored root-only in `/etc/begavo-video-engine.env`; never paste it into chat or commit it.
+5. **Configure a private Cloudflare Tunnel** on that same host to forward a private HTTPS hostname to `http://127.0.0.1:8765`. Keep port 8765 blocked from public ingress. The installer does not create or alter a tunnel.
+6. **Configure Worker secrets** only after the tunnel is working:
+   - `NEURAL_VIDEO_SERVER_URL`: HTTPS origin of the private tunnel, without a trailing slash.
+   - `NEURAL_VIDEO_SERVER_TOKEN`: exact value of `BEGAVO_SERVER_TOKEN` from the root-only environment file.
+   Store both as Worker secrets, not plain text variables. Do not send the token through chat.
+7. Confirm the Worker health endpoint reports the engine available before testing a mobile render.
 
 ## API gateway
 
