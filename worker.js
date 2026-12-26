@@ -59,11 +59,12 @@ async function moderateDirectorInput(prompt, imageDataUrl, env) {
     const textResult = await moderateText(prompt, env);
     if (!textResult.approved) return textResult;
   }
-  if (imageDataUrl) {
-    const imageResult = await moderateImageDataUrl(imageDataUrl, env);
+  const images = Array.isArray(imageDataUrl) ? imageDataUrl : (imageDataUrl ? [imageDataUrl] : []);
+  for (const image of images) {
+    const imageResult = await moderateImageDataUrl(image, env);
     if (!imageResult.approved) return imageResult;
   }
-  return { approved: Boolean(prompt || imageDataUrl) };
+  return { approved: Boolean(prompt || images.length) };
 }
 
 const blockedPatterns = [
@@ -256,14 +257,16 @@ export default {
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan.", approved: false }, 400); }
       const kind = String(body?.kind || "");
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
-      const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
+      const imageDataUrls = Array.isArray(body?.imageDataUrls)
+        ? body.imageDataUrls.filter(value => typeof value === "string")
+        : (typeof body?.imageDataUrl === "string" && body.imageDataUrl ? [body.imageDataUrl] : []);
       if (!["image", "director-input"].includes(kind)) return json({ error: "Unsupported moderation request.", approved: false }, 400);
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång.", approved: false }, 413);
-      if (imageDataUrl && imageDataUrl.length > 5_600_000) return json({ error: "Bilden är för stor.", approved: false }, 413);
-      if (!prompt && !imageDataUrl) return json({ error: "Inget innehåll att kontrollera.", approved: false }, 400);
+      if (imageDataUrls.length > 8 || imageDataUrls.some(value => value.length > 5_600_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value))) return json({ error: "Välj högst åtta giltiga bilder på högst 4 MB vardera.", approved: false }, 413);
+      if (!prompt && !imageDataUrls.length) return json({ error: "Inget innehåll att kontrollera.", approved: false }, 400);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.", approved: false }, 422);
       try {
-        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        const verdict = await moderateDirectorInput(prompt, imageDataUrls, env);
         if (!verdict.approved) {
           return json({
             error: verdict.unavailable
@@ -272,7 +275,7 @@ export default {
             approved: false
           }, verdict.unavailable ? 503 : 422);
         }
-        return json({ approved: true, coverage: imageDataUrl ? "single_image" : "text", scannedFrames: imageDataUrl ? 1 : 0 });
+        return json({ approved: true, coverage: imageDataUrls.length ? "all_uploaded_images" : "text", scannedImages: imageDataUrls.length });
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. Försök igen senare.", approved: false }, 503);
       }
@@ -303,7 +306,7 @@ export default {
       if (!prompt || prompt.length > 1600) return json({ error: "Beskriv vad som ska hända (högst 1 600 tecken)." }, 400);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll." }, 422);
       try {
-        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        const verdict = await moderateDirectorInput(prompt, imageDataUrls, env);
         if (!verdict.approved) return json({
           error: verdict.unavailable
             ? "Säkerhetskontrollen är inte ansluten. Videogenereringen stoppades."
@@ -326,6 +329,29 @@ export default {
       const directorUser = await directorAuthenticatedUser(request, env);
       if (!directorUser) return json({ error: "Logga in på ditt BEGAVO-konto för att visa videon." }, 401);
       return json({ error: "Ingen Cloudflare-baserad videogenerering är aktiv ännu.", videoGenerationAvailable: false }, 503);
+    }
+
+    if (url.pathname === "/api/neural-director/transcribe") {
+      if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
+      if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
+      if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true" || typeof env.AI?.run !== "function") return json({ error: "Cloudflare Workers AI är inte tillgängligt inom gratisinställningen. Ljudet stoppades." }, 503);
+      if (!(request.headers.get("content-type") || "").toLowerCase().includes("multipart/form-data")) return json({ error: "Skicka en ljudfil." }, 400);
+      let form;
+      try { form = await request.formData(); } catch { return json({ error: "Ljudfilen kunde inte läsas." }, 400); }
+      const audio = form.get("audio");
+      if (!(audio instanceof File) || !audio.size || audio.size > 8 * 1024 * 1024 || !/^audio\//i.test(audio.type)) return json({ error: "Välj en ljudfil på högst 8 MB." }, 413);
+      try {
+        const bytes = new Uint8Array(await audio.arrayBuffer());
+        const result = await env.AI.run("@cf/openai/whisper", { audio: Array.from(bytes) });
+        const transcript = String(result?.text || "").trim().slice(0, 6000);
+        if (!transcript) return json({ error: "Inget tal kunde identifieras i ljudfilen." }, 422);
+        if (blocked(transcript)) return json({ error: "Ljudtranskriberingen stoppades av BEGAVO:s innehållskontroll." }, 422);
+        const verdict = await moderateText(transcript, env);
+        if (!verdict.approved) return json({ error: "Transkriberingen kunde inte godkännas av säkerhetskontrollen." }, verdict.unavailable ? 503 : 422);
+        return json({ transcript, model: "@cf/openai/whisper" });
+      } catch {
+        return json({ error: "Cloudflare kunde inte transkribera ljudet. Försök med en kortare ljudfil." }, 502);
+      }
     }
 
     if (url.pathname === "/api/neural-director/edit-plan") {
@@ -401,11 +427,13 @@ export default {
       let body;
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
-      const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
-      if (imageDataUrl && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5_600_000)) {
-        return json({ error: "Bilden måste vara PNG, JPEG eller WebP och högst 4 MB." }, 413);
+      const imageDataUrls = Array.isArray(body?.imageDataUrls)
+        ? body.imageDataUrls.filter(value => typeof value === "string")
+        : (typeof body?.imageDataUrl === "string" && body.imageDataUrl ? [body.imageDataUrl] : []);
+      if (imageDataUrls.length > 8 || imageDataUrls.some(value => !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) || value.length > 5_600_000)) {
+        return json({ error: "Välj högst åtta PNG-, JPEG- eller WebP-bilder på högst 4 MB vardera." }, 413);
       }
-      if (!prompt && !imageDataUrl) return json({ error: "Ladda upp en bild eller beskriv filmen först." }, 400);
+      if (!prompt && !imageDataUrls.length) return json({ error: "Ladda upp bilder eller beskriv filmen först." }, 400);
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång. Korta ned den och försök igen." }, 413);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Beskriv en annan typ av film." }, 400);
       try {
@@ -424,10 +452,10 @@ export default {
       if (typeof env.AI?.run !== "function") return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
       const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Skapa en sammanhängande filmplan för valfri tillåten berättelse, produkt, plats, person, djur eller objekt. Om en referensbild finns ska synliga kännetecken bevaras. Bestäm antal scener efter berättelsen (1–12), aldrig ett fast standardantal. Lägg till continuity som beskriver motivets beständiga utseende, färger, miljö och rekvisita. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover (exakt berättarrösttext som ska läsas upp, tom sträng om ingen berättarröst önskas), dialogue (tal från motiv/karaktär, tom sträng om inget), effects, transition. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material och realistisk fysik. Skriv negativePrompt mot flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Skapa inte tal/berättarröst om det inte passar användarens önskemål. Hitta inte på fakta om verkliga personer eller varumärken. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv övriga fält på svenska. Gör planen specifik för användarens instruktion och referens.`;
-      const userText = `Skapa en komplett scen-för-scen-regiplan för följande idé och/eller visuella referens. Om en bild bifogas ska du först beskriva motivet korrekt och bevara dess synliga kännetecken i filmplanen. Föreslå en passande filmisk berättelse om användaren inte har skrivit någon instruktion. Välj antal scener efter berättelsens verkliga händelser och dramaturgi.\n\n${prompt}`;
-      const user = imageDataUrl ? [
+      const userText = `Skapa en komplett scen-för-scen-regiplan för följande idé och/eller visuella referenser. Om flera bilder bifogas ska du väga samman dem som material till samma film, identifiera motiv och bevara synliga kännetecken och kontinuitet. Föreslå en passande filmisk berättelse om användaren inte har skrivit någon instruktion. Välj antal scener efter berättelsens verkliga händelser och dramaturgi.\n\n${prompt}`;
+      const user = imageDataUrls.length ? [
         { type: "text", text: userText },
-        { type: "image_url", image_url: { url: imageDataUrl } }
+        ...imageDataUrls.map(url => ({ type: "image_url", image_url: { url } }))
       ] : userText;
 
       try {
