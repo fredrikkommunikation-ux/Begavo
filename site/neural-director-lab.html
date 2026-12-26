@@ -48,6 +48,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <button id="make" class="primary" type="button">✦ Skapa film</button>
 </div>
 <div class="status" id="micStatus" aria-live="polite">Skriv eller använd mikrofonen.</div>
+<div class="status" id="localAiStatus" aria-live="polite">Lokal AI: inte startad · första starten kräver modellhämtning och WebGPU.</div>
 <div id="creationProgress" role="status" aria-live="polite" style="margin:12px 0 16px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:7px">
   <strong id="creationProgressLabel">Redo att skapa</strong>
@@ -193,37 +194,17 @@ async function makePlan(){
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
-  const imageDataUrls=[];
-  for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
-  const fullPrompt=prompt;
-  if(audioFiles.length)status.textContent='Musikfilen är vald och läggs in i den färdiga filmen. AI-regissören analyserar text och bilder.';
-  setCreationProgress(30,'Säkerhetskontroll','Förbereder en säker förfrågan till BEGAVO:s AI-regissör.');setCreationProgress(34,'AI-regissören planerar','Servern säkerhetskontrollerar materialet före AI-anropet och skapar sedan fem scener.');
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),90000);
-  const waitingMessages=[
-   ['Granskar materialet','Säkerhetskontrollen granskar text och bilder innan AI-genereringen startar.'],
-   ['AI-regissören genererar','Skapar berättelsen och formar exakt fem unika scener.'],
-   ['Arbetar med filmplanen','Bestämmer bildspråk, kameravinklar, miljöer och scenövergångar.'],
-   ['Färdigställer scenerna','Kontrollerar att de fem scenerna hänger ihop till en sammanhängande film.']
-  ];
-  let waitingIndex=0;
-  setCreationProgress(34,waitingMessages[0][0],waitingMessages[0][1]);
-  const progressTimer=setInterval(()=>{
-   waitingIndex=(waitingIndex+1)%waitingMessages.length;
-   setCreationProgress(34,waitingMessages[waitingIndex][0],waitingMessages[waitingIndex][1]);
-  },6500);
-  let response, payload;
-  try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
-   setCreationProgress(40,'Filmplanen bearbetas','AI-regissören har svarat. Hämtar och kontrollerar de fem scenerna.');
-   const raw=await response.text();
-   try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
-  } finally { clearTimeout(timeout); clearInterval(progressTimer); }
-  if(!response.ok) throw new Error(((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'))+(payload&&payload.diagnostic?'\nTeknisk orsak: '+payload.diagnostic:'')+(payload&&payload.quotaExceeded?'\nGratis AI-kvot: dagens 10 000 neuroner är förbrukade. Kvoten återställs vid 00:00 UTC. Ingen betaltjänst aktiveras.':''));
-  if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
-  const plan=payload.plan;
+  if(imageFiles.length && !fullPrompt) throw new Error('Den lokala AI-regissören kan ännu inte tolka uppladdade bilder. Beskriv bilden med några ord så skapar den filmplanen på mobilen.');
+  if(imageFiles.length) $('localAiStatus').textContent='Bilden är uppladdad, men den här första lokala modellen arbetar med text. Beskriv motivet i textfältet.';
+  const { createLocalFilmPlan } = await import('/neural-director-local-ai.js');
+  const plan = await createLocalFilmPlan(fullPrompt || 'Skapa en kreativ, familjevänlig kortfilm med en tydlig berättelse i fem scener.', (label, detail) => {
+   $('localAiStatus').textContent='Lokal AI · '+label+' — '+detail;
+   setCreationProgress(34,label,detail);
+  });
+  $('localAiStatus').textContent='Lokal AI · filmplan skapad på enheten. Säkerhetskontroll krävs fortfarande före bildgenerering.';
+
   if(!plan||!Array.isArray(plan.scenes)||plan.scenes.length!==5) throw new Error('AI:n returnerade ingen giltig scenplan.');
-  lastPlanData=plan;setCreationProgress(55,'Filmplan klar','Alla fem scener är planerade. Förbereder bildgenerering.');
+  lastPlanData=plan;setCreationProgress(55,'Filmplan klar','Alla fem scener är planerade lokalt. Förbereder separat säkerhetskontroll.');
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[
     ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['KARAOKE-LÅTTEXT',s.lyricLine],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
@@ -233,13 +214,13 @@ async function makePlan(){
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' av 5 scener – samma fasta filmstruktur varje gång.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nKARAOKE: '+(s.lyricLine||'')+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
-  result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';setCreationProgress(58,'Filmplan färdig','Fem scener klara. Nästa steg är AI-bilder och videorendering.');
+  result.style.display='block';status.textContent='Filmplan klar lokalt. Nästa steg kräver godkänd säkerhetskontroll och tillgänglig bildmotor.';setCreationProgress(58,'Filmplan färdig','Fem scener klara på mobilen. Bildgenerering använder fortfarande servermotorn.');
   result.scrollIntoView({behavior:'smooth',block:'start'});
   return true;
  }catch(error){
   const message=error&&error.name==='AbortError'?'AI-anropet tog för lång tid (90 sekunder). Försök igen.':(error.message||'Ett okänt fel uppstod.');
   status.textContent='Filmplanen kunde inte skapas.';setCreationProgress(0,'Kunde inte skapa filmplanen','Rätta felet och försök igen.');
-  errorBox.textContent='AI-regissören svarade inte: '+message+' Kontrollera internetanslutningen och försök igen.';
+  errorBox.textContent='Den lokala AI-regissören kunde inte skapa filmplanen: '+message;
   errorBox.style.display='block';
   return false;
  }
