@@ -81,6 +81,49 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertFalse(self.coordinator.approve_moderated_result(task_id, scanner_passed=False))
         self.assertEqual(self.coordinator.task_status(task_id)["status"], "rejected")
 
+    def test_expired_lease_is_requeued_for_another_worker(self):
+        now = [1000.0]
+        coordinator = DurableCoordinator(
+            self.root / "expiry.sqlite3", enrollment_secret="z" * 40,
+            output_dir=self.root / "expiry-output", clock=lambda: now[0],
+            lease_seconds=30,
+        )
+        worker1, token1 = coordinator.enroll(
+            supplied_secret="z" * 40, operator_consent=True, gpu_name="GPU 1",
+            vram_gib=24, models=["m"], tasks=["video_shot"])
+        worker2, token2 = coordinator.enroll(
+            supplied_secret="z" * 40, operator_consent=True, gpu_name="GPU 2",
+            vram_gib=24, models=["m"], tasks=["video_shot"])
+        task_id = coordinator.enqueue(
+            job_id="job", task_type="video_shot", model="m",
+            input_ref="opaque", input_digest="a" * 64)
+        first = coordinator.lease(worker1["workerId"], token1)
+        self.assertEqual(first["taskId"], task_id)
+        now[0] += 31
+        second = coordinator.lease(worker2["workerId"], token2)
+        self.assertEqual(second["taskId"], task_id)
+        self.assertEqual(second["attempt"], 2)
+
+    def test_worker_can_renew_only_its_active_lease(self):
+        now = [2000.0]
+        coordinator = DurableCoordinator(
+            self.root / "renew.sqlite3", enrollment_secret="y" * 40,
+            output_dir=self.root / "renew-output", clock=lambda: now[0],
+            lease_seconds=30,
+        )
+        worker, token = coordinator.enroll(
+            supplied_secret="y" * 40, operator_consent=True, gpu_name="GPU",
+            vram_gib=24, models=["m"], tasks=["video_shot"])
+        task_id = coordinator.enqueue(
+            job_id="job", task_type="video_shot", model="m",
+            input_ref="opaque", input_digest="b" * 64)
+        lease = coordinator.lease(worker["workerId"], token)
+        self.assertEqual(lease["taskId"], task_id)
+        now[0] += 20
+        renewed = coordinator.renew_lease(worker["workerId"], token, task_id)
+        self.assertEqual(renewed, now[0] + 30)
+        self.assertIsNone(coordinator.renew_lease(worker["workerId"], token, "0" * 36))
+
     def test_revocation_prevents_future_leases(self):
         self.assertTrue(self.coordinator.revoke_worker(self.worker["workerId"]))
         with self.assertRaises(PermissionError):
