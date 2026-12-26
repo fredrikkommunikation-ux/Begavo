@@ -152,6 +152,36 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(lease["taskId"], task_id)
         self.assertEqual(lease["gpuIndex"], 1)
 
+    def test_terrestrial_worker_can_run_delay_tolerant_tasks(self):
+        task_id = self.coordinator.enqueue(
+            job_id="delay-terrestrial", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_delay_terrestrial", input_digest="6" * 64,
+            network_policy="delay_tolerant")
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        lease = self.coordinator.lease(self.worker["workerId"], self.token)
+        self.assertEqual(lease["taskId"], task_id)
+
+    def test_orbital_worker_only_receives_delay_tolerant_tasks(self):
+        orbital, orbital_token = self.coordinator.enroll(
+            supplied_secret="x" * 40, operator_consent=True, gpu_name="Orbital GPU",
+            vram_gib=24, models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
+            zone="orbital", latency_ms=900)
+        self.coordinator.enqueue(
+            job_id="any-policy", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_orbital_any", input_digest="7" * 64,
+            network_policy="any")
+        delayed = self.coordinator.enqueue(
+            job_id="delayed-policy", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_orbital_delayed", input_digest="8" * 64,
+            network_policy="delay_tolerant")
+        self.coordinator.heartbeat(orbital["workerId"], orbital_token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        lease = self.coordinator.lease(orbital["workerId"], orbital_token)
+        self.assertEqual(lease["taskId"], delayed)
+
     def test_missing_gpu_telemetry_fails_closed(self):
         task_id = self.coordinator.enqueue(
             job_id="no-telemetry", task_type="video_shot", model="Wan2.1-T2V-1.3B",
