@@ -552,18 +552,35 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
       ] : userText;
 
       try {
-        const result = await env.AI.run(MODEL, {
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user }
-          ],
-          max_tokens: 2400,
-          temperature: 0.45,
-          chat_template_kwargs: { enable_thinking: false }
-        });
-        const raw = extractText(result);
-        if (!raw) throw new Error("Empty AI response");
-        const plan = parsePlan(raw);
+        // Retry one transient inference/format failure. This does not bypass
+        // moderation, and parsePlan still enforces exactly five scenes.
+        let plan;
+        let lastPlanError;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            const result = await env.AI.run(MODEL, {
+              messages: [
+                { role: "system", content: system },
+                { role: "user", content: user }
+              ],
+              max_tokens: 4096,
+              temperature: 0.35,
+              chat_template_kwargs: { enable_thinking: false }
+            });
+            const raw = extractText(result);
+            if (!raw) throw new Error("Empty AI response");
+            plan = parsePlan(raw);
+            break;
+          } catch (error) {
+            lastPlanError = error;
+            console.warn("BEGAVO Neural Director plan attempt failed", {
+              attempt,
+              error: String(error?.message || error).slice(0, 300)
+            });
+            if (attempt === 2) throw error;
+          }
+        }
+        if (!plan) throw lastPlanError || new Error("No valid five-scene plan returned");
         // Negative prompts describe content to exclude, so they must not trigger
         // a false positive when they name prohibited elements as exclusions.
         const safetyText = [
@@ -575,10 +592,18 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
           ])
         ].filter(Boolean).join("\n");
         const planVerdict = await moderateText(safetyText, env);
-        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
+        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, planVerdict.unavailable ? 503 : 422);
         return json({ plan, model: MODEL });
       } catch (error) {
-        return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
+        console.error("BEGAVO Neural Director plan failed", {
+          name: String(error?.name || "Error"),
+          message: String(error?.message || error).slice(0, 500)
+        });
+        return json({
+          error: "AI-regissören kunde inte skapa en giltig filmplan efter två försök. Kontrollera anslutningen och försök igen.",
+          code: "DIRECTOR_PLAN_FAILED",
+          requiredScenes: 5
+        }, 502);
       }
     }
 
