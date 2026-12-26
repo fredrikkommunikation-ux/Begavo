@@ -55,6 +55,16 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
 <div class="status" id="videoJobStatus">Förbereder filmen…</div>
+<div id="creationProgress" role="status" aria-live="polite" style="margin:12px 0 16px">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:7px">
+  <strong id="creationProgressLabel">Redo att skapa</strong>
+  <strong id="creationProgressPercent" style="color:var(--gold);font-variant-numeric:tabular-nums">0%</strong>
+ </div>
+ <div style="height:12px;background:#080c10;border:1px solid #35414d;border-radius:99px;overflow:hidden">
+  <div id="creationProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c9974e,#f1d49b);border-radius:99px;transition:width .35s ease"></div>
+ </div>
+ <div class="hint" id="creationProgressDetail">Förloppet visas här. 100 % betyder att videon är färdigrenderad.</div>
+</div>
 <div id="directorLogin" class="shot" hidden>
  <strong>Logga in för att skapa filmen</strong>
  <p class="hint">Din filmplan och uppladdade bild finns kvar. Logga in här så fortsätter renderingen automatiskt.</p>
@@ -88,6 +98,14 @@ const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
 let recognition = null, lastPlan = '', lastPlanData = null;
+function setCreationProgress(percent,label,detail){
+ const value=Math.max(0,Math.min(100,Math.round(percent)));
+ $('creationProgressBar').style.width=value+'%';
+ $('creationProgressPercent').textContent=value+'%';
+ $('creationProgressLabel').textContent=label||'Skapar filmen';
+ $('creationProgressDetail').textContent=detail||'';
+ $('creationProgress').setAttribute('aria-label',value+' procent klart. '+(label||'Skapar filmen'));
+}
 function setHiddenFileInput(id, file){
  const input=$(id); const transfer=new DataTransfer();
  if(file) transfer.items.add(file);
@@ -177,7 +195,7 @@ async function moderateVideoFile(file){
 
 async function makePlan(){
  const prompt=idea.value.trim();
- warning.style.display='none'; result.style.display='none';
+ warning.style.display='none'; result.style.display='none'; setCreationProgress(3,'Startar','Förbereder din idé och ditt material.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
  const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
@@ -186,26 +204,26 @@ async function makePlan(){
  if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
- const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
+ const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
   const imageDataUrls=[];
   for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
   const fullPrompt=prompt;
   if(audioFiles.length)status.textContent='Ljudfilerna finns med i projektet. AI-regissören analyserar text och bilder; ljudanalys aktiveras först när den kan garanteras kostnadsfri.';
-  await requireModeration({kind:'director-input',prompt:fullPrompt,imageDataUrls});
+  setCreationProgress(24,'Säkerhetskontroll','Kontrollerar instruktionen och uppladdade bilder före AI-anropet.');await requireModeration({kind:'director-input',prompt:fullPrompt,imageDataUrls});setCreationProgress(32,'AI-regissören planerar','Skapar berättelsen och de fem scenerna.');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
   try {
    response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
-   const raw=await response.text();
+   setCreationProgress(40,'Bygger filmplanen','AI-regissören arbetar med berättelse, kamera och sceninnehåll.');const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
   } finally { clearTimeout(timeout); }
   if(!response.ok) throw new Error((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'));
   if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
   if(!plan||!Array.isArray(plan.scenes)||plan.scenes.length!==5) throw new Error('AI:n returnerade ingen giltig scenplan.');
-  lastPlanData=plan;
+  lastPlanData=plan;setCreationProgress(55,'Filmplan klar','Alla fem scener är planerade. Förbereder bildgenerering.');
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[
     ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
@@ -215,12 +233,12 @@ async function makePlan(){
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' av 5 scener – samma fasta filmstruktur varje gång.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
-  result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';
+  result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';setCreationProgress(58,'Filmplan färdig','Fem scener klara. Nästa steg är AI-bilder och videorendering.');
   result.scrollIntoView({behavior:'smooth',block:'start'});
   return true;
  }catch(error){
   const message=error&&error.name==='AbortError'?'AI-anropet tog för lång tid (90 sekunder). Försök igen.':(error.message||'Ett okänt fel uppstod.');
-  status.textContent='Filmplanen kunde inte skapas.';
+  status.textContent='Filmplanen kunde inte skapas.';setCreationProgress(0,'Kunde inte skapa filmplanen','Rätta felet och försök igen.');
   errorBox.textContent='AI-regissören svarade inte: '+message+' Kontrollera internetanslutningen och försök igen.';
   errorBox.style.display='block';
   return false;
@@ -239,7 +257,7 @@ async function getAccessToken(){
  }catch(e){}
  return '';
 }
-async function renderGeneratedFilm(frames){
+async function renderGeneratedFilm(frames,onProgress=()=>{}){
  if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
@@ -267,7 +285,7 @@ async function renderGeneratedFilm(frames){
  recorder.start(250);
  await new Promise(resolve=>{
   const tick=now=>{
-   const elapsed=now-start,sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
+   const elapsed=now-start;onProgress(Math.min(1,elapsed/totalDuration));const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
    const sceneTime=(elapsed-sceneIndex*sceneDuration)/sceneDuration;
    ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
    drawCover(images[sceneIndex],Math.max(0,Math.min(1,sceneTime)));
@@ -293,23 +311,23 @@ async function generateVideo(){
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  button.disabled=true;
  try{
-  statusEl.textContent='Kontrollerar filmplanen och hämtar säker inloggning…';
+  statusEl.textContent='Kontrollerar filmplanen och hämtar säker inloggning…';setCreationProgress(60,'Förbereder AI-scener','Kontrollerar inloggning och säkerhetsregler.');
   const token=await getAccessToken();
-  if(!token){$('directorLogin').hidden=false;statusEl.textContent='Logga in nedan. Filmplanen och bilden behålls; filmen fortsätter direkt efter inloggning.';return;}
+  if(!token){$('directorLogin').hidden=false;statusEl.textContent='Logga in nedan. Filmplanen och bilden behålls; filmen fortsätter direkt efter inloggning.';setCreationProgress(58,'Väntar på inloggning','Filmplanen är klar. Logga in för att fortsätta skapa filmen.');return;}
   $('directorLogin').hidden=true;
   const file=$('imageFile').files&&$('imageFile').files[0];
   const imageDataUrl=file?await imageFileToDataUrl(file):'';
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
-  statusEl.textContent='Cloudflare AI skapar fem filmrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';
+  statusEl.textContent='Cloudflare AI skapar fem filmrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';setCreationProgress(65,'Skapar fem AI-bilder','Cloudflare AI arbetar. Framstegen uppdateras när servern lämnar nästa steg.');
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
-  statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';
-  const blob=await renderGeneratedFilm(data.frames),url=URL.createObjectURL(blob);
+  statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
+  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop scener, kamerarörelser och övergångar.'));const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.hidden=false;
-  statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film. Videon har skapats lokalt och kan laddas ner.';
+  statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film. Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
- }catch(error){statusEl.textContent=error.message||'Videogenereringen kunde inte starta.';}
+ }catch(error){statusEl.textContent=error.message||'Videogenereringen kunde inte starta.';setCreationProgress(88,'Skapandet avbröts','Ett fel stoppade processen före färdig rendering. Försök igen.');}
  finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{const created=await makePlan();if(created)await generateVideo();});
@@ -326,7 +344,7 @@ $('directorLoginButton').addEventListener('click',async()=>{
  }catch(error){loginStatus.textContent=error.message||'Inloggningen misslyckades.';}
  finally{button.disabled=false;}
 });
-$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
+$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
