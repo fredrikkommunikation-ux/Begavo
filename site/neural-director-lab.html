@@ -118,23 +118,21 @@ function setHiddenFileInput(id, file){
 }
 $('unifiedFiles').addEventListener('change',()=>{
  const files=Array.from($('unifiedFiles').files||[]);
- const image=files.find(file=>file.type.startsWith('image/'))||null;
+ const images=files.filter(file=>file.type.startsWith('image/'));
  const video=files.find(file=>file.type.startsWith('video/'))||null;
- setHiddenFileInput('imageFile',image);
- setHiddenFileInput('engineImage',image);
+ const audio=files.filter(file=>file.type.startsWith('audio/'));
+ setHiddenFileInput('imageFile',images[0]||null);
+ setHiddenFileInput('engineImage',images[0]||null);
  setHiddenFileInput('videoFile',video);
  $('unifiedFilesStatus').textContent=files.length
-  ? files.length+' filer valda: '+files.map(file=>file.name).join(', ')
+  ? files.length+' filer valda · '+images.length+' bilder · '+(video?1:0)+' video · '+audio.length+' ljudfiler. Bilder och tal-ljud analyseras av AI-regissören; video visas som källmaterial.'
   : 'Inget material valt ännu.';
- if(image){
+ if(images[0]){
   const preview=$('imagePreview');
-  preview.src=URL.createObjectURL(image);
-  preview.hidden=false;
-  $('imageStatus').textContent='Bild tillagd i projektet.';
- }else{
-  $('imagePreview').hidden=true;
-  $('imagePreview').removeAttribute('src');
- }
+  if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+  preview.dataset.url=URL.createObjectURL(images[0]);preview.src=preview.dataset.url;
+  preview.hidden=false;$('imageStatus').textContent=images.length+' bild(er) tillagda i projektet.';
+ }else{$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');}
  if(video){
   const preview=$('preview');
   if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
@@ -200,20 +198,34 @@ async function moderateVideoFile(file){
 async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none';
- const imageFile=$('imageFile').files&&$('imageFile').files[0];
- if(!prompt&&!imageFile){status.textContent='Börja med att ladda upp en bild eller skriv/prata in din idé.';return;}
- if(imageFile&&(!imageFile.type.startsWith('image/')||imageFile.size>4*1024*1024)){status.textContent='Välj en bild på högst 4 MB.';return;}
+ const allFiles=Array.from($('unifiedFiles').files||[]);
+ const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
+ const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
+ const imageFile=imageFiles[0]||null;
+ if(!prompt&&!imageFiles.length&&!audioFiles.length){status.textContent='Börja med att ladda upp material eller skriv/prata in din idé.';return;}
+ if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
+ if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
  try{
-  let imageDataUrl=null;
-  if(imageFile){imageDataUrl=await imageFileToDataUrl(imageFile);}
-  await requireModeration({kind:'director-input',prompt,imageDataUrl});
+  const imageDataUrls=[];
+  for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
+  let audioTranscript='';
+  for(let i=0;i<audioFiles.length;i++){
+   status.textContent='AI-regissören lyssnar på ljud '+(i+1)+' av '+audioFiles.length+'…';
+   const form=new FormData();form.append('audio',audioFiles[i],audioFiles[i].name||'audio-upload');
+   const transcription=await fetch('/api/neural-director/transcribe',{method:'POST',body:form,cache:'no-store'});
+   const transcriptData=await transcription.json().catch(()=>null);
+   if(!transcription.ok||!transcriptData||!transcriptData.transcript)throw new Error((transcriptData&&transcriptData.error)||'Ljudet kunde inte transkriberas.');
+   audioTranscript+='\nLJUDTRANSKRIBERING '+(i+1)+': '+transcriptData.transcript;
+  }
+  const fullPrompt=[prompt,audioTranscript].filter(Boolean).join('\n\n');
+  await requireModeration({kind:'director-input',prompt:fullPrompt,imageDataUrls});
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
   try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt||'Analysera den uppladdade bilden och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrl}),signal:controller.signal,cache:'no-store'});
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
   } finally { clearTimeout(timeout); }
