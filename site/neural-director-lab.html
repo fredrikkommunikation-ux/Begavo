@@ -30,16 +30,11 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <h1>Skapa en säljande animation.</h1>
 <p class="lead">Visa upp en produkt, ett fordon eller en bostad. Lägg till bilder, pris och erbjudande – skapa en reklamanimation direkt i mobilen.</p>
 <section class="panel">
-<label for="title">1. Vad säljer du?</label>
-<input id="title" type="text" maxlength="70" placeholder="Exempel: Volvo XC60">
-<div class="controls" style="margin-top:12px">
-<div><label for="price" class="muted">Pris (valfritt)</label><input id="price" type="text" maxlength="35" placeholder="Exempel: 249 000 kr"></div>
-<div><label for="offer" class="muted">Erbjudande eller fördel</label><input id="offer" type="text" maxlength="55" placeholder="Exempel: Välutrustad · Nyservad"></div>
-</div>
-<div style="margin-top:12px"><label for="cta" class="muted">Uppmaning (valfritt)</label><input id="cta" type="text" maxlength="45" placeholder="Exempel: Kontakta oss idag"></div>
+<label for="prompt">Berätta eller prata in vad annonsen ska visa</label>
+<textarea id="prompt" rows="4" maxlength="500" style="width:100%;resize:vertical;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:12px;padding:13px" placeholder="Beskriv produkten, priset, erbjudandet och vad kunden ska göra. Exempel: Sälj en Volvo XC60 för 249 000 kr. Lyft fram fyrhjulsdrift och ny service. Avsluta med Kontakta oss idag."></textarea>
+<div class="actions" style="margin-top:8px"><button id="speak" type="button" aria-label="Prata in annonsen">🎙️ Prata in</button><span class="hint" id="speechStatus">Tryck på mikrofonen och säg vad du vill skapa.</span></div>
 
-
-<label for="images">2. Lägg till produktbilder</label>
+<label for="images">Lägg till produktbilder</label>
 <input id="images" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
 <p class="hint">Välj 1–5 bilder. Har du färre än fem återanvänds den sista bilden så filmen alltid får exakt fem scener. Bilderna stannar i din webbläsare.</p>
 <div id="sceneGrid" class="grid" aria-live="polite">
@@ -48,12 +43,12 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <div class="status" id="imageStatus" aria-live="polite">Välj minst en bild för att börja.</div>
 
 
-<label for="music">3. Lägg till musik (valfritt)</label>
+<label for="music">Lägg till musik (valfritt)</label>
 <input id="music" type="file" accept="audio/*">
 <p class="hint">MP3, M4A, WAV eller annan ljudfil som din mobil kan spela upp. Musiken mixas in i videon.</p>
 
 
-<label>4. Välj annonsformat och tempo</label>
+<label>Välj annonsformat och tempo</label>
 <div class="controls">
 <div><label for="format" class="muted">Bildformat</label><select id="format"><option value="portrait">Mobil – 9:16</option><option value="landscape">Liggande – 16:9</option><option value="square">Kvadrat – 1:1</option></select></div>
 <div><label for="duration" class="muted">Varje scen</label><select id="duration"><option value="2">2 sekunder</option><option value="3" selected>3 sekunder</option><option value="4">4 sekunder</option><option value="5">5 sekunder</option><option value="6">6 sekunder</option></select></div>
@@ -97,6 +92,17 @@ function drawSlots(){
  }
  createButton.disabled=selectedImages.length===0||!$('confirmContent').checked;
 }
+const speakButton=$('speak'),speechStatus=$('speechStatus');
+speakButton.addEventListener('click',()=>{
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){speechStatus.textContent='Röstinmatning stöds inte här. Öppna sidan i Chrome och tillåt mikrofonen.';return;}
+ const recognition=new SpeechRecognition();recognition.lang='sv-SE';recognition.interimResults=true;recognition.continuous=false;
+ speakButton.disabled=true;speechStatus.textContent='Lyssnar… prata nu.';
+ recognition.onresult=event=>{let text='';for(let i=0;i<event.results.length;i++)text+=event.results[i][0].transcript+' ';$('prompt').value=( $('prompt').value.trim()+' '+text.trim()).trim();};
+ recognition.onerror=event=>{speechStatus.textContent=event.error==='not-allowed'?'Mikrofonen är blockerad. Tillåt mikrofonåtkomst i webbläsaren.':'Kunde inte höra talet. Försök igen.';};
+ recognition.onend=()=>{speakButton.disabled=false;if(speechStatus.textContent==='Lyssnar… prata nu.')speechStatus.textContent='Tal infogat i rutan. Du kan redigera texten.';};
+ try{recognition.start();}catch(e){speakButton.disabled=false;speechStatus.textContent='Mikrofonen kunde inte starta. Försök igen.';}
+});
 imageInput.addEventListener('change',()=>{
  objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];
  const files=Array.from(imageInput.files||[]);
@@ -114,7 +120,7 @@ musicInput.addEventListener('change',()=>{
  if(file){if(file.size>25*1024*1024){musicInput.value='';status.textContent='Musikfilen får vara högst 25 MB.';return;}musicUrl=URL.createObjectURL(file);status.textContent='Musik vald: '+file.name;}
 });
 $('clear').addEventListener('click',()=>{
- revokeAll();selectedImages=[];imageInput.value='';musicInput.value='';$('title').value='';$('confirmContent').checked=false;
+ revokeAll();selectedImages=[];imageInput.value='';musicInput.value='';$('prompt').value='';$('confirmContent').checked=false;
  $('outputPanel').hidden=true;$('output').removeAttribute('src');drawSlots();status.textContent='Projektet är rensat.';setProgress(0,'Väntar på bilder.');
 });
 function loadImage(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({img,url});img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('En bild kunde inte läsas. Prova JPG eller PNG.'));};img.src=url;});}
@@ -167,19 +173,18 @@ async function render(){
    const next=frames[Math.min(sceneIndex+1,frames.length-1)].img,alpha=(local-(1-transition/sceneDuration))/(transition/sceneDuration);
    ctx.save();ctx.globalAlpha=Math.min(1,Math.max(0,alpha));fitImage(ctx,next,width,height,1,0,0);ctx.restore();
   }
-  const title=$('title').value.trim(),price=$('price').value.trim(),offer=$('offer').value.trim(),cta=$('cta').value.trim();
-  if(title||price||offer||cta){
+  const prompt=$('prompt').value.trim();
+  if(prompt){
    ctx.save();
-   const panelY=height*(format==='landscape'?.69:.70),panelH=height*(format==='landscape'?.25:.24);
-   const fade=Math.min(1,Math.max(0,(local-.08)*5));
-   ctx.globalAlpha=fade;
-   ctx.fillStyle='rgba(5,8,12,.76)';ctx.fillRect(0,panelY,width,panelH);
-   ctx.textAlign='center';ctx.textBaseline='middle';
-   if(title){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(width*.052)+'px system-ui';ctx.fillText(title.slice(0,48),width/2,panelY+panelH*.23,width*.90);}
-   if(offer){ctx.fillStyle='#f0cf91';ctx.font='600 '+Math.round(width*.030)+'px system-ui';ctx.fillText(offer.slice(0,55),width/2,panelY+panelH*.49,width*.90);}
-   if(price){ctx.fillStyle='#fff';ctx.font='800 '+Math.round(width*.047)+'px system-ui';ctx.fillText(price.slice(0,32),width/2,panelY+panelH*.75,width*.90);}
-   if(cta){ctx.fillStyle='#17120a';ctx.font='800 '+Math.round(width*.026)+'px system-ui';const bw=width*.66,bh=panelH*.22;ctx.fillStyle='#e7bd70';ctx.fillRect((width-bw)/2,panelY+panelH*.86-bh/2,bw,bh);ctx.fillStyle='#17120a';ctx.fillText(cta.slice(0,42),width/2,panelY+panelH*.86,width*.60);}
-   ctx.restore();
+   const panelY=height*(format==='landscape'?.68:.67),panelH=height*(format==='landscape'?.28:.30);
+   const fade=Math.min(1,Math.max(0,(local-.08)*5));ctx.globalAlpha=fade;
+   ctx.fillStyle='rgba(5,8,12,.82)';ctx.fillRect(0,panelY,width,panelH);
+   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';
+   const words=prompt.split(/\\s+/),lines=[];let line='';
+   ctx.font='700 '+Math.round(width*.038)+'px system-ui';
+   for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>width*.88&&line){lines.push(line);line=word;}else line=test;}
+   if(line)lines.push(line);const shown=lines.slice(0,4),lineH=Math.round(width*.052),startY=panelY+panelH/2-(shown.length-1)*lineH/2;
+   shown.forEach((text,i)=>ctx.fillText(text,width/2,startY+i*lineH,width*.90));ctx.restore();
   }
   const pct=elapsed/total;setProgress(5+pct*93,'Renderar scen '+(sceneIndex+1)+' av 5');
   if(elapsed>=total){stopped=true;cancelAnimationFrame(raf);setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop();},250);return;}
@@ -208,7 +213,7 @@ createButton.addEventListener('click',async()=>{
   const blob=await render();
   if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(blob);
   $('output').src=outputUrl;$('download').href=outputUrl;
-  const name=($('title').value.trim()||'begavo-film').replace(/[^a-z0-9åäö_-]+/gi,'-').replace(/^-|-$/g,'').slice(0,45)||'begavo-film';
+  const name=(($('prompt').value.trim().split(/[.!?\\n]/)[0])||'begavo-film').replace(/[^a-z0-9åäö_-]+/gi,'-').replace(/^-|-$/g,'').slice(0,45)||'begavo-film';
   $('download').download=name+'.webm';
   $('outputInfo').textContent='Fem scener · '+(Number($('duration').value)*5)+' sekunder · '+Math.round(blob.size/1024/1024*10)/10+' MB · WebM.';
   $('outputPanel').hidden=false;status.textContent='Klart! Din film är färdigrenderad på mobilen.';setProgress(100,'Videon är klar att spela upp och spara.');
