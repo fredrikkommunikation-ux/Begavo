@@ -46,8 +46,15 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
     }
     return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
   } catch (error) {
-    console.error("BEGAVO Clef moderation unavailable:", String(error?.message || error).slice(0, 300));
-    return { approved: false, unavailable: true, diagnostic: String(error?.message || error).slice(0, 180) };
+    const diagnostic = String(error?.message || error).slice(0, 300);
+    const quotaExceeded = /used up.*daily free allocation|10,000 neurons|free allocation.*neurons/i.test(diagnostic);
+    console.error("BEGAVO Clef moderation unavailable:", diagnostic);
+    return {
+      approved: false,
+      unavailable: true,
+      quotaExceeded,
+      diagnostic: diagnostic.slice(0, 180)
+    };
   }
 }
 
@@ -291,6 +298,7 @@ export default {
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
               : "Materialet kunde inte godkännas av säkerhetskontrollen.",
             approved: false,
+            quotaExceeded: Boolean(verdict.quotaExceeded),
             diagnostic: verdict.diagnostic || null
           }, verdict.unavailable ? 503 : 422);
         }
