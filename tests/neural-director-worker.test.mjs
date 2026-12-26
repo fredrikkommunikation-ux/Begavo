@@ -720,7 +720,6 @@ test("remote BEGAVO video gateway authenticates the user, moderates prompts and 
     const url = String(input);
     calls.push({ url, init });
     if (url.endsWith("/auth/v1/user")) {
-      assert.equal(init.headers.authorization, "Bearer user-session-token");
       return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
     }
     if (url === "https://private-video.example/v1/jobs") {
@@ -745,6 +744,7 @@ test("remote BEGAVO video gateway authenticates the user, moderates prompts and 
       AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
     });
     assert.equal(response.status, 202, JSON.stringify({ response: await response.clone().text(), calls: calls.map(call => call.url) }));
+    assert.equal(calls[0]?.init?.headers?.authorization, "Bearer user-session-token");
     const payload = await response.json();
     assert.equal(payload.status, "queued");
     assert.equal(JSON.stringify(payload).includes("server-secret"), false);
