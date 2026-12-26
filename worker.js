@@ -406,7 +406,7 @@ export default {
         continuityAnchor: String(person?.continuityAnchor || "").trim().slice(0, 300)
       }));
       const castText = cast.map(person => [person.id, person.role, person.appearance, person.wardrobe, person.continuityAnchor].filter(Boolean).join(", ")).join("; ");
-      const scenesSafetyText = [continuity, castText].filter(Boolean).join("\\n");
+      const scenesSafetyText = [continuity, castText].filter(Boolean).join("\n");
       if (blocked(scenesSafetyText)) return json({ error: "Karaktärsbeskrivningen stoppades av BEGAVO:s innehållskontroll." }, 422);
       const cleanScenes = scenes.map((scene, index) => ({
         title: String(scene?.title || "Sekvens " + (index + 1)).slice(0, 120),
