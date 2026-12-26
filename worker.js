@@ -32,7 +32,8 @@ function moderationProbability(answer) {
 }
 
 async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
-  if (typeof env.AI?.run !== "function" || env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return null;
+  if (typeof env.AI?.run !== "function") return { approved: false, unavailable: true, reason: "ai_binding_missing" };
+  if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return { approved: false, unavailable: true, reason: "free_tier_not_confirmed" };
   try {
     const input = {
       model: "clef-2",
@@ -50,11 +51,23 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
     };
     if (imageDataUrl) input.images = [imageDataUrl];
     const result = await env.AI.run("@cf/cloudflare/clef-2", input);
-    const probability = moderationProbability(result?.answers?.unsafe);
-    if (probability === null || probability < 0 || probability > 1) return { approved: false, unavailable: true };
+    const answer = result?.answers?.unsafe;
+    const probability = moderationProbability(answer);
+    if (probability === null || probability < 0 || probability > 1) {
+      console.error("[BEGAVO moderation] Clef 2 returned no usable Noul probability", {
+        hasAnswers: Boolean(result?.answers),
+        answerType: typeof answer,
+        answerKeys: answer && typeof answer === "object" ? Object.keys(answer).slice(0, 8) : []
+      });
+      return { approved: false, unavailable: true, reason: "ai_invalid_response" };
+    }
     return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
-  } catch {
-    return { approved: false, unavailable: true };
+  } catch (error) {
+    console.error("[BEGAVO moderation] Clef 2 request failed", {
+      name: String(error?.name || "Error").slice(0, 80),
+      message: String(error?.message || "Unknown AI runtime error").slice(0, 240)
+    });
+    return { approved: false, unavailable: true, reason: "ai_runtime_error" };
   }
 }
 
