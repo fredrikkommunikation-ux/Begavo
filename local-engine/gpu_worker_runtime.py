@@ -1,0 +1,169 @@
+"""Opt-in task execution loop for the BEGAVO volunteer GPU worker.
+
+The loop executes only locally allowlisted adapter tasks. Inputs must already
+exist in the operator-managed manifest directory. The coordinator cannot send
+commands, prompts, URLs, model paths, or shell arguments to this runtime.
+"""
+from __future__ import annotations
+
+import hashlib
+import threading
+import time
+from pathlib import Path
+from typing import Callable
+
+from gpu_worker import WorkerError, _request
+from worker_model_adapter import AdapterError, LocalWanAdapter
+
+MAX_UPLOAD_BYTES = 512 * 1024 * 1024
+
+
+def upload_result(base_url: str, credentials: dict[str, str], path: str | Path,
+                  *, opener=None) -> dict:
+    """Upload a bounded local artifact with a verified SHA-256 header."""
+    import urllib.error
+    import urllib.request
+
+    file_path = Path(path)
+    if file_path.is_symlink() or not file_path.is_file():
+        raise WorkerError("Result path must be a regular local file.")
+    size = file_path.stat().st_size
+    if not 0 < size <= MAX_UPLOAD_BYTES:
+        raise WorkerError("Result file exceeds the upload size limit.")
+    digest = hashlib.sha256()
+    chunks = []
+    with file_path.open("rb") as handle:
+        while True:
+            chunk = handle.read(1024 * 1024)
+            if not chunk:
+                break
+            digest.update(chunk)
+            chunks.append(chunk)
+    body = b"".join(chunks)
+    headers = {
+        "Accept": "application/json",
+        "Content-Type": "application/octet-stream",
+        "Content-Length": str(len(body)),
+        "X-Content-SHA256": digest.hexdigest(),
+        "X-BEGAVO-Worker": credentials["workerId"],
+        "Authorization": "Bearer " + credentials["workerToken"],
+        "User-Agent": "BEGAVO-GPU-Worker/0.2.0",
+    }
+    request = urllib.request.Request(
+        base_url.rstrip("/") + "/v1/gpu/tasks/" + _task_id_from_path(path) + "/result",
+        data=body, headers=headers, method="POST",
+    )
+    opener = opener or urllib.request.build_opener()
+    try:
+        with opener.open(request, timeout=60) as response:
+            import json
+            value = json.loads(response.read(64 * 1024 + 1).decode("utf-8"))
+            if not isinstance(value, dict):
+                raise WorkerError("Coordinator returned an invalid upload response.")
+            return value
+    except urllib.error.HTTPError as exc:
+        raise WorkerError("Coordinator rejected result upload (HTTP %d)." % exc.code) from None
+    except (urllib.error.URLError, TimeoutError, OSError):
+        raise WorkerError("Result upload failed; the local artifact was retained.") from None
+
+
+def _task_id_from_path(path: str | Path) -> str:
+    # The task ID is supplied by execute_one; this helper is not used to derive
+    # authority from a filename. Kept only for strict path validation.
+    raise WorkerError("Task ID must be passed explicitly to upload_result.")
+
+
+class WorkerRuntime:
+    def __init__(
+        self,
+        *,
+        coordinator: str,
+        credentials: dict[str, str],
+        adapter: LocalWanAdapter,
+        request: Callable = _request,
+        uploader: Callable | None = None,
+        renew_interval: int = 45,
+        sleep: Callable = time.sleep,
+    ):
+        self.coordinator = coordinator.rstrip("/")
+        self.credentials = credentials
+        self.adapter = adapter
+        self.request = request
+        self.uploader = uploader
+        self.renew_interval = max(10, min(int(renew_interval), 60))
+        self.sleep = sleep
+
+    def _post(self, path: str, payload=None):
+        return self.request(
+            self.coordinator, path, payload=payload,
+            worker_id=self.credentials["workerId"],
+            token=self.credentials["workerToken"],
+        )
+
+    def execute_one(self) -> str:
+        self._post("/v1/gpu/heartbeat", {})
+        leased = self._post("/v1/gpu/lease", {})
+        task = leased.get("task")
+        if task is None:
+            return "idle"
+        if not isinstance(task, dict) or not isinstance(task.get("taskId"), str):
+            raise WorkerError("Coordinator returned an invalid task lease.")
+        task_id = task["taskId"]
+        stop_renewal = threading.Event()
+        renewal_errors: list[Exception] = []
+
+        def renew():
+            while not stop_renewal.wait(self.renew_interval):
+                try:
+                    self._post("/v1/gpu/tasks/" + task_id + "/renew", {})
+                except Exception as exc:
+                    renewal_errors.append(exc)
+                    stop_renewal.set()
+                    return
+
+        thread = threading.Thread(target=renew, name="begavo-lease-renewal", daemon=True)
+        thread.start()
+        result_path = None
+        try:
+            result = self.adapter.execute(task)
+            result_path = Path(result["outputPath"])
+            if renewal_errors:
+                raise WorkerError("Task lease renewal failed; result will not be uploaded.")
+            if self.uploader is None:
+                raise WorkerError("No authenticated result uploader is configured.")
+            uploaded = self.uploader(
+                self.coordinator, self.credentials, task_id, result_path,
+                expected_sha256=result["outputSha256"],
+            )
+            if uploaded.get("status") != "awaiting_moderation":
+                raise WorkerError("Coordinator did not accept the result for safety review.")
+            return "uploaded"
+        except Exception as exc:
+            try:
+                self._post("/v1/gpu/tasks/" + task_id + "/fail", {
+                    "reason": type(exc).__name__ + ": " + str(exc)[:180]
+                })
+            except Exception:
+                pass
+            if isinstance(exc, WorkerError):
+                raise
+            if isinstance(exc, AdapterError):
+                raise WorkerError(str(exc)) from None
+            raise WorkerError("Task execution failed: " + type(exc).__name__) from None
+        finally:
+            stop_renewal.set()
+            thread.join(timeout=2)
+            # Do not delete the result on upload/network failure. The operator
+            # may inspect it locally; failed/incomplete output is adapter-cleaned.
+
+
+def run_task_loop(runtime: WorkerRuntime, *, stop_event: threading.Event,
+                  idle_seconds: int = 10, on_status: Callable[[str], None] = print):
+    while not stop_event.is_set():
+        try:
+            state = runtime.execute_one()
+            on_status("GPU task: " + state)
+        except WorkerError as exc:
+            on_status("GPU task paused: " + str(exc))
+        if not stop_event.is_set():
+            stop_event.wait(max(2, min(int(idle_seconds), 60)))
