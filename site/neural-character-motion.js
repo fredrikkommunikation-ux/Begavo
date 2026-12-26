@@ -24,19 +24,28 @@
     if(/grepp|håller|grip|hold|grab|knyter näven/.test(s))return 'grip';
     return 'idle';
   }
-  function sample(action,seconds,phase=0) {
-    const mode=MODES[MODES[action]?action:modeFor(action)]||MODES.idle;
+  function sample(actionInput,seconds,phase=0) {
+    const track=actionInput&&typeof actionInput==='object'?actionInput:null;
+    const action=track?(track.handAction||track.action||''):actionInput;
+    const modeName=MODES[MODES[action]?action:modeFor(action)]?action:modeFor(action);
+    const mode=MODES[modeName]||MODES.idle;
+    const intensity=track&&Number.isFinite(Number(track.intensity))?clamp(Number(track.intensity),0,1):1;
     const t=Math.max(0,Number(seconds)||0)*mode.speed+phase;
     const gait=wave(t);
     return {
-      mode:modeFor(action),
-      torso:{rotation:wave(t*0.5)*0.018},
-      head:{rotation:wave(t*0.5+0.7)*mode.head},
-      leftArm:{rotation:gait*mode.arm},
-      rightArm:{rotation:-gait*mode.arm},
-      leftLeg:{rotation:-gait*mode.leg},
-      rightLeg:{rotation:gait*mode.leg},
-      fingers:{curl:mode.fingers*(0.5+0.5*Math.sin(t*1.7))}
+      mode:modeName,
+      intensity,
+      facialExpression:track?String(track.facialExpression||''):'',
+      gaze:track?String(track.gaze||''):'',
+      bodyLanguage:track?String(track.bodyLanguage||''):'',
+      handAction:track?String(track.handAction||''):'',
+      torso:{rotation:wave(t*0.5)*0.018*intensity},
+      head:{rotation:wave(t*0.5+0.7)*mode.head*intensity},
+      leftArm:{rotation:gait*mode.arm*intensity},
+      rightArm:{rotation:-gait*mode.arm*intensity},
+      leftLeg:{rotation:-gait*mode.leg*intensity},
+      rightLeg:{rotation:gait*mode.leg*intensity},
+      fingers:{curl:mode.fingers*(0.5+0.5*Math.sin(t*1.7))*intensity}
     };
   }
   function drawPart(ctx,part,pivot,angle,scale=1) {
