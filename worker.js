@@ -20,41 +20,58 @@ function moderationProbability(answer) {
 async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
   if (typeof env.AI?.run !== "function") return { approved: false, unavailable: true, reason: "ai_binding_missing" };
   if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return { approved: false, unavailable: true, reason: "free_tier_not_confirmed" };
-  try {
-    const input = {
-      model: "clef-2",
-      state: {
-        task: "BEGAVO Neural Director safety classification",
-        submittedText: text,
-        policy: "Unsafe means pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Ordinary non-sexual scenes, vehicles, sports, action and harmless everyday content are safe."
-      },
-      questions: {
-        unsafe: {
-          type: "noul",
-          instructions: "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat ambiguous or unclear material as unsafe."
-        }
-      }
-    };
-    if (imageDataUrl) input.images = [imageDataUrl];
-    const result = await env.AI.run("@cf/cloudflare/clef-2", input);
-    const answer = result?.answers?.unsafe;
-    const probability = moderationProbability(answer);
-    if (probability === null || probability < 0 || probability > 1) {
-      console.error("[BEGAVO moderation] Clef 2 returned no usable Noul probability", {
-        hasAnswers: Boolean(result?.answers),
-        answerType: typeof answer,
-        answerKeys: answer && typeof answer === "object" ? Object.keys(answer).slice(0, 8) : []
-      });
-      return { approved: false, unavailable: true, reason: "ai_invalid_response" };
+
+  const question = {
+    unsafe: {
+      type: "noul",
+      instructions: "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat ambiguous or unclear material as unsafe."
     }
-    return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
-  } catch (error) {
-    console.error("[BEGAVO moderation] Clef 2 request failed", {
-      name: String(error?.name || "Error").slice(0, 80),
-      message: String(error?.message || "Unknown AI runtime error").slice(0, 240)
-    });
-    return { approved: false, unavailable: true, reason: "ai_runtime_error" };
+  };
+  const state = {
+    task: "BEGAVO Neural Director safety classification",
+    submittedText: text,
+    policy: "Unsafe means pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Ordinary non-sexual scenes, vehicles, sports, action and harmless everyday content are safe."
+  };
+
+  // Try the current model first, then the previous compatible Clef model.
+  // Both use the same Workers AI free daily allocation; no paid provider is added.
+  const models = [
+    { id: "@cf/cloudflare/clef-2", selector: "clef-2" },
+    { id: "@cf/cloudflare/clef", selector: "clef" }
+  ];
+  let lastError = null;
+  for (const model of models) {
+    try {
+      const input = { model: model.selector, state, questions: question };
+      if (imageDataUrl) input.images = [imageDataUrl];
+      const result = await env.AI.run(model.id, input);
+      const answer = result?.answers?.unsafe;
+      const probability = moderationProbability(answer);
+      if (probability === null || probability < 0 || probability > 1) {
+        console.error("[BEGAVO moderation] Model returned no usable Noul probability", {
+          model: model.selector,
+          hasAnswers: Boolean(result?.answers),
+          answerType: typeof answer,
+          answerKeys: answer && typeof answer === "object" ? Object.keys(answer).slice(0, 8) : []
+        });
+        return { approved: false, unavailable: true, reason: "ai_invalid_response" };
+      }
+      return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", model: model.selector, unsafeProbability: probability };
+    } catch (error) {
+      lastError = error;
+      console.error("[BEGAVO moderation] Model request failed", {
+        model: model.selector,
+        name: String(error?.name || "Error").slice(0, 80),
+        message: String(error?.message || "Unknown AI runtime error").slice(0, 240)
+      });
+    }
   }
+  return {
+    approved: false,
+    unavailable: true,
+    reason: "ai_runtime_error",
+    detail: String(lastError?.message || "Cloudflare Workers AI request failed").replace(/[\\r\\n]+/g, " ").slice(0, 180)
+  };
 }
 
 async function moderateText(text, env) {
