@@ -128,14 +128,19 @@ class WorkerRuntime:
             token=self.credentials["workerToken"],
         )
 
-    def execute_one(self) -> str:
-        telemetry = self.telemetry_sampler()
+    def _send_heartbeat(self, telemetry):
         heartbeat = {"gpuTelemetryAvailable": telemetry is not None}
         if telemetry is not None:
             heartbeat["gpuDevices"] = telemetry
             best = max(telemetry, key=lambda d: (d["freeVramGiB"], -d["gpuUtilization"], -d["temperatureC"]))
             heartbeat.update(best)
         self._post("/v1/gpu/heartbeat", heartbeat)
+
+    def execute_one(self, *, telemetry=None, send_heartbeat=True) -> str:
+        if telemetry is None:
+            telemetry = self.telemetry_sampler()
+        if send_heartbeat:
+            self._send_heartbeat(telemetry)
         leased = self._post("/v1/gpu/lease", {})
         task = leased.get("task")
         if task is None:
@@ -192,13 +197,18 @@ class WorkerRuntime:
 
 
 def run_task_loop(runtime: WorkerRuntime, *, stop_event: threading.Event,
-                  idle_seconds: int = 10, on_status: Callable[[str], None] = print):
+                  idle_seconds: int = 2, on_status: Callable[[str], None] = print):
     while not stop_event.is_set():
         devices = runtime.telemetry_sampler()
         slots = max(1, min(len(devices or []), 16))
+        # One fresh fleet heartbeat per polling cycle; each GPU then requests
+        # at most one lease. This avoids duplicate telemetry writes from every
+        # parallel slot and keeps polling inside the coordinator's rate limit.
+        runtime._send_heartbeat(devices)
         states = []
         with ThreadPoolExecutor(max_workers=slots, thread_name_prefix="begavo-gpu") as pool:
-            futures = [pool.submit(runtime.execute_one) for _ in range(slots)]
+            futures = [pool.submit(runtime.execute_one, telemetry=devices, send_heartbeat=False)
+                       for _ in range(slots)]
             for future in as_completed(futures):
                 try:
                     states.append(future.result())
@@ -207,4 +217,7 @@ def run_task_loop(runtime: WorkerRuntime, *, stop_event: threading.Event,
         for state in states:
             on_status("GPU task: " + state)
         if not stop_event.is_set() and (not states or all(state == "idle" for state in states)):
-            stop_event.wait(max(2, min(int(idle_seconds), 60)))
+            # One heartbeat plus one lease poll per visible GPU. Keep a margin
+            # below the 90-request/minute worker limit, even with 16 GPUs.
+            poll_delay = max(2, (slots * 60) / 75, min(int(idle_seconds), 60))
+            stop_event.wait(poll_delay)
