@@ -22,6 +22,7 @@ on:
     branches:
       - main
       - "feature/universal-neural-director-dec25"
+      - "feat/neural-director-stage-3-ai-scenes"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
