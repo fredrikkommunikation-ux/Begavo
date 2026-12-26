@@ -32,6 +32,29 @@ class DurableCoordinatorTests(unittest.TestCase):
     def tearDown(self):
         self.temp.cleanup()
 
+    def test_energy_core_reports_only_fresh_authenticated_compute_capacity(self):
+        worker_id = self.worker["workerId"]
+        self.coordinator.heartbeat(
+            worker_id, self.token, gpu_utilization=32, free_vram_gib=18,
+            temperature_c=61, power_w=145, telemetry_available=True)
+        snapshot = self.coordinator.fleet_status()
+        core = snapshot["energyCore"]
+        self.assertEqual(core["mode"], "ready")
+        self.assertEqual(core["onlineNodes"], 1)
+        self.assertEqual(core["gpuUnits"], 1)
+        self.assertEqual(core["readyUnits"], 1)
+        self.assertEqual(core["freeVramGiB"], 18)
+        self.assertEqual(core["measuredPowerW"], 145)
+        self.assertTrue(core["telemetryFresh"])
+        self.assertEqual(core["zones"]["terrestrial"], 1)
+        self.assertEqual(core["zones"]["orbital"], 0)
+
+        self.coordinator.heartbeat(worker_id, self.token, latency_ms=24)
+        stale = self.coordinator.fleet_status()["energyCore"]
+        self.assertFalse(stale["telemetryFresh"])
+        self.assertEqual(stale["readyUnits"], 0)
+        self.assertEqual(stale["freeVramGiB"], 0)
+
     def test_requires_explicit_consent(self):
         with self.assertRaises(PermissionError):
             self.coordinator.enroll(
