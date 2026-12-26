@@ -331,7 +331,52 @@ class DurableCoordinator:
             if online and not worker["telemetry_seen"]: counts["waiting_for_telemetry"] += 1
             items.append({"workerId": worker["worker_id"], "gpuName": worker["gpu_name"], "zone": worker["zone"], "state": "offline" if not online else "waiting_for_telemetry" if not worker["telemetry_seen"] else "online", "lastSeenSecondsAgo": age, "latencyMs": worker["latency_ms"], "bandwidthMbps": worker["bandwidth_mbps"], "models": json.loads(worker["models_json"]), "tasks": json.loads(worker["tasks_json"]), "gpus": gpu_items})
         return {"generatedAt": now, "counts": counts, "workers": items}
-    def enqueue(self, *, job_id: str, task_type: str, model: str,
+    def enqueue_batch(self, *, job_id: str, tasks: list[dict]):
+        """Atomically fan out one project into bounded, independently schedulable tasks."""
+        if not isinstance(job_id, str) or not 1 <= len(job_id) <= 128:
+            raise ValueError("Invalid job id.")
+        if not isinstance(tasks, list) or not 1 <= len(tasks) <= 24:
+            raise ValueError("A batch must contain between 1 and 24 tasks.")
+        prepared = []
+        now = self._clock()
+        for item in tasks:
+            if not isinstance(item, dict) or set(item) - {
+                "taskType", "model", "inputRef", "inputDigest",
+                "requiredVramGiB", "networkPolicy",
+            }:
+                raise ValueError("Invalid batch task shape.")
+            task_type = item.get("taskType")
+            model = item.get("model")
+            input_ref = item.get("inputRef")
+            input_digest = item.get("inputDigest")
+            required_vram = item.get("requiredVramGiB", 0)
+            network_policy = item.get("networkPolicy", "any")
+            if task_type not in TASK_TYPES or not isinstance(model, str) or not 1 <= len(model) <= 120:
+                raise ValueError("Unsupported task or model.")
+            if not isinstance(input_ref, str) or not 1 <= len(input_ref) <= MAX_INPUT_REF or "://" in input_ref:
+                raise ValueError("Input must be an opaque object reference, not a URL.")
+            if not isinstance(input_digest, str) or not SHA256_RE.fullmatch(input_digest):
+                raise ValueError("Input SHA-256 digest required.")
+            if isinstance(required_vram, bool) or not isinstance(required_vram, (int, float)) or not 0 <= required_vram <= 4096:
+                raise ValueError("Invalid VRAM requirement.")
+            if network_policy not in POLICIES:
+                raise ValueError("Invalid network policy.")
+            prepared.append((str(uuid.uuid4()), job_id, task_type, model, input_ref,
+                             input_digest, float(required_vram), network_policy, now, now))
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            pending = db.execute(
+                "SELECT COUNT(*) FROM tasks WHERE status IN ('queued','leased')"
+            ).fetchone()[0]
+            if pending + len(prepared) > MAX_TASKS:
+                raise CoordinatorError("Task queue capacity reached.")
+            db.executemany("""INSERT INTO tasks
+                (task_id,job_id,task_type,model,input_ref,input_digest,required_vram,
+                 network_policy,status,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?, 'queued',?,?)""", prepared)
+        return [row[0] for row in prepared]
+
+    def enqueue(self, *, job_id: str, task_type: str,
                 input_ref: str, input_digest: str, required_vram_gib: float = 0,
                 network_policy: str = "any"):
         if not isinstance(job_id, str) or not 1 <= len(job_id) <= 128:
