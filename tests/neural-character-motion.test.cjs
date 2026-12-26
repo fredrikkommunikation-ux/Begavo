@@ -7,7 +7,7 @@ const source=fs.readFileSync('site/neural-character-motion.js','utf8');
 test('exports free articulated rig API',()=>{
  const sandbox={window:{}};vm.runInNewContext(source,sandbox);
  const api=sandbox.window.BegavoCharacterMotion;
- assert.equal(api.version,'0.1.0-free-rig');
+ assert.equal(api.version,'0.2.0-performance-rig');
  assert.equal(typeof api.drawRig,'function');
 });
 test('maps action verbs to distinct body motion tracks',()=>{
@@ -33,3 +33,5 @@ test('draws available separated body and finger layers with balanced canvas stat
 });
 
 test('samples actor-specific body, face, hand and gaze directions',()=>{const sandbox={window:{}};vm.runInNewContext(source,sandbox);const rig=sandbox.window.BegavoCharacterMotion;const track={action:'går',handAction:'vinkar',facialExpression:'brett leende',bodyLanguage:'axlarna skakar',gaze:'mot kameran',intensity:.8};const motion=rig.sample(track,1);assert.equal(motion.mode,'wave');assert.equal(motion.handAction,'vinkar');assert.equal(motion.facialExpression,'brett leende');assert.equal(motion.gaze,'mot kameran');assert.equal(motion.intensity,.8);});
+
+test('builds a character rig directly from captured pose and hand landmarks',()=>{const sandbox={window:{}};vm.runInNewContext(source,sandbox);const api=sandbox.window.BegavoCharacterMotion;const capture={joints:{root:{x:10,y:20}},poseSegments:{torso:{angle:1}},restPose:{torso:0},hands:{left:{fingers:{index:{segments:[]}}}}};const rig=api.createRig({torso:{image:{width:10,height:20}}},capture);assert.equal(rig.joints.root.x,10);assert.equal(rig.poseSegments.torso.angle,1);assert.ok(rig.hands.left);assert.equal(api.createRig(null,capture),null);});
