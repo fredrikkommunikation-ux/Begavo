@@ -189,10 +189,10 @@ async function makePlan(){
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
  const imageFile=imageFiles[0]||null;
  const fullPrompt=prompt;
- if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
- if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
- if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
- if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
+ if(!prompt&&!imageFiles.length){status.textContent='Skriv eller prata in vad filmen ska handla om. Uppladdad video eller ljudfil kan inte analyseras av den lokala modellen ännu.';setCreationProgress(0,'Beskriv filmen först','Skriv en kort idé och tryck på Skapa film igen.');return;}
+ if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';setCreationProgress(0,'Bilden är för stor','Välj en mindre bild och försök igen.');return;}
+ if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';setCreationProgress(0,'Ljudfilen är för stor','Välj en mindre ljudfil och försök igen.');return;}
+ if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';setCreationProgress(0,'Instruktionen stoppades','Ändra beskrivningen och försök igen.');return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
   if(imageFiles.length && !fullPrompt) throw new Error('Den lokala AI-regissören kan ännu inte tolka uppladdade bilder. Beskriv bilden med några ord så skapar den filmplanen på mobilen.');
