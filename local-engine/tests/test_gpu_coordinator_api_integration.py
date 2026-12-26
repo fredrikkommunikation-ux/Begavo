@@ -25,10 +25,11 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
             enrollment_secret="test-enrollment-secret-" + "x" * 24,
             output_dir=root / "results",
         )
+        self.scanner_result = (True, "test scanner approved")
         self.server = BoundedThreadingHTTPServer(
             ("127.0.0.1", 0),
             make_handler(self.coordinator, limiter=SlidingWindowLimiter(), admin_token="test-admin-token-" + "z" * 24,
-                         scanner=lambda _path, _ffmpeg: (True, "test scanner approved")),
+                         scanner=lambda _path, _ffmpeg: self.scanner_result),
             max_concurrent=4,
         )
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -163,6 +164,31 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 202, raw)
         self.assertEqual(json.loads(raw)["status"], "complete")
         self.assertEqual(self.coordinator.task_status(task_id)["status"], "complete")
+
+    def test_failed_safety_scan_rejects_and_deletes_uploaded_artifact(self):
+        self.enroll()
+        headers = self.worker_headers()
+        status, _ = self.request("/v1/gpu/heartbeat", body={
+            "gpuTelemetryAvailable": True, "gpuIndex": 0,
+            "gpuUtilization": 10, "freeVramGiB": 20, "temperatureC": 55, "powerW": 90,
+        }, headers=headers)
+        self.assertEqual(status, 200)
+        task_id = self.enqueue_task()
+        status, raw = self.request("/v1/gpu/lease", body=b"{}", headers=headers)
+        self.assertEqual(status, 200, raw)
+        self.assertEqual(json.loads(raw)["task"]["taskId"], task_id)
+        mp4 = b"\\x00\\x00\\x00\\x18ftypisom" + b"test-video-payload"
+        digest = hashlib.sha256(mp4).hexdigest()
+        self.scanner_result = (False, "unsafe frame")
+        status, raw = self.request(
+            "/v1/gpu/tasks/" + task_id + "/result",
+            body=mp4,
+            headers={**headers, "X-Content-SHA256": digest},
+        )
+        self.assertEqual(status, 202, raw)
+        self.assertEqual(json.loads(raw)["status"], "rejected")
+        self.assertEqual(self.coordinator.task_status(task_id)["status"], "rejected")
+        self.assertFalse((self.coordinator.output_dir / (task_id + ".mp4")).exists())
 
     def test_two_approved_workers_cannot_claim_the_same_task(self):
         self.enroll()
