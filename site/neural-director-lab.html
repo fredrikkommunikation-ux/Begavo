@@ -244,7 +244,8 @@ async function render(){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Videoytan kunde inte starta.');
  const stream=canvas.captureStream(24);
- const musicFile=musicInput.files&&musicInput.files[0];\n const musicTrack=musicTracks[Number($('musicTrack').value)||0];
+ const musicFile=musicInput.files&&musicInput.files[0];
+ const musicTrack=musicTracks[Number($('musicTrack').value)||0];
  if(musicFile){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass)throw new Error('Ljudmixning stöds inte i den här webbläsaren.');
