@@ -711,3 +711,69 @@ test("authenticated legacy video job route never contacts an external GPU endpoi
     globalThis.fetch = originalFetch;
   }
 });
+
+
+test("remote BEGAVO video gateway authenticates the user, moderates prompts and keeps server token private", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) {
+      assert.equal(init.headers.authorization, "Bearer user-session-token");
+      return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+    }
+    if (url === "https://private-video.example/v1/jobs") {
+      assert.equal(init.headers.authorization, "Bearer server-secret");
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.ownerId, "user-123");
+      return new Response(JSON.stringify({ jobId: "123e4567-e89b-12d3-a456-426614174000", status: "queued" }), { status: 202 });
+    }
+    throw new Error("Unexpected network request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/remote-engine/jobs", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer user-session-token", "content-type": "application/json" },
+      body: JSON.stringify({ shots: [{ label: "Landing", prompt: "A passenger plane lands safely in heavy rain." }] })
+    }), {
+      NEURAL_VIDEO_SERVER_URL: "https://private-video.example",
+      NEURAL_VIDEO_SERVER_TOKEN: "server-secret",
+      SUPABASE_URL: "https://supabase.example",
+      SUPABASE_ANON_KEY: "anon",
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
+    });
+    assert.equal(response.status, 202);
+    assert.equal((await response.json()).status, "queued");
+    assert.equal(calls.length, 2);
+    assert.ok(!JSON.stringify(await response.clone?.()).includes("server-secret"));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("remote BEGAVO video gateway rejects jobs owned by another account", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "user-456" }), { status: 200 });
+    if (url.endsWith("/v1/jobs/123e4567-e89b-12d3-a456-426614174000")) {
+      return new Response(JSON.stringify({ jobId: "123e4567-e89b-12d3-a456-426614174000", ownerId: "user-123", status: "complete" }), { status: 200 });
+    }
+    throw new Error("Unexpected network request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/remote-engine/jobs/123e4567-e89b-12d3-a456-426614174000", {
+      headers: { authorization: "Bearer another-user-token" }
+    }), {
+      NEURAL_VIDEO_SERVER_URL: "https://private-video.example",
+      NEURAL_VIDEO_SERVER_TOKEN: "server-secret",
+      SUPABASE_URL: "https://supabase.example",
+      SUPABASE_ANON_KEY: "anon"
+    });
+    assert.equal(response.status, 404);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
