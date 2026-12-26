@@ -90,6 +90,9 @@ jobs:
           assert "scanned != expected_frames" in source
           assert "moderate_every_frame(output_path, expected_frames=49)" in source
           assert "Generated frame" in source
+          assert "def health(authorization: str | None = Header(default=None))" in source
+          assert "    auth(authorization)" in source[source.index("def health("):source.index("@app.post(\"/v1/jobs\"")]
+          assert "/content/" not in source, "GPU worker must not depend on a Colab filesystem"
           print("GPU worker routes every expected output frame through BEGAVO moderation")
           PY
       - name: Parse-check Cloudflare Worker
