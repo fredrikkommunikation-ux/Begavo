@@ -5,6 +5,7 @@ on:
     branches:
       - "fix/neural-director-exact-five-scenes"
       - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-motion-engine"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
@@ -12,6 +13,7 @@ on:
       - "global-marketplace.html"
       - ".github/workflows/deploy-neural-director-preview.yml"
       - "tests/neural-director-worker.test.mjs"
+      - "tests/neural-motion-engine.test.cjs"
   workflow_dispatch:
 
 permissions:
