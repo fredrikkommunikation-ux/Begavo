@@ -332,9 +332,9 @@ test("image-to-storyboard plan moderates the image, prompt and generated scenes"
   assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
 });
 
-test("image-to-storyboard retries a transient model failure and still returns exactly five scenes", async () => {
+test("image-to-storyboard retries a transient model failure and returns a story-sized sequence list", async () => {
   let directorCalls = 0;
-  const scenes = Array.from({ length: 5 }, (_, index) => ({
+  const scenes = Array.from({ length: 3 }, (_, index) => ({
     title: "Scen " + (index + 1),
     durationSeconds: 4,
     action: "En sammanhängande säker filmhändelse utvecklas.",
@@ -350,7 +350,7 @@ test("image-to-storyboard retries a transient model failure and still returns ex
     negativePrompt: "No flicker or morphing."
   }));
   const plan = {
-    title: "Fem scener",
+    title: "Tre sekvenser",
     logline: "En sammanhängande kortfilm.",
     style: "Filmisk realism.",
     continuity: "Samma motiv genom hela filmen.",
@@ -373,7 +373,7 @@ test("image-to-storyboard retries a transient model failure and still returns ex
   });
   const body = await response.json();
   assert.equal(response.status, 200, JSON.stringify(body));
-  assert.equal(body.plan.scenes.length, 5);
+  assert.equal(body.plan.scenes.length, 3);
   assert.equal(directorCalls, 2);
 });
 
