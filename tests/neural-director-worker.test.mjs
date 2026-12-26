@@ -29,6 +29,10 @@ test("readiness never reports ready when secrets are missing", async () => {
   const body = await response.json();
   assert.equal(body.moderationConfigured, false);
   assert.equal(body.videoEngineConfigured, false);
+  assert.equal(body.nativeVideoModelAvailable, false);
+  assert.equal(body.storyDrivenSequencePlanning, true);
+  assert.equal(body.performanceCaptureBridgeAvailable, true);
+  assert.equal(body.performanceCaptureDetectorAvailable, false);
   assert.equal(body.ready, false);
   assert.equal(body.freeOnly, true);
 });
