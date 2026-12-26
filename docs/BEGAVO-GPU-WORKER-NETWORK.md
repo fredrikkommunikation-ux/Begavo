@@ -26,9 +26,16 @@ The core fails closed on stale telemetry: stale workers do not contribute free
 VRAM or measured power and cannot receive new tasks. The fleet endpoint remains
 admin-token protected and returns no worker credentials or prompts.
 
+The mobile-first control-room page is `local-engine/energy_core_dashboard.html`.
+The private coordinator serves it at `/energy-core` on the same origin as the
+authenticated fleet API. The admin key is entered at runtime, kept only in page
+memory, and sent as a bearer header; it is not written to local storage. The
+page polls the fleet snapshot every five seconds and displays measured values
+only. The dashboard is not a public BEGAVO website route.
+
 ## Not yet connected to production inference
 
-This is a tested scheduler core, not a deployed public worker API. It is not yet wired into `server.py`'s Wan2.1 render path, does not persist its queue across restarts, and does not distribute model weights. A future integration must add authenticated private worker endpoints, durable queue state, per-task sandboxing, signed artifact transfer and a full output moderation pass before any result is composited or released.
+This is a development scheduler core, not a deployed public worker API. Its SQLite task queue and worker registry persist across coordinator restarts, but it is not yet wired into `server.py`'s Wan2.1 render path and does not distribute model weights. The coordinator API has authenticated enrollment, leases, heartbeats, result upload and a full-frame moderation gate; it still needs end-to-end integration, per-task sandboxing and signed artifact transfer before remote results can be composited or released.
 
 ## Multi-GPU single-model inference
 
