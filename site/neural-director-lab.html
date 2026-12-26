@@ -217,7 +217,8 @@ async function makePlan(){
    let payload=null;try{payload=await response.json();}catch(e){}
    if(!response.ok||!payload||!payload.plan){
     const reason=payload&&payload.error?payload.error:'Reservmotorn svarade inte med en giltig filmplan.';
-    throw new Error('Den lokala modellen kunde inte hämtas ('+(localError&&localError.message?localError.message:'okänt fel')+'). BEGAVO:s reservmotor misslyckades också: '+reason);
+    const diagnostic=payload&&payload.diagnostic?' Teknisk orsak: '+payload.diagnostic:'';
+    throw new Error('Den lokala modellen kunde inte hämtas ('+(localError&&localError.message?localError.message:'okänt fel')+'). BEGAVO:s reservmotor misslyckades också: '+reason+diagnostic);
    }
    plan=payload.plan;
    $('localAiStatus').textContent='BEGAVO:s kostnadsfria reservmotor skapade filmplanen. Den lokala modellen kunde inte hämtas; säkerhetskontroll är genomförd på servern.';
