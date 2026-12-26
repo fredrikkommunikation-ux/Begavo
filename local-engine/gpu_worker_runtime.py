@@ -11,6 +11,7 @@ import re
 import subprocess
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Callable
 
@@ -20,8 +21,8 @@ from worker_model_adapter import AdapterError, LocalWanAdapter
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
 
 
-def sample_nvidia_smi(*, runner=subprocess.run) -> dict | None:
-    """Choose the safest available local NVIDIA GPU; never probe remote machines."""
+def sample_nvidia_smi(*, runner=subprocess.run) -> list[dict] | None:
+    """Read all visible local NVIDIA GPUs; never probe remote machines."""
     command = [
         "nvidia-smi",
         "--query-gpu=index,utilization.gpu,memory.free,temperature.gpu,power.draw",
@@ -29,7 +30,7 @@ def sample_nvidia_smi(*, runner=subprocess.run) -> dict | None:
     ]
     try:
         result = runner(command, capture_output=True, text=True, timeout=3, check=True)
-        candidates = []
+        devices = []
         for line in result.stdout.splitlines():
             if not line.strip():
                 continue
@@ -42,15 +43,10 @@ def sample_nvidia_smi(*, runner=subprocess.run) -> dict | None:
                     and 0 <= free_mib <= 4_194_304 and 0 <= temperature <= 120
                     and 0 <= power <= 10000):
                 continue
-            if utilization >= 95 or temperature >= 85 or free_mib <= 0:
-                continue
-            candidates.append((free_mib, -utilization, -temperature, index,
-                {"gpuIndex": index, "gpuUtilization": utilization,
-                 "freeVramGiB": round(free_mib / 1024, 3),
-                 "temperatureC": temperature, "powerW": power}))
-        if not candidates:
-            return None
-        return max(candidates, key=lambda item: item[:4])[4]
+            devices.append({"gpuIndex": index, "gpuUtilization": utilization,
+                "freeVramGiB": round(free_mib / 1024, 3),
+                "temperatureC": temperature, "powerW": power})
+        return devices or None
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
 
@@ -136,7 +132,9 @@ class WorkerRuntime:
         telemetry = self.telemetry_sampler()
         heartbeat = {"gpuTelemetryAvailable": telemetry is not None}
         if telemetry is not None:
-            heartbeat.update(telemetry)
+            heartbeat["gpuDevices"] = telemetry
+            best = max(telemetry, key=lambda d: (d["freeVramGiB"], -d["gpuUtilization"], -d["temperatureC"]))
+            heartbeat.update(best)
         self._post("/v1/gpu/heartbeat", heartbeat)
         leased = self._post("/v1/gpu/lease", {})
         task = leased.get("task")
@@ -196,10 +194,17 @@ class WorkerRuntime:
 def run_task_loop(runtime: WorkerRuntime, *, stop_event: threading.Event,
                   idle_seconds: int = 10, on_status: Callable[[str], None] = print):
     while not stop_event.is_set():
-        try:
-            state = runtime.execute_one()
+        devices = runtime.telemetry_sampler()
+        slots = max(1, min(len(devices or []), 16))
+        states = []
+        with ThreadPoolExecutor(max_workers=slots, thread_name_prefix="begavo-gpu") as pool:
+            futures = [pool.submit(runtime.execute_one) for _ in range(slots)]
+            for future in as_completed(futures):
+                try:
+                    states.append(future.result())
+                except WorkerError as exc:
+                    on_status("GPU task paused: " + str(exc))
+        for state in states:
             on_status("GPU task: " + state)
-        except WorkerError as exc:
-            on_status("GPU task paused: " + str(exc))
-        if not stop_event.is_set():
+        if not stop_event.is_set() and (not states or all(state == "idle" for state in states)):
             stop_event.wait(max(2, min(int(idle_seconds), 60)))
