@@ -32,4 +32,4 @@ test('draws available separated body and finger layers with balanced canvas stat
  assert.ok(draws>=6);assert.equal(saves,restores);
 });
 
-test('samples actor-specific body, face, hand and gaze directions',()=>{const rig=load();const track={action:'går',handAction:'vinkar',facialExpression:'brett leende',bodyLanguage:'axlarna skakar',gaze:'mot kameran',intensity:.8};const motion=rig.sample(track,1);assert.equal(motion.mode,'wave');assert.equal(motion.handAction,'vinkar');assert.equal(motion.facialExpression,'brett leende');assert.equal(motion.gaze,'mot kameran');assert.equal(motion.intensity,.8);});
+test('samples actor-specific body, face, hand and gaze directions',()=>{const sandbox={window:{}};vm.runInNewContext(source,sandbox);const rig=sandbox.window.BegavoCharacterMotion;const track={action:'går',handAction:'vinkar',facialExpression:'brett leende',bodyLanguage:'axlarna skakar',gaze:'mot kameran',intensity:.8};const motion=rig.sample(track,1);assert.equal(motion.mode,'wave');assert.equal(motion.handAction,'vinkar');assert.equal(motion.facialExpression,'brett leende');assert.equal(motion.gaze,'mot kameran');assert.equal(motion.intensity,.8);});
