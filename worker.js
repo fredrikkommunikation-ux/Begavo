@@ -306,6 +306,10 @@ export default {
     if (url.pathname === "/api/neural-director/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
+      // AI image generation is account-gated. Never expose the generation endpoint to guests.
+      const directorUser = await directorAuthenticatedUser(request, env);
+      if (!directorUser) return json({ error: "Logga in på ditt BEGAVO-konto för att skapa filmen." }, 401);
+      if (!env.SUPABASE_URL || !env.SUPABASE_ANON_KEY) return json({ error: "Kontoskyddet är inte konfigurerat. Genereringen är låst." }, 503);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
