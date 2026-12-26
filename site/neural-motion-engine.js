@@ -5,7 +5,7 @@
  */
 (() => {
   'use strict';
-  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  const clamp = (n, min, max) => Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : min;
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
   const words = (value) => String(value || '').toLocaleLowerCase('sv-SE');
   const hash = (n) => {
