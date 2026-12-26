@@ -396,6 +396,36 @@ async function generateVideo(audioContext=null){
   const file=$('imageFile').files&&$('imageFile').files[0];
   const imageDataUrl=file?await imageFileToDataUrl(file):'';
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
+  const localEngine=window.BegavoLocalVideoEngine;
+  if(localEngine){
+   const localStatus=await localEngine.inspect();
+   if(localStatus.canGenerate){
+    const sceneBrief=(lastPlanData.scenes||[]).map((scene,index)=>'Sekvens '+(index+1)+': '+String(scene.renderPrompt||scene.visualDescription||scene.action||scene.description||'').trim()).filter(Boolean).join('\n');
+    const localPrompt=(prompt+'\nFilmregi: '+String(lastPlanData.logline||'')+'\nKontinuitet: '+String(lastPlanData.continuity||'')+'\nRollista: '+JSON.stringify(lastPlanData.cast||[])+'\nSekvenser: '+sceneBrief).slice(0,1600);
+    statusEl.textContent='BEGAVO skickar filmregin till Wan på din egen dator. Nu skapas riktiga videobildrutor lokalt…';
+    setCreationProgress(70,'Genererar riktig AI-video','Wan2.1 körs lokalt. Första klippet är cirka fem sekunder.');
+    const job=await localEngine.createJob(localPrompt);
+    const startedAt=Date.now();let jobState=null;
+    while(Date.now()-startedAt<30*60*1000){
+     jobState=await localEngine.getJob(job.jobId);
+     if(jobState.status==='complete')break;
+     if(jobState.status==='failed')throw new Error(jobState.error||'Den lokala AI-videogenereringen misslyckades.');
+     const elapsed=Date.now()-startedAt;
+     setCreationProgress(Math.min(94,72+elapsed/(30*60*1000)*22),jobState.status==='moderating'?'Säkerhetskontrollerar varje bildruta':'Genererar video lokalt',jobState.status==='moderating'?'Ingen film lämnas ut innan samtliga bildrutor är godkända.':'Wan2.1 arbetar på din egen GPU.');
+     await new Promise(resolve=>setTimeout(resolve,3000));
+    }
+    if(!jobState||jobState.status!=='complete')throw new Error('Den lokala genereringen tog längre tid än 30 minuter och avbröts.');
+    const localBlob=await localEngine.getVideo(job.jobId);
+    if(!localBlob.size)throw new Error('Den lokala motorn returnerade en tom videofil.');
+    const localUrl=URL.createObjectURL(localBlob);
+    output.src=localUrl;output.hidden=false;download.href=localUrl;download.hidden=false;
+    statusEl.textContent='Riktig AI-video skapad lokalt med Wan2.1. Alla bildrutor har passerat den lokala säkerhetskontrollen.';
+    setCreationProgress(100,'100 % – AI-videon är klar','En riktig AI-genererad videosekvens är färdigrenderad på din egen dator.');
+    output.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+   }
+  }
+  statusEl.textContent='Ingen kompatibel lokal videomodell är ansluten. Skapar endast storyboardförhandsvisning tills enheten kan köra riktig AI-video…';
   statusEl.textContent='Cloudflare AI skapar filmens referensbilder. Varje bild säkerhetskontrolleras…';setCreationProgress(65,'Skapar referensbilder','Cloudflare AI arbetar sekvens för sekvens.');
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,continuity:lastPlanData.continuity||'',cast:lastPlanData.cast||[],scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
