@@ -47,6 +47,16 @@ class GpuWorkerPreflightTests(unittest.TestCase):
             report = preflight.check_paths(str(wan), str(model), str(manifests))
             self.assertTrue(all(item["ok"] for item in report.values()))
 
+    def test_report_rejects_cuda_gpu_below_wan_minimum_vram(self):
+        with patch.object(preflight, "check_nvidia_smi", return_value={
+            "ok": True, "devices": [{"total_vram_gib": 8.0}]
+        }), patch.object(preflight, "check_torch_cuda", return_value={
+            "ok": True, "devices": [{"total_vram_gib": 8.0}]
+        }), patch.object(preflight.shutil, "which", return_value="/usr/bin/ffmpeg"):
+            report = preflight.build_report()
+        self.assertFalse(report["checks"]["wan_minimum_vram"])
+        self.assertFalse(report["ready_for_local_cuda_validation"])
+
     def test_report_is_readiness_only_and_requires_all_checks(self):
         with patch.object(preflight, "check_nvidia_smi", return_value={"ok": True, "devices": []}), \
              patch.object(preflight, "check_torch_cuda", return_value={"ok": False}), \
