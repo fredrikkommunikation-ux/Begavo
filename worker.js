@@ -257,6 +257,7 @@ export default {
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan.", approved: false }, 400); }
       const kind = String(body?.kind || "");
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
+      const legacySingleImage = !Array.isArray(body?.imageDataUrls) && typeof body?.imageDataUrl === "string";
       const imageDataUrls = Array.isArray(body?.imageDataUrls)
         ? body.imageDataUrls.filter(value => typeof value === "string")
         : (typeof body?.imageDataUrl === "string" && body.imageDataUrl ? [body.imageDataUrl] : []);
@@ -275,7 +276,7 @@ export default {
             approved: false
           }, verdict.unavailable ? 503 : 422);
         }
-        return json({ approved: true, coverage: imageDataUrls.length ? "all_uploaded_images" : "text", scannedImages: imageDataUrls.length });
+        return json({ approved: true, coverage: imageDataUrls.length ? (legacySingleImage ? "single_image" : "all_uploaded_images") : "text", scannedImages: imageDataUrls.length, scannedFrames: legacySingleImage ? 1 : 0 });
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. Försök igen senare.", approved: false }, 503);
       }
@@ -306,7 +307,7 @@ export default {
       if (!prompt || prompt.length > 1600) return json({ error: "Beskriv vad som ska hända (högst 1 600 tecken)." }, 400);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll." }, 422);
       try {
-        const verdict = await moderateDirectorInput(prompt, imageDataUrls, env);
+        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
         if (!verdict.approved) return json({
           error: verdict.unavailable
             ? "Säkerhetskontrollen är inte ansluten. Videogenereringen stoppades."
@@ -437,7 +438,7 @@ export default {
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång. Korta ned den och försök igen." }, 413);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Beskriv en annan typ av film." }, 400);
       try {
-        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        const verdict = await moderateDirectorInput(prompt, imageDataUrls, env);
         if (!verdict.approved) {
           return json({
             error: verdict.unavailable
