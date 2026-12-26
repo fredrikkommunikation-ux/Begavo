@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gpu_worker import WorkerError
-from gpu_worker_runtime import WorkerRuntime
+from gpu_worker_runtime import WorkerRuntime, upload_result
 
 
 TASK_ID = "12345678-1234-4234-8234-123456789abc"
@@ -91,6 +91,38 @@ class WorkerRuntimeTests(unittest.TestCase):
         with self.assertRaises(WorkerError):
             runtime.execute_one()
         self.assertTrue(any(path.endswith("/fail") for path, _ in self.calls))
+
+
+    def test_binary_uploader_checks_digest_and_binds_task_route(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, size): return b'{"status":"awaiting_moderation"}'
+        class Opener:
+            def __init__(self): self.request = None
+            def open(self, request, timeout):
+                self.request = request
+                return Response()
+        import hashlib
+        opener = Opener()
+        expected = hashlib.sha256(self.output.read_bytes()).hexdigest()
+        result = upload_result(
+            "https://coordinator.example", self.credentials, TASK_ID,
+            self.output, expected_sha256=expected, opener=opener,
+        )
+        self.assertEqual(result["status"], "awaiting_moderation")
+        self.assertTrue(opener.request.full_url.endswith("/v1/gpu/tasks/" + TASK_ID + "/result"))
+        self.assertEqual(opener.request.get_header("X-content-sha256"), expected)
+
+    def test_binary_uploader_rejects_changed_artifact_before_network(self):
+        class Opener:
+            def open(self, request, timeout):
+                self.fail("network must not be called for a digest mismatch")
+        with self.assertRaises(WorkerError):
+            upload_result(
+                "https://coordinator.example", self.credentials, TASK_ID,
+                self.output, expected_sha256="0" * 64, opener=Opener(),
+            )
 
 
 if __name__ == "__main__":
