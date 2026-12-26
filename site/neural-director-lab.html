@@ -303,8 +303,8 @@ async function render(){
  }
 }
 createButton.addEventListener('click',async()=>{
- if(createButton.disabled)return;
- createButton.disabled=true;stopMusicPreview();$('outputPanel').hidden=true;status.textContent='Startar mobilens videorenderare…';setProgress(2,'Förbereder fem scener.');
+ if(createButton.disabled){status.textContent=selectedImages.length===0?'Välj minst en bild först.':!$('confirmContent').checked?'Markera bekräftelsen om materialet först.':'Knappen är inte tillgänglig ännu.';return;}
+ createButton.disabled=true;createButton.textContent='⏳ Skapar video…';stopMusicPreview();$('outputPanel').hidden=true;status.textContent='Knappen fungerar – förbereder bilder och videorendering…';setProgress(2,'Förbereder fem scener.');
  try{
   const blob=await render();
   if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(blob);
@@ -315,9 +315,11 @@ createButton.addEventListener('click',async()=>{
   $('outputPanel').hidden=false;status.textContent='Klart! Din film är färdigrenderad på mobilen.';setProgress(100,'Videon är klar att spela upp och spara.');
   $('outputPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(error){status.textContent='Kunde inte skapa filmen: '+(error.message||'Okänt fel');setProgress(0,'Renderingen avbröts.');}
- finally{createButton.disabled=selectedImages.length===0||!$('confirmContent').checked;}
+ finally{createButton.disabled=selectedImages.length===0||!$('confirmContent').checked;createButton.textContent='▶ Skapa säljanimation';}
 });
 fillMusicBank();drawSlots();
+$('imageStatus').textContent='Bilderna är inlästa. Markera innehållsbekräftelsen för att aktivera Skapa säljanimation.';
+$('confirmContent').addEventListener('change',()=>{status.textContent=$('confirmContent').checked?'Bekräftelsen är klar. Tryck Skapa säljanimation.':'Markera bekräftelsen för att starta.';});
 })();
 </script>
 </body>
