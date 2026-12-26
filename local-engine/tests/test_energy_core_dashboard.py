@@ -45,7 +45,7 @@ class EnergyCoreDashboardTests(unittest.TestCase):
             self.assertEqual(response.status, 200)
             self.assertIn("BEGAVO ENERGY CORE", page)
             self.assertIn("/v1/admin/gpu/fleet", page)
-            self.assertIn("sparas inte", page)
+            self.assertIn("Nyckeln hålls endast i sidans minne", page)
             self.assertIn("Content-Security-Policy", str(response.headers))
 
     def test_fleet_api_requires_admin_token(self):
