@@ -51,13 +51,6 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <button id="make" class="primary" type="button">✦ Skapa film</button>
 </div>
 <div class="status" id="micStatus" aria-live="polite">Skriv eller använd mikrofonen.</div>
-<div class="warning" id="planError" role="alert" style="display:none"></div>
-<div class="warning" id="blocked" role="alert" style="display:none">BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.</div>
-<div id="result" aria-live="polite" style="display:none;margin-top:18px">
-<h2 style="margin:0 0 8px">Din film</h2>
-<p class="hint" id="summary"></p>
-<div id="shots"></div>
-<div class="status" id="videoJobStatus">Förbereder filmen…</div>
 <div id="creationProgress" role="status" aria-live="polite" style="margin:12px 0 16px">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:7px">
   <strong id="creationProgressLabel">Redo att skapa</strong>
@@ -68,6 +61,14 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  </div>
  <div class="hint" id="creationProgressDetail">Förloppet visas här. 100 % betyder att videon är färdigrenderad.</div>
 </div>
+<div class="warning" id="planError" role="alert" style="display:none"></div>
+<div class="warning" id="blocked" role="alert" style="display:none">BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.</div>
+<div id="result" aria-live="polite" style="display:none;margin-top:18px">
+<h2 style="margin:0 0 8px">Din film</h2>
+<p class="hint" id="summary"></p>
+<div id="shots"></div>
+<div class="status" id="videoJobStatus">Förbereder filmen…</div>
+
 <div id="directorLogin" class="shot" hidden>
  <strong>Logga in för att skapa filmen</strong>
  <p class="hint">Din filmplan och uppladdade bild finns kvar. Logga in här så fortsätter renderingen automatiskt.</p>
