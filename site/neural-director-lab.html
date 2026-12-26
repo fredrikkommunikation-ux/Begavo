@@ -55,6 +55,14 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
 <div class="status" id="videoJobStatus">Förbereder filmen…</div>
+<div id="directorLogin" class="shot" hidden>
+ <strong>Logga in för att skapa filmen</strong>
+ <p class="hint">Din filmplan och uppladdade bild finns kvar. Logga in här så fortsätter renderingen automatiskt.</p>
+ <input id="directorEmail" type="email" autocomplete="email" placeholder="E-postadress" aria-label="E-postadress">
+ <input id="directorPassword" type="password" autocomplete="current-password" placeholder="Lösenord" aria-label="Lösenord" style="margin-top:8px">
+ <button id="directorLoginButton" type="button" class="primary" style="margin-top:8px">Logga in och fortsätt</button>
+ <div class="status" id="directorLoginStatus" aria-live="polite"></div>
+</div>
 <video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
 <a id="generatedVideoDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-ai-film.webm">Ladda ner filmen</a>
 </div>
@@ -68,7 +76,13 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </section>
 <footer>BEGAVO Neural Director · Separat teststudio · Säkerhetskontroll före AI-generering</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+window.__BEGAVO_SUPABASE__ = window.supabase.createClient(
+ "https://sgbtdwfiijfwfykolobn.supabase.co",
+ "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl",
+ { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }
+);
 (() => {
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
@@ -280,7 +294,9 @@ async function generateVideo(){
  button.disabled=true;
  try{
   statusEl.textContent='Kontrollerar filmplanen och hämtar säker inloggning…';
-  const token=await getAccessToken();if(!token)throw new Error('Logga in på ditt BEGAVO-konto och öppna studion igen.');
+  const token=await getAccessToken();
+  if(!token){$('directorLogin').hidden=false;statusEl.textContent='Logga in nedan. Filmplanen och bilden behålls; filmen fortsätter direkt efter inloggning.';return;}
+  $('directorLogin').hidden=true;
   const file=$('imageFile').files&&$('imageFile').files[0];
   const imageDataUrl=file?await imageFileToDataUrl(file):'';
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
@@ -297,6 +313,19 @@ async function generateVideo(){
  finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{const created=await makePlan();if(created)await generateVideo();});
+$('directorLoginButton').addEventListener('click',async()=>{
+ const button=$('directorLoginButton'),loginStatus=$('directorLoginStatus'),client=window.__BEGAVO_SUPABASE__;
+ const email=$('directorEmail').value.trim(),password=$('directorPassword').value;
+ if(!email||!password){loginStatus.textContent='Fyll i e-postadress och lösenord.';return;}
+ button.disabled=true;loginStatus.textContent='Loggar in säkert…';
+ try{
+  const {data,error}=await client.auth.signInWithPassword({email,password});
+  if(error||!data?.session?.access_token)throw new Error(error?.message||'Inloggningen kunde inte bekräftas.');
+  $('directorPassword').value='';loginStatus.textContent='Inloggad. Fortsätter filmskapandet…';
+  $('directorLogin').hidden=true;await generateVideo();
+ }catch(error){loginStatus.textContent=error.message||'Inloggningen misslyckades.';}
+ finally{button.disabled=false;}
+});
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
