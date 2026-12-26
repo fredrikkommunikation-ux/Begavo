@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - "fix/neural-director-exact-five-scenes"
+      - "feat/neural-director-stage-3-ai-scenes"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
       - "site/**"
       - "global-marketplace.html"
       - ".github/workflows/deploy-neural-director-preview.yml"
+      - "tests/neural-director-worker.test.mjs"
   workflow_dispatch:
 
 permissions:
