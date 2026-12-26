@@ -6,6 +6,7 @@ on:
       - "feature/universal-neural-director-dec25"
       - "fix/neural-director-exact-five-scenes"
       - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-local-safety"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
