@@ -19,6 +19,7 @@ on:
       - main
       - "feature/universal-neural-director-dec25"
       - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-motion-engine"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
