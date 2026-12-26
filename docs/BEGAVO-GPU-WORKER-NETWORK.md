@@ -13,6 +13,19 @@
 
 Workers are independent GPU nodes. This is the safe default for ordinary internet connections: a film can be split into shots or other independent tasks and scheduled across available GPUs. The scheduler does not pretend that unrelated internet GPUs form one fast shared-memory machine.
 
+## BEGAVO Energy Core
+
+The authenticated `GET /v1/admin/gpu/fleet` snapshot now includes an
+`energyCore` summary for the reactor-style control-room view. It aggregates
+only authenticated, recently reported GPU telemetry: online volunteer nodes,
+GPU units by ready/busy/cooling state, active jobs, free VRAM, measured board
+power, and terrestrial/orbital node counts. It is a compute-capacity dashboard,
+not a claim that electrical energy is collected or transmitted over the network.
+
+The core fails closed on stale telemetry: stale workers do not contribute free
+VRAM or measured power and cannot receive new tasks. The fleet endpoint remains
+admin-token protected and returns no worker credentials or prompts.
+
 ## Not yet connected to production inference
 
 This is a tested scheduler core, not a deployed public worker API. It is not yet wired into `server.py`'s Wan2.1 render path, does not persist its queue across restarts, and does not distribute model weights. A future integration must add authenticated private worker endpoints, durable queue state, per-task sandboxing, signed artifact transfer and a full output moderation pass before any result is composited or released.
