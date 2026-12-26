@@ -59,16 +59,18 @@ async function moderateImageDataUrl(dataUrl, env) {
   return moderateWithOpenAI({ imageDataUrl: dataUrl }, env);
 }
 
-async function moderateDirectorInput(prompt, imageDataUrl, env) {
+async function moderateDirectorInput(prompt, imageDataUrl, env, imageDataUrls = []) {
   if (prompt) {
     const textResult = await moderateText(prompt, env);
     if (!textResult.approved) return textResult;
   }
-  if (imageDataUrl) {
-    const imageResult = await moderateImageDataUrl(imageDataUrl, env);
+  const images = [...(Array.isArray(imageDataUrls) ? imageDataUrls : []), ...(imageDataUrl ? [imageDataUrl] : [])];
+  if (images.length > 8) return { approved: false, unavailable: false, reason: "too_many_images" };
+  for (const image of images) {
+    const imageResult = await moderateImageDataUrl(image, env);
     if (!imageResult.approved) return imageResult;
   }
-  return { approved: Boolean(prompt || imageDataUrl) };
+  return { approved: Boolean(prompt || images.length) };
 }
 
 const blockedPatterns = [
@@ -172,13 +174,15 @@ export default {
       const kind = String(body?.kind || "");
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
       const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
+      const imageDataUrls = Array.isArray(body?.imageDataUrls) ? body.imageDataUrls.filter(value => typeof value === "string") : [];
       if (!["image", "director-input"].includes(kind)) return json({ error: "Unsupported moderation request.", approved: false }, 400);
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång.", approved: false }, 413);
       if (imageDataUrl && imageDataUrl.length > 5_600_000) return json({ error: "Bilden är för stor.", approved: false }, 413);
-      if (!prompt && !imageDataUrl) return json({ error: "Inget innehåll att kontrollera.", approved: false }, 400);
+      if (imageDataUrls.length > 8 || imageDataUrls.some(value => value.length > 5_600_000)) return json({ error: "För många eller för stora bilder.", approved: false }, 413);
+      if (!prompt && !imageDataUrl && !imageDataUrls.length) return json({ error: "Inget innehåll att kontrollera.", approved: false }, 400);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.", approved: false }, 422);
       try {
-        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env, imageDataUrls);
         if (!verdict.approved) {
           return json({
             error: verdict.reason === "daily_quota_exhausted"
@@ -191,7 +195,7 @@ export default {
             approved: false
           }, verdict.unavailable ? 503 : 422);
         }
-        return json({ approved: true, coverage: imageDataUrl ? "single_image" : "text", scannedFrames: imageDataUrl ? 1 : 0 });
+        return json({ approved: true, coverage: (imageDataUrl || imageDataUrls.length) ? "all_images" : "text", scannedFrames: imageDataUrls.length + (imageDataUrl ? 1 : 0) });
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. Försök igen senare.", approved: false }, 503);
       }
