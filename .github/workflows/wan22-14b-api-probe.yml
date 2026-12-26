@@ -1,0 +1,23 @@
+name: BEGAVO Wan 2.2 14B API contract probe
+
+on:
+  push:
+    branches:
+      - feature/universal-neural-director-dec25
+    paths:
+      - gpu-worker/probe_wan22_14b_api.py
+      - .github/workflows/wan22-14b-api-probe.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  read-public-api-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+      - name: Read public Gradio API metadata (no image upload)
+        run: python gpu-worker/probe_wan22_14b_api.py
