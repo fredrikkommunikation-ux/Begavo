@@ -57,7 +57,7 @@ Open the BEGAVO Neural Director test studio in the same browser. The local statu
 - \`GET /v1/jobs/{job-id}\` for progress
 - \`GET /v1/jobs/{job-id}/video\` only after successful full-video frame moderation
 
-The API accepts 1–8 shots per job. Each shot is generated independently at 832×480 / 81 frames and then concatenated. Any failed generation, failed merge or failed moderation deletes the final output. No partially moderated video is released.
+The API accepts 1–24 shots per job. Each shot is generated independently at 832×480 / 81 frames and then concatenated. Any failed generation, failed merge or failed moderation deletes the final output. No partially moderated video is released.
 
 ## Important limits
 - A local CUDA computer is required; the browser is only the control surface.
