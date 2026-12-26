@@ -189,9 +189,9 @@ class WorkerRuntime:
                 self.coordinator, self.credentials, task_id, result_path,
                 expected_sha256=result["outputSha256"],
             )
-            if uploaded.get("status") != "awaiting_moderation":
-                raise WorkerError("Coordinator did not accept the result for safety review.")
-            return "uploaded"
+            if uploaded.get("status") != "complete":
+                raise WorkerError("Coordinator safety scan rejected the uploaded result.")
+            return "uploaded_and_approved"
         except Exception as exc:
             try:
                 self._post("/v1/gpu/tasks/" + task_id + "/fail", {
