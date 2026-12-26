@@ -60,7 +60,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 
 <section class="panel">
 <label for="idea">Vad vill du ska hända? (valfritt om du laddat upp en bild)</label>
-<textarea id="idea" maxlength="1600" placeholder="Exempel: Låt mopeden börja brinna och explodera filmiskt. Eller lämna tomt och låt AI-regissören föreslå en idé utifrån bilden."></textarea>
+<textarea id="idea" maxlength="1600" placeholder="Ett passagerarflygplan närmar sig landningsbanan i kraftigt regn. Följ inflygningen, låt planet sätta hjulen i den blöta banan med vatten som sprutar upp, och avsluta med lättade och glada passagerare.">></textarea>
 <div class="actions">
 <button id="mic" type="button">🎙️ Prata in</button>
 <button id="clear" type="button">Rensa</button>
@@ -103,7 +103,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
 <p class="hint">AI:n skapar en regiplan och VFX-instruktioner. Själva videorenderingen och genereringen av nya bildrutor är nästa utvecklingssteg.</p>
 </section>
-<footer>BEGAVO Neural Director · AI-baserad filmplanering · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
+<footer>BEGAVO Neural Director · Flygplansfilmen · Exakt fem scener · Innehållssäkerhet före AI-anrop</footer>
 </main>
 <script>
 (() => {
@@ -225,6 +225,7 @@ async function makePlan(){
   if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
   if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length) throw new Error('AI:n returnerade ingen giltig scenplan.');
+  if(plan.scenes.length!==5) throw new Error('AI:n måste returnera exakt fem scener. Den här planen godkändes inte.');
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[
     ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
