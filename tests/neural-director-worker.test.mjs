@@ -219,3 +219,25 @@ test("Cloudflare AI stays disabled until free-tier status is explicitly confirme
   assert.equal(response.status, 503);
   assert.equal((await response.json()).approved, false);
 });
+
+
+test("daily free allocation exhaustion is reported clearly without retrying another model", async () => {
+  const calls = [];
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model) {
+      calls.push(model);
+      throw new Error("AiError: 4006: you have used up your daily free allocation of 10,000 neurons");
+    } }
+  });
+  assert.equal(response.status, 503);
+  assert.deepEqual(calls, ["@cf/cloudflare/clef-2"]);
+  const body = await response.json();
+  assert.equal(body.approved, false);
+  assert.equal(body.diagnostic, "daily_quota_exhausted");
+  assert.match(body.error, /kostnadsfria AI-kvot är förbrukad/);
+});
