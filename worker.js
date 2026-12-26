@@ -597,7 +597,8 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
           ...plan.scenes.flatMap((scene) => [
             scene.title, scene.action, scene.camera, scene.sound,
             scene.voiceover, scene.dialogue, scene.lyricLine, scene.effects,
-            scene.transition, scene.renderPrompt
+            scene.transition, scene.renderPrompt,
+            ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue])
           ])
         ].filter(Boolean).join("\n");
         const planVerdict = await moderateText(safetyText, env);
