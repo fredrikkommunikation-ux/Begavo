@@ -1,0 +1,290 @@
+"""Durable, permissioned BEGAVO GPU task coordinator.
+
+This is a control-plane prototype, not an inference runtime. Workers receive only
+opaque input references, never prompts, account credentials, or unrestricted URLs.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import time
+import uuid
+from pathlib import Path
+from typing import Any
+
+TASK_TYPES = {"video_shot", "keyframe", "audio", "moderation"}
+ZONES = {"terrestrial", "orbital"}
+POLICIES = {"any", "low_latency", "delay_tolerant"}
+MAX_WORKERS = 128
+MAX_TASKS = 10000
+MAX_INPUT_REF = 180
+MAX_RESULT_BYTES = 512 * 1024 * 1024
+SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
+ID_RE = re.compile(r"^[a-f0-9-]{36}$")
+
+
+class CoordinatorError(Exception):
+    """Base coordinator error."""
+
+
+class DurableCoordinator:
+    def __init__(self, database: str | Path, *, enrollment_secret: str,
+                 output_dir: str | Path, clock=time.time, lease_seconds: int = 180):
+        if not isinstance(enrollment_secret, str) or len(enrollment_secret) < 32:
+            raise ValueError("Enrollment secret must contain at least 32 characters.")
+        self.database = str(database)
+        self.output_dir = Path(output_dir).resolve()
+        self.output_dir.mkdir(parents=True, exist_ok=True)
+        self._secret = enrollment_secret.encode("utf-8")
+        self._clock = clock
+        self.lease_seconds = max(30, min(int(lease_seconds), 3600))
+        self._init_db()
+
+    def _connect(self):
+        db = sqlite3.connect(self.database, timeout=15)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA busy_timeout=15000")
+        return db
+
+    def _init_db(self):
+        with self._connect() as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS workers (
+                    worker_id TEXT PRIMARY KEY, token_hash TEXT NOT NULL,
+                    gpu_name TEXT NOT NULL, vram_gib REAL NOT NULL,
+                    models_json TEXT NOT NULL, tasks_json TEXT NOT NULL,
+                    zone TEXT NOT NULL, latency_ms REAL NOT NULL,
+                    bandwidth_mbps REAL NOT NULL, last_seen REAL NOT NULL,
+                    enabled INTEGER NOT NULL DEFAULT 1
+                );
+                CREATE TABLE IF NOT EXISTS tasks (
+                    task_id TEXT PRIMARY KEY, job_id TEXT NOT NULL,
+                    task_type TEXT NOT NULL, model TEXT NOT NULL,
+                    input_ref TEXT NOT NULL, input_digest TEXT NOT NULL,
+                    required_vram REAL NOT NULL, network_policy TEXT NOT NULL,
+                    status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+                    worker_id TEXT, lease_until REAL NOT NULL DEFAULT 0,
+                    result_digest TEXT, result_path TEXT, error TEXT,
+                    created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    FOREIGN KEY(worker_id) REFERENCES workers(worker_id)
+                );
+                CREATE INDEX IF NOT EXISTS task_queue_idx
+                    ON tasks(status, created_at);
+                CREATE INDEX IF NOT EXISTS task_worker_idx
+                    ON tasks(worker_id, status);
+            """)
+
+    @staticmethod
+    def _hash(value: str) -> str:
+        return hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+    def enroll(self, *, supplied_secret: str, operator_consent: bool,
+               gpu_name: str, vram_gib: float, models: list[str],
+               tasks: list[str], zone: str = "terrestrial",
+               latency_ms: float = 100, bandwidth_mbps: float = 100):
+        if not isinstance(supplied_secret, str) or not hmac.compare_digest(
+                self._hash(supplied_secret), self._hash(self._secret.decode())):
+            raise PermissionError("Enrollment rejected.")
+        if operator_consent is not True:
+            raise PermissionError("Explicit operator consent is required.")
+        if not isinstance(gpu_name, str) or not gpu_name.strip() or len(gpu_name) > 120:
+            raise ValueError("Invalid GPU name.")
+        if isinstance(vram_gib, bool) or not isinstance(vram_gib, (int, float)) or not 0 < vram_gib <= 4096:
+            raise ValueError("Invalid VRAM.")
+        if zone not in ZONES or not isinstance(latency_ms, (int, float)) or not 0 <= latency_ms <= 3_600_000:
+            raise ValueError("Invalid network capability.")
+        if not isinstance(bandwidth_mbps, (int, float)) or not 0 < bandwidth_mbps <= 10_000_000:
+            raise ValueError("Invalid bandwidth.")
+        model_list = sorted({m for m in models if isinstance(m, str) and 0 < len(m) <= 120})
+        task_list = sorted(set(tasks) & TASK_TYPES)
+        if not model_list or not task_list:
+            raise ValueError("At least one supported model and task are required.")
+        worker_id, token = str(uuid.uuid4()), secrets.token_urlsafe(40)
+        with self._connect() as db:
+            count = db.execute("SELECT COUNT(*) FROM workers WHERE enabled=1").fetchone()[0]
+            if count >= MAX_WORKERS:
+                raise CoordinatorError("Worker capacity reached.")
+            db.execute("""INSERT INTO workers
+                (worker_id,token_hash,gpu_name,vram_gib,models_json,tasks_json,
+                 zone,latency_ms,bandwidth_mbps,last_seen)
+                VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (worker_id, self._hash(token), gpu_name.strip(), float(vram_gib),
+                 json.dumps(model_list), json.dumps(task_list), zone,
+                 float(latency_ms), float(bandwidth_mbps), self._clock()))
+        return {"workerId": worker_id, "gpu": gpu_name.strip(), "zone": zone}, token
+
+    def _worker(self, db, worker_id: str, token: str):
+        row = db.execute("SELECT * FROM workers WHERE worker_id=? AND enabled=1",
+                         (worker_id,)).fetchone()
+        if not row or not isinstance(token, str) or not secrets.compare_digest(
+                row["token_hash"], self._hash(token)):
+            raise PermissionError("Worker authentication failed.")
+        return row
+
+    def heartbeat(self, worker_id: str, token: str, *,
+                  latency_ms: float | None = None, bandwidth_mbps: float | None = None):
+        with self._connect() as db:
+            worker = self._worker(db, worker_id, token)
+            latency = worker["latency_ms"] if latency_ms is None else latency_ms
+            bandwidth = worker["bandwidth_mbps"] if bandwidth_mbps is None else bandwidth_mbps
+            if not isinstance(latency, (int, float)) or not 0 <= latency <= 3_600_000:
+                raise ValueError("Invalid latency.")
+            if not isinstance(bandwidth, (int, float)) or not 0 < bandwidth <= 10_000_000:
+                raise ValueError("Invalid bandwidth.")
+            db.execute("UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=? WHERE worker_id=?",
+                       (self._clock(), float(latency), float(bandwidth), worker_id))
+        return True
+
+    def enqueue(self, *, job_id: str, task_type: str, model: str,
+                input_ref: str, input_digest: str, required_vram_gib: float = 0,
+                network_policy: str = "any"):
+        if not isinstance(job_id, str) or not 1 <= len(job_id) <= 128:
+            raise ValueError("Invalid job id.")
+        if task_type not in TASK_TYPES or not isinstance(model, str) or not 1 <= len(model) <= 120:
+            raise ValueError("Unsupported task or model.")
+        if not isinstance(input_ref, str) or not 1 <= len(input_ref) <= MAX_INPUT_REF or "://" in input_ref:
+            raise ValueError("Input must be an opaque object reference, not a URL.")
+        if not isinstance(input_digest, str) or not SHA256_RE.fullmatch(input_digest):
+            raise ValueError("Input SHA-256 digest required.")
+        if isinstance(required_vram_gib, bool) or not isinstance(required_vram_gib, (int, float)) or not 0 <= required_vram_gib <= 4096:
+            raise ValueError("Invalid VRAM requirement.")
+        if network_policy not in POLICIES:
+            raise ValueError("Invalid network policy.")
+        task_id, now = str(uuid.uuid4()), self._clock()
+        with self._connect() as db:
+            if db.execute("SELECT COUNT(*) FROM tasks WHERE status IN ('queued','leased')").fetchone()[0] >= MAX_TASKS:
+                raise CoordinatorError("Task queue capacity reached.")
+            db.execute("""INSERT INTO tasks
+                (task_id,job_id,task_type,model,input_ref,input_digest,required_vram,
+                 network_policy,status,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?, 'queued',?,?)""",
+                (task_id, job_id, task_type, model, input_ref, input_digest,
+                 float(required_vram_gib), network_policy, now, now))
+        return task_id
+
+    def lease(self, worker_id: str, token: str):
+        now = self._clock()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            worker = self._worker(db, worker_id, token)
+            if now - worker["last_seen"] > 90:
+                return None
+            active = db.execute("SELECT 1 FROM tasks WHERE worker_id=? AND status='leased' AND lease_until>? LIMIT 1",
+                                (worker_id, now)).fetchone()
+            if active:
+                return None
+            models, tasks = set(json.loads(worker["models_json"])), set(json.loads(worker["tasks_json"]))
+            rows = db.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY created_at LIMIT 100").fetchall()
+            for task in rows:
+                if task["model"] not in models or task["task_type"] not in tasks or worker["vram_gib"] < task["required_vram"]:
+                    continue
+                if task["network_policy"] == "low_latency" and (
+                        worker["zone"] == "orbital" or worker["latency_ms"] > 150):
+                    continue
+                if task["network_policy"] == "delay_tolerant" and worker["zone"] != "orbital":
+                    continue
+                if task["attempts"] >= 3:
+                    db.execute("UPDATE tasks SET status='failed',error='Retry limit reached',updated_at=? WHERE task_id=?",
+                               (now, task["task_id"]))
+                    continue
+                db.execute("""UPDATE tasks SET status='leased',worker_id=?,attempts=attempts+1,
+                    lease_until=?,updated_at=? WHERE task_id=? AND status='queued'""",
+                    (worker_id, now + self.lease_seconds, now, task["task_id"]))
+                return {"taskId": task["task_id"], "jobId": task["job_id"],
+                        "type": task["task_type"], "model": task["model"],
+                        "inputRef": task["input_ref"], "inputSha256": task["input_digest"],
+                        "attempt": task["attempts"] + 1, "leaseUntil": now + self.lease_seconds}
+        return None
+
+    def fail(self, worker_id: str, token: str, task_id: str, reason: str):
+        with self._connect() as db:
+            self._worker(db, worker_id, token)
+            row = db.execute("SELECT * FROM tasks WHERE task_id=? AND worker_id=? AND status='leased'",
+                             (task_id, worker_id)).fetchone()
+            if not row:
+                return False
+            status = "queued" if row["attempts"] < 3 else "failed"
+            db.execute("""UPDATE tasks SET status=?,worker_id=NULL,lease_until=0,error=?,updated_at=?
+                          WHERE task_id=?""",
+                       (status, str(reason)[:300], self._clock(), task_id))
+        return True
+
+    def accept_result(self, worker_id: str, token: str, task_id: str,
+                      claimed_digest: str, content: bytes):
+        if not isinstance(content, bytes) or not 0 < len(content) <= MAX_RESULT_BYTES:
+            raise ValueError("Result size is invalid.")
+        actual = hashlib.sha256(content).hexdigest()
+        if not isinstance(claimed_digest, str) or not secrets.compare_digest(actual, claimed_digest):
+            raise ValueError("Result digest does not match uploaded bytes.")
+        if not content.startswith(b"\\x00\\x00\\x00") and b"ftyp" not in content[:32]:
+            raise ValueError("Result is not a recognizable MP4 container.")
+        with self._connect() as db:
+            self._worker(db, worker_id, token)
+            task = db.execute("SELECT * FROM tasks WHERE task_id=? AND worker_id=? AND status='leased'",
+                              (task_id, worker_id)).fetchone()
+            if not task or task["lease_until"] < self._clock():
+                raise PermissionError("Task lease is missing or expired.")
+            filename = f"{task_id}.mp4"
+            destination = (self.output_dir / filename).resolve()
+            if destination.parent != self.output_dir:
+                raise ValueError("Invalid output path.")
+            temporary = self.output_dir / f".{task_id}.{secrets.token_hex(8)}.tmp"
+            try:
+                with open(temporary, "xb") as handle:
+                    handle.write(content)
+                    handle.flush()
+                    os.fsync(handle.fileno())
+                os.replace(temporary, destination)
+            finally:
+                temporary.unlink(missing_ok=True)
+            db.execute("""UPDATE tasks SET status='awaiting_moderation',result_digest=?,
+                result_path=?,updated_at=? WHERE task_id=?""",
+                (actual, str(destination), self._clock(), task_id))
+        return {"taskId": task_id, "status": "awaiting_moderation",
+                "sha256": actual, "bytes": len(content)}
+
+    def approve_moderated_result(self, task_id: str, *, scanner_passed: bool):
+        """Only a trusted server-side media scanner may call this method."""
+        with self._connect() as db:
+            task = db.execute("SELECT * FROM tasks WHERE task_id=? AND status='awaiting_moderation'",
+                              (task_id,)).fetchone()
+            if not task:
+                raise CoordinatorError("No result is awaiting moderation.")
+            path = Path(task["result_path"]).resolve()
+            if path.parent != self.output_dir or not path.is_file():
+                raise CoordinatorError("Result artifact is missing or outside output storage.")
+            data_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            if not secrets.compare_digest(data_digest, task["result_digest"]):
+                path.unlink(missing_ok=True)
+                db.execute("UPDATE tasks SET status='rejected',result_path=NULL,error='Artifact integrity check failed',updated_at=? WHERE task_id=?",
+                           (self._clock(), task_id))
+                raise CoordinatorError("Artifact integrity check failed.")
+            if scanner_passed is not True:
+                path.unlink(missing_ok=True)
+                db.execute("UPDATE tasks SET status='rejected',result_path=NULL,error='Safety scan failed',updated_at=? WHERE task_id=?",
+                           (self._clock(), task_id))
+                return False
+            db.execute("UPDATE tasks SET status='complete',updated_at=? WHERE task_id=?",
+                       (self._clock(), task_id))
+        return True
+
+    def task_status(self, task_id: str):
+        with self._connect() as db:
+            row = db.execute("""SELECT task_id,job_id,status,attempts,result_digest,error
+                                FROM tasks WHERE task_id=?""", (task_id,)).fetchone()
+            return dict(row) if row else None
+
+    def revoke_worker(self, worker_id: str):
+        with self._connect() as db:
+            changed = db.execute("UPDATE workers SET enabled=0 WHERE worker_id=?",
+                                 (worker_id,)).rowcount
+            db.execute("""UPDATE tasks SET status='queued',worker_id=NULL,lease_until=0,updated_at=?
+                          WHERE worker_id=? AND status='leased'""", (self._clock(), worker_id))
+        return bool(changed)
