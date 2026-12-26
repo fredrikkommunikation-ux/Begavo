@@ -173,7 +173,11 @@ def make_handler(coordinator: DurableCoordinator, limiter=None):
                     data = self._json()
                     coordinator.heartbeat(worker_id, token,
                         latency_ms=data.get("latencyMs"),
-                        bandwidth_mbps=data.get("bandwidthMbps"))
+                        bandwidth_mbps=data.get("bandwidthMbps"),
+                        gpu_utilization=data.get("gpuUtilization"),
+                        free_vram_gib=data.get("freeVramGiB"),
+                        temperature_c=data.get("temperatureC"),
+                        power_w=data.get("powerW"))
                     self._send(200, {"ok": True})
                     return
 
