@@ -361,14 +361,16 @@ export default {
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
       const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
-      if (imageDataUrl && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5_600_000)) {
-        return json({ error: "Bilden måste vara PNG, JPEG eller WebP och högst 4 MB." }, 413);
+      const imageDataUrls = Array.isArray(body?.imageDataUrls) ? body.imageDataUrls.filter(value => typeof value === "string") : [];
+      const images = [...imageDataUrls, ...(imageDataUrl ? [imageDataUrl] : [])];
+      if (images.length > 8 || images.some(value => !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(value) || value.length > 5_600_000)) {
+        return json({ error: "Välj högst åtta PNG-, JPEG- eller WebP-bilder på högst 4 MB styck." }, 413);
       }
-      if (!prompt && !imageDataUrl) return json({ error: "Ladda upp en bild eller beskriv filmen först." }, 400);
+      if (!prompt && !images.length) return json({ error: "Ladda upp en bild eller beskriv filmen först." }, 400);
       if (prompt.length > MAX_PROMPT_CHARS) return json({ error: "Beskrivningen är för lång. Korta ned den och försök igen." }, 413);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll. Beskriv en annan typ av film." }, 400);
       try {
-        const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
+        const verdict = await moderateDirectorInput(prompt, "", env, images);
         if (!verdict.approved) {
           return json({
             error: verdict.reason === "daily_quota_exhausted"
@@ -387,9 +389,9 @@ export default {
 
       const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Skapa alltid exakt fem scener – varken fler eller färre. Fördela berättelsens viktigaste händelser över dessa fem scener och slå inte ihop avgörande moment. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, realistisk fysik och exakt VFX-utseende. Skriv en negativ prompt i negativePrompt som motverkar flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Undvik att lägga till händelser som användaren inte bett om. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
       const userText = `Skapa en komplett scen-för-scen-regiplan för följande idé och/eller visuella referens. Om en bild bifogas ska du först beskriva motivet korrekt och bevara dess synliga kännetecken i filmplanen. Föreslå en passande filmisk berättelse om användaren inte har skrivit någon instruktion. Returnera alltid exakt fem scener i en sammanhängande filmplan.\n\n${prompt}`;
-      const user = imageDataUrl ? [
+      const user = images.length ? [
         { type: "text", text: userText },
-        { type: "image_url", image_url: { url: imageDataUrl } }
+        ...images.map(url => ({ type: "image_url", image_url: { url } }))
       ] : userText;
 
       try {
