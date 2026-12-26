@@ -84,9 +84,15 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
 
 def make_handler(coordinator: DurableCoordinator, limiter=None):
     limiter = limiter or SlidingWindowLimiter()
+    upload_slots = threading.BoundedSemaphore(2)
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "BEGAVO-GPU-Coordinator/0.2"
+
+        def setup(self):
+            super().setup()
+            # Prevent slow clients from occupying a bounded request thread forever.
+            self.connection.settimeout(30)
 
         def log_message(self, fmt, *args):
             return
@@ -198,13 +204,19 @@ def make_handler(coordinator: DurableCoordinator, limiter=None):
                         raise ValueError("Invalid content length.")
                     if size < 1 or size > MAX_UPLOAD_BYTES:
                         raise ValueError("Invalid result size.")
-                    digest = self.headers.get("X-Content-SHA256", "")
-                    content = self.rfile.read(size)
-                    if len(content) != size:
-                        raise ValueError("Incomplete result upload.")
-                    result = coordinator.accept_result(worker_id, token, task_id, digest, content)
-                    self._send(202, result)
-                    return
+                    if not upload_slots.acquire(blocking=False):
+                        self._send(503, {"error": "Upload capacity is busy. Retry shortly."}, retry_after=10)
+                        return
+                    try:
+                        digest = self.headers.get("X-Content-SHA256", "")
+                        content = self.rfile.read(size)
+                        if len(content) != size:
+                            raise ValueError("Incomplete result upload.")
+                        result = coordinator.accept_result(worker_id, token, task_id, digest, content)
+                        self._send(202, result)
+                        return
+                    finally:
+                        upload_slots.release()
             except PermissionError as exc:
                 self._send(403, {"error": str(exc)[:200]})
             except (ValueError, TypeError, KeyError) as exc:
