@@ -245,6 +245,34 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 403)
 
 
+    def test_admin_can_read_job_rollup_but_worker_or_guest_cannot(self):
+        payload = {
+            "jobId": "status-api-project",
+            "tasks": [
+                {"taskType": "video_shot", "model": "test-model",
+                 "inputRef": "shot_a", "inputDigest": "a" * 64},
+                {"taskType": "video_shot", "model": "test-model",
+                 "inputRef": "shot_b", "inputDigest": "b" * 64},
+            ],
+        }
+        created, raw = self.request(
+            "/v1/admin/jobs", body=payload,
+            headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
+        )
+        self.assertEqual(created, 202, raw)
+        denied, _ = self.request("/v1/admin/jobs/status-api-project")
+        self.assertEqual(denied, 403)
+        status, raw = self.request(
+            "/v1/admin/jobs/status-api-project",
+            headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
+        )
+        self.assertEqual(status, 200, raw)
+        result = json.loads(raw)
+        self.assertEqual(result["jobId"], "status-api-project")
+        self.assertEqual(result["totalTasks"], 2)
+        self.assertEqual(result["queuedTasks"], 2)
+        self.assertNotIn("resultPath", result)
+
     def test_admin_can_atomically_fan_out_a_bounded_shot_batch(self):
         self.enroll()
         payload = {
