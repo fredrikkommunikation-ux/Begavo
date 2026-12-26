@@ -42,6 +42,7 @@ class Task:
     task_type: str
     model: str
     payload: dict[str, Any]
+    required_vram_gib: float = 0.0
     status: str = "queued"
     attempts: int = 0
     worker_id: str | None = None
@@ -101,15 +102,19 @@ class WorkerFleet:
             worker.last_seen = self._clock()
             return True
 
-    def enqueue(self, *, job_id: str, task_type: str, model: str, payload: dict) -> str:
+    def enqueue(self, *, job_id: str, task_type: str, model: str, payload: dict,
+                required_vram_gib: float = 0.0) -> str:
         if task_type not in SUPPORTED_TASKS or not isinstance(payload, dict):
             raise ValueError("Unsupported task.")
         if not job_id or len(job_id) > 128 or not model or len(model) > 120:
             raise ValueError("Invalid job or model.")
+        if (not isinstance(required_vram_gib, (int, float)) or isinstance(required_vram_gib, bool)
+                or not 0 <= required_vram_gib <= 4096):
+            raise ValueError("Invalid minimum VRAM requirement.")
         with self._lock:
             task_id = str(uuid.uuid4())
             # Payload is held only with the task, never copied into worker registry.
-            self._tasks[task_id] = Task(task_id, job_id, task_type, model, dict(payload))
+            self._tasks[task_id] = Task(task_id, job_id, task_type, model, dict(payload), float(required_vram_gib))
             return task_id
 
     def lease_next(self, worker_id: str, token: str) -> dict | None:
@@ -123,7 +128,9 @@ class WorkerFleet:
             for task in self._tasks.values():
                 if task.status != "queued":
                     continue
-                if task.task_type not in worker.supported_tasks or task.model not in worker.supported_models:
+                if (task.task_type not in worker.supported_tasks
+                        or task.model not in worker.supported_models
+                        or worker.vram_gib < task.required_vram_gib):
                     continue
                 task.status = "leased"
                 task.attempts += 1
@@ -202,17 +209,15 @@ class WorkerFleet:
             return [self._public_worker(w) for w in self._workers.values()]
 
     def _expire_workers_locked(self):
-        now = self._clock()
-        for worker in self._workers.values():
-            if now - worker.last_seen > HEARTBEAT_TTL_SECONDS:
-                worker.enabled = False
-                worker.active_task = None
+        # Liveness is derived from last_seen; temporary network loss must not
+        # permanently revoke a valid worker token. Explicit disable/revocation
+        # remains a separate administrative operation.
+        return None
 
-    @staticmethod
-    def _public_worker(worker: Worker) -> dict:
+    def _public_worker(self, worker: Worker) -> dict:
         return {
             "workerId": worker.worker_id, "gpu": worker.gpu_name,
             "vramGiB": worker.vram_gib, "models": list(worker.supported_models),
             "tasks": list(worker.supported_tasks), "version": worker.software_version,
-            "online": worker.enabled, "busy": bool(worker.active_task),
+            "online": worker.enabled and (time_since := (self._clock() - worker.last_seen)) <= HEARTBEAT_TTL_SECONDS, "busy": bool(worker.active_task),
         }
