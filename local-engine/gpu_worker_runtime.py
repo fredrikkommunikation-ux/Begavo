@@ -216,8 +216,10 @@ def run_task_loop(runtime: WorkerRuntime, *, stop_event: threading.Event,
                     on_status("GPU task paused: " + str(exc))
         for state in states:
             on_status("GPU task: " + state)
-        if not stop_event.is_set() and (not states or all(state == "idle" for state in states)):
-            # One heartbeat plus one lease poll per visible GPU. Keep a margin
-            # below the 90-request/minute worker limit, even with 16 GPUs.
+        if not stop_event.is_set():
+            # Pace every cycle, not only idle cycles: a fast model or a burst
+            # of tiny tasks must not turn into a lease-request storm. One
+            # heartbeat plus one lease poll per visible GPU stays below the
+            # worker's 90-requests/minute limiter with a safety margin.
             poll_delay = max(2, (slots * 60) / 75, min(int(idle_seconds), 60))
             stop_event.wait(poll_delay)
