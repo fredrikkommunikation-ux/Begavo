@@ -54,3 +54,5 @@ jobs:
         run: |
           node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
           node --check /tmp/neural-director-inline.js
+
+# Re-run validation after unified multi-image and audio upload wiring.
