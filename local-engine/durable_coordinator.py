@@ -66,7 +66,8 @@ class DurableCoordinator:
                     gpu_utilization REAL NOT NULL DEFAULT 0,
                     free_vram_gib REAL NOT NULL DEFAULT 0,
                     temperature_c REAL NOT NULL DEFAULT 0,
-                    power_w REAL NOT NULL DEFAULT 0
+                    power_w REAL NOT NULL DEFAULT 0,
+                    telemetry_seen INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY, job_id TEXT NOT NULL,
@@ -91,6 +92,7 @@ class DurableCoordinator:
                 ("free_vram_gib", "REAL NOT NULL DEFAULT 0"),
                 ("temperature_c", "REAL NOT NULL DEFAULT 0"),
                 ("power_w", "REAL NOT NULL DEFAULT 0"),
+                ("telemetry_seen", "INTEGER NOT NULL DEFAULT 0"),
             ):
                 if name not in columns:
                     db.execute(f"ALTER TABLE workers ADD COLUMN {name} {declaration}")
@@ -145,7 +147,8 @@ class DurableCoordinator:
     def heartbeat(self, worker_id: str, token: str, *,
                   latency_ms: float | None = None, bandwidth_mbps: float | None = None,
                   gpu_utilization: float | None = None, free_vram_gib: float | None = None,
-                  temperature_c: float | None = None, power_w: float | None = None):
+                  temperature_c: float | None = None, power_w: float | None = None,
+                  telemetry_available: bool | None = None):
         with self._connect() as db:
             worker = self._worker(db, worker_id, token)
             latency = worker["latency_ms"] if latency_ms is None else latency_ms
@@ -154,6 +157,8 @@ class DurableCoordinator:
                 raise ValueError("Invalid latency.")
             if not isinstance(bandwidth, (int, float)) or not 0 < bandwidth <= 10_000_000:
                 raise ValueError("Invalid bandwidth.")
+            if telemetry_available is False:
+                gpu_utilization, free_vram_gib, temperature_c, power_w = 100, 0, 85, 0
             telemetry = {
                 "gpu_utilization": (gpu_utilization, 0, 100),
                 "free_vram_gib": (free_vram_gib, 0, 4096),
@@ -168,10 +173,11 @@ class DurableCoordinator:
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
                     raise ValueError("Invalid GPU telemetry: " + name)
                 current[name] = float(value)
+            seen = worker["telemetry_seen"] or int(telemetry_available is True)
             db.execute("""UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=?,
-                gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=? WHERE worker_id=?""",
+                gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=?,telemetry_seen=? WHERE worker_id=?""",
                 (self._clock(), float(latency), float(bandwidth), current["gpu_utilization"],
-                 current["free_vram_gib"], current["temperature_c"], current["power_w"], worker_id))
+                 current["free_vram_gib"], current["temperature_c"], current["power_w"], seen, worker_id))
         return True
 
     def enqueue(self, *, job_id: str, task_type: str, model: str,
@@ -219,7 +225,7 @@ class DurableCoordinator:
             models, tasks = set(json.loads(worker["models_json"])), set(json.loads(worker["tasks_json"]))
             rows = db.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY created_at LIMIT 100").fetchall()
             for task in rows:
-                available_vram = worker["free_vram_gib"] or worker["vram_gib"]
+                available_vram = worker["free_vram_gib"] if worker["telemetry_seen"] else worker["vram_gib"]
                 if task["model"] not in models or task["task_type"] not in tasks or available_vram < task["required_vram"]:
                     continue
                 if task["network_policy"] == "low_latency" and (
