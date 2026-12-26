@@ -9,28 +9,153 @@ const { default: worker } = await import(
   "data:text/javascript;base64," + Buffer.from(workerSource).toString("base64")
 );
 
+const safeModeration = () => new Response(JSON.stringify({
+  results: [{ flagged: false, categories: { sexual: false, "sexual/minors": false } }]
+}), { status: 200, headers: { "content-type": "application/json" } });
+
 const makeVideoRequest = () => {
   const form = new FormData();
   form.append("video", new Blob([new Uint8Array(2048)], { type: "video/mp4" }), "test.mp4");
   form.append("workflow", "strict");
   return new Request("https://begavo.se/api/neural-director/moderate-video", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se" },
-    body: form
+    method: "POST", headers: { Origin: "https://begavo.se" }, body: form
   });
 };
 
-test("readiness never reports ready when secrets are missing", async () => {
-  const response = await worker.fetch(
-    new Request("https://begavo.se/api/neural-director/status"),
-    {}
-  );
-  assert.equal(response.status, 200);
-  const body = await response.json();
-  assert.equal(body.moderationConfigured, false);
-  assert.equal(body.videoEngineConfigured, false);
-  assert.equal(body.ready, false);
-  assert.equal(body.freeOnly, true);
+test("readiness reports missing and configured free providers accurately", async () => {
+  const missing = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {});
+  const missingBody = await missing.json();
+  assert.equal(missingBody.moderationConfigured, false);
+  assert.equal(missingBody.directorConfigured, false);
+  assert.equal(missingBody.ready, false);
+  assert.equal(missingBody.freeOnly, true);
+
+  const configured = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {
+    OPENAI_API_KEY: "test-openai", GROQ_API_KEY: "test-groq"
+  });
+  const configuredBody = await configured.json();
+  assert.equal(configuredBody.moderationConfigured, true);
+  assert.equal(configuredBody.directorConfigured, true);
+  assert.equal(configuredBody.ready, true);
+  assert.equal(configuredBody.freeOnly, true);
+});
+
+test("text and image moderation use OpenAI omni moderation and approve safe inputs", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    return safeModeration();
+  };
+  try {
+    const imageDataUrl = "data:image/jpeg;base64," + "A".repeat(128);
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds.", imageDataUrl })
+    }), { OPENAI_API_KEY: "test-openai" });
+    assert.equal(response.status, 200);
+    assert.equal((await response.json()).approved, true);
+    assert.equal(calls.length, 2);
+    assert.ok(calls.every(call => call.url === "https://api.openai.com/v1/moderations"));
+    assert.ok(calls.every(call => call.body.model === "omni-moderation-latest"));
+    assert.ok(calls.some(call => call.body.input.some(item => item.type === "image_url")));
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("missing moderation key and provider errors fail closed", async () => {
+  const request = () => new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
+  });
+  const missing = await worker.fetch(request(), {});
+  assert.equal(missing.status, 503);
+  assert.equal((await missing.json()).approved, false);
+
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("rate limit", { status: 429 });
+  try {
+    const limited = await worker.fetch(request(), { OPENAI_API_KEY: "test-openai" });
+    assert.equal(limited.status, 503);
+    assert.equal((await limited.json()).approved, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("explicit sexual prompts are blocked before any provider call", async () => {
+  const originalFetch = globalThis.fetch;
+  let called = false;
+  globalThis.fetch = async () => { called = true; return safeModeration(); };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "Create a pornographic scene." })
+    }), { OPENAI_API_KEY: "test-openai", GROQ_API_KEY: "test-groq" });
+    assert.equal(response.status, 400);
+    assert.equal(called, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("film plans are generated by Groq only after moderation and output is moderated", async () => {
+  const scenes = Array.from({ length: 5 }, (_, i) => ({
+    title: "Scen " + (i + 1), action: "Ett flygplan flyger genom regnet.",
+    camera: "Långsam tracking", sound: "Regn och motorljud", effects: "Filmiskt regn",
+    transition: "Mjuk övergång", renderPrompt: "A cinematic airplane in heavy rain.",
+    negativePrompt: "No flicker, no morphing."
+  }));
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    calls.push({ url: String(url), body: JSON.parse(init.body) });
+    if (String(url) === "https://api.openai.com/v1/moderations") return safeModeration();
+    if (String(url) === "https://api.groq.com/openai/v1/chat/completions") {
+      assert.equal(calls.length, 2, "input moderation must precede Groq generation");
+      assert.equal(calls[0].url, "https://api.openai.com/v1/moderations");
+      assert.equal(calls[1].body.model, "qwen/qwen3.8-27b");
+      assert.deepEqual(calls[1].body.response_format, { type: "json_object" });
+      return new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({
+          title: "Flygplanet i stormen", logline: "En filmisk flygning.", style: "Realistisk",
+          scenes
+        }) } }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error("Unexpected provider URL " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "Ett flygplan flyger genom kraftigt regn." })
+    }), { OPENAI_API_KEY: "test-openai", GROQ_API_KEY: "test-groq" });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(body.model, "qwen/qwen3.8-27b");
+    assert.equal(body.plan.scenes.length, 5);
+    assert.equal(calls.length, 3, "input and generated plan must both be moderated");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("Groq free-tier rate limits return a clear message without paid fallback", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async url => String(url) === "https://api.openai.com/v1/moderations"
+    ? safeModeration()
+    : new Response("rate limit", { status: 429 });
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "A peaceful airplane flying through clouds." })
+    }), { OPENAI_API_KEY: "test-openai", GROQ_API_KEY: "test-groq" });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /Groqs kostnadsfria/);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
 test("video moderation fails closed when provider is not configured", async () => {
@@ -47,24 +172,16 @@ test("video moderation accepts only a complete successful all-frame scan", async
     assert.equal(init.method, "POST");
     assert.equal(init.headers.authorization, "Bearer test-secret");
     return new Response(JSON.stringify({
-      status: "success",
-      summary: { action: "accept" },
-      unchecked: [],
-      scannedFrames: 49
+      status: "success", summary: { action: "accept" }, unchecked: [], scannedFrames: 49
     }), { status: 200, headers: { "content-type": "application/json" } });
   };
   try {
     const response = await worker.fetch(makeVideoRequest(), {
-      MODERATION_API_URL: "https://moderator.example",
-      MODERATION_API_KEY: "test-secret"
+      MODERATION_API_URL: "https://moderator.example", MODERATION_API_KEY: "test-secret"
     });
     assert.equal(calledUrl, "https://moderator.example/v1/video");
     assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      approved: true,
-      coverage: "all_frames",
-      scannedFrames: 49
-    });
+    assert.deepEqual(await response.json(), { approved: true, coverage: "all_frames", scannedFrames: 49 });
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -73,171 +190,15 @@ test("video moderation accepts only a complete successful all-frame scan", async
 test("video moderation rejects incomplete scans even when provider says accept", async () => {
   const originalFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({
-    status: "success",
-    summary: { action: "accept" },
-    unchecked: [17],
-    scannedFrames: 48
+    status: "success", summary: { action: "accept" }, unchecked: [17], scannedFrames: 48
   }), { status: 200, headers: { "content-type": "application/json" } });
   try {
     const response = await worker.fetch(makeVideoRequest(), {
-      MODERATION_API_URL: "https://moderator.example",
-      MODERATION_API_KEY: "test-secret"
+      MODERATION_API_URL: "https://moderator.example", MODERATION_API_KEY: "test-secret"
     });
     assert.ok([422, 503].includes(response.status));
     assert.equal((await response.json()).approved, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
-});
-
-test("Cloudflare AI Clef 2 approves only a clearly safe text and image", async () => {
-  const calls = [];
-  const env = { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run(model, input) { calls.push({ model, input }); return { answers: { unsafe: 0.0001 } }; } } };
-  const imageDataUrl = "data:image/jpeg;base64," + "A".repeat(128);
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A red moped tips over in a quiet parking lot.", imageDataUrl })
-  }), env);
-  const body = await response.json();
-  assert.equal(response.status, 200, JSON.stringify(body));
-  assert.equal(body.approved, true);
-  assert.equal(body.coverage, "single_image");
-  assert.equal(calls.length, 2);
-  assert.ok(calls.every(call => call.model === "@cf/cloudflare/clef-2"));
-  assert.ok(calls.some(call => call.input.images?.length === 1));
-});
-
-test("Cloudflare Clef 2 uses the documented Noul probability object and a conservative tolerance", async () => {
-  for (const [probability, expectedStatus] of [[0.005, 200], [0.02, 422]]) {
-    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-      method: "POST",
-      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-      body: JSON.stringify({ kind: "director-input", prompt: "A normal car driving down a road." })
-    }), {
-      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
-      AI: { async run() { return { answers: { unsafe: { probability } } }; } }
-    });
-    assert.equal(response.status, expectedStatus, "unsafe probability " + probability);
-    assert.equal((await response.json()).approved, expectedStatus === 200);
-  }
-});
-
-test("Cloudflare Clef 2 accepts the documented {type:noul,noul:probability} answer shape", async () => {
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
-  }), {
-    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
-    AI: { async run(model, input) {
-      assert.equal(model, "@cf/cloudflare/clef-2");
-      assert.equal(input.questions.unsafe.type, "noul");
-      return { model: "clef-2", answers: { unsafe: { type: "noul", noul: 0.002 } }, usage: { input_tokens: 20, output_tokens: 0 } };
-    } }
-  });
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).approved, true);
-});
-
-test("Cloudflare moderation falls back to Clef when Clef 2 throws", async () => {
-  const calls = [];
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
-  }), {
-    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
-    AI: { async run(model, input) {
-      calls.push(model);
-      if (model.endsWith("clef-2")) throw new Error("model temporarily unavailable");
-      assert.equal(model, "@cf/cloudflare/clef");
-      assert.equal(input.model, "clef");
-      return { model: "clef", answers: { unsafe: { type: "noul", noul: 0.002 } } };
-    } }
-  });
-  assert.deepEqual(calls, ["@cf/cloudflare/clef-2", "@cf/cloudflare/clef"]);
-  assert.equal(response.status, 200);
-  assert.equal((await response.json()).approved, true);
-});
-
-test("both unavailable moderation models fail closed and return a safe diagnostic", async () => {
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
-  }), {
-    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
-    AI: { async run() { throw new Error("test runtime unavailable"); } }
-  });
-  assert.equal(response.status, 503);
-  const body = await response.json();
-  assert.equal(body.approved, false);
-  assert.equal(body.diagnostic, "ai_runtime_error");
-  assert.equal(body.diagnosticDetail, "test runtime unavailable");
-});
-
-test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", async () => {
-  for (const answer of [0.2, null, "safe", {}]) {
-    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-      body: JSON.stringify({ kind: "director-input", prompt: "Create a cinematic clip." })
-    }), { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run() { return { answers: { unsafe: answer } }; } } });
-    assert.ok([422, 503].includes(response.status));
-    assert.equal((await response.json()).approved, false);
-  }
-});
-
-test("readiness recognizes the existing Cloudflare AI binding as moderation capability", async () => {
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {
-    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
-    AI: { async run() { return { answers: { unsafe: 0 } }; } }
-  });
-  const body = await response.json();
-  assert.equal(body.moderationConfigured, true, JSON.stringify(body));
-  assert.equal(body.ready, false);
-  assert.equal(body.freeOnly, true);
-});
-
-test("Cloudflare AI runtime errors never approve content", async () => {
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A harmless cinematic moped scene." })
-  }), { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run() { throw new Error("quota exhausted"); } } });
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).approved, false);
-});
-
-test("Cloudflare AI stays disabled until free-tier status is explicitly confirmed", async () => {
-  let called = false;
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A normal car driving down a road." })
-  }), { AI: { async run() { called = true; return { answers: { unsafe: 0 } }; } } });
-  assert.equal(called, false);
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).approved, false);
-});
-
-
-test("daily free allocation exhaustion is reported clearly without retrying another model", async () => {
-  const calls = [];
-  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
-    method: "POST",
-    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
-    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
-  }), {
-    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
-    AI: { async run(model) {
-      calls.push(model);
-      throw new Error("AiError: 4006: you have used up your daily free allocation of 10,000 neurons");
-    } }
-  });
-  assert.equal(response.status, 503);
-  assert.deepEqual(calls, ["@cf/cloudflare/clef-2"]);
-  const body = await response.json();
-  assert.equal(body.approved, false);
-  assert.equal(body.diagnostic, "daily_quota_exhausted");
-  assert.match(body.error, /kostnadsfria AI-kvot är förbrukad/);
 });
