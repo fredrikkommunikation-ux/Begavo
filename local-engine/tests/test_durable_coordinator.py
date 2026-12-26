@@ -89,6 +89,38 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(lease["taskId"], task_id)
         self.assertEqual(lease["gpuIndex"], 1)
 
+    def test_thermal_lockout_requires_cooling_to_reset_threshold(self):
+        task_id = self.coordinator.enqueue(
+            job_id="thermal", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_thermal", input_digest="e" * 64, required_vram_gib=6)
+        worker_id = self.worker["workerId"]
+        def sample(temp):
+            self.coordinator.heartbeat(worker_id, self.token,
+                gpu_utilization=20, free_vram_gib=20, temperature_c=temp,
+                power_w=100, telemetry_available=True)
+        sample(86)
+        self.assertIsNone(self.coordinator.lease(worker_id, self.token))
+        sample(80)
+        self.assertIsNone(self.coordinator.lease(worker_id, self.token))
+        sample(75)
+        lease = self.coordinator.lease(worker_id, self.token)
+        self.assertEqual(lease["taskId"], task_id)
+
+    def test_thermal_lockout_is_per_gpu_device(self):
+        task_id = self.coordinator.enqueue(
+            job_id="thermal-multi", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_thermal_multi", input_digest="f" * 64, required_vram_gib=6)
+        devices = [
+            {"gpuIndex": 0, "gpuUtilization": 20, "freeVramGiB": 20, "temperatureC": 88, "powerW": 150},
+            {"gpuIndex": 1, "gpuUtilization": 25, "freeVramGiB": 12, "temperatureC": 65, "powerW": 140},
+        ]
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=25, free_vram_gib=12, temperature_c=65, power_w=140,
+            telemetry_available=True, gpu_devices=devices)
+        lease = self.coordinator.lease(self.worker["workerId"], self.token)
+        self.assertEqual(lease["taskId"], task_id)
+        self.assertEqual(lease["gpuIndex"], 1)
+
     def test_missing_gpu_telemetry_fails_closed(self):
         task_id = self.coordinator.enqueue(
             job_id="no-telemetry", task_type="video_shot", model="Wan2.1-T2V-1.3B",
