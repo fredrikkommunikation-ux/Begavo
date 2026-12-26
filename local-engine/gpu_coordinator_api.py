@@ -82,7 +82,7 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
             self._request_slots.release()
 
 
-def make_handler(coordinator: DurableCoordinator, limiter=None):
+def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None):
     limiter = limiter or SlidingWindowLimiter()
     upload_slots = threading.BoundedSemaphore(2)
 
@@ -138,7 +138,18 @@ def make_handler(coordinator: DurableCoordinator, limiter=None):
             return worker_id, token
 
         def do_GET(self):
-            self._send(404, {"error": "Not found."})
+            path = urlparse(self.path).path
+            if path != "/v1/admin/gpu/fleet" or not admin_token:
+                self._send(404, {"error": "Not found."})
+                return
+            if self._limited("admin:fleet", 30):
+                return
+            authorization = self.headers.get("Authorization", "")
+            supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
+            if not supplied or not secrets.compare_digest(supplied, admin_token):
+                self._send(403, {"error": "Administrator authentication required."})
+                return
+            self._send(200, coordinator.fleet_status())
 
         def do_OPTIONS(self):
             self._send(405, {"error": "Method not allowed."})
@@ -245,7 +256,10 @@ def main():
         raise SystemExit("Bind to loopback only; expose through a private authenticated HTTPS reverse proxy.")
     port = int(os.environ.get("BEGAVO_GPU_PORT", "8766"))
     coordinator = DurableCoordinator(database, enrollment_secret=enrollment_secret, output_dir=output_dir)
-    server = BoundedThreadingHTTPServer((host, port), make_handler(coordinator), max_concurrent=16)
+    admin_token = os.environ.get("BEGAVO_GPU_ADMIN_TOKEN", "")
+    if admin_token and len(admin_token) < 32:
+        raise SystemExit("BEGAVO_GPU_ADMIN_TOKEN must contain at least 32 characters when configured.")
+    server = BoundedThreadingHTTPServer((host, port), make_handler(coordinator, admin_token=admin_token), max_concurrent=16)
     print(f"BEGAVO private GPU coordinator listening on {host}:{port} (max 16 concurrent requests)")
     server.serve_forever()
 
