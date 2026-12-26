@@ -157,6 +157,11 @@ class DurableCoordinator:
                 raise ValueError("Invalid latency.")
             if not isinstance(bandwidth, (int, float)) or not 0 < bandwidth <= 10_000_000:
                 raise ValueError("Invalid bandwidth.")
+            if telemetry_available is not None and not isinstance(telemetry_available, bool):
+                raise ValueError("Invalid GPU telemetry availability flag.")
+            if telemetry_available is True and any(value is None for value in
+                    (gpu_utilization, free_vram_gib, temperature_c, power_w)):
+                raise ValueError("Complete GPU telemetry is required when available.")
             if telemetry_available is False:
                 gpu_utilization, free_vram_gib, temperature_c, power_w = 100, 0, 85, 0
             telemetry = {
