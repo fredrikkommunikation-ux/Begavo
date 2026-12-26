@@ -18,8 +18,11 @@
     ['flag',/\b(flagga|flaggan|flag|banner|cape|mantel)\b/],
     ['animal',/\b(hund|hunden|dog|cat|katt|horse|häst|wolf|varg|bird|fågel)\b/]
   ];
-  function typeFor(scene={}){const t=textOf(scene);for(const [type,re] of TYPES)if(re.test(t))return type;return null;}
+  function typesFor(scene={}){const t=textOf(scene);return TYPES.filter(([,re])=>re.test(t)).map(([type])=>type);}
+  function typeFor(scene={}){return typesFor(scene)[0]||null;}
   function actionFor(scene={}){const t=textOf(scene);
+    if(/landar|landning|touchdown|lands|landing/.test(t))return 'land';
+    if(/lyfter|startar|take.?off|takes off|takeoff/.test(t))return 'takeoff';
     if(/explod|explosion|blow up/.test(t))return 'explode';
     if(/flyger|flygande|flyga|flying|fly/.test(t))return 'fly';
     if(/öppn|öppnas|open|opening/.test(t))return 'open';
@@ -37,7 +40,8 @@
     const t=clamp(progress,0,1),phase=t*TAU*(action==='spin'?2:1),moving=action!=='idle';
     const direction=/vänster|left/.test(textOf(scene))?-1:1;
     const x=(type==='aircraft'?.5:type==='boat'?.52:.5)*w+(moving?Math.sin(t*Math.PI*2)*w*.17*direction:0);
-    const y=(type==='aircraft'?.31:type==='boat'?.68:type==='ball'?.53:.73)*h+(action==='bounce'?Math.abs(Math.sin(phase))*-h*.13:action==='fly'?Math.sin(phase)*h*.07:0);
+    const landingProgress=action==='land'?t:action==='takeoff'?1-t:0;
+    const y=(type==='aircraft'?(action==='land'?.24+landingProgress*.22:.31):type==='boat'?.68:type==='ball'?.53:.73)*h+(action==='bounce'?Math.abs(Math.sin(phase))*-h*.13:action==='fly'||action==='takeoff'?Math.sin(phase)*h*.07:0);
     const scale=Math.min(w/720,h/1280);
     ctx.save();ctx.globalAlpha=clamp(options.alpha??.96,0,1);
     if(action==='turn')ctx.translate(x,y),ctx.rotate(Math.sin(phase)*.24),ctx.translate(-x,-y);
@@ -59,6 +63,13 @@
     }else if(type==='aircraft'){
       ctx.fillStyle='#d5e0e8';ctx.beginPath();ctx.moveTo(x-w*.14*scale,y);ctx.lineTo(x-w*.025*scale,y-h*.012*scale);ctx.lineTo(x-w*.01*scale,y-h*.07*scale);ctx.lineTo(x+w*.012*scale,y-h*.07*scale);ctx.lineTo(x+w*.025*scale,y-h*.012*scale);ctx.lineTo(x+w*.14*scale,y);ctx.lineTo(x+w*.025*scale,y+h*.012*scale);ctx.lineTo(x+w*.012*scale,y+h*.06*scale);ctx.lineTo(x-w*.01*scale,y+h*.06*scale);ctx.lineTo(x-w*.025*scale,y+h*.012*scale);ctx.closePath();ctx.fill();
       rect(x-w*.17*scale,y-h*.004*scale,w*.34*scale,h*.008*scale,'#e6edf2');
+      if(action==='land'||action==='takeoff'){
+        const gear=action==='land'?1:Math.max(0,1-t*1.5);
+        for(const side of [-1,1]){
+          line(ctx,x+side*w*.045*scale,y+h*.008*scale,x+side*w*.05*scale,y+h*.035*scale,'#aebbc5',Math.max(1,w*.003*scale));
+          ellipse(x+side*w*.05*scale,y+h*.038*scale,w*.009*scale*gear,h*.009*scale*gear,'#202830');
+        }
+      }
       if(/helicopter|helikopter/.test(textOf(scene))){rect(x-w*.11*scale,y-h*.055*scale,w*.22*scale,h*.006*scale,'#dce5eb');}
     }else if(type==='boat'){
       ctx.fillStyle='#d5e0e8';ctx.beginPath();ctx.moveTo(x-w*.13*scale,y);ctx.lineTo(x+w*.13*scale,y);ctx.lineTo(x+w*.09*scale,y+h*.045*scale);ctx.lineTo(x-w*.09*scale,y+h*.045*scale);ctx.closePath();ctx.fill();
@@ -85,5 +96,12 @@
     ctx.restore();return {type,action,animated:moving};
   }
   function line(ctx,x1,y1,x2,y2,color,width){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();}
-  window.BegavoObjectEngine=Object.freeze({version:'1.0.0-free-procedural',typeFor,actionFor,draw});
+  function drawAll(ctx,scene={},progress=0,options={}){
+    const types=typesFor(scene);
+    if(!ctx||!types.length)return [];
+    // The first detected noun receives the primary articulated motion layer.
+    // Remaining nouns are exposed to the director for future multi-object staging.
+    return [draw(ctx,scene,progress,options)].filter(Boolean);
+  }
+  window.BegavoObjectEngine=Object.freeze({version:'1.1.0-free-procedural',typesFor,typeFor,actionFor,draw,drawAll});
 })();
