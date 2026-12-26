@@ -323,7 +323,9 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
   const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
-  const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);\n  const sceneSource=scenes[sceneIndex]||{};\n  const scene=window.BegavoSceneEngine?window.BegavoSceneEngine.decorate(sceneSource,sceneTime):sceneSource;
+  const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration); 
+  const sceneSource=scenes[sceneIndex]||{};
+  const scene=window.BegavoSceneEngine?window.BegavoSceneEngine.decorate(sceneSource,sceneTime):sceneSource;
   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
   const fade=.45;
   if(window.BegavoMotionEngine&&typeof window.BegavoMotionEngine.draw==='function'){
