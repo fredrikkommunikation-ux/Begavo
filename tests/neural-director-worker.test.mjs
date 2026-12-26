@@ -122,6 +122,23 @@ test("Cloudflare Clef 2 uses the documented Noul probability object and a conser
   }
 });
 
+test("Cloudflare Clef 2 accepts the documented {type:noul,noul:probability} answer shape", async () => {
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model, input) {
+      assert.equal(model, "@cf/cloudflare/clef-2");
+      assert.equal(input.questions.unsafe.type, "noul");
+      return { model: "clef-2", answers: { unsafe: { type: "noul", noul: 0.002 } }, usage: { input_tokens: 20, output_tokens: 0 } };
+    } }
+  });
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).approved, true);
+});
+
 test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", async () => {
   for (const answer of [0.2, null, "safe", {}]) {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
