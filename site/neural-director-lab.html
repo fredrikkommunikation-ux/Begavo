@@ -149,6 +149,40 @@ const forbidden = [
 ];
 function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
 function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function imageFileToDataUrl(file){
+ if(!file || !file.type || !file.type.startsWith('image/')) throw new Error('Välj en giltig bildfil.');
+ if(file.size>4*1024*1024) throw new Error('Bilden får vara högst 4 MB.');
+ // Decode and normalize the image before sending it. This avoids browser-specific
+ // FileReader failures and strips unsupported metadata from the upload.
+ if(typeof createImageBitmap==='function'){
+  let bitmap;
+  try{
+   bitmap=await createImageBitmap(file);
+   const maxSide=2048,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+   canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const context=canvas.getContext('2d');
+   if(!context)throw new Error('Bildytan kunde inte startas.');
+   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Bilden kunde inte konverteras.')),'image/jpeg',0.88));
+   const bytes=new Uint8Array(await blob.arrayBuffer());
+   let binary='';
+   const chunk=0x8000;
+   for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+   return 'data:image/jpeg;base64,'+btoa(binary);
+  }catch(error){
+   if(error && error.message) throw error;
+  }finally{if(bitmap)bitmap.close();}
+ }
+ return await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Bilden kunde inte läsas.'));
+  reader.onerror=()=>reject(new Error('Webbläsaren kunde inte läsa bildfilen. Prova JPG eller PNG.'));
+  reader.onabort=()=>reject(new Error('Bildläsningen avbröts.'));
+  reader.readAsDataURL(file);
+ });
+}
 async function requireModeration(payload){
  const response=await fetch('/api/neural-director/moderate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
  let result=null;try{result=await response.json();}catch(e){}
@@ -173,7 +207,7 @@ async function makePlan(){
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
  try{
   let imageDataUrl=null;
-  if(imageFile){imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(imageFile);});}
+  if(imageFile){imageDataUrl=await imageFileToDataUrl(imageFile);}
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
@@ -216,7 +250,7 @@ async function generateVideo(){
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  button.disabled=true;statusEl.textContent='Kontrollerar bild och instruktion…';
  try{
-  const imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(file);});
+  const imageDataUrl=await imageFileToDataUrl(file);
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
   statusEl.textContent='Skickar jobbet till BEGAVO:s egen videomotor…';
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
