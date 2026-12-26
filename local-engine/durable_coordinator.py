@@ -68,7 +68,8 @@ class DurableCoordinator:
                     temperature_c REAL NOT NULL DEFAULT 0,
                     power_w REAL NOT NULL DEFAULT 0,
                     telemetry_seen INTEGER NOT NULL DEFAULT 0,
-                    gpu_index INTEGER NOT NULL DEFAULT 0
+                    gpu_index INTEGER NOT NULL DEFAULT 0,
+                    gpu_devices_json TEXT NOT NULL DEFAULT '[]'
                 );
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY, job_id TEXT NOT NULL,
@@ -77,6 +78,7 @@ class DurableCoordinator:
                     required_vram REAL NOT NULL, network_policy TEXT NOT NULL,
                     status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
                     worker_id TEXT, lease_until REAL NOT NULL DEFAULT 0,
+                    gpu_index INTEGER,
                     result_digest TEXT, result_path TEXT, error TEXT,
                     created_at REAL NOT NULL, updated_at REAL NOT NULL,
                     FOREIGN KEY(worker_id) REFERENCES workers(worker_id)
@@ -95,9 +97,13 @@ class DurableCoordinator:
                 ("power_w", "REAL NOT NULL DEFAULT 0"),
                 ("telemetry_seen", "INTEGER NOT NULL DEFAULT 0"),
                 ("gpu_index", "INTEGER NOT NULL DEFAULT 0"),
+                ("gpu_devices_json", "TEXT NOT NULL DEFAULT '[]'"),
             ):
                 if name not in columns:
                     db.execute(f"ALTER TABLE workers ADD COLUMN {name} {declaration}")
+            task_columns = {row[1] for row in db.execute("PRAGMA table_info(tasks)")}
+            if "gpu_index" not in task_columns:
+                db.execute("ALTER TABLE tasks ADD COLUMN gpu_index INTEGER")
 
     @staticmethod
     def _hash(value: str) -> str:
@@ -151,7 +157,8 @@ class DurableCoordinator:
                   gpu_utilization: float | None = None, free_vram_gib: float | None = None,
                   temperature_c: float | None = None, power_w: float | None = None,
                   telemetry_available: bool | None = None,
-                  gpu_index: int | None = None):
+                  gpu_index: int | None = None,
+                  gpu_devices: list[dict] | None = None):
         with self._connect() as db:
             worker = self._worker(db, worker_id, token)
             latency = worker["latency_ms"] if latency_ms is None else latency_ms
@@ -162,6 +169,36 @@ class DurableCoordinator:
                 raise ValueError("Invalid bandwidth.")
             if telemetry_available is not None and not isinstance(telemetry_available, bool):
                 raise ValueError("Invalid GPU telemetry availability flag.")
+            normalized_devices = None
+            if gpu_devices is not None:
+                if not isinstance(gpu_devices, list) or not 1 <= len(gpu_devices) <= 16:
+                    raise ValueError("GPU device telemetry must contain between one and sixteen devices.")
+                normalized_devices, indexes = [], set()
+                for device in gpu_devices:
+                    expected = {"gpuIndex", "gpuUtilization", "freeVramGiB", "temperatureC", "powerW"}
+                    if not isinstance(device, dict) or set(device) != expected:
+                        raise ValueError("Invalid GPU device telemetry shape.")
+                    index = device["gpuIndex"]
+                    if isinstance(index, bool) or not isinstance(index, int) or not 0 <= index <= 255 or index in indexes:
+                        raise ValueError("Invalid or duplicate GPU device index.")
+                    indexes.add(index)
+                    normalized = {"gpuIndex": index}
+                    for key, low, high in (
+                        ("gpuUtilization", 0, 100), ("freeVramGiB", 0, 4096),
+                        ("temperatureC", 0, 120), ("powerW", 0, 10000)):
+                        value = device[key]
+                        if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+                            raise ValueError("Invalid GPU device telemetry: " + key)
+                        normalized[key] = float(value)
+                    normalized_devices.append(normalized)
+                safe = [d for d in normalized_devices if d["gpuUtilization"] < 95 and d["temperatureC"] < 85]
+                if safe:
+                    best = max(safe, key=lambda d: (d["freeVramGiB"], -d["gpuUtilization"], -d["temperatureC"]))
+                    gpu_index, gpu_utilization = best["gpuIndex"], best["gpuUtilization"]
+                    free_vram_gib, temperature_c, power_w = best["freeVramGiB"], best["temperatureC"], best["powerW"]
+                else:
+                    gpu_utilization, free_vram_gib, temperature_c, power_w = 100, 0, 85, 0
+                telemetry_available = True
             if telemetry_available is True and any(value is None for value in
                     (gpu_utilization, free_vram_gib, temperature_c, power_w)):
                 raise ValueError("Complete GPU telemetry is required when available.")
@@ -183,12 +220,20 @@ class DurableCoordinator:
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
                     raise ValueError("Invalid GPU telemetry: " + name)
                 current[name] = float(value)
-            seen = worker["telemetry_seen"] or int(telemetry_available is True)
+            seen = 0 if telemetry_available is False else (
+                worker["telemetry_seen"] or int(telemetry_available is True))
             selected_gpu = worker["gpu_index"] if gpu_index is None else gpu_index
+            device_payload = [] if telemetry_available is False else (
+                normalized_devices if normalized_devices is not None else (
+                    [{"gpuIndex": selected_gpu, "gpuUtilization": current["gpu_utilization"],
+                      "freeVramGiB": current["free_vram_gib"], "temperatureC": current["temperature_c"],
+                      "powerW": current["power_w"]}] if seen else []))
             db.execute("""UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=?,
-                gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=?,telemetry_seen=?,gpu_index=? WHERE worker_id=?""",
+                gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=?,telemetry_seen=?,gpu_index=?,
+                gpu_devices_json=? WHERE worker_id=?""",
                 (self._clock(), float(latency), float(bandwidth), current["gpu_utilization"],
-                 current["free_vram_gib"], current["temperature_c"], current["power_w"], seen, selected_gpu, worker_id))
+                 current["free_vram_gib"], current["temperature_c"], current["power_w"], seen,
+                 selected_gpu, json.dumps(device_payload), worker_id))
         return True
 
     def enqueue(self, *, job_id: str, task_type: str, model: str,
@@ -229,17 +274,28 @@ class DurableCoordinator:
             # Never schedule a node until a fresh, valid local GPU sample exists.
             if not worker["telemetry_seen"]:
                 return None
-            if worker["gpu_utilization"] >= 95 or worker["temperature_c"] >= 85:
-                return None
-            active = db.execute("SELECT 1 FROM tasks WHERE worker_id=? AND status='leased' AND lease_until>? LIMIT 1",
-                                (worker_id, now)).fetchone()
-            if active:
-                return None
             models, tasks = set(json.loads(worker["models_json"])), set(json.loads(worker["tasks_json"]))
+            try:
+                devices = json.loads(worker["gpu_devices_json"] or "[]")
+            except (TypeError, json.JSONDecodeError):
+                devices = []
+            if not devices and worker["telemetry_seen"]:
+                devices = [{"gpuIndex": worker["gpu_index"], "gpuUtilization": worker["gpu_utilization"],
+                            "freeVramGiB": worker["free_vram_gib"], "temperatureC": worker["temperature_c"],
+                            "powerW": worker["power_w"]}]
+            active = db.execute("""SELECT gpu_index FROM tasks
+                WHERE worker_id=? AND status='leased' AND lease_until>?""", (worker_id, now)).fetchall()
+            reserved = {row["gpu_index"] for row in active}
+            available_devices = [d for d in devices if d.get("gpuIndex") not in reserved
+                and d.get("gpuUtilization", 100) < 95 and d.get("temperatureC", 120) < 85]
+            if not available_devices:
+                return None
             rows = db.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY created_at LIMIT 100").fetchall()
             for task in rows:
-                available_vram = worker["free_vram_gib"] if worker["telemetry_seen"] else worker["vram_gib"]
-                if task["model"] not in models or task["task_type"] not in tasks or available_vram < task["required_vram"]:
+                if task["model"] not in models or task["task_type"] not in tasks:
+                    continue
+                suitable = [d for d in available_devices if d.get("freeVramGiB", 0) >= task["required_vram"]]
+                if not suitable:
                     continue
                 if task["network_policy"] == "low_latency" and (
                         worker["zone"] == "orbital" or worker["latency_ms"] > 150):
@@ -250,14 +306,16 @@ class DurableCoordinator:
                     db.execute("UPDATE tasks SET status='failed',error='Retry limit reached',updated_at=? WHERE task_id=?",
                                (now, task["task_id"]))
                     continue
-                db.execute("""UPDATE tasks SET status='leased',worker_id=?,attempts=attempts+1,
+                selected = max(suitable, key=lambda d: (d["freeVramGiB"], -d["gpuUtilization"], -d["temperatureC"]))
+                selected_index = selected["gpuIndex"]
+                db.execute("""UPDATE tasks SET status='leased',worker_id=?,gpu_index=?,attempts=attempts+1,
                     lease_until=?,updated_at=? WHERE task_id=? AND status='queued'""",
-                    (worker_id, now + self.lease_seconds, now, task["task_id"]))
+                    (worker_id, selected_index, now + self.lease_seconds, now, task["task_id"]))
                 return {"taskId": task["task_id"], "jobId": task["job_id"],
                         "type": task["task_type"], "model": task["model"],
                         "inputRef": task["input_ref"], "inputSha256": task["input_digest"],
                         "attempt": task["attempts"] + 1, "leaseUntil": now + self.lease_seconds,
-                        "gpuIndex": worker["gpu_index"]}
+                        "gpuIndex": selected_index}
         return None
 
     @staticmethod
@@ -265,7 +323,7 @@ class DurableCoordinator:
         """Return expired work to the queue, or fail it after the retry limit."""
         db.execute("""UPDATE tasks
             SET status=CASE WHEN attempts < 3 THEN 'queued' ELSE 'failed' END,
-                worker_id=NULL, lease_until=0,
+                worker_id=NULL, gpu_index=NULL, lease_until=0,
                 error=CASE WHEN attempts < 3 THEN 'Worker lease expired' ELSE 'Lease expired; retry limit reached' END,
                 updated_at=?
             WHERE status='leased' AND lease_until<=?""", (now, now))
@@ -304,7 +362,7 @@ class DurableCoordinator:
             if not row:
                 return False
             status = "queued" if row["attempts"] < 3 else "failed"
-            db.execute("""UPDATE tasks SET status=?,worker_id=NULL,lease_until=0,error=?,updated_at=?
+            db.execute("""UPDATE tasks SET status=?,worker_id=NULL,gpu_index=NULL,lease_until=0,error=?,updated_at=?
                           WHERE task_id=?""",
                        (status, str(reason)[:300], self._clock(), task_id))
         return True
@@ -378,6 +436,6 @@ class DurableCoordinator:
         with self._connect() as db:
             changed = db.execute("UPDATE workers SET enabled=0 WHERE worker_id=?",
                                  (worker_id,)).rowcount
-            db.execute("""UPDATE tasks SET status='queued',worker_id=NULL,lease_until=0,updated_at=?
+            db.execute("""UPDATE tasks SET status='queued',worker_id=NULL,gpu_index=NULL,lease_until=0,updated_at=?
                           WHERE worker_id=? AND status='leased'""", (self._clock(), worker_id))
         return bool(changed)
