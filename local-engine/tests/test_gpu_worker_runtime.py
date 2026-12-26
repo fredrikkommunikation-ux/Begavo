@@ -100,6 +100,8 @@ class WorkerRuntimeTests(unittest.TestCase):
         fast_repolled = threading.Event()
         class Runtime:
             telemetry_sampler = staticmethod(lambda: [{"gpuIndex": 0}, {"gpuIndex": 1}])
+            def __init__(self):
+                self.fast_calls = 0
             def _send_heartbeat(self, telemetry):
                 pass
             def execute_one(self, *, telemetry=None, send_heartbeat=True):
@@ -107,10 +109,10 @@ class WorkerRuntimeTests(unittest.TestCase):
                 if name.endswith("_1"):
                     release_slow.wait(timeout=5)
                     return "uploaded"
-                if fast_repolled.is_set():
+                self.fast_calls += 1
+                if self.fast_calls >= 2:
+                    fast_repolled.set()
                     stop.set()
-                    return "idle"
-                fast_repolled.set()
                 return "idle"
         runtime = Runtime()
         loop = threading.Thread(
