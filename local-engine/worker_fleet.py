@@ -130,6 +130,8 @@ class WorkerFleet:
             raise ValueError("Unsupported task.")
         if not job_id or len(job_id) > 128 or not model or len(model) > 120:
             raise ValueError("Invalid job or model.")
+        if network_policy not in NETWORK_POLICIES:
+            raise ValueError("Invalid network policy.")
         if (not isinstance(required_vram_gib, (int, float)) or isinstance(required_vram_gib, bool)
                 or not 0 <= required_vram_gib <= 4096):
             raise ValueError("Invalid minimum VRAM requirement.")
