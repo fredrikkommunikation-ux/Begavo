@@ -65,11 +65,19 @@ class WorkerRuntimeTests(unittest.TestCase):
         def runner(command, **kwargs):
             self.assertIn("nvidia-smi", command[0])
             self.assertEqual(kwargs["timeout"], 3)
+            self.assertIn("index,utilization.gpu", command[1])
             return Result()
         self.assertEqual(sample_nvidia_smi(runner=runner), {
-            "gpuUtilization": 42.0, "freeVramGiB": 8.0,
+            "gpuIndex": 0, "gpuUtilization": 42.0, "freeVramGiB": 8.0,
             "temperatureC": 67.0, "powerW": 155.5,
         })
+
+    def test_nvidia_smi_sampler_selects_best_safe_gpu_from_multiple_devices(self):
+        class Result:
+            stdout = "0, 99, 2048, 70, 180\\n1, 25, 16384, 62, 210\\n2, 20, 12000, 90, 190\\n"
+        sample = sample_nvidia_smi(runner=lambda *a, **k: Result())
+        self.assertEqual(sample["gpuIndex"], 1)
+        self.assertEqual(sample["freeVramGiB"], 16.0)
 
     def test_nvidia_smi_sampler_fails_closed_when_tool_is_missing(self):
         def runner(*args, **kwargs):
