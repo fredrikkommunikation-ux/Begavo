@@ -24,6 +24,9 @@ MAX_WORKERS = 128
 MAX_TASKS = 10000
 MAX_INPUT_REF = 180
 MAX_RESULT_BYTES = 512 * 1024 * 1024
+MAX_HEARTBEAT_AGE_SECONDS = 90
+GPU_THERMAL_TRIP_C = 85
+GPU_THERMAL_RELEASE_C = 75
 SHA256_RE = re.compile(r"^[a-f0-9]{64}$")
 ID_RE = re.compile(r"^[a-f0-9-]{36}$")
 
@@ -232,7 +235,7 @@ class DurableCoordinator:
                     [{"gpuIndex": selected_gpu, "gpuUtilization": current["gpu_utilization"],
                       "freeVramGiB": current["free_vram_gib"], "temperatureC": current["temperature_c"],
                       "powerW": current["power_w"]}] if seen else []))
-            # Thermal hysteresis: trip at 85 C, release only after cooling to 75 C.
+            # Thermal hysteresis prevents repeated stop/start cycling near the limit.
             try:
                 thermal_lockouts = set(json.loads(worker["gpu_thermal_lockout_json"] or "[]"))
             except (TypeError, json.JSONDecodeError):
@@ -242,9 +245,9 @@ class DurableCoordinator:
             else:
                 for device in device_payload:
                     index, temperature = device["gpuIndex"], device["temperatureC"]
-                    if temperature >= 85:
+                    if temperature >= GPU_THERMAL_TRIP_C:
                         thermal_lockouts.add(index)
-                    elif temperature <= 75:
+                    elif temperature <= GPU_THERMAL_RELEASE_C:
                         thermal_lockouts.discard(index)
             db.execute("""UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=?,
                 gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=?,telemetry_seen=?,gpu_index=?,
@@ -287,7 +290,7 @@ class DurableCoordinator:
             db.execute("BEGIN IMMEDIATE")
             worker = self._worker(db, worker_id, token)
             self._reap_expired_leases(db, now)
-            if now - worker["last_seen"] > 90:
+            if now - worker["last_seen"] > MAX_HEARTBEAT_AGE_SECONDS:
                 return None
             # Never schedule a node until a fresh, valid local GPU sample exists.
             if not worker["telemetry_seen"]:
@@ -323,6 +326,12 @@ class DurableCoordinator:
                 suitable = [d for d in available_devices if d.get("freeVramGiB", 0) >= task["required_vram"]]
                 if not suitable:
                     continue
+                # Best-fit placement preserves high-memory GPUs for larger jobs.
+                suitable.sort(key=lambda d: (
+                    d["freeVramGiB"] - task["required_vram"],
+                    d["gpuUtilization"],
+                    d["temperatureC"],
+                ))
                 if task["network_policy"] == "low_latency" and (
                         worker["zone"] == "orbital" or worker["latency_ms"] > 150):
                     continue
