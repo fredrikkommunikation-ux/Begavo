@@ -38,8 +38,14 @@
     const shake = fast ? Math.sin(t * 37 + sceneIndex) * 2.3 + Math.sin(t * 61) * 1.1 : Math.sin(t * 8 + sceneIndex) * 0.65;
     const x = (width - drawW) / 2 + panX + shake;
     const y = (height - drawH) / 2 + panY;
+    const roll = fast ? Math.sin(t * Math.PI * 2) * 0.0025 : Math.sin(t * Math.PI) * 0.0007;
     ctx.save();
     ctx.globalAlpha = alpha;
+    if (ctx.translate && ctx.rotate) {
+      ctx.translate(width / 2, height / 2);
+      ctx.rotate(roll);
+      ctx.translate(-width / 2, -height / 2);
+    }
     ctx.drawImage(image, x, y, drawW, drawH);
     // A restrained directional exposure trail sells speed without pretending to move the subject itself.
     if (fast && t > 0.08 && t < 0.94) {
@@ -49,31 +55,46 @@
     ctx.restore();
     return { intensity, direction, fast, t };
   }
+  const particleCache = new Map();
+  function particlesFor(width, height, kind, sceneIndex) {
+    const key = [width, height, kind, sceneIndex].join(':');
+    if (particleCache.has(key)) return particleCache.get(key);
+    const count = kind === 'rain' ? 100 : kind === 'snow' ? 65 : kind === 'dust' ? 54 : 38;
+    const particles = Array.from({ length: count }, (_, i) => {
+      const seed = i + sceneIndex * 131;
+      return {
+        x: hash(seed + 1) * width,
+        y: hash(seed + 2) * height,
+        speed: 0.18 + hash(seed + 3) * (kind === 'rain' ? 1.2 : 0.48),
+        drift: (hash(seed + 4) - 0.5) * (kind === 'rain' ? 26 : 70),
+        radius: 1 + hash(seed + 5) * (kind === 'snow' ? 2.4 : kind === 'smoke' ? 22 : 3),
+        length: particle.length
+      };
+    });
+    if (particleCache.size > 48) particleCache.clear();
+    particleCache.set(key, particles);
+    return particles;
+  }
   function drawAtmosphere(ctx, width, height, progress, kind, sceneIndex, alpha, intensity) {
     if (kind === 'none') return;
-    const count = kind === 'rain' ? 100 : kind === 'snow' ? 65 : kind === 'dust' ? 54 : 38;
     const t = progress;
+    const particles = particlesFor(width, height, kind, sceneIndex);
     ctx.save();
     ctx.globalAlpha = alpha * (kind === 'smoke' ? 0.15 : 0.34);
-    for (let i = 0; i < count; i++) {
-      const seed = i + sceneIndex * 131;
-      const x0 = hash(seed + 1) * width;
-      const y0 = hash(seed + 2) * height;
-      const speed = 0.18 + hash(seed + 3) * (kind === 'rain' ? 1.2 : 0.48);
-      const drift = (hash(seed + 4) - 0.5) * (kind === 'rain' ? 26 : 70);
-      const x = (x0 + drift * t + width) % width;
-      const y = (y0 + t * height * speed + height) % height;
+    for (const particle of particles) {
+      const x = (particle.x + particle.drift * t + width) % width;
+      const y = (particle.y + t * height * particle.speed + height) % height;
       if (kind === 'rain') {
         ctx.strokeStyle = '#d9e8f4'; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 5, y + 18); ctx.stroke();
       } else if (kind === 'snow') {
-        ctx.fillStyle = '#f5f8ff'; ctx.beginPath(); ctx.arc(x, y, 1 + hash(seed + 5) * 2.4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f5f8ff'; ctx.beginPath(); ctx.arc(x, y, particle.radius, 0, Math.PI * 2); ctx.fill();
       } else if (kind === 'sparks') {
         ctx.fillStyle = '#ffc06b'; ctx.fillRect(x, y, 2, 2 + hash(seed + 6) * 5);
       } else if (kind === 'smoke') {
-        ctx.fillStyle = '#c4cbd2'; ctx.beginPath(); ctx.arc(x, y, 8 + hash(seed + 5) * 22, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#c4cbd2'; ctx.beginPath(); ctx.arc(x, y, particle.radius, 0, Math.PI * 2); ctx.fill();
       } else {
-        ctx.fillStyle = '#d7b17a'; ctx.beginPath(); ctx.arc(x, y, 1 + hash(seed + 5) * 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#d7b17a'; ctx.beginPath(); ctx.arc(x, y, particle.radius, 0, Math.PI * 2); ctx.fill();
       }
     }
     if (kind === 'dust' || kind === 'smoke') {
@@ -95,6 +116,11 @@
     const vignette = ctx.createRadialGradient(width / 2, height / 2, height * 0.18, width / 2, height / 2, height * 0.78);
     vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(0,0,0,.32)');
     ctx.globalAlpha = alpha; ctx.fillStyle = vignette; ctx.fillRect(0, 0, width, height);
+    const depth = ctx.createLinearGradient(0, 0, width, height);
+    depth.addColorStop(0, 'rgba(255,255,255,.035)');
+    depth.addColorStop(0.48, 'rgba(255,255,255,0)');
+    depth.addColorStop(1, 'rgba(0,0,0,.055)');
+    ctx.globalAlpha = alpha; ctx.fillStyle = depth; ctx.fillRect(0, 0, width, height);
     // Light film grain, deterministic so the export remains reproducible.
     ctx.globalAlpha = alpha * 0.055; ctx.fillStyle = '#fff';
     for (let i = 0; i < 42; i++) {
@@ -113,5 +139,5 @@
     drawAtmosphere(ctx, width, height, progress, sceneKind(scene), sceneIndex, alpha, motion.intensity);
     drawFinish(ctx, width, height, progress, scene, alpha, motion.intensity);
   }
-  window.BegavoMotionEngine = Object.freeze({ draw, version: '0.1.0-free-2.5d' });
+  window.BegavoMotionEngine = Object.freeze({ draw, version: '0.2.0-free-turbo-2.5d' });
 })();
