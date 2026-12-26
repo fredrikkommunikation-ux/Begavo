@@ -151,6 +151,66 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 202, raw)
         self.assertEqual(json.loads(raw)["status"], "awaiting_moderation")
 
+    def test_two_approved_workers_cannot_claim_the_same_task(self):
+        # Enroll a second independently approved node.
+        status, raw = self.request("/v1/gpu/enroll", body={
+            "enrollmentSecret": "test-enrollment-secret-" + "x" * 24,
+            "operatorConsent": True,
+            "gpuName": "Second Test GPU",
+            "vramGiB": 24,
+            "models": ["test-model"],
+            "tasks": ["video_shot"],
+        })
+        self.assertEqual(status, 201, raw)
+        second = json.loads(raw)
+        second_headers = {
+            "X-BEGAVO-Worker": second["workerId"],
+            "Authorization": "Bearer " + second["workerToken"],
+        }
+
+        # Both nodes report fresh, usable GPU telemetry before competing.
+        telemetry = {
+            "gpuTelemetryAvailable": True, "gpuIndex": 0,
+            "gpuUtilization": 10, "freeVramGiB": 20,
+            "temperatureC": 55, "powerW": 90,
+        }
+        status, _ = self.request("/v1/gpu/heartbeat", body=telemetry,
+                                 headers=self.worker_headers())
+        self.assertEqual(status, 200)
+        status, _ = self.request("/v1/gpu/heartbeat", body=telemetry,
+                                 headers=second_headers)
+        self.assertEqual(status, 200)
+
+        task_id = self.enqueue_task()
+        barrier = threading.Barrier(2)
+        results = []
+        failures = []
+
+        def claim(headers):
+            try:
+                barrier.wait(timeout=3)
+                status, raw_result = self.request("/v1/gpu/lease", body=b"{}", headers=headers)
+                results.append((status, json.loads(raw_result)))
+            except Exception as exc:
+                failures.append(exc)
+
+        threads = [
+            threading.Thread(target=claim, args=(self.worker_headers(),)),
+            threading.Thread(target=claim, args=(second_headers,)),
+        ]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=5)
+
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(failures, [])
+        self.assertEqual([status for status, _ in results], [200, 200])
+        claimed = [body["task"] for _, body in results if body["task"] is not None]
+        self.assertEqual(len(claimed), 1)
+        self.assertEqual(claimed[0]["taskId"], task_id)
+        self.assertEqual(self.coordinator.task_status(task_id)["status"], "leased")
+
     def test_invalid_worker_token_is_rejected(self):
         self.enroll()
         status, _ = self.request(
