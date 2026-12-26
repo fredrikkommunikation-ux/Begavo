@@ -59,3 +59,4 @@ jobs:
           node --check /tmp/neural-director-inline.js
 
 # Re-run validation after unified multi-image and audio upload wiring.
+# Triggered validation run on 2026-12-26; production remains untouched.
