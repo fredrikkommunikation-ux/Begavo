@@ -567,7 +567,9 @@ test("video generation accepts a variable story-driven sequence count", async ()
     title: "Sekvens " + (index + 1),
     durationSeconds: 4 + index,
     renderPrompt: "A safe cinematic continuous film sequence, shot " + (index + 1),
-    negativePrompt: "No flicker, no morphing."
+    negativePrompt: "No flicker, no morphing.",
+    events: [{ subject: "Rain", action: "falls on the runway", interaction: "splashes against the ground" }],
+    motionTracks: [{ subjectId: "pilot-1", subject: "Pilot", action: "laughs", bodyLanguage: "shoulders shake", facialExpression: "wide smile", handAction: "waves", gaze: "toward passengers" }]
   }));
   try {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
@@ -589,6 +591,10 @@ test("video generation accepts a variable story-driven sequence count", async ()
     assert.equal(body.frames.length, 3);
     assert.equal(body.frames[1].durationSeconds, 5);
     assert.equal(calls.filter(call => call.model === "@cf/black-forest-labs/flux-1-schnell").length, 3);
+    const generatedPrompt = calls.find(call => call.model === "@cf/black-forest-labs/flux-1-schnell").input.prompt;
+    assert.match(generatedPrompt, /Pilot/);
+    assert.match(generatedPrompt, /shoulders shake/);
+    assert.match(generatedPrompt, /Rain/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
