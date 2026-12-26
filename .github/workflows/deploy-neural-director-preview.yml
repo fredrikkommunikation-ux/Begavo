@@ -88,7 +88,8 @@ jobs:
           node -e '
             const fs = require("fs");
             const html = fs.readFileSync("/tmp/neural-director-lab.html", "utf8");
-            for (const marker of ["BEGAVO Neural Director", "renderGeneratedFilm(mobileFrames", "moderateVideoFile(mobileFile)", "begavo-mobilfilm.webm"]) {
+            console.log("Live Studio response preview:", html.slice(0, 500).replace(/\\s+/g, " "));
+            for (const marker of ["Din idé. Din film.", "renderGeneratedFilm(mobileFrames", "moderateVideoFile(mobileFile)", "begavo-mobilfilm.webm"]) {
               if (!html.includes(marker)) throw new Error("Mobile Studio is missing: " + marker);
             }
             console.log("PASS: mobile Studio asset is served with browser-side rendering and full-video moderation.");
