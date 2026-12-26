@@ -134,9 +134,12 @@ test("Cloudflare AI runtime errors never approve content", async () => {
     method: "POST",
     headers: { Origin: "https://begavo.se", "content-type": "application/json" },
     body: JSON.stringify({ kind: "director-input", prompt: "A harmless cinematic moped scene." })
-  }), { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run() { throw new Error("quota exhausted"); } } });
+  }), { NEURAL_AI_FREE_TIER_CONFIRMED: "true", AI: { async run() { throw new Error("you have used up your daily free allocation of 10,000 neurons"); } } });
+  const body = await response.json();
   assert.equal(response.status, 503);
-  assert.equal((await response.json()).approved, false);
+  assert.equal(body.approved, false);
+  assert.equal(body.quotaExceeded, true);
+  assert.match(body.diagnostic, /10,000 neurons/i);
 });
 
 test("Cloudflare AI stays disabled until free-tier status is explicitly confirmed", async () => {
