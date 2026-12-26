@@ -90,6 +90,12 @@ class DurableCoordinatorTests(unittest.TestCase):
         task_id = self.coordinator.enqueue(
             job_id="job", task_type="video_shot", model="Wan2.1-T2V-1.3B",
             input_ref="opaque_asset", input_digest="a" * 64)
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
         self.coordinator.lease(self.worker["workerId"], self.token)
         mp4 = b"\\x00\\x00\\x00\\x18ftypisom" + b"test-video-data"
         digest = hashlib.sha256(mp4).hexdigest()
@@ -130,6 +136,10 @@ class DurableCoordinatorTests(unittest.TestCase):
         task_id = coordinator.enqueue(
             job_id="job", task_type="video_shot", model="m",
             input_ref="opaque", input_digest="a" * 64)
+        for worker, token in ((worker1, token1), (worker2, token2)):
+            coordinator.heartbeat(worker["workerId"], token,
+                gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+                power_w=100, telemetry_available=True)
         first = coordinator.lease(worker1["workerId"], token1)
         self.assertEqual(first["taskId"], task_id)
         now[0] += 31
@@ -150,6 +160,9 @@ class DurableCoordinatorTests(unittest.TestCase):
         task_id = coordinator.enqueue(
             job_id="job", task_type="video_shot", model="m",
             input_ref="opaque", input_digest="b" * 64)
+        coordinator.heartbeat(worker["workerId"], token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
         lease = coordinator.lease(worker["workerId"], token)
         self.assertEqual(lease["taskId"], task_id)
         now[0] += 20
