@@ -198,28 +198,61 @@ class WorkerRuntime:
 
 def run_task_loop(runtime: WorkerRuntime, *, stop_event: threading.Event,
                   idle_seconds: int = 2, on_status: Callable[[str], None] = print):
-    while not stop_event.is_set():
-        devices = runtime.telemetry_sampler()
-        slots = max(1, min(len(devices or []), 16))
-        # One fresh fleet heartbeat per polling cycle; each GPU then requests
-        # at most one lease. This avoids duplicate telemetry writes from every
-        # parallel slot and keeps polling inside the coordinator's rate limit.
-        runtime._send_heartbeat(devices)
-        states = []
-        with ThreadPoolExecutor(max_workers=slots, thread_name_prefix="begavo-gpu") as pool:
-            futures = [pool.submit(runtime.execute_one, telemetry=devices, send_heartbeat=False)
-                       for _ in range(slots)]
+    """Keep each approved GPU slot independently fed with work.
+
+    A slow GPU no longer makes faster GPUs wait at a fleet-wide barrier.
+    Lease requests share a process-wide gate (one every 1.1 seconds), leaving
+    request budget for periodic heartbeats and per-task lease renewals.
+    """
+    devices = runtime.telemetry_sampler()
+    slots = max(1, min(len(devices or []), 16))
+    runtime._send_heartbeat(devices)
+
+    gate_lock = threading.Lock()
+    next_lease_at = [time.monotonic()]
+    poll_spacing = 1.1
+
+    def wait_for_lease_turn():
+        while not stop_event.is_set():
+            with gate_lock:
+                now = time.monotonic()
+                delay = max(0.0, next_lease_at[0] - now)
+                if delay <= 0:
+                    next_lease_at[0] = now + poll_spacing
+                    return True
+            if stop_event.wait(delay):
+                return False
+        return False
+
+    def heartbeat_loop():
+        while not stop_event.wait(30):
+            try:
+                runtime._send_heartbeat(runtime.telemetry_sampler())
+            except WorkerError as exc:
+                on_status("GPU heartbeat paused: " + str(exc))
+
+    def gpu_slot(slot_number: int):
+        while not stop_event.is_set():
+            if not wait_for_lease_turn():
+                return
+            try:
+                state = runtime.execute_one(telemetry=devices, send_heartbeat=False)
+                on_status("GPU slot %d: %s" % (slot_number, state))
+            except WorkerError as exc:
+                on_status("GPU slot %d paused: %s" % (slot_number, str(exc)))
+                if stop_event.wait(max(2, min(int(idle_seconds), 10))):
+                    return
+
+    heartbeat = threading.Thread(target=heartbeat_loop, name="begavo-gpu-heartbeat", daemon=True)
+    heartbeat.start()
+    try:
+        with ThreadPoolExecutor(max_workers=slots, thread_name_prefix="begavo-gpu-slot") as pool:
+            futures = [pool.submit(gpu_slot, index) for index in range(slots)]
             for future in as_completed(futures):
                 try:
-                    states.append(future.result())
-                except WorkerError as exc:
-                    on_status("GPU task paused: " + str(exc))
-        for state in states:
-            on_status("GPU task: " + state)
-        if not stop_event.is_set():
-            # Pace every cycle, not only idle cycles: a fast model or a burst
-            # of tiny tasks must not turn into a lease-request storm. One
-            # heartbeat plus one lease poll per visible GPU stays below the
-            # worker's 90-requests/minute limiter with a safety margin.
-            poll_delay = max(2, (slots * 60) / 75, min(int(idle_seconds), 60))
-            stop_event.wait(poll_delay)
+                    future.result()
+                except Exception as exc:
+                    on_status("GPU slot stopped safely: " + type(exc).__name__)
+    finally:
+        stop_event.set()
+        heartbeat.join(timeout=2)
