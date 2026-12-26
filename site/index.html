@@ -5906,5 +5906,14 @@ html body main .listings>.ad .listing-price{
 #begavo-video-hub,.nav-videos,.begavo-video-hero-link{display:none!important}
 </style>
 <script src="/begavo-video.js"></script>
+<script>
+/* Private, unlisted BEGAVO Studio test access. Normal homepage remains unchanged. */
+if (new URLSearchParams(location.search).get("studio-test") === "1") {
+  const testStyle = document.createElement("style");
+  testStyle.textContent = "#begavo-video-hub,.nav-videos,.begavo-video-hero-link{display:revert!important}#begavo-video-hub{display:block!important}";
+  document.head.appendChild(testStyle);
+  requestAnimationFrame(() => document.getElementById("begavo-video-hub")?.scrollIntoView({block:"start"}));
+}
+</script>
 </body>
 </html>
