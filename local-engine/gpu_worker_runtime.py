@@ -35,19 +35,10 @@ def upload_result(base_url: str, credentials: dict[str, str], task_id: str,
     size = file_path.stat().st_size
     if not 0 < size <= MAX_UPLOAD_BYTES:
         raise WorkerError("Result file exceeds the upload size limit.")
-    digest = hashlib.sha256()
-    chunks = []
-    with file_path.open("rb") as handle:
-        while True:
-            chunk = handle.read(1024 * 1024)
-            if not chunk:
-                break
-            digest.update(chunk)
-            chunks.append(chunk)
-    actual_digest = digest.hexdigest()
+    body = file_path.read_bytes()
+    actual_digest = hashlib.sha256(body).hexdigest()
     if not isinstance(expected_sha256, str) or actual_digest != expected_sha256:
         raise WorkerError("Local result changed after the model adapter verified it.")
-    body = b"".join(chunks)
     headers = {
         "Accept": "application/json",
         "Content-Type": "application/octet-stream",
