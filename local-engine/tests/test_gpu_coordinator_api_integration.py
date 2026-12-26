@@ -127,7 +127,7 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(status, 200, raw)
         self.assertEqual(json.loads(raw)["task"]["taskId"], task_id)
 
-        mp4 = b"\\x00\\x00\\x00\\x18ftypisom" + b"test-video-payload"
+        mp4 = b"\x00\x00\x00\x18ftypisom" + b"test-video-payload"
         digest = hashlib.sha256(mp4).hexdigest()
         status, _ = self.request(
             "/v1/gpu/tasks/" + task_id + "/result",
