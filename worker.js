@@ -16,7 +16,8 @@ function moderationProbability(answer) {
 }
 
 async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageContextOnly = false }, env) {
-  if (typeof env.AI?.run !== "function" || env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return null;
+  if (typeof env.AI?.run !== "function") return { approved: false, unavailable: true, diagnostic: "Workers AI binding saknas." };
+  if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return { approved: false, unavailable: true, diagnostic: "AI-kvoten är inte bekräftad för testmiljön." };
   try {
     const input = {
       model: "clef-2",
@@ -39,11 +40,14 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
     if (imageDataUrl) input.images = [imageDataUrl];
     const result = await env.AI.run("@cf/cloudflare/clef-2", input);
     const probability = moderationProbability(result?.answers?.unsafe);
-    if (probability === null || probability < 0 || probability > 1) return { approved: false, unavailable: true };
+    if (probability === null || probability < 0 || probability > 1) {
+      console.error("BEGAVO Clef returned an unexpected response shape:", JSON.stringify(result).slice(0, 500));
+      return { approved: false, unavailable: true, diagnostic: "Clef 2 returnerade ett oväntat svarsformat." };
+    }
     return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
   } catch (error) {
     console.error("BEGAVO Clef moderation unavailable:", String(error?.message || error).slice(0, 300));
-    return { approved: false, unavailable: true };
+    return { approved: false, unavailable: true, diagnostic: String(error?.message || error).slice(0, 180) };
   }
 }
 
