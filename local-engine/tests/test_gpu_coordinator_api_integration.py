@@ -1,0 +1,163 @@
+"""HTTP integration tests for the private BEGAVO GPU coordinator API."""
+from __future__ import annotations
+
+import hashlib
+import json
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from durable_coordinator import DurableCoordinator
+from gpu_coordinator_api import BoundedThreadingHTTPServer, SlidingWindowLimiter, make_handler
+
+
+class CoordinatorApiIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        root = Path(self.temp.name)
+        self.coordinator = DurableCoordinator(
+            root / "coordinator.sqlite3",
+            enrollment_secret="test-enrollment-secret-" + "x" * 24,
+            output_dir=root / "results",
+        )
+        self.server = BoundedThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            make_handler(self.coordinator, limiter=SlidingWindowLimiter()),
+            max_concurrent=4,
+        )
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = "http://127.0.0.1:%d" % self.server.server_address[1]
+        self.worker_id = None
+        self.token = None
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+        self.temp.cleanup()
+
+    def request(self, path, *, body=None, headers=None):
+        data = body
+        request_headers = dict(headers or {})
+        if isinstance(body, dict):
+            data = json.dumps(body).encode("utf-8")
+            request_headers["Content-Type"] = "application/json"
+        request = urllib.request.Request(
+            self.base + path, data=data, headers=request_headers, method="POST"
+        )
+        try:
+            response = urllib.request.urlopen(request, timeout=3)
+        except urllib.error.HTTPError as error:
+            return error.code, error.read()
+        return response.status, response.read()
+
+    def enroll(self):
+        status, raw = self.request("/v1/gpu/enroll", body={
+            "enrollmentSecret": "test-enrollment-secret-" + "x" * 24,
+            "operatorConsent": True,
+            "gpuName": "Test GPU",
+            "vramGiB": 24,
+            "models": ["test-model"],
+            "tasks": ["video_shot"],
+        })
+        self.assertEqual(status, 201, raw)
+        result = json.loads(raw)
+        self.worker_id, self.token = result["workerId"], result["workerToken"]
+
+    def worker_headers(self, token=None):
+        return {
+            "X-BEGAVO-Worker": self.worker_id,
+            "Authorization": "Bearer " + (token if token is not None else self.token),
+        }
+
+    def enqueue_task(self):
+        return self.coordinator.enqueue(
+            job_id="integration-test",
+            task_type="video_shot",
+            model="test-model",
+            input_ref="objects/test-input",
+            input_digest="a" * 64,
+        )
+
+    def test_enrollment_requires_explicit_consent(self):
+        status, _ = self.request("/v1/gpu/enroll", body={
+            "enrollmentSecret": "test-enrollment-secret-" + "x" * 24,
+            "operatorConsent": False,
+            "gpuName": "Test GPU",
+            "vramGiB": 24,
+            "models": ["test-model"],
+            "tasks": ["video_shot"],
+        })
+        self.assertEqual(status, 403)
+
+    def test_worker_lifecycle_and_result_upload(self):
+        self.enroll()
+        headers = self.worker_headers()
+
+        status, _ = self.request("/v1/gpu/heartbeat", body={}, headers=headers)
+        self.assertEqual(status, 200)
+
+        task_id = self.enqueue_task()
+        status, raw = self.request("/v1/gpu/lease", body=b"{}", headers=headers)
+        self.assertEqual(status, 200, raw)
+        lease = json.loads(raw)["task"]
+        self.assertEqual(lease["taskId"], task_id)
+
+        status, raw = self.request(
+            "/v1/gpu/tasks/" + task_id + "/renew", body=b"{}", headers=headers
+        )
+        self.assertEqual(status, 200, raw)
+        self.assertIsNotNone(json.loads(raw)["leaseUntil"])
+
+        status, raw = self.request(
+            "/v1/gpu/tasks/" + task_id + "/fail",
+            body={"reason": "integration retry"},
+            headers=headers,
+        )
+        self.assertEqual(status, 200, raw)
+        self.assertTrue(json.loads(raw)["accepted"])
+
+        status, raw = self.request("/v1/gpu/lease", body=b"{}", headers=headers)
+        self.assertEqual(status, 200, raw)
+        self.assertEqual(json.loads(raw)["task"]["taskId"], task_id)
+
+        mp4 = b"\\x00\\x00\\x00\\x18ftypisom" + b"test-video-payload"
+        digest = hashlib.sha256(mp4).hexdigest()
+        status, _ = self.request(
+            "/v1/gpu/tasks/" + task_id + "/result",
+            body=mp4,
+            headers={**headers, "X-Content-SHA256": "0" * 64},
+        )
+        self.assertEqual(status, 400)
+
+        status, raw = self.request(
+            "/v1/gpu/tasks/" + task_id + "/result",
+            body=mp4,
+            headers={**headers, "X-Content-SHA256": digest},
+        )
+        self.assertEqual(status, 202, raw)
+        self.assertEqual(json.loads(raw)["status"], "awaiting_moderation")
+
+    def test_invalid_worker_token_is_rejected(self):
+        self.enroll()
+        status, _ = self.request(
+            "/v1/gpu/heartbeat", body=b"{}", headers=self.worker_headers("wrong-token")
+        )
+        self.assertEqual(status, 403)
+
+    def test_unknown_authenticated_route_is_not_found(self):
+        self.enroll()
+        status, _ = self.request(
+            "/v1/gpu/not-a-route", body=b"{}", headers=self.worker_headers()
+        )
+        self.assertEqual(status, 404)
+
+
+if __name__ == "__main__":
+    unittest.main()
