@@ -67,6 +67,12 @@ class LocalWanAdapterTests(unittest.TestCase):
         self.assertFalse(kwargs["shell"])
         Path(result["outputPath"]).unlink()
 
+    def test_binds_generation_to_coordinator_selected_physical_gpu(self):
+        result = self.adapter.execute(dict(self.task, gpuIndex=3))
+        _command, kwargs = self.calls[0]
+        self.assertEqual(kwargs["env"]["CUDA_VISIBLE_DEVICES"], "3")
+        Path(result["outputPath"]).unlink()
+
     def test_rejects_unallowlisted_task_before_starting_gpu(self):
         task = dict(self.task, type="arbitrary_command")
         with self.assertRaises(AdapterError):
