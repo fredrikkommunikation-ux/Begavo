@@ -179,7 +179,8 @@ def make_handler(coordinator: DurableCoordinator, limiter=None):
                         temperature_c=data.get("temperatureC"),
                         power_w=data.get("powerW"),
                         telemetry_available=data.get("gpuTelemetryAvailable"),
-                        gpu_index=data.get("gpuIndex"))
+                        gpu_index=data.get("gpuIndex"),
+                        gpu_devices=data.get("gpuDevices"))
                     self._send(200, {"ok": True})
                     return
 
