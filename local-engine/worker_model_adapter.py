@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -122,10 +123,16 @@ class LocalWanAdapter:
             "--save_file", str(output_path),
         ]
         try:
+            environment = os.environ.copy()
+            gpu_index = task.get("gpuIndex")
+            if gpu_index is not None:
+                if isinstance(gpu_index, bool) or not isinstance(gpu_index, int) or not 0 <= gpu_index <= 255:
+                    raise AdapterError("Coordinator GPU index is invalid.")
+                environment["CUDA_VISIBLE_DEVICES"] = str(gpu_index)
             completed = self.runner(
                 command, cwd=str(self.repo_dir), capture_output=True,
                 text=True, timeout=MAX_RUNTIME_SECONDS, check=False,
-                shell=False,
+                shell=False, env=environment,
             )
             if completed.returncode != 0:
                 raise AdapterError("Local Wan generation failed; inspect the local model log.")
