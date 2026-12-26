@@ -7,6 +7,7 @@
  const TIMEOUT_MS=1800;
  const blocked=/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit|naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell handling|blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i;
  const clampText=value=>String(value||'').trim().slice(0,1600);
+ const normalizeShots=shots=>Array.isArray(shots)?shots.slice(0,8).map((shot,index)=>({label:String(shot?.label||'Sekvens '+(index+1)).slice(0,80),prompt:clampText(shot?.prompt)})):null;
  async function request(path,options={}){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),options.timeout||TIMEOUT_MS);
@@ -23,7 +24,7 @@
   const text=clampText(prompt);
   if(!text)throw new TypeError('Beskriv filmen först.');
   if(blocked.test(text))throw new Error('BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.');
-  const response=await request('/v1/jobs',{method:'POST',timeout:15000,headers:{'content-type':'application/json'},body:JSON.stringify({prompt:text,seed:Number.isInteger(options.seed)?options.seed:-1})});
+  const response=await request('/v1/jobs',{method:'POST',timeout:15000,headers:{'content-type':'application/json'},body:JSON.stringify({prompt:text,shots:normalizeShots(options.shots),seed:Number.isInteger(options.seed)?options.seed:-1})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||'Den lokala videomotorn kunde inte starta.');
   if(!data.jobId)throw new Error('Den lokala motorn returnerade inget jobb-ID.');
