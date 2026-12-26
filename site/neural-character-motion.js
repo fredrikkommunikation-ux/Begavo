@@ -49,21 +49,38 @@
   function drawRig(ctx,rig,track,progress=0) {
     if(!rig||!rig.parts||!rig.joints)return false;
     const p=sample(track,progress*5);
-    const j=rig.joints,parts=rig.parts;
+    const j=rig.joints,parts=rig.parts,pose=rig.poseSegments||{};
     const root=j.root||{x:0,y:0};
     const draw=(name,pivot,angle)=>drawPart(ctx,parts[name],pivot,angle);
-    draw('torso',root,p.torso.rotation);
-    draw('head',j.neck||root,p.head.rotation);
-    draw('leftUpperArm',j.leftShoulder||root,p.leftArm.rotation);
-    draw('leftForearm',j.leftElbow||root,p.leftArm.rotation*0.55);
+    const measured=(name,fallback=0)=>(pose[name]&&Number.isFinite(pose[name].angle)?pose[name].angle:fallback);
+    draw('torso',root,measured('torso',p.torso.rotation)+p.torso.rotation);
+    draw('head',j.neck||root,measured('head',p.head.rotation)+p.head.rotation);
+    draw('leftUpperArm',j.leftShoulder||root,measured('leftUpperArm')+p.leftArm.rotation);
+    draw('leftForearm',j.leftElbow||root,measured('leftForearm')+p.leftArm.rotation*0.55);
     draw('leftHand',j.leftWrist||root,p.leftArm.rotation*0.3);
     draw('leftFingers',j.leftFingers||j.leftWrist||root,p.fingers.curl);
-    draw('rightUpperArm',j.rightShoulder||root,p.rightArm.rotation);
-    draw('rightForearm',j.rightElbow||root,p.rightArm.rotation*0.55);
+    draw('rightUpperArm',j.rightShoulder||root,measured('rightUpperArm')+p.rightArm.rotation);
+    draw('rightForearm',j.rightElbow||root,measured('rightForearm')+p.rightArm.rotation*0.55);
     draw('rightHand',j.rightWrist||root,p.rightArm.rotation*0.3);
     draw('rightFingers',j.rightFingers||j.rightWrist||root,-p.fingers.curl);
-    draw('leftLeg',j.leftHip||root,p.leftLeg.rotation);
-    draw('rightLeg',j.rightHip||root,p.rightLeg.rotation);
+    draw('leftLeg',j.leftHip||root,measured('leftLeg')+p.leftLeg.rotation);
+    draw('rightLeg',j.rightHip||root,measured('rightLeg')+p.rightLeg.rotation);
+    draw('leftShin',j.leftKnee||root,measured('leftShin'));
+    draw('rightShin',j.rightKnee||root,measured('rightShin'));
+    for(const side of ['left','right']){
+      const hand=rig.hands&&rig.hands[side];
+      if(!hand)continue;
+      for(const [digit,data] of Object.entries(hand.fingers||{})){
+        const names=['proximal','middle','distal'];
+        (data.segments||[]).forEach((segment,index)=>{
+          if(!segment) return;
+          const partName=side+digit[0].toUpperCase()+digit.slice(1)+names[index];
+          const pivot=segment.from;
+          const curl=(data.flexion&&Number.isFinite(data.flexion[index])?data.flexion[index]:0)*0.08;
+          draw(partName,pivot,segment.angle+(side==='left'?1:-1)*curl);
+        });
+      }
+    }
     return true;
   }
   window.BegavoCharacterMotion=Object.freeze({version:'0.1.0-free-rig',sample,modeFor,drawRig});
