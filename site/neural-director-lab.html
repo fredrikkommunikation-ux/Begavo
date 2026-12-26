@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#090b0e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BEGAVO Studio">
+<link rel="manifest" href="/neural-director.webmanifest">
+<link rel="icon" type="image/svg+xml" href="/neural-director-icon.svg">
 <title>BEGAVO Neural Director – kreativ teststudio</title>
 <style>
 :root{color-scheme:dark;--bg:#090b0e;--panel:#14191f;--line:#29323c;--gold:#e7bd70;--muted:#aab4bf;--text:#f4f6f8}
@@ -28,8 +34,10 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </head>
 <body>
 <main>
-<header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">SEPARAT TESTSTUDIO · FILMPROTOTYP</div></header>
+<header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">MOBILSTUDIO · ANDROID & IPHONE</div></header>
 <h1>Din idé. Din film.</h1>
+<div class="actions" id="installArea" hidden><button id="installApp" type="button">＋ Installera BEGAVO Studio</button></div>
+<p class="hint" id="installHint" hidden></p>
 <p class="lead">Skriv, prata eller lägg till material. AI-regissören planerar filmen och skapar en storyboardförhandsvisning. Riktig AI-videogenerering kopplas in när en kostnadsfri modell är verifierad.</p>
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
@@ -521,6 +529,18 @@ $('videoFile').addEventListener('change',e=>{
 });
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastPlan);status.textContent='Filmplanen kopierades.';}catch(e){status.textContent='Kopiering stöds inte här. Markera och kopiera texten manuellt.';}});
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
+
+// Installable mobile web app: Android install prompt, iPhone Add to Home Screen guidance.
+let deferredInstallPrompt=null;
+const installArea=$('installArea'),installButton=$('installApp'),installHint=$('installHint');
+const isStandalone=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+if(!isStandalone){installArea.hidden=false;installHint.hidden=false;}
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event;installArea.hidden=false;installButton.textContent='＋ Installera appen';installHint.textContent='Lägg BEGAVO Studio på hemskärmen för en app-liknande upplevelse.';});
+installButton.addEventListener('click',async()=>{
+ if(deferredInstallPrompt){deferredInstallPrompt.prompt();await deferredInstallPrompt.userChoice;deferredInstallPrompt=null;return;}
+ installHint.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?'På iPhone: tryck på Dela i Safari och välj Lägg till på hemskärmen.':'Öppna webbläsarens meny och välj Installera app eller Lägg till på startskärmen.';
+});
+if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',()=>navigator.serviceWorker.register('/neural-director-sw.js',{scope:'/'}).catch(error=>console.warn('[BEGAVO PWA] Service worker kunde inte registreras',error)));
 })();
 </script>
 <script src="/neural-scene-engine.js" defer></script>
