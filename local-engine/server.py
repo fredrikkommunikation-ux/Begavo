@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 ROOT=Path(__file__).resolve().parent
 OUTPUT_DIR=ROOT/"outputs"
 HOST,PORT="127.0.0.1",8765
-MAX_BODY,MAX_PROMPT,MAX_SHOTS=64*1024,1600,8
+MAX_BODY,MAX_PROMPT,MAX_SHOTS=64*1024,1600,24
 JOB_TIMEOUT_SECONDS=3600
 ALLOWED_ORIGINS={
  "https://begavo.se","https://www.begavo.se",
