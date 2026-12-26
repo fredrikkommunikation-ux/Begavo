@@ -170,6 +170,8 @@ class DurableCoordinator:
             if telemetry_available is not None and not isinstance(telemetry_available, bool):
                 raise ValueError("Invalid GPU telemetry availability flag.")
             normalized_devices = None
+            if telemetry_available is False and gpu_devices is not None:
+                raise ValueError("GPU device data cannot be supplied when telemetry is unavailable.")
             if gpu_devices is not None:
                 if not isinstance(gpu_devices, list) or not 1 <= len(gpu_devices) <= 16:
                     raise ValueError("GPU device telemetry must contain between one and sixteen devices.")
