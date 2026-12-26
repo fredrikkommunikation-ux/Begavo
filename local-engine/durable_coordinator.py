@@ -343,10 +343,11 @@ class DurableCoordinator:
                     d["gpuUtilization"],
                     d["temperatureC"],
                 ))
-                if task["network_policy"] == "low_latency" and (
-                        worker["zone"] == "orbital" or worker["latency_ms"] > 150):
+                # Orbital links are reserved for delay-tolerant work. Terrestrial
+                # workers may also execute delay-tolerant tasks when they are idle.
+                if worker["zone"] == "orbital" and task["network_policy"] != "delay_tolerant":
                     continue
-                if task["network_policy"] == "delay_tolerant" and worker["zone"] != "orbital":
+                if task["network_policy"] == "low_latency" and worker["latency_ms"] > 150:
                     continue
                 if task["attempts"] >= 3:
                     db.execute("UPDATE tasks SET status='failed',error='Retry limit reached',updated_at=? WHERE task_id=?",
