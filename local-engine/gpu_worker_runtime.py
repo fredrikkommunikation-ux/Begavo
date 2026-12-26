@@ -7,6 +7,7 @@ commands, prompts, URLs, model paths, or shell arguments to this runtime.
 from __future__ import annotations
 
 import hashlib
+import re
 import threading
 import time
 from pathlib import Path
@@ -99,7 +100,7 @@ class WorkerRuntime:
         task = leased.get("task")
         if task is None:
             return "idle"
-        if not isinstance(task, dict) or not isinstance(task.get("taskId"), str):
+        if not isinstance(task, dict) or not isinstance(task.get("taskId"), str) or not re.fullmatch(r"[a-f0-9-]{36}", task["taskId"]):
             raise WorkerError("Coordinator returned an invalid task lease.")
         task_id = task["taskId"]
         stop_renewal = threading.Event()
