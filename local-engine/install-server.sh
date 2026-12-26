@@ -10,7 +10,7 @@ REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
 ROOT="${BEGAVO_ROOT:-$REPO_ROOT}"
 WAN_REPO="${WAN_REPO_DIR:-/srv/Wan2.1}"
 MODEL_DIR="${WAN_MODEL_DIR:-/srv/models/Wan2.1-T2V-1.3B}"
-SERVICE_USER="${BEGAVO_SERVICE_USER:-$USER}"
+SERVICE_USER="${BEGAVO_SERVICE_USER:-${SUDO_USER:-$USER}}"
 ENV_FILE="/etc/begavo-video-engine.env"
 SERVICE_FILE="/etc/systemd/system/begavo-video-engine.service"
 
@@ -100,6 +100,7 @@ Type=simple
 User=$SERVICE_USER
 Group=$(id -gn "$SERVICE_USER")
 WorkingDirectory=$ROOT
+Environment=HOME=$ROOT
 EnvironmentFile=$ENV_FILE
 ExecStart=$VENV/python $REPO_ROOT/local-engine/server.py
 Restart=on-failure
@@ -108,6 +109,7 @@ NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
+ReadWritePaths=$ROOT
 ReadWritePaths=$REPO_ROOT/local-engine/outputs
 ReadWritePaths=$MODEL_DIR
 ReadWritePaths=$WAN_REPO
@@ -119,7 +121,7 @@ EOF
 
 mkdir -p "$REPO_ROOT/local-engine/outputs"
 chown -R "$SERVICE_USER":"$(id -gn "$SERVICE_USER")" "$REPO_ROOT/local-engine"
-chmod 700 "$ROOT/local-engine/outputs"
+chmod 700 "$REPO_ROOT/local-engine/outputs"
 
 systemctl daemon-reload
 systemctl enable --now begavo-video-engine
