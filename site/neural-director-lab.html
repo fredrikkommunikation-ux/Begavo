@@ -488,6 +488,7 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();
 </script>
+<script src="/neural-pose-adapter.js" defer></script>
 <script src="/neural-character-motion.js" defer></script>
 <script src="/neural-motion-engine.js" defer></script>
 <script src="/neural-video-engine.js" defer></script>
