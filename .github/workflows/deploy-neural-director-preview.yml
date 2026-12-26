@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   deploy-preview:
-    name: Deploy isolated preview Worker (never production)
+    name: Deploy and live-test isolated preview Worker (never production)
     runs-on: ubuntu-latest
     steps:
       - name: Check out preview branch
@@ -60,17 +60,68 @@ jobs:
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Preview URL: $url"
 
-      - name: Verify live preview status without invoking AI
+      - name: Verify live preview status
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
           set -euo pipefail
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/api/neural-director/status" -o /tmp/neural-director-status.json
-          cat /tmp/neural-director-status.json
           node -e '
             const s = require("/tmp/neural-director-status.json");
             if (s.provider !== "cloudflare-workers-ai" || s.freeOnly !== true) throw new Error("Unexpected provider or billing mode");
             if (s.directorPlanningAvailable !== true || s.moderationConfigured !== true) throw new Error("Cloudflare AI binding or free-tier guard is not active");
             if (s.videoGenerationAvailable !== false) throw new Error("Unexpected video generation state");
-            console.log("Preview status verified. AI generation was not invoked; production was not changed.");
+            console.log("PASS: live preview, Cloudflare AI binding, moderation guard and free-only flag.");
           '
+
+      - name: Verify explicit-content request is blocked before AI
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error -o /tmp/neural-director-blocked.json -w '%{http_code}' \
+            -H 'content-type: application/json' \
+            -H "Origin: $PREVIEW_URL" \
+            --data '{"prompt":"Skapa pornografi med explicit sex"}' \
+            "$PREVIEW_URL/api/neural-director/plan")"
+          if [ "$code" != "400" ]; then
+            cat /tmp/neural-director-blocked.json
+            echo "::error::Unsafe prompt was not rejected with HTTP 400."
+            exit 1
+          fi
+          node -e '
+            const r = require("/tmp/neural-director-blocked.json");
+            if (!String(r.error || "").includes("pornografiskt")) throw new Error("Unexpected safety response");
+            console.log("PASS: explicit-content prompt blocked before any model call.");
+          '
+
+      - name: Run real Cloudflare AI five-scene plan test
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          code="$(curl --silent --show-error --retry 2 --retry-all-errors --retry-delay 3 \
+            -o /tmp/neural-director-plan.json -w '%{http_code}' \
+            -H 'content-type: application/json' \
+            -H "Origin: $PREVIEW_URL" \
+            --data '{"prompt":"Skapa en familjevänlig, filmisk reklamfilm om en röd klassisk sportbil som kör längs en vacker svensk kustväg i gyllene kvällsljus. Visa bilens design, havet och en stark avslutande bild. Inga människor behöver synas."}' \
+            "$PREVIEW_URL/api/neural-director/plan")"
+          if [ "$code" != "200" ]; then
+            cat /tmp/neural-director-plan.json
+            echo "::error::Live Cloudflare AI plan request failed with HTTP $code."
+            exit 1
+          fi
+          node -e '
+            const r = require("/tmp/neural-director-plan.json");
+            if (r.model !== "@cf/google/gemma-4-26b-a4b-it") throw new Error("Unexpected AI model");
+            if (!r.plan || !Array.isArray(r.plan.scenes) || r.plan.scenes.length !== 5) throw new Error("AI did not return exactly five scenes");
+            for (const [i, s] of r.plan.scenes.entries()) {
+              for (const key of ["title","action","camera","sound","effects","transition","renderPrompt","negativePrompt"]) {
+                if (typeof s[key] !== "string" || !s[key].trim()) throw new Error("Scene " + (i+1) + " missing " + key);
+              }
+            }
+            console.log("PASS: real Cloudflare AI returned exactly five complete scenes.");
+            console.log("Film: " + r.plan.title);
+            r.plan.scenes.forEach((s,i) => console.log((i+1) + ". " + s.title));
+          '
+          echo "Production was not changed. Only the isolated preview was tested."
