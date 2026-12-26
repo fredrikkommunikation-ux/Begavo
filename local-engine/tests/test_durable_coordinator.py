@@ -403,7 +403,7 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(len(ids), 4)
         self.assertEqual(len(set(ids)), 4)
         self.assertTrue(all(self.coordinator.task_status(task_id)["status"] == "queued" for task_id in ids))
-        self.assertTrue(all(self.coordinator.task_status(task_id)["jobId"] == "film-project-01" for task_id in ids))
+        self.assertTrue(all(self.coordinator.task_status(task_id)["job_id"] == "film-project-01" for task_id in ids))
 
     def test_batch_enqueue_rejects_bad_task_without_partial_queueing(self):
         tasks = [
