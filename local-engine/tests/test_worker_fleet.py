@@ -78,10 +78,26 @@ class WorkerFleetTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.fleet.complete(self.worker["workerId"], self.token, task_id, "not-a-hash")
 
-    def test_worker_heartbeat_expires(self):
+    def test_worker_can_recover_after_temporary_heartbeat_loss(self):
         self.clock.advance(91)
         self.assertEqual(self.fleet.workers_status()[0]["online"], False)
-        self.assertFalse(self.fleet.heartbeat(self.worker["workerId"], self.token))
+        self.assertTrue(self.fleet.heartbeat(self.worker["workerId"], self.token))
+        self.assertEqual(self.fleet.workers_status()[0]["online"], True)
+
+    def test_vram_requirement_filters_workers(self):
+        self.fleet.enqueue(job_id="j", task_type="video_shot",
+            model="Wan2.1-T2V-1.3B", payload={}, required_vram_gib=32)
+        self.assertIsNone(self.fleet.lease_next(self.worker["workerId"], self.token))
+        bigger, bigger_token = self.fleet.register(
+            enrollment_secret="owner-secret", expected_secret="owner-secret",
+            gpu_name="Large GPU", vram_gib=48, supported_models=["Wan2.1-T2V-1.3B"],
+            supported_tasks=["video_shot"], software_version="0.1")
+        self.assertIsNotNone(self.fleet.lease_next(bigger["workerId"], bigger_token))
+
+    def test_invalid_vram_requirement_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.fleet.enqueue(job_id="j", task_type="video_shot",
+                model="Wan2.1-T2V-1.3B", payload={}, required_vram_gib=-1)
 
 
 if __name__ == "__main__":
