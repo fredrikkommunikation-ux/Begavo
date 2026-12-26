@@ -152,6 +152,7 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(json.loads(raw)["status"], "awaiting_moderation")
 
     def test_two_approved_workers_cannot_claim_the_same_task(self):
+        self.enroll()
         # Enroll a second independently approved node.
         status, raw = self.request("/v1/gpu/enroll", body={
             "enrollmentSecret": "test-enrollment-secret-" + "x" * 24,
