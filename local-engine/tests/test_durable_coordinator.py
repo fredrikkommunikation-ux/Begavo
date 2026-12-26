@@ -162,6 +162,22 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
         self.assertEqual(self.coordinator.task_status(task_id)["status"], "queued")
 
+    def test_heartbeat_without_fresh_telemetry_invalidates_old_gpu_sample(self):
+        task_id = self.coordinator.enqueue(
+            job_id="stale-telemetry", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_stale_telemetry", input_digest="8" * 64)
+        worker_id = self.worker["workerId"]
+        self.coordinator.heartbeat(worker_id, self.token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        self.coordinator.heartbeat(worker_id, self.token, latency_ms=25)
+        self.assertIsNone(self.coordinator.lease(worker_id, self.token))
+        self.assertEqual(self.coordinator.task_status(task_id)["status"], "queued")
+        self.coordinator.heartbeat(worker_id, self.token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        self.assertEqual(self.coordinator.lease(worker_id, self.token)["taskId"], task_id)
+
     def test_task_survives_coordinator_restart_and_only_exposes_opaque_ref(self):
         digest = hashlib.sha256(b"input").hexdigest()
         task_id = self.coordinator.enqueue(
