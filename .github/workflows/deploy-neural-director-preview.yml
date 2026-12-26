@@ -5,6 +5,7 @@ on:
     branches:
       - "fix/neural-director-exact-five-scenes"
       - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-local-safety"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
@@ -110,6 +111,10 @@ jobs:
             "$PREVIEW_URL/api/neural-director/plan")"
           if [ "$code" != "200" ]; then
             cat /tmp/neural-director-plan.json
+            if [ "$code" = "503" ] && grep -Eqi 'daily free allocation|used up your daily free allocation|4006' /tmp/neural-director-plan.json; then
+              echo "::notice::Preview deployed, but the live Cloudflare AI plan test was skipped because the free daily quota is exhausted. No paid fallback was used."
+              exit 0
+            fi
             echo "::error::Live Cloudflare AI plan request failed with HTTP $code."
             exit 1
           fi
