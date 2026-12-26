@@ -744,7 +744,7 @@ test("remote BEGAVO video gateway authenticates the user, moderates prompts and 
       NEURAL_AI_FREE_TIER_CONFIRMED: "true",
       AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
     });
-    assert.equal(response.status, 202, await response.clone().text());
+    assert.equal(response.status, 202, JSON.stringify({ response: await response.clone().text(), calls: calls.map(call => call.url) }));
     const payload = await response.json();
     assert.equal(payload.status, "queued");
     assert.equal(JSON.stringify(payload).includes("server-secret"), false);
