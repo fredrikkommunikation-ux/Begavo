@@ -74,6 +74,21 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual({first["gpuIndex"], second["gpuIndex"]}, {0, 1})
         self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
 
+    def test_scheduler_uses_smallest_gpu_that_fits_to_preserve_large_vram(self):
+        task_id = self.coordinator.enqueue(
+            job_id="best-fit", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_best_fit", input_digest="9" * 64, required_vram_gib=8)
+        devices = [
+            {"gpuIndex": 0, "gpuUtilization": 20, "freeVramGiB": 10, "temperatureC": 60, "powerW": 120},
+            {"gpuIndex": 1, "gpuUtilization": 10, "freeVramGiB": 24, "temperatureC": 55, "powerW": 180},
+        ]
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=10, free_vram_gib=24, temperature_c=55, power_w=180,
+            telemetry_available=True, gpu_devices=devices)
+        lease = self.coordinator.lease(self.worker["workerId"], self.token)
+        self.assertEqual(lease["taskId"], task_id)
+        self.assertEqual(lease["gpuIndex"], 0)
+
     def test_scheduler_skips_busy_gpu_and_uses_idle_device(self):
         task_id = self.coordinator.enqueue(
             job_id="mixed", task_type="video_shot", model="Wan2.1-T2V-1.3B",
