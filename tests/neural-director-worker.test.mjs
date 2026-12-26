@@ -540,13 +540,50 @@ test("video generation creates five Cloudflare AI frames and moderates every out
     });
     const body = await response.json();
     assert.equal(response.status, 200, JSON.stringify(body));
-    assert.equal(body.sceneCount, 5);
+    assert.equal(body.sequenceCount, 5);
     assert.equal(body.frames.length, 5);
     assert.equal(body.nativeTextToVideo, false);
     assert.equal(body.freeOnly, true);
     assert.ok(body.frames.every(frame => frame.imageDataUrl.startsWith("data:image/jpeg;base64,")));
     assert.equal(calls.filter(call => call.model === "@cf/black-forest-labs/flux-1-schnell").length, 5);
     assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 12);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("video generation accepts a variable story-driven sequence count", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
+    throw new Error("Unexpected external request");
+  };
+  const sequences = Array.from({ length: 3 }, (_, index) => ({
+    title: "Sekvens " + (index + 1),
+    durationSeconds: 4 + index,
+    renderPrompt: "A safe cinematic continuous film sequence, shot " + (index + 1),
+    negativePrompt: "No flicker, no morphing."
+  }));
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "En kort sammanhängande film.", scenes: sequences })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run(model, input) {
+        calls.push({ model, input });
+        if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+        if (model === "@cf/black-forest-labs/flux-1-schnell") return { image: "QUJDRA==" };
+        throw new Error("Unexpected model " + model);
+      } }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(body.sequenceCount, 3);
+    assert.equal(body.frames.length, 3);
+    assert.equal(body.frames[1].durationSeconds, 5);
+    assert.equal(calls.filter(call => call.model === "@cf/black-forest-labs/flux-1-schnell").length, 3);
   } finally { globalThis.fetch = originalFetch; }
 });
 
