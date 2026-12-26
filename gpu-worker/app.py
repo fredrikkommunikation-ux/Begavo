@@ -17,8 +17,8 @@ from pydantic import BaseModel, Field
 
 app = FastAPI(title="BEGAVO Wan 2.2 GPU Worker", version="0.2.0")
 TOKEN = os.getenv("BEGAVO_GPU_TOKEN", "")
-OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "/content/begavo-output")).resolve()
-MODEL_CACHE = os.getenv("MODELSCOPE_CACHE", "/content/modelscope-cache")
+OUTPUT_DIR = Path(os.getenv("OUTPUT_DIR", "/var/lib/begavo/output")).resolve()
+MODEL_CACHE = os.getenv("MODELSCOPE_CACHE", "/var/cache/begavo/modelscope")
 MODERATION_URL = os.getenv("MODERATION_API_URL", "").rstrip("/")
 MODERATION_KEY = os.getenv("MODERATION_API_KEY", "")
 MAX_IMAGE_BYTES = int(os.getenv("MAX_UPLOAD_BYTES", str(4 * 1024 * 1024)))
@@ -82,7 +82,7 @@ def get_pipeline():
     from diffsynth.pipelines.wan_video import WanVideoPipeline, ModelConfig
     os.environ["MODELSCOPE_CACHE"] = MODEL_CACHE
     os.environ["DIFFSYNTH_DOWNLOAD_SOURCE"] = "modelscope"
-    os.environ["DIFFSYNTH_MODEL_BASE_PATH"] = "/content/modelscope-models"
+    os.environ["DIFFSYNTH_MODEL_BASE_PATH"] = os.getenv("DIFFSYNTH_MODEL_BASE_PATH", "/var/cache/begavo/models")
     vram_config = {
         "offload_dtype": torch.float16,
         "offload_device": "cpu",
@@ -204,7 +204,8 @@ def run_job(job_id: str, body: JobRequest):
             pass
 
 @app.get("/health")
-def health():
+def health(authorization: str | None = Header(default=None)):
+    auth(authorization)
     return {
         "ok": True,
         "engine": "Wan 2.2 TI2V-5B",
