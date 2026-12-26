@@ -431,9 +431,11 @@ export default {
         const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
         if (!verdict.approved) {
           return json({
-            error: verdict.unavailable
-              ? "Säkerhetskontrollen är inte ansluten eller svarade inte. AI-anropet stoppades."
-              : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen.",
+            error: verdict.reason === "daily_quota_exhausted"
+              ? "Dagens kostnadsfria AI-kvot är förbrukad. AI-regissören kan inte svara förrän Cloudflares kvot återställs. Inget material släpps igenom."
+              : verdict.unavailable
+                ? "Säkerhetskontrollen är inte ansluten eller svarade inte. AI-anropet stoppades."
+                : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen.",
             diagnostic: verdict.reason || null,
             diagnosticDetail: verdict.detail || null
           }, verdict.unavailable ? 503 : 422);
@@ -469,6 +471,10 @@ export default {
         if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
         return json({ plan, model: MODEL });
       } catch (error) {
+        const message = String(error?.message || "");
+        if (/4006|3036|daily free allocation|10,000 neurons|quota exhausted/i.test(message)) {
+          return json({ error: "Dagens kostnadsfria AI-kvot är förbrukad. AI-regissören kan svara igen när Cloudflares kvot återställs.", diagnostic: "daily_quota_exhausted" }, 503);
+        }
         return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
       }
     }
