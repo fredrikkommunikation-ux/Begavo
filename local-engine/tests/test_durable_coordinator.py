@@ -370,5 +370,30 @@ class DurableCoordinatorTests(unittest.TestCase):
             self.coordinator.heartbeat(self.worker["workerId"], self.token)
 
 
+    def test_thermal_lockout_uses_hysteresis_until_gpu_cools_to_release_threshold(self):
+        task_id = self.coordinator.enqueue(
+            job_id="thermal-hysteresis", task_type="video_shot",
+            model="Wan2.1-T2V-1.3B", input_ref="opaque_thermal",
+            input_digest="e" * 64, required_vram_gib=4)
+        worker_id = self.worker["workerId"]
+
+        def report_temperature(temp):
+            self.coordinator.heartbeat(
+                worker_id, self.token, telemetry_available=True,
+                gpu_devices=[{
+                    "gpuIndex": 0, "gpuUtilization": 30,
+                    "freeVramGiB": 16, "temperatureC": temp, "powerW": 140,
+                }],
+            )
+
+        report_temperature(86)
+        self.assertIsNone(self.coordinator.lease(worker_id, self.token))
+        report_temperature(80)
+        self.assertIsNone(self.coordinator.lease(worker_id, self.token))
+        report_temperature(74)
+        lease = self.coordinator.lease(worker_id, self.token)
+        self.assertEqual(lease["taskId"], task_id)
+
+
 if __name__ == "__main__":
     unittest.main()
