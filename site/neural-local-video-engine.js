@@ -43,4 +43,10 @@
   return await response.blob();
  }
  window.BegavoLocalVideoEngine=Object.freeze({version:'0.1.0-local-bridge',inspect,createJob,getJob,getVideo});
+ const statusEl=typeof document!=='undefined'?document.getElementById('localEngineStatus'):null;
+ if(statusEl)inspect().then(state=>{
+  if(state.canGenerate)statusEl.textContent='Lokal AI-videomotor redo: '+state.model+'. Generering sker på din egen dator.';
+  else if(state.companionAvailable)statusEl.textContent='Lokal motor hittad men inte redo: '+(state.reason||'kontrollera modell och säkerhet.');
+  else statusEl.textContent='Lokal AI-motor är ännu inte installerad på den här enheten. Ingen extern videotjänst används.';
+ }).catch(()=>{if(statusEl)statusEl.textContent='Lokal AI-motor kunde inte kontrolleras.';});
 })();
