@@ -290,6 +290,7 @@ export default {
     const url = new URL(request.url);
     const remoteEngineMatch = url.pathname.match(/^\/api\/neural-director\/remote-engine(?:\/jobs(?:\/([a-f0-9-]{36})(\/video)?)?)?$/);
     if (remoteEngineMatch) {
+      if (!allowedOrigin(request)) return json({ error: "Origin not allowed." }, 403);
       const remoteBase = String(env.NEURAL_VIDEO_SERVER_URL || "").replace(/\/+$/, "");
       const remoteToken = String(env.NEURAL_VIDEO_SERVER_TOKEN || "");
       if (!remoteBase || !remoteToken) return json({ error: "BEGAVO:s egen vide server är inte konfigurerad ännu.", available: false }, 503);
@@ -347,8 +348,9 @@ export default {
       return json({
         moderationConfigured: cloudflareAIReady,
         directorPlanningAvailable: cloudflareAIReady,
-        videoEngineConfigured: false,
+        videoEngineConfigured: Boolean(env.NEURAL_VIDEO_SERVER_URL && env.NEURAL_VIDEO_SERVER_TOKEN),
         videoGenerationAvailable: false,
+        remoteVideoGatewayConfigured: Boolean(env.NEURAL_VIDEO_SERVER_URL && env.NEURAL_VIDEO_SERVER_TOKEN),
         nativeVideoModelAvailable: false,
         nativeTextToVideoAvailable: false,
         storyDrivenSequencePlanning: true,
