@@ -470,10 +470,18 @@ export default {
         });
         const raw = extractText(result);
         if (!raw) throw new Error("Empty AI response");
-        if (blocked(raw)) return json({ error: "AI-resultatet stoppades av innehållskontrollen. Ändra beskrivningen och försök igen." }, 422);
         const plan = parsePlan(raw);
-        if (blocked(JSON.stringify(plan))) return json({ error: "AI-resultatet stoppades av innehållskontrollen." }, 422);
-        const planVerdict = await moderateText(JSON.stringify(plan), env);
+        // Negative prompts describe content to exclude, so they must not trigger
+        // a false positive when they name prohibited elements as exclusions.
+        const safetyText = [
+          plan.title, plan.style, plan.logline, plan.continuity,
+          ...plan.scenes.flatMap((scene) => [
+            scene.title, scene.action, scene.camera, scene.sound,
+            scene.voiceover, scene.dialogue, scene.effects,
+            scene.transition, scene.renderPrompt
+          ])
+        ].filter(Boolean).join("\n");
+        const planVerdict = await moderateText(safetyText, env);
         if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
         return json({ plan, model: MODEL });
       } catch (error) {

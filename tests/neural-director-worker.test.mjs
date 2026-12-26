@@ -332,6 +332,45 @@ test("image-to-storyboard plan moderates the image, prompt and generated scenes"
   assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
 });
 
+test("image-to-storyboard rejects any AI response that is not exactly five scenes", async () => {
+  for (const sceneCount of [4, 6]) {
+    const invalidPlan = {
+      title: "Testfilm",
+      logline: "En kort testfilm.",
+      style: "Filmisk",
+      continuity: "Samma motiv genom hela filmen.",
+      language: "sv-SE",
+      totalDurationSeconds: 20,
+      scenes: Array.from({ length: sceneCount }, (_, index) => ({
+        title: "Scen " + (index + 1),
+        durationSeconds: 4,
+        action: "Motivet rör sig.",
+        camera: "Långsam följning.",
+        sound: "Naturligt ljud.",
+        voiceover: "",
+        dialogue: "",
+        effects: "",
+        transition: "Mjuk klippning.",
+        renderPrompt: "A cinematic scene with consistent subject.",
+        negativePrompt: "No flicker or morphing."
+      }))
+    };
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "Skapa en kort, säker film." })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run(model) {
+        if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+        return { choices: [{ message: { content: JSON.stringify(invalidPlan) } }] };
+      } }
+    });
+    assert.equal(response.status, 502, "AI response with " + sceneCount + " scenes must be rejected");
+    assert.match((await response.json()).error, /filmplan/i);
+  }
+});
+
 test("image-to-storyboard blocks sexual prompts before calling AI", async () => {
   let called = false;
   const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
