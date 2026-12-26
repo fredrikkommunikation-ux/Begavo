@@ -1,7 +1,8 @@
-"""Private HTTP adapter for BEGAVO's permissioned GPU coordinator.
+"""Private, bounded HTTP adapter for BEGAVO's permissioned GPU coordinator.
 
-Bind to loopback and put an authenticated HTTPS reverse proxy in front.
-No CORS, browser access, remote shell, arbitrary URLs, or executable payloads.
+Bind to loopback and put an authenticated HTTPS reverse proxy with edge rate
+limiting in front. Local limits are a second safety layer, not a substitute
+for globally shared edge limits.
 """
 from __future__ import annotations
 
@@ -9,6 +10,9 @@ import json
 import os
 import re
 import secrets
+import threading
+import time
+from collections import defaultdict, deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse
 
@@ -19,22 +23,90 @@ MAX_UPLOAD_BYTES = 512 * 1024 * 1024
 TASK_ID_RE = re.compile(r"^[a-f0-9-]{36}$")
 
 
-def make_handler(coordinator: DurableCoordinator):
+class SlidingWindowLimiter:
+    """Small process-local limiter. Edge proxy must enforce global limits."""
+    def __init__(self, clock=time.monotonic):
+        self.clock = clock
+        self.events = defaultdict(deque)
+        self.lock = threading.Lock()
+
+    def allow(self, key: str, limit: int, window_seconds: int = 60) -> bool:
+        now = self.clock()
+        cutoff = now - window_seconds
+        with self.lock:
+            events = self.events[key]
+            while events and events[0] <= cutoff:
+                events.popleft()
+            if len(events) >= limit:
+                return False
+            events.append(now)
+            if len(self.events) > 4096:
+                stale = [item for item, queue in self.events.items()
+                         if not queue or queue[-1] <= cutoff]
+                for item in stale[:1024]:
+                    self.events.pop(item, None)
+            return True
+
+
+class BoundedThreadingHTTPServer(ThreadingHTTPServer):
+    """Bound active request threads and the pending socket backlog."""
+    daemon_threads = True
+    request_queue_size = 32
+
+    def __init__(self, address, handler, max_concurrent=16):
+        self._request_slots = threading.BoundedSemaphore(max_concurrent)
+        super().__init__(address, handler)
+
+    def process_request(self, request, client_address):
+        if not self._request_slots.acquire(blocking=False):
+            try:
+                request.sendall(
+                    b"HTTP/1.1 503 Service Unavailable\\r\\n"
+                    b"Retry-After: 5\\r\\nConnection: close\\r\\n"
+                    b"Content-Length: 0\\r\\n\\r\\n"
+                )
+            finally:
+                self.close_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except Exception:
+            self._request_slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address):
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._request_slots.release()
+
+
+def make_handler(coordinator: DurableCoordinator, limiter=None):
+    limiter = limiter or SlidingWindowLimiter()
+
     class Handler(BaseHTTPRequestHandler):
-        server_version = "BEGAVO-GPU-Coordinator/0.1"
+        server_version = "BEGAVO-GPU-Coordinator/0.2"
 
         def log_message(self, fmt, *args):
             return
 
-        def _send(self, status: int, value):
+        def _send(self, status: int, value, retry_after=None):
             raw = json.dumps(value, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if retry_after is not None:
+                self.send_header("Retry-After", str(retry_after))
             self.end_headers()
             self.wfile.write(raw)
+
+        def _limited(self, key, limit):
+            if limiter.allow(key, limit, 60):
+                return False
+            self._send(429, {"error": "Rate limit reached. Try again shortly."}, retry_after=60)
+            return True
 
         def _json(self):
             try:
@@ -68,6 +140,9 @@ def make_handler(coordinator: DurableCoordinator):
             path = urlparse(self.path).path
             try:
                 if path == "/v1/gpu/enroll":
+                    # Enrollment secret is required as well; this limits brute-force attempts.
+                    if self._limited("enroll:" + self.client_address[0], 5):
+                        return
                     data = self._json()
                     result, token = coordinator.enroll(
                         supplied_secret=data.get("enrollmentSecret", ""),
@@ -84,6 +159,9 @@ def make_handler(coordinator: DurableCoordinator):
                     return
 
                 worker_id, token = self._identity()
+                if self._limited("worker:" + worker_id, 90):
+                    return
+
                 if path == "/v1/gpu/heartbeat":
                     data = self._json()
                     coordinator.heartbeat(worker_id, token,
@@ -108,7 +186,8 @@ def make_handler(coordinator: DurableCoordinator):
                     return
                 if action == "fail":
                     data = self._json()
-                    failed = coordinator.fail(worker_id, token, task_id, str(data.get("reason", "Worker failed")))
+                    failed = coordinator.fail(worker_id, token, task_id,
+                                              str(data.get("reason", "Worker failed")))
                     self._send(200 if failed else 409, {"accepted": failed})
                     return
                 if action == "result":
@@ -146,8 +225,8 @@ def main():
         raise SystemExit("Bind to loopback only; expose through a private authenticated HTTPS reverse proxy.")
     port = int(os.environ.get("BEGAVO_GPU_PORT", "8766"))
     coordinator = DurableCoordinator(database, enrollment_secret=enrollment_secret, output_dir=output_dir)
-    server = ThreadingHTTPServer((host, port), make_handler(coordinator))
-    print(f"BEGAVO private GPU coordinator listening on {host}:{port}")
+    server = BoundedThreadingHTTPServer((host, port), make_handler(coordinator), max_concurrent=16)
+    print(f"BEGAVO private GPU coordinator listening on {host}:{port} (max 16 concurrent requests)")
     server.serve_forever()
 
 
