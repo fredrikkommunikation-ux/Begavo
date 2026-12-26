@@ -126,6 +126,7 @@ def run_job(job_id,shots,seed):
  repo,model=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR")
  ffmpeg=os.environ.get("FFMPEG_PATH","ffmpeg")
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
+ restore_jobs()
  target=OUTPUT_DIR/f"{job_id}.mp4"
  clip_paths=[]
  try:
@@ -133,6 +134,7 @@ def run_job(job_id,shots,seed):
    clip=OUTPUT_DIR/f"{job_id}-shot-{index:02d}.mp4"
    command=[sys.executable,str(repo/"generate.py"),"--task","t2v-1.3B","--size","832*480","--ckpt_dir",str(model),"--offload_model","True","--t5_cpu","--sample_shift","8","--sample_guide_scale","6","--frame_num","81","--base_seed",str(seed),"--prompt",shot["prompt"],"--save_file",str(clip)]
    with JOBS_LOCK: JOBS[job_id].update(status="generating",progress=int((index-1)/len(shots)*75),currentShot=index,totalShots=len(shots),detail=f"Skapar {shot['label']}.")
+   persist_jobs_locked()
    result=subprocess.run(command,cwd=str(repo),capture_output=True,text=True,timeout=JOB_TIMEOUT_SECONDS,check=False)
    if result.returncode!=0 or not clip.is_file() or clip.stat().st_size<1024:
     raise RuntimeError(f"Wan2.1 kunde inte skapa sekvens {index}. Kontrollera modell, GPU och loggen lokalt.")
@@ -149,12 +151,15 @@ def run_job(job_id,shots,seed):
   finally:
    concat_path.unlink(missing_ok=True)
   with JOBS_LOCK: JOBS[job_id].update(status="moderating",progress=85,detail="Kontrollerar samtliga bildrutor i den färdiga filmen.")
+   persist_jobs_locked()
   safe,detail=scan_every_frame(target,ffmpeg)
   if not safe: raise RuntimeError(detail)
   with JOBS_LOCK: JOBS[job_id].update(status="complete",progress=100,detail=detail,videoPath=str(target),finishedAt=time.time())
+   persist_jobs_locked()
  except Exception as exc:
   target.unlink(missing_ok=True)
   with JOBS_LOCK: JOBS[job_id].update(status="failed",progress=0,error=str(exc)[:400],finishedAt=time.time())
+   persist_jobs_locked()
  finally:
   for clip in clip_paths: clip.unlink(missing_ok=True)
 
@@ -218,6 +223,7 @@ class Handler(BaseHTTPRequestHandler):
    if any(job.get("status") in {"queued","generating","moderating"} for job in JOBS.values()):
     return self.send_payload(429,{"error":"En lokal videogenerering pågår redan. Vänta tills den är klar."})
    JOBS[job_id]={"jobId":job_id,"ownerId":str(data.get("ownerId") or "")[:128],"status":"queued","progress":0,"createdAt":time.time(),"model":"Wan2.1-T2V-1.3B","totalShots":len(shots),"currentShot":0}
+   persist_jobs_locked()
   threading.Thread(target=run_job,args=(job_id,shots,seed),daemon=True).start()
   return self.send_payload(202,{"jobId":job_id,"status":"queued","model":"Wan2.1-T2V-1.3B","totalShots":len(shots)})
 
