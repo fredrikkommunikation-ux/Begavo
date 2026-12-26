@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><title>BEGAVO Energy Core</title>
+<style>
+:root{color-scheme:dark;--bg:#070b13;--panel:#101827;--line:#24364b;--muted:#91a4ba;--cyan:#62e6ff;--gold:#ffcb70;--green:#73e6ae;--red:#ff7f87}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 12%,#142c43 0,#070b13 58%);color:#edf6ff;font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:980px;margin:auto;padding:22px 16px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:850;letter-spacing:.16em}.brand span{color:var(--cyan)}.sub{color:var(--muted);font-size:12px;margin-top:3px}.status{border:1px solid var(--line);border-radius:999px;padding:7px 11px;font-size:12px;color:var(--gold)}
+h1{font-size:clamp(25px,6vw,42px);line-height:1.04;margin:30px 0 6px;letter-spacing:-.04em}.lead{color:var(--muted);margin:0 0 18px}.core-wrap{display:grid;grid-template-columns: minmax(0,1.05fr) minmax(260px,.95fr);gap:16px;align-items:center}
+.core{min-height:320px;display:grid;place-items:center;position:relative;overflow:hidden;border:1px solid #20384d;border-radius:22px;background:radial-gradient(circle,#122c43 0,#0a1422 48%,#08101b 76%);isolation:isolate}
+.core:before,.core:after{content:"";position:absolute;width:270px;height:270px;border:1px solid #2a8099;border-radius:50%;box-shadow:0 0 24px #2acfff35,inset 0 0 24px #2acfff20;animation:spin 18s linear infinite}
+.core:after{width:205px;height:205px;border-color:#c78d49;animation-direction:reverse;animation-duration:12s}
+.orbit{position:absolute;width:320px;height:115px;border:1px solid #5cc9e766;border-radius:50%;transform:rotate(-28deg);animation:spin 25s linear infinite}
+.orbit.two{transform:rotate(55deg);width:300px;height:95px;animation-direction:reverse}
+.ball{width:104px;height:104px;border-radius:50%;z-index:1;background:radial-gradient(circle at 35% 30%,#fff5cf 0,#ffc76d 13%,#38dfff 36%,#11628a 62%,#091421 78%);box-shadow:0 0 24px #55dcff,0 0 75px #25baff88,0 0 120px #f4ae5360;animation:pulse 3s ease-in-out infinite}
+.core-label{position:absolute;bottom:18px;text-align:center;color:#a8c1d5;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}.stat,.panel{background:linear-gradient(145deg,#111d2d,#0c1421);border:1px solid var(--line);border-radius:16px;padding:15px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:27px;margin-top:5px;font-variant-numeric:tabular-nums}.unit{font-size:12px;color:var(--muted);font-weight:500}.panel{margin-top:16px}.panel h2{font-size:15px;margin:0 0 12px}.bar{height:7px;border-radius:8px;background:#1d2b3c;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#41d5fa,#f3bd68);transition:width .5s}
+.workers{display:grid;gap:8px}.worker{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #1e2b3b}.worker:first-child{border-top:0}.worker b{font-size:13px}.worker small{display:block;color:var(--muted);font-size:11px}.pill{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:4px 8px;white-space:nowrap;color:var(--muted)}.good{color:var(--green)}.warn{color:var(--gold)}.bad{color:var(--red)}
+.auth{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.auth input{min-width:0;flex:1;background:#0a1320;color:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font:inherit}.auth button{background:#d6a95f;color:#101722;border:0;border-radius:10px;padding:0 16px;font-weight:800}.note{font-size:11px;color:var(--muted);margin-top:9px}.foot{font-size:11px;color:#71869b;margin:18px 2px}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes pulse{50%{transform:scale(1.08);filter:brightness(1.25)}}@media(max-width:680px){.core-wrap{grid-template-columns:1fr}.core{min-height:270px}.stats{grid-template-columns:1fr 1fr}.top{align-items:flex-start}}@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style></head>
+<body><main>
+<header class="top"><div><div class="brand">BEGA<span>VO</span> <span style="color:#e5edf5">ENERGY CORE</span></div><div class="sub">Distribuerad beräkningskraft · kontrollrum</div></div><div id="state" class="status">STANDBY · EJ ANSLUTEN</div></header>
+<h1>Reaktorns kärna.</h1><p class="lead">Inkommande beräkningskapacitet blir gemensam renderkraft.</p>
+<section class="core-wrap">
+<div class="core" aria-label="Animerad visualisering av digital energikärna"><div class="orbit"></div><div class="orbit two"></div><div class="ball"></div><div class="core-label">BEGAVO · COMPUTE REACTOR</div></div>
+<div class="stats">
+<div class="stat"><small>Anslutna noder</small><strong id="nodes">—</strong></div>
+<div class="stat"><small>GPU-enheter</small><strong id="gpus">—</strong></div>
+<div class="stat"><small>Ledigt VRAM</small><strong id="vram">— <span class="unit">GiB</span></strong></div>
+<div class="stat"><small>Aktiva jobb</small><strong id="jobs">—</strong></div>
+<div class="stat"><small>Redo</small><strong id="ready" class="good">—</strong></div>
+<div class="stat"><small>Kyler / väntar</small><strong id="cooling" class="warn">—</strong></div>
+</div></section>
+<section class="panel"><h2>Reaktorbelastning</h2><div style="display:flex;justify-content:space-between;gap:8px"><span id="mode">Ingen verifierad noddata</span><span id="power">— W</span></div><div class="bar"><i id="load"></i></div><div class="note">Effekt är uppmätt GPU-förbrukning från noderna, inte energi som BEGAVO producerar eller samlar in.</div></section>
+<section class="panel"><h2>Inkommande noder</h2><div id="workers" class="workers"><div class="note">Väntar på autentiserad anslutning.</div></div></section>
+<section class="panel"><h2>Säker operatörsanslutning</h2><form class="auth" id="connect"><input id="token" type="password" autocomplete="off" placeholder="Adminnyckel (sparas inte)" aria-label="Adminnyckel"><button type="submit">Anslut</button></form><div class="note" id="message">Nyckeln hålls endast i sidans minne. API:et är lokalt och skyddat.</div></section>
+<div class="foot">Endast frivilligt anslutna och autentiserade datorer. Ingen automatisk åtkomst till andras GPU:er. Ingen betald beräkning.</div>
+</main>
+<script>
+(()=>{let token="";const $=id=>document.getElementById(id);const fmt=(v,d=0)=>Number.isFinite(Number(v))?Number(v).toFixed(d):"—";
+function show(data){const c=data.energyCore||{};$("nodes").textContent=fmt(c.onlineNodes)+" / "+fmt(c.totalNodes);$("gpus").textContent=fmt(c.gpuUnits);$("vram").innerHTML=fmt(c.freeVramGiB,1)+' <span class="unit">GiB</span>';$("jobs").textContent=fmt(c.activeJobs);$("ready").textContent=fmt(c.readyUnits);$("cooling").textContent=fmt((c.coolingUnits||0)+(c.waitingTelemetryNodes||0));$("power").textContent=fmt(c.measuredPowerW,0)+" W";$("mode").textContent=({offline:"Avstängd",standby:"Viloläge",ready:"Redo",generating:"Renderar"})[c.mode]||"Okänt läge";const total=Math.max(1,c.gpuUnits||0);$("load").style.width=Math.min(100,100*(c.busyUnits||0)/total)+"%";$("state").textContent=c.telemetryFresh?(c.mode==="generating"?"REAKTOR AKTIV":"NODER ANSLUTNA"):"VÄNTAR PÅ GPU-TELEMETRI";$("state").className="status "+(c.telemetryFresh?"good":"warn");$("workers").innerHTML="";for(const w of (data.workers||[])){const el=document.createElement("div");el.className="worker";const left=document.createElement("div"),right=document.createElement("span");const b=document.createElement("b"),small=document.createElement("small");b.textContent=w.gpuName||"GPU-nod";small.textContent=(w.zone||"terrestrial")+" · "+(w.gpus||[]).length+" GPU · senast "+fmt(w.lastSeenSecondsAgo)+" s";left.append(b,small);right.className="pill "+(w.state==="online"?"good":"warn");right.textContent=w.state==="online"?"ONLINE":w.state==="offline"?"OFFLINE":"VÄNTAR";el.append(left,right);$("workers").append(el)}if(!(data.workers||[]).length)$("workers").textContent="Inga registrerade noder ännu.";const time=new Date((data.generatedAt||0)*1000);$("message").textContent="Senast uppdaterad: "+time.toLocaleTimeString("sv-SE")+" · automatisk uppdatering var 5:e sekund."}
+async function refresh(){if(!token)return;try{const r=await fetch("/v1/admin/gpu/fleet",{headers:{Authorization:"Bearer "+token},cache:"no-store"});if(!r.ok)throw Error(r.status===403?"Adminnyckeln godkändes inte.": "API svarade "+r.status);show(await r.json())}catch(e){$("state").textContent="ANSLUTNING FEL";$("state").className="status bad";$("message").textContent=e.message}}
+$("connect").addEventListener("submit",e=>{e.preventDefault();token=$("token").value.trim();$("token").value="";if(!token){$("message").textContent="Ange adminnyckeln.";return}refresh()});setInterval(refresh,5000);
+})();
+</script></body></html>
