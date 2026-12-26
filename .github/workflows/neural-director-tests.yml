@@ -14,6 +14,7 @@ on:
       - "site/neural-video-engine.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
+      - "site/neural-director-local-ai.js"
       - "tests/neural-director-worker.test.mjs"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
@@ -54,6 +55,8 @@ jobs:
         run: node --check site/neural-video-engine.js
       - name: Parse-check BEGAVO Video Studio editor
         run: node --check site/begavo-video.js
+      - name: Parse-check local browser AI engine
+        run: node --check site/neural-director-local-ai.js
       - name: Extract and parse-check Neural Director browser script
         run: |
           node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
