@@ -325,11 +325,19 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
   const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);
   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
-  drawCover(images[sceneIndex],sceneTime);
   const fade=.45;
-  if(sceneIndex<images.length-1&&sceneTime>1-fade){
-   const blend=(sceneTime-(1-fade))/fade;
-   drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
+  if(window.BegavoMotionEngine&&typeof window.BegavoMotionEngine.draw==='function'){
+   window.BegavoMotionEngine.draw(ctx,images[sceneIndex],scenes[sceneIndex]||{},sceneTime,{width:canvas.width,height:canvas.height,sceneIndex});
+   if(sceneIndex<images.length-1&&sceneTime>1-fade){
+    const blend=(sceneTime-(1-fade))/fade;
+    window.BegavoMotionEngine.draw(ctx,images[sceneIndex+1],scenes[sceneIndex+1]||{},0,{width:canvas.width,height:canvas.height,sceneIndex:sceneIndex+1,alpha:Math.max(0,Math.min(1,blend))});
+   }
+  }else{
+   drawCover(images[sceneIndex],sceneTime);
+   if(sceneIndex<images.length-1&&sceneTime>1-fade){
+    const blend=(sceneTime-(1-fade))/fade;
+    drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
+   }
   }
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
@@ -382,11 +390,11 @@ async function generateVideo(audioContext=null){
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
-  statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
+  statusEl.textContent='Alla fem AI-bilder är godkända. BEGAVO:s kostnadsfria rörelse- och effektmotor renderar filmen lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
   const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
-  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop scener, kamerarörelser och övergångar'+(selectedAudio?' och musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);const url=URL.createObjectURL(blob);
+  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop AI-scener, kamerarörelse, atmosfär och övergångar'+(selectedAudio?' och musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.hidden=false;
-  statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film'+(selectedAudio?' med din musik.':' utan musikspår.')+' Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
+  statusEl.textContent='Klart! Fem AI-genererade nyckelbilder har blivit en cirka 18 sekunder lång film med BEGAVO:s lokala 2.5D-rörelse- och effektmotor'+(selectedAudio?' med din musik.':' utan musikspår.')+' Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Videon kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och de fem AI-scenerna är sparade i studion. Försök igen efter att felet åtgärdats.');}
  finally{button.disabled=false;}
@@ -480,6 +488,7 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();
 </script>
+<script src="/neural-motion-engine.js" defer></script>
 <script src="/neural-video-engine.js" defer></script>
 </body>
 </html>
