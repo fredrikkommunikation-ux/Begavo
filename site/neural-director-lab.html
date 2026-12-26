@@ -56,7 +56,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <div style="height:12px;background:#080c10;border:1px solid #35414d;border-radius:99px;overflow:hidden">
   <div id="creationProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c9974e,#f1d49b);border-radius:99px;transition:width .35s ease"></div>
  </div>
- <div class="hint" id="creationProgressDetail">Förloppet visas här. 100 % betyder att förhandsvisningen är färdigrenderad.</div>
+ <div class="hint" id="creationProgressDetail">Förloppet visas här. 100 % betyder att storyboardförhandsvisningen är färdig.</div>
 </div>
 <div class="warning" id="planError" role="alert" style="display:none"></div>
 <div class="warning" id="blocked" role="alert" style="display:none">BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.</div>
@@ -405,7 +405,7 @@ async function generateVideo(audioContext=null){
   output.src=url;output.hidden=false;download.href=url;download.hidden=false;
   statusEl.textContent='Storyboardförhandsvisningen är klar. '+data.frames.length+' AI-genererade stillbilder har satts ihop med lokal kamerarörelse.'+(selectedAudio?' Med uppladdat musikspår.':(musicRequested?' Utan AI-genererad musik – den funktionen är inte ansluten ännu.':' Utan musikspår.'))+' Detta är inte en färdig AI-film med realistiskt animerade människor och föremål.';setCreationProgress(100,'100 % – förhandsvisningen är klar','Storyboardförhandsvisningen är färdigrenderad. Den är inte den slutliga AI-filmen.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
- }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Videon kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och de fem AI-scenerna är sparade i studion. Försök igen efter att felet åtgärdats.');}
+ }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Förhandsvisningen kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och referensbilderna är sparade i studion. Försök igen efter att felet åtgärdats.');}
  finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{
