@@ -579,7 +579,7 @@ test("video generation accepts a variable story-driven sequence count", async ()
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
       method: "POST",
       headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
-      body: JSON.stringify({ prompt: "En kort sammanhängande film.", scenes: sequences })
+      body: JSON.stringify({ prompt: "En kort sammanhängande film.", continuity: "Samma pilot med blå uniform i alla sekvenser.", cast: [{ id: "pilot-1", role: "Pilot", appearance: "Kort mörkt hår", wardrobe: "Blå uniform", continuityAnchor: "Samma ansikte" }], scenes: sequences })
     }), {
       NEURAL_AI_FREE_TIER_CONFIRMED: "true",
       AI: { async run(model, input) {
@@ -599,6 +599,8 @@ test("video generation accepts a variable story-driven sequence count", async ()
     assert.match(generatedPrompt, /Pilot/);
     assert.match(generatedPrompt, /shoulders shake/);
     assert.match(generatedPrompt, /Rain/);
+    assert.match(generatedPrompt, /Kort mörkt hår/);
+    assert.match(generatedPrompt, /Samma pilot med blå uniform/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
