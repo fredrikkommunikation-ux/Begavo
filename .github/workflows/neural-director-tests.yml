@@ -96,7 +96,7 @@ jobs:
       - name: Parse-check GPU server installer
         run: bash -n local-engine/install-server.sh
       - name: Parse-check local Wan video companion and distributed coordinator
-        run: python -m py_compile local-engine/server.py local-engine/worker_fleet.py local-engine/durable_coordinator.py local-engine/gpu_signal.py local-engine/gpu_coordinator_api.py local-engine/gpu_worker.py
+        run: python -m py_compile local-engine/server.py local-engine/worker_fleet.py local-engine/durable_coordinator.py local-engine/gpu_signal.py local-engine/gpu_coordinator_api.py local-engine/gpu_worker.py local-engine/worker_model_adapter.py
       - name: Test BEGAVO GPU worker schedulers and durable coordinator
         run: python -m unittest discover -s local-engine/tests -v
       - name: Test local Wan video companion safety gates
