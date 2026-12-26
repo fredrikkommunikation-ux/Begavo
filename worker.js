@@ -315,13 +315,73 @@ export default {
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. Ingen video startades." }, 503);
       }
-      // No external GPU or video provider is permitted. Do not reserve quota until a
-      // genuinely free Cloudflare-native video model and complete frame scanner are verified.
-      return json({
-        error: "Cloudflare Workers AI har ännu ingen verifierad kostnadsfri videogenereringsmodell ansluten till BEGAVO. Ingen extern GPU används och ingen kvot förbrukas.",
-        videoGenerationAvailable: false,
-        freeOnly: true
-      }, 503);
+      if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true" || env.NEURAL_IMAGE_FREE_CONFIRMED !== "true" || typeof env.AI?.run !== "function") {
+        return json({
+          error: "AI-bildmotorn är avstängd tills Cloudflare Free-kvoten är uttryckligen bekräftad. Ingen generering eller debitering startades.",
+          videoGenerationAvailable: false,
+          freeOnly: true
+        }, 503);
+      }
+      const scenes = Array.isArray(body?.scenes) ? body.scenes : [];
+      if (scenes.length !== 5) return json({ error: "Filmplanen måste innehålla exakt fem scener." }, 400);
+      const cleanScenes = scenes.map((scene, index) => ({
+        title: String(scene?.title || "Scen " + (index + 1)).slice(0, 120),
+        renderPrompt: String(scene?.renderPrompt || "").trim().slice(0, 1800),
+        negativePrompt: String(scene?.negativePrompt || "").trim().slice(0, 500)
+      }));
+      if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Alla fem scener måste ha en renderingsprompt." }, 400);
+      if (cleanScenes.some(scene => blocked(scene.renderPrompt))) return json({ error: "En scen stoppades av BEGAVO:s innehållskontroll." }, 422);
+
+      // Generate five Cloudflare-hosted AI keyframes. Each input is checked before
+      // inference and each generated image is checked before it can leave the Worker.
+      // The browser then adds camera motion and encodes the five approved scenes locally.
+      const approvedFrames = [];
+      try {
+        for (let index = 0; index < cleanScenes.length; index++) {
+          const scene = cleanScenes[index];
+          const sceneVerdict = await moderateText(scene.renderPrompt, env);
+          if (!sceneVerdict.approved) return json({
+            error: sceneVerdict.unavailable
+              ? "Säkerhetskontrollen är inte tillgänglig. Ingen scen genererades."
+              : "En scen kunde inte godkännas. Ingen film levererades."
+          }, sceneVerdict.unavailable ? 503 : 422);
+
+          const promptText = [
+            "Create one cinematic film still for scene " + (index + 1) + " of 5.",
+            scene.renderPrompt,
+            scene.negativePrompt ? "Avoid: " + scene.negativePrompt : "",
+            "Photorealistic coherent film frame, no captions, no watermark."
+          ].filter(Boolean).join("\n");
+          const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
+            prompt: promptText.slice(0, 2048),
+            steps: 4
+          });
+          const image = typeof generated?.image === "string" ? generated.image : "";
+          if (!image || image.length > 5_600_000 || !/^[A-Za-z0-9+/=]+$/.test(image)) {
+            return json({ error: "Cloudflare kunde inte skapa en giltig bildruta för scen " + (index + 1) + ". Ingen film levererades." }, 502);
+          }
+          const dataUrl = "data:image/jpeg;base64," + image;
+          const outputVerdict = await moderateImageDataUrl(dataUrl, env);
+          if (!outputVerdict.approved) return json({
+            error: outputVerdict.unavailable
+              ? "Säkerhetskontrollen kunde inte kontrollera en genererad bildruta. Ingen film levererades."
+              : "En genererad bildruta stoppades. Ingen film levererades."
+          }, outputVerdict.unavailable ? 503 : 422);
+          approvedFrames.push({ sceneNumber: index + 1, title: scene.title, imageDataUrl: dataUrl });
+        }
+        return json({
+          frames: approvedFrames,
+          sceneCount: approvedFrames.length,
+          generation: "cloudflare-workers-ai-image-frames",
+          model: "@cf/black-forest-labs/flux-1-schnell",
+          safety: "all-five-generated-frames-approved",
+          encodedLocally: true,
+          freeOnly: true,
+          nativeTextToVideo: false
+        });
+      } catch {
+        return json({ error: "Cloudflare kunde inte skapa alla fem scener. Ingen ofullständig film levererades." }, 502);
+      }
     }
 
     if (url.pathname.startsWith("/api/neural-director/jobs/")) {
