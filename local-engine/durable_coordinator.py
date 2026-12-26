@@ -174,6 +174,7 @@ class DurableCoordinator:
         with self._connect() as db:
             db.execute("BEGIN IMMEDIATE")
             worker = self._worker(db, worker_id, token)
+            self._reap_expired_leases(db, now)
             if now - worker["last_seen"] > 90:
                 return None
             active = db.execute("SELECT 1 FROM tasks WHERE worker_id=? AND status='leased' AND lease_until>? LIMIT 1",
@@ -202,6 +203,42 @@ class DurableCoordinator:
                         "inputRef": task["input_ref"], "inputSha256": task["input_digest"],
                         "attempt": task["attempts"] + 1, "leaseUntil": now + self.lease_seconds}
         return None
+
+    @staticmethod
+    def _reap_expired_leases(db, now: float):
+        """Return expired work to the queue, or fail it after the retry limit."""
+        db.execute("""UPDATE tasks
+            SET status=CASE WHEN attempts < 3 THEN 'queued' ELSE 'failed' END,
+                worker_id=NULL, lease_until=0,
+                error=CASE WHEN attempts < 3 THEN 'Worker lease expired' ELSE 'Lease expired; retry limit reached' END,
+                updated_at=?
+            WHERE status='leased' AND lease_until<=?""", (now, now))
+
+    def reap_expired_leases(self):
+        """Public maintenance hook; safe to call periodically from the coordinator."""
+        now = self._clock()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            before = db.total_changes
+            self._reap_expired_leases(db, now)
+            return db.total_changes - before
+
+    def renew_lease(self, worker_id: str, token: str, task_id: str):
+        """Extend only this authenticated worker's still-live lease."""
+        now = self._clock()
+        with self._connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            self._worker(db, worker_id, token)
+            row = db.execute("""SELECT lease_until FROM tasks
+                WHERE task_id=? AND worker_id=? AND status='leased'""",
+                (task_id, worker_id)).fetchone()
+            if not row or row["lease_until"] <= now:
+                return None
+            new_expiry = now + self.lease_seconds
+            db.execute("""UPDATE tasks SET lease_until=?,updated_at=?
+                WHERE task_id=? AND worker_id=? AND status='leased'""",
+                (new_expiry, now, task_id, worker_id))
+            return new_expiry
 
     def fail(self, worker_id: str, token: str, task_id: str, reason: str):
         with self._connect() as db:
