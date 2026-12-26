@@ -84,11 +84,11 @@ jobs:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/neural-director-lab.html" -o /tmp/neural-director-lab.html
+          curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 -D /tmp/neural-director-headers.txt "$PREVIEW_URL/neural-director-lab.html" -o /tmp/neural-director-lab.html\n          cat /tmp/neural-director-headers.txt
           node -e '
             const fs = require("fs");
             const html = fs.readFileSync("/tmp/neural-director-lab.html", "utf8");
-            console.log("Live Studio response preview:", html.slice(0, 500).replace(/\\s+/g, " "));
+            console.log("Live Studio response diagnostics:", { bytes: Buffer.byteLength(html), contentType: process.env.STUDIO_CONTENT_TYPE || "see curl headers", prefix: html.slice(0, 500).replace(/\\s+/g, " ") });
             for (const marker of ["Din idé. Din film.", "renderGeneratedFilm(mobileFrames", "moderateVideoFile(mobileFile)", "begavo-mobilfilm.webm"]) {
               if (!html.includes(marker)) throw new Error("Mobile Studio is missing: " + marker);
             }
