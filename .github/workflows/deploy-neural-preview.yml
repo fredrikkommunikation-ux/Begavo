@@ -44,20 +44,28 @@ jobs:
           node .github/scripts/generate-international-category-pages.mjs
           cd site && node ../.github/scripts/generate-ad-seo-pages.mjs
       - name: Deploy separate preview Worker (never production)
+        id: deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
           CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
-        run: npx wrangler deploy --name begavo-neural-preview --compatibility-date 2026-12-04
-      - name: Verify preview URL
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --name begavo-neural-preview --compatibility-date 2026-12-04 2>&1 | tee /tmp/deploy.log
+          url="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/deploy.log | tail -1)"
+          test -n "$url" || { echo "::error::Wrangler did not report a workers.dev URL."; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Verify isolated preview URL
+        env:
+          PREVIEW_BASE: ${{ steps.deploy.outputs.url }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4 5 6; do
-            status="$(curl -sS -o /tmp/neural-preview.html -w "%{http_code}" https://begavo-neural-preview.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN || 'workers.dev' }}/neural-engine.html || true)"
+            status="$(curl -sS -o /tmp/neural-preview.html -w "%{http_code}" "$PREVIEW_BASE/neural-engine.html" || true)"
             if [ "$status" = "200" ] && grep -q "BEGAVO" /tmp/neural-preview.html; then
-              echo "PREVIEW_URL=https://begavo-neural-preview.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN || 'workers.dev' }}/neural-engine.html" >> "$GITHUB_STEP_SUMMARY"
+              echo "Verified preview: $PREVIEW_BASE/neural-engine.html" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 10
           done
-          echo "::error::Preview Worker deployed but public URL verification failed. Check Cloudflare Workers subdomain."
+          echo "::error::Preview URL did not return the Neural Engine page."
           exit 1
