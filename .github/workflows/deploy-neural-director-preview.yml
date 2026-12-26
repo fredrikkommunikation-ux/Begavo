@@ -1,0 +1,76 @@
+name: Deploy isolated BEGAVO Neural Director preview
+
+on:
+  push:
+    branches:
+      - "fix/neural-director-exact-five-scenes"
+    paths:
+      - "worker.js"
+      - "wrangler.jsonc"
+      - "site/**"
+      - "global-marketplace.html"
+      - ".github/workflows/deploy-neural-director-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-neural-director-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    name: Deploy isolated preview Worker (never production)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler
+        run: npm install --no-audit --no-fund
+
+      - name: Require existing Cloudflare deploy credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN2. No deployment was attempted."
+            exit 1
+          fi
+
+      - name: Deploy isolated preview Worker
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+          CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --name begavo-neural-director-preview --workers-dev 2>&1 | tee /tmp/neural-director-deploy.log
+          url="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.workers\.dev' /tmp/neural-director-deploy.log | tail -n 1)"
+          if [ -z "$url" ]; then
+            echo "::error::Wrangler did not report a workers.dev preview URL."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview URL: $url"
+
+      - name: Verify live preview status without invoking AI
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 "$PREVIEW_URL/api/neural-director/status" -o /tmp/neural-director-status.json
+          cat /tmp/neural-director-status.json
+          node -e '
+            const s = require("/tmp/neural-director-status.json");
+            if (s.provider !== "cloudflare-workers-ai" || s.freeOnly !== true) throw new Error("Unexpected provider or billing mode");
+            if (s.directorPlanningAvailable !== true || s.moderationConfigured !== true) throw new Error("Cloudflare AI binding or free-tier guard is not active");
+            if (s.videoGenerationAvailable !== false) throw new Error("Unexpected video generation state");
+            console.log("Preview status verified. AI generation was not invoked; production was not changed.");
+          '
