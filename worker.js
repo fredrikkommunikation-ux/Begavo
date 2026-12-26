@@ -294,6 +294,7 @@ export default {
       const remoteBase = String(env.NEURAL_VIDEO_SERVER_URL || "").replace(/\/+$/, "");
       const remoteToken = String(env.NEURAL_VIDEO_SERVER_TOKEN || "");
       if (!remoteBase || !remoteToken) return json({ error: "BEGAVO:s egen vide server är inte konfigurerad ännu.", available: false }, 503);
+      try { if (new URL(remoteBase).protocol !== "https:") return json({ error: "Vide servern måste använda HTTPS." }, 503); } catch { return json({ error: "Vide serverns adress är ogiltig." }, 503); }
       const user = await directorAuthenticatedUser(request, env);
       if (!user) return json({ error: "Logga in för att använda BEGAVO:s videomotor." }, 401);
       const jobId = remoteEngineMatch[1] || "";
