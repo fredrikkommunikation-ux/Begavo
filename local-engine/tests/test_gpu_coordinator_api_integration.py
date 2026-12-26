@@ -27,7 +27,7 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         )
         self.server = BoundedThreadingHTTPServer(
             ("127.0.0.1", 0),
-            make_handler(self.coordinator, limiter=SlidingWindowLimiter()),
+            make_handler(self.coordinator, limiter=SlidingWindowLimiter(), admin_token="test-admin-token-" + "z" * 24),
             max_concurrent=4,
         )
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -42,6 +42,13 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.thread.join(timeout=2)
         self.temp.cleanup()
 
+    def get(self, path, *, headers=None):
+        request = urllib.request.Request(self.base + path, headers=dict(headers or {}), method="GET")
+        try:
+            response = urllib.request.urlopen(request, timeout=3)
+        except urllib.error.HTTPError as error:
+            return error.code, error.read()
+        return response.status, response.read()
     def request(self, path, *, body=None, headers=None):
         data = body
         request_headers = dict(headers or {})
@@ -212,6 +219,20 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(claimed[0]["taskId"], task_id)
         self.assertEqual(self.coordinator.task_status(task_id)["status"], "leased")
 
+    def test_admin_fleet_requires_admin_token_and_reports_gpu_readiness(self):
+        self.enroll()
+        denied, _ = self.get("/v1/admin/gpu/fleet")
+        self.assertEqual(denied, 403)
+        status, _ = self.request("/v1/gpu/heartbeat", body={"gpuTelemetryAvailable": True, "gpuIndex": 0, "gpuUtilization": 15, "freeVramGiB": 18, "temperatureC": 58, "powerW": 95}, headers=self.worker_headers())
+        self.assertEqual(status, 200)
+        status, raw = self.get("/v1/admin/gpu/fleet", headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24})
+        self.assertEqual(status, 200, raw)
+        fleet = json.loads(raw)
+        self.assertEqual(fleet["counts"]["online"], 1)
+        self.assertEqual(fleet["counts"]["ready"], 1)
+        self.assertEqual(fleet["workers"][0]["gpus"][0]["state"], "ready")
+        self.assertEqual(fleet["workers"][0]["gpus"][0]["freeVramGiB"], 18)
+        self.assertNotIn("token", raw.decode("utf-8").lower())
     def test_invalid_worker_token_is_rejected(self):
         self.enroll()
         status, _ = self.request(
