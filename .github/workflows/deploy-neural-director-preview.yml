@@ -74,6 +74,7 @@ jobs:
             const s = require("/tmp/neural-director-status.json");
             if (s.provider !== "cloudflare-workers-ai" || s.freeOnly !== true) throw new Error("Unexpected provider or billing mode");
             if (s.directorPlanningAvailable !== true || s.moderationConfigured !== true) throw new Error("Cloudflare AI binding or free-tier guard is not active");
+            if (s.storyDrivenSequencePlanning !== true || s.performanceCaptureBridgeAvailable !== true || s.performanceCaptureDetectorAvailable !== false) throw new Error("Story timeline or honest capture capability flags are missing");
             if (s.videoGenerationAvailable !== false) throw new Error("Unexpected video generation state");
             console.log("PASS: live preview, Cloudflare AI binding, moderation guard and free-only flag.");
           '
