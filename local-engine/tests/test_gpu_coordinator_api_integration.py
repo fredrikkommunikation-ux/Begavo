@@ -100,7 +100,7 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.enroll()
         headers = self.worker_headers()
 
-        status, _ = self.request("/v1/gpu/heartbeat", body={}, headers=headers)
+        status, _ = self.request("/v1/gpu/heartbeat", body={"gpuTelemetryAvailable": True, "gpuIndex": 0, "gpuUtilization": 20, "freeVramGiB": 20, "temperatureC": 60, "powerW": 100}, headers=headers)
         self.assertEqual(status, 200)
 
         task_id = self.enqueue_task()
