@@ -28,6 +28,7 @@ on:
       - "wrangler.jsonc"
       - "site/begavo-neural-director.js"
       - "site/neural-video-engine.js"
+      - "site/neural-motion-engine.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
       - "tests/neural-director-worker.test.mjs"
