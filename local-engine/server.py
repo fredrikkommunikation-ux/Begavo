@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Loopback-only BEGAVO local multi-shot Wan2.1 video companion."""
+"""BEGAVO multi-shot Wan2.1 engine; loopback or authenticated private-server mode."""
 from __future__ import annotations
 import importlib.util, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -42,13 +42,13 @@ def runtime_status():
  enabled=os.environ.get("BEGAVO_ENABLE_LOCAL_VIDEO","").lower()=="true"
  ready=bool(enabled and repo_ready and model_ready and scanner_ready and ffmpeg_path and gpu_ready)
  reasons=[]
- if not enabled: reasons.append("Lokal videogenerering är inte aktiverad.")
+ if not enabled: reasons.append("BEGAVO-videogenerering är inte aktiverad.")
  if not repo_ready: reasons.append("Wan2.1-källkoden saknas.")
  if not model_ready: reasons.append("Wan2.1-T2V-1.3B-modellen saknas.")
  if not gpu_ready: reasons.append("Kompatibel CUDA-GPU med cirka 8,2 GB VRAM hittades inte.")
  if not ffmpeg_path: reasons.append("FFmpeg saknas.")
  if not scanner_ready: reasons.append("Lokal OpenNSFW2-säkerhetskontroll saknas.")
- return {"engine":"BEGAVO Local Video Engine","engineVersion":"0.2.0","model":"Wan2.1-T2V-1.3B","inferenceLocation":"local-device","hostedInference":False,"companionAvailable":True,"repositoryReady":repo_ready,"modelReady":model_ready,"safetyScannerReady":scanner_ready,"ffmpegReady":bool(ffmpeg_path),"gpu":gpu,"gpuReady":gpu_ready,"maxShots":MAX_SHOTS,"canGenerate":ready,"reason":"Redo för lokal videogenerering." if ready else " ".join(reasons)}
+ return {"engine":"BEGAVO Local Video Engine","engineVersion":"0.2.0","model":"Wan2.1-T2V-1.3B","inferenceLocation":"self-hosted-server" if REMOTE_BIND else "local-device","hostedInference":False,"companionAvailable":True,"repositoryReady":repo_ready,"modelReady":model_ready,"safetyScannerReady":scanner_ready,"ffmpegReady":bool(ffmpeg_path),"gpu":gpu,"gpuReady":gpu_ready,"maxShots":MAX_SHOTS,"canGenerate":ready,"reason":"Redo för BEGAVO:s egen servervideogenerering." if ready and REMOTE_BIND else ("Redo för lokal videogenerering." if ready else " ".join(reasons))}
 
 def safe_prompt(prompt):
  return isinstance(prompt,str) and bool(prompt.strip()) and len(prompt)<=MAX_PROMPT and not UNSAFE_PROMPT.search(prompt)
@@ -128,7 +128,7 @@ class Handler(BaseHTTPRequestHandler):
   if not REMOTE_BIND: return True
   expected=os.environ.get("BEGAVO_SERVER_TOKEN","")
   supplied=self.headers.get("Authorization","")
-  if not expected or not supplied.startswith("Bearer "): return False
+  if len(expected)<32 or not supplied.startswith("Bearer "): return False
   return secrets.compare_digest(supplied[7:].strip(),expected)
  def origin_allowed(self):
   origin=self.headers.get("Origin","")
