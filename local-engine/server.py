@@ -185,9 +185,10 @@ class Handler(BaseHTTPRequestHandler):
   if self.origin_allowed(): self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Vary","Origin")
   self.end_headers(); self.wfile.write(raw)
  def do_OPTIONS(self):
-  if not self.authorized(): return self.send_payload(401,{"error":"Unauthorized."})
+  # Browser preflight requests never include the bearer token. Validate the
+  # allow-listed Origin here; authenticate the actual GET/POST request.
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
-  self.send_response(204); self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS"); self.send_header("Access-Control-Allow-Headers","Content-Type"); self.send_header("Access-Control-Max-Age","600"); self.send_header("Access-Control-Allow-Private-Network","true"); self.end_headers()
+  self.send_response(204); self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Vary","Origin"); self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS"); self.send_header("Access-Control-Allow-Headers","Authorization, Content-Type"); self.send_header("Access-Control-Max-Age","600"); self.send_header("Access-Control-Allow-Private-Network","true"); self.end_headers()
  def do_GET(self):
   if not self.authorized(): return self.send_payload(401,{"error":"Unauthorized."})
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
