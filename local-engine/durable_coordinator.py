@@ -17,6 +17,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from worker_capability_contract import (
+    CapabilityContractError, supports_operation, validate_capabilities,
+)
+
 TASK_TYPES = {"video_shot", "keyframe", "audio", "moderation"}
 ZONES = {"terrestrial", "orbital"}
 POLICIES = {"any", "low_latency", "delay_tolerant"}
@@ -73,7 +77,8 @@ class DurableCoordinator:
                     telemetry_seen INTEGER NOT NULL DEFAULT 0,
                     gpu_index INTEGER NOT NULL DEFAULT 0,
                     gpu_devices_json TEXT NOT NULL DEFAULT '[]',
-                    gpu_thermal_lockout_json TEXT NOT NULL DEFAULT '[]'
+                    gpu_thermal_lockout_json TEXT NOT NULL DEFAULT '[]',
+                    capabilities_json TEXT NOT NULL DEFAULT '{}'
                 );
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY, job_id TEXT NOT NULL,
@@ -103,6 +108,7 @@ class DurableCoordinator:
                 ("gpu_index", "INTEGER NOT NULL DEFAULT 0"),
                 ("gpu_devices_json", "TEXT NOT NULL DEFAULT '[]'"),
                 ("gpu_thermal_lockout_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("capabilities_json", "TEXT NOT NULL DEFAULT '{}'"),
             ):
                 if name not in columns:
                     db.execute(f"ALTER TABLE workers ADD COLUMN {name} {declaration}")
@@ -117,7 +123,8 @@ class DurableCoordinator:
     def enroll(self, *, supplied_secret: str, operator_consent: bool,
                gpu_name: str, vram_gib: float, models: list[str],
                tasks: list[str], zone: str = "terrestrial",
-               latency_ms: float = 100, bandwidth_mbps: float = 100):
+               latency_ms: float = 100, bandwidth_mbps: float = 100,
+               capabilities: dict | None = None):
         if not isinstance(supplied_secret, str) or not hmac.compare_digest(
                 self._hash(supplied_secret), self._hash(self._secret.decode())):
             raise PermissionError("Enrollment rejected.")
@@ -131,6 +138,13 @@ class DurableCoordinator:
             raise ValueError("Invalid network capability.")
         if not isinstance(bandwidth_mbps, (int, float)) or not 0 < bandwidth_mbps <= 10_000_000:
             raise ValueError("Invalid bandwidth.")
+        if capabilities is None:
+            capability_json = "{}"
+        else:
+            try:
+                capability_json = json.dumps(validate_capabilities(capabilities).as_dict(), separators=(",", ":"))
+            except CapabilityContractError as exc:
+                raise ValueError(str(exc)) from None
         model_list = sorted({m for m in models if isinstance(m, str) and 0 < len(m) <= 120})
         task_list = sorted(set(tasks) & TASK_TYPES)
         if not model_list or not task_list:
@@ -142,11 +156,11 @@ class DurableCoordinator:
                 raise CoordinatorError("Worker capacity reached.")
             db.execute("""INSERT INTO workers
                 (worker_id,token_hash,gpu_name,vram_gib,models_json,tasks_json,
-                 zone,latency_ms,bandwidth_mbps,last_seen)
-                VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                 zone,latency_ms,bandwidth_mbps,last_seen,capabilities_json)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?)""",
                 (worker_id, self._hash(token), gpu_name.strip(), float(vram_gib),
                  json.dumps(model_list), json.dumps(task_list), zone,
-                 float(latency_ms), float(bandwidth_mbps), self._clock()))
+                 float(latency_ms), float(bandwidth_mbps), self._clock(), capability_json))
         return {"workerId": worker_id, "gpu": gpu_name.strip(), "zone": zone}, token
 
     def _worker(self, db, worker_id: str, token: str):
@@ -381,6 +395,16 @@ class DurableCoordinator:
             for task in rows:
                 if task["model"] not in models or task["task_type"] not in tasks:
                     continue
+                # The real Wan video operation requires an exact, validated
+                # capability declaration. Legacy workers remain compatible for
+                # generic tasks but cannot overclaim the CUDA-only model.
+                if task["model"] == "Wan2.1-T2V-1.3B" and task["task_type"] == "video_shot":
+                    try:
+                        capability = validate_capabilities(json.loads(worker["capabilities_json"] or "{}"))
+                    except (CapabilityContractError, TypeError, json.JSONDecodeError):
+                        continue
+                    if not supports_operation(capability, "video.shot.generate.wan21.t2v.1_3b"):
+                        continue
                 suitable = [d for d in available_devices if d.get("freeVramGiB", 0) >= task["required_vram"]]
                 if not suitable:
                     continue
