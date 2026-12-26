@@ -17,7 +17,7 @@ from typing import Any
 def check_nvidia_smi(runner=subprocess.run) -> dict[str, Any]:
     executable = shutil.which("nvidia-smi")
     if not executable:
-        return {"ok": False, "reason": "nvidia-smi not found"}
+        return {"ok": False, "devices": [], "reason": "nvidia-smi not found"}
     try:
         result = runner(
             [executable, "--query-gpu=index,name,memory.total,memory.free,temperature.gpu",
@@ -45,7 +45,7 @@ def check_nvidia_smi(runner=subprocess.run) -> dict[str, Any]:
         return {"ok": bool(devices), "devices": devices,
                 "reason": None if devices else "No valid NVIDIA GPU rows returned"}
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
-        return {"ok": False, "reason": type(exc).__name__}
+        return {"ok": False, "devices": [], "reason": type(exc).__name__}
 
 
 def check_torch_cuda() -> dict[str, Any]:
