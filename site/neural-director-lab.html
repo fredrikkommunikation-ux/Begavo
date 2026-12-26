@@ -255,18 +255,24 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  const canvas=document.createElement('canvas');canvas.width=540;canvas.height=960;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Videorenderaren kunde inte starta.');
  const stream=canvas.captureStream(24);
- let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null;
- if(musicFile){
+ let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null,generatedScore=null;
+ const asksForMusic=(scenes||[]).some(scene=>/musik|music|soundtrack|score|orkester|piano|stråkar|hårdrock|rock|ödesmättad|dramatic/i.test(String(scene.sound||'')+' '+String(scene.action||'')));
+ if(musicFile||asksForMusic){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova Chrome på Android.');
-  musicUrl=URL.createObjectURL(musicFile);
-  musicElement=new Audio();musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
   musicDestination=audioContext.createMediaStreamDestination();
-  musicSource=audioContext.createMediaElementSource(musicElement);
-  musicSource.connect(musicDestination);
+  if(musicFile){
+   musicUrl=URL.createObjectURL(musicFile);
+   musicElement=new Audio();musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
+   musicSource=audioContext.createMediaElementSource(musicElement);
+   musicSource.connect(musicDestination);
+  }else if(window.BegavoAudioEngine){
+   generatedScore=window.BegavoAudioEngine.createCinematicScore(audioContext,musicDestination);
+  }
   musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }
- const mime=(musicFile?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
+ const hasAudioTrack=!!(musicFile||generatedScore);
+ const mime=(hasAudioTrack?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
  if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});}
@@ -341,9 +347,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
     drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
    }
   }
-  if(window.BegavoCharacterEngine&&typeof window.BegavoCharacterEngine.draw==='function'){
-   window.BegavoCharacterEngine.draw(ctx,scene,sceneTime,{width:canvas.width,height:canvas.height});
-  }
+  // Stylized character overlays stay disabled until compatible photorealistic character assets can be rigged.
   if(window.BegavoObjectEngine&&typeof window.BegavoObjectEngine.draw==='function'){
    window.BegavoObjectEngine.draw(ctx,scene,sceneTime,{width:canvas.width,height:canvas.height});
   }
@@ -356,6 +360,9 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    if(audioContext.state==='suspended')await audioContext.resume();
    musicElement.currentTime=0;
    await musicElement.play();
+  }else if(generatedScore){
+   if(audioContext.state==='suspended')await audioContext.resume();
+   generatedScore.start();
   }
   recorder.start(500);
   await new Promise((resolve,reject)=>{
@@ -379,6 +386,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   if(musicElement){musicElement.pause();musicElement.removeAttribute('src');musicElement.load();}
   if(musicUrl)URL.revokeObjectURL(musicUrl);
   if(musicSource){try{musicSource.disconnect();}catch(error){}}
+  if(generatedScore){try{generatedScore.stop();}catch(error){}}
   if(musicDestination)musicDestination.stream.getTracks().forEach(track=>track.stop());
  }
 }
@@ -410,7 +418,8 @@ async function generateVideo(audioContext=null){
 $('make').addEventListener('click',async()=>{
  let audioContext=null;
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
- if(selectedAudio){
+ const userAskedMusic=/musik|music|soundtrack|score|orkester|piano|stråkar|hårdrock|rock|ödesmättad|dramatic/i.test(idea.value);
+ if(selectedAudio||userAskedMusic){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
  }
@@ -496,7 +505,8 @@ $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.write
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();
 </script>
-<script src="/neural-scene-engine.js" defer></script>\n<script src="/neural-character-engine.js" defer></script>
+<script src="/neural-scene-engine.js" defer></script>
+<script src="/neural-audio-engine.js" defer></script>\n
 <script src="/neural-object-engine.js" defer></script>
 <script src="/neural-pose-adapter.js" defer></script>
 <script src="/neural-character-motion.js" defer></script>
