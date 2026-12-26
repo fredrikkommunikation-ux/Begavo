@@ -55,6 +55,16 @@
     ctx.drawImage(part.image,-(part.anchorX??0.5)*w,-(part.anchorY??0.5)*h,w*scale,h*scale);
     ctx.restore();
   }
+  function createRig(parts,capture) {
+    if(!parts||!capture||!capture.joints)return null;
+    return {
+      parts,
+      joints:capture.joints,
+      poseSegments:capture.poseSegments||{},
+      restPose:capture.restPose||{},
+      hands:capture.hands||{}
+    };
+  }
   function drawRig(ctx,rig,track,progress=0) {
     if(!rig||!rig.parts||!rig.joints)return false;
     const p=sample(track,progress*5);
@@ -98,5 +108,5 @@
     }
     return true;
   }
-  window.BegavoCharacterMotion=Object.freeze({version:'0.1.0-free-rig',sample,modeFor,drawRig});
+  window.BegavoCharacterMotion=Object.freeze({version:'0.2.0-performance-rig',sample,modeFor,createRig,drawRig});
 })();
