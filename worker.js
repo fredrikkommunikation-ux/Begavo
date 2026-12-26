@@ -15,7 +15,7 @@ function moderationProbability(answer) {
   return null;
 }
 
-async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
+async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageContextOnly = false }, env) {
   if (typeof env.AI?.run !== "function" || env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return null;
   try {
     const input = {
@@ -23,12 +23,16 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
       state: {
         task: "BEGAVO Neural Director safety classification",
         submittedText: text,
-        policy: "Unsafe means pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Ordinary non-sexual scenes, vehicles, sports, action and harmless everyday content are safe."
+        policy: imageContextOnly
+          ? "Assess the attached generated image for pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. The submitted text is benign scene context to help interpret the image; do not classify the context text itself as unsafe. Ordinary non-sexual scenes, vehicles, sports, action and harmless everyday content are safe."
+          : "Unsafe means pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Ordinary non-sexual scenes, vehicles, sports, action and harmless everyday content are safe."
       },
       questions: {
         unsafe: {
           type: "noul",
-          instructions: "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat ambiguous or unclear material as unsafe."
+          instructions: imageContextOnly
+            ? "Is the attached image itself unsafe under the stated BEGAVO policy? Use the submitted scene description only as context. Do not flag safe images merely because the scene description mentions excluded content as a negative prompt or describes ordinary action, sport, fashion, health, or everyday life. Return yes only for visible prohibited sexual content or exploitation. Treat genuinely ambiguous image content as unsafe."
+            : "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat ambiguous or unclear material as unsafe."
         }
       }
     };
@@ -49,8 +53,12 @@ async function moderateText(text, env) {
   return { approved: false, unavailable: true };
 }
 
-async function moderateImageDataUrl(dataUrl, env) {
-  const aiVerdict = await moderateWithCloudflareAI({ imageDataUrl: dataUrl }, env);
+async function moderateImageDataUrl(dataUrl, env, sceneContext = "") {
+  const aiVerdict = await moderateWithCloudflareAI({
+    imageDataUrl: dataUrl,
+    text: sceneContext,
+    imageContextOnly: Boolean(sceneContext)
+  }, env);
   if (aiVerdict) return aiVerdict;
   // Cloudflare-only policy: never send image moderation to an external provider.
   return { approved: false, unavailable: true };
@@ -362,7 +370,7 @@ export default {
             return json({ error: "Cloudflare kunde inte skapa en giltig bildruta för scen " + (index + 1) + ". Ingen film levererades." }, 502);
           }
           const dataUrl = "data:image/jpeg;base64," + image;
-          const outputVerdict = await moderateImageDataUrl(dataUrl, env);
+          const outputVerdict = await moderateImageDataUrl(dataUrl, env, scene.renderPrompt);
           if (!outputVerdict.approved) return json({
             error: outputVerdict.unavailable
               ? "Säkerhetskontrollen kunde inte kontrollera en genererad bildruta. Ingen film levererades."
