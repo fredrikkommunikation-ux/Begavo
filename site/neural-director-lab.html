@@ -529,8 +529,19 @@ $('applyLook').addEventListener('click',applyLook);
 $('renderLocal').addEventListener('click',async()=>{
  const video=$('preview'),canvas=$('renderCanvas'),button=$('renderLocal'),look=looks[$('look').value]||looks.cinema;
  const statusEl=$('renderStatus'),download=$('downloadRender');
+ if(!video.src||!video.videoWidth){statusEl.textContent='Lägg till en MP4-video först.';return;}
+ if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova Chrome på Android.';return;}
+ if(isBlocked(idea.value)){warning.style.display='block';statusEl.textContent='Renderingen stoppades av BEGAVO:s innehållskontroll.';return;}
  const selectedMusic=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  let audioContext=null,musicElement=null,musicUrl=null,musicSource=null,musicGain=null,musicDestination=null;
+ const cleanupMusic=()=>{
+  if(musicElement){musicElement.pause();musicElement.removeAttribute('src');musicElement.load();}
+  if(musicSource){try{musicSource.disconnect();}catch(e){}}
+  if(musicGain){try{musicGain.disconnect();}catch(e){}}
+  if(musicDestination)musicDestination.stream.getTracks().forEach(t=>t.stop());
+  if(audioContext){audioContext.close().catch(()=>{});audioContext=null;}
+  if(musicUrl){URL.revokeObjectURL(musicUrl);musicUrl=null;}
+ };
  if(selectedMusic){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass){statusEl.textContent='Musikexport stöds inte i den här webbläsaren.';return;}
@@ -545,11 +556,8 @@ $('renderLocal').addEventListener('click',async()=>{
    const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});
   }catch(error){statusEl.textContent='Musikspåret kunde inte förberedas. Kontrollera ljudfilen och försök igen.';if(audioContext)audioContext.close().catch(()=>{});if(musicUrl)URL.revokeObjectURL(musicUrl);return;}
  }
- if(!video.src||!video.videoWidth){statusEl.textContent='Lägg till och starta videon först så att den kan läsas.';return;}
- if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova Chrome på Android eller dator.';return;}
- if(isBlocked(idea.value)){warning.style.display='block';statusEl.textContent='Renderingen stoppades av BEGAVO:s innehållskontroll.';return;}
  button.disabled=true;statusEl.textContent='Kontrollerar videobilder automatiskt…';
- try{await moderateVideoFile($('videoFile').files&&$('videoFile').files[0]);}catch(error){button.disabled=false;statusEl.textContent='Renderingen stoppades: '+(error.message||'Säkerhetskontrollen kunde inte godkänna videon.');return;}
+ try{await moderateVideoFile($('videoFile').files&&$('videoFile').files[0]);}catch(error){button.disabled=false;cleanupMusic();statusEl.textContent='Renderingen stoppades: '+(error.message||'Säkerhetskontrollen kunde inte godkänna videon.');return;}
  button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt… låt videon spela färdigt.';
  const ctx=canvas.getContext('2d');canvas.width=Math.min(video.videoWidth,1280);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);
  const stream=canvas.captureStream(30);
@@ -558,10 +566,10 @@ $('renderLocal').addEventListener('click',async()=>{
  if(sourceStream){sourceStream.getAudioTracks().forEach(track=>stream.addTrack(track));}
  if(musicDestination){musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));}
  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
- if(!mime){button.disabled=false;statusEl.textContent='Webbläsaren stöder inte WebM-export.';return;}
+ if(!mime){button.disabled=false;cleanupMusic();statusEl.textContent='Webbläsaren stöder inte WebM-export.';return;}
  const chunks=[];let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});}
- catch(e){button.disabled=false;statusEl.textContent='Kunde inte starta videorenderingen på den här enheten.';return;}
+ catch(e){button.disabled=false;cleanupMusic();statusEl.textContent='Kunde inte starta videorenderingen på den här enheten.';return;}
  let raf=0,stopped=false;
  const draw=()=>{
   if(stopped)return;
@@ -574,12 +582,7 @@ $('renderLocal').addEventListener('click',async()=>{
  recorder.onerror=()=>{stopped=true;cancelAnimationFrame(raf);button.disabled=false;statusEl.textContent='Ett fel uppstod under exporten.';};
  recorder.onstop=()=>{
   stopped=true;cancelAnimationFrame(raf);stream.getTracks().forEach(t=>t.stop());
-  if(musicElement){musicElement.pause();musicElement.removeAttribute('src');musicElement.load();}
-  if(musicSource){try{musicSource.disconnect();}catch(e){}}
-  if(musicGain){try{musicGain.disconnect();}catch(e){}}
-  if(musicDestination)musicDestination.stream.getTracks().forEach(t=>t.stop());
-  if(audioContext){audioContext.close().catch(()=>{});}
-  if(musicUrl)URL.revokeObjectURL(musicUrl);
+  cleanupMusic();
   const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob);
   if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
   download.href=url;download.dataset.url=url;download.hidden=false;
@@ -587,7 +590,7 @@ $('renderLocal').addEventListener('click',async()=>{
   button.disabled=false;video.pause();video.currentTime=0;
  };
  try{video.pause();video.currentTime=0;await new Promise(resolve=>{const done=()=>{video.removeEventListener('seeked',done);resolve();};video.addEventListener('seeked',done,{once:true});if(video.currentTime===0)resolve();});if(audioContext&&audioContext.state==='suspended')await audioContext.resume();if(musicElement){musicElement.currentTime=0;await musicElement.play();}await video.play();recorder.start(250);draw();}
- catch(e){button.disabled=false;stream.getTracks().forEach(t=>t.stop());statusEl.textContent='Kunde inte starta uppspelningen. Tryck på videons play-knapp och försök igen.';}
+ catch(e){button.disabled=false;stream.getTracks().forEach(t=>t.stop());cleanupMusic();statusEl.textContent='Kunde inte starta uppspelningen. Tryck på videons play-knapp och försök igen.';}
 });
 $('videoFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];const video=$('preview');
