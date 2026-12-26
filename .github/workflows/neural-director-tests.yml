@@ -15,7 +15,7 @@ on:
       - "site/neural-motion-engine.js"
       - "site/neural-character-motion.js"
       - "site/neural-character-engine.js"
-      - "site/neural-object-engine.js"
+      - "site/neural-scene-engine.js"\n      - "tests/neural-scene-engine.test.cjs"\n      - "site/neural-object-engine.js"
       - "site/neural-pose-adapter.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
