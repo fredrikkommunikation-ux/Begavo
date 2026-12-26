@@ -168,7 +168,7 @@ musicInput.addEventListener('change',()=>{
  if(file){if(file.size>25*1024*1024){musicInput.value='';status.textContent='Musikfilen får vara högst 25 MB.';return;}musicUrl=URL.createObjectURL(file);status.textContent='Musik vald: '+file.name;}
 });
 $('clear').addEventListener('click',()=>{
- revokeAll();selectedImages=[];imageInput.value='';musicInput.value='';$('prompt').value='';$('confirmContent').checked=false;
+ stopMusicPreview();revokeAll();selectedImages=[];imageInput.value='';musicInput.value='';$('prompt').value='';$('confirmContent').checked=false;
  $('outputPanel').hidden=true;$('output').removeAttribute('src');drawSlots();status.textContent='Projektet är rensat.';setProgress(0,'Väntar på bilder.');
 });
 function loadImage(file){return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>resolve({img,url});img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error('En bild kunde inte läsas. Prova JPG eller PNG.'));};img.src=url;});}
@@ -303,7 +303,7 @@ async function render(){
 }
 createButton.addEventListener('click',async()=>{
  if(createButton.disabled)return;
- createButton.disabled=true;$('outputPanel').hidden=true;status.textContent='Startar mobilens videorenderare…';setProgress(2,'Förbereder fem scener.');
+ createButton.disabled=true;stopMusicPreview();$('outputPanel').hidden=true;status.textContent='Startar mobilens videorenderare…';setProgress(2,'Förbereder fem scener.');
  try{
   const blob=await render();
   if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(blob);
