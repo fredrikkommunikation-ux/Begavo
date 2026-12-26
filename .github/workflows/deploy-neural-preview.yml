@@ -1,0 +1,63 @@
+name: Deploy BEGAVO Neural Engine isolated preview
+
+on:
+  push:
+    branches:
+      - feature/universal-neural-director-dec25
+    paths:
+      - "site/neural-engine.html"
+      - "worker.js"
+      - "wrangler.jsonc"
+      - ".github/workflows/deploy-neural-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-neural-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated test branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify Cloudflare token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || {
+            echo "::error::Missing CLOUDFLARE_API_TOKEN2 secret."
+            exit 1
+          }
+      - name: Build site assets
+        run: |
+          cp global-marketplace.html site/global-marketplace.html
+          cp begavo-indexnow-key.txt site/begavo-indexnow-key.txt
+          node .github/scripts/generate-international-category-pages.mjs
+          cd site && node ../.github/scripts/generate-ad-seo-pages.mjs
+      - name: Deploy separate preview Worker (never production)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+          CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
+        run: npx wrangler deploy --name begavo-neural-preview --compatibility-date 2026-12-04
+      - name: Verify preview URL
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3 4 5 6; do
+            status="$(curl -sS -o /tmp/neural-preview.html -w "%{http_code}" https://begavo-neural-preview.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN || 'workers.dev' }}/neural-engine.html || true)"
+            if [ "$status" = "200" ] && grep -q "BEGAVO" /tmp/neural-preview.html; then
+              echo "PREVIEW_URL=https://begavo-neural-preview.${{ vars.CLOUDFLARE_WORKERS_SUBDOMAIN || 'workers.dev' }}/neural-engine.html" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Preview Worker deployed but public URL verification failed. Check Cloudflare Workers subdomain."
+          exit 1
