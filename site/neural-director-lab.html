@@ -197,7 +197,7 @@ async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none'; setCreationProgress(3,'Startar','Förbereder din idé och ditt material.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
+ const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,1);
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
  const imageFile=imageFiles[0]||null;
  if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
@@ -227,7 +227,7 @@ async function makePlan(){
   },6500);
   let response, payload;
   try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrl:imageDataUrls[0]||''}),signal:controller.signal,cache:'no-store'});
    setCreationProgress(40,'Filmplanen bearbetas','AI-regissören har svarat. Hämtar och kontrollerar de fem scenerna.');
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
@@ -385,24 +385,48 @@ async function generateVideo(audioContext=null){
  if(!lastPlanData||!Array.isArray(lastPlanData.scenes)||lastPlanData.scenes.length!==5){statusEl.textContent='Skapa först en filmplan med exakt fem scener.';return;}
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
+ const file=$('imageFile').files&&$('imageFile').files[0];
+ if(!file){
+  statusEl.textContent='Filmplanen är klar. För AI-video krävs en referensbild och en ansluten videomotor. Ingen betald GPU startas automatiskt.';
+  setCreationProgress(58,'Filmplan klar','Lägg till en referensbild om du vill skicka filmen vidare till en ansluten videomotor.');
+  return;
+ }
  button.disabled=true;
  try{
-  statusEl.textContent='Kontrollerar filmplanen och säkerhetsreglerna…';setCreationProgress(60,'Förbereder AI-scener','Säkerhetskontrollerar materialet före bildgenerering.');
-  const file=$('imageFile').files&&$('imageFile').files[0];
-  const imageDataUrl=file?await imageFileToDataUrl(file):'';
+  statusEl.textContent='Kontrollerar bild och instruktion före videogenerering…';setCreationProgress(60,'Säkerhetskontroll','Kontrollerar bild och instruktion.');
+  const imageDataUrl=await imageFileToDataUrl(file);
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
-  statusEl.textContent='Cloudflare AI skapar fem filmrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';setCreationProgress(65,'Skapar fem AI-bilder','Cloudflare AI arbetar. Framstegen uppdateras när servern lämnar nästa steg.');
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
-  if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
-  statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
-  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
-  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop scener, kamerarörelser och övergångar'+(selectedAudio?' och musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);const url=URL.createObjectURL(blob);
-  output.src=url;output.hidden=false;download.href=url;download.hidden=false;
-  statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film'+(selectedAudio?' med din musik.':' utan musikspår.')+' Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
+  if(!response.ok||!data||!data.jobId)throw new Error((data&&data.error)||'Videomotorn kunde inte starta. Filmplanen finns kvar.');
+  const jobId=encodeURIComponent(data.jobId);
+  statusEl.textContent='Videomotorn har tagit emot jobbet. Väntar på färdig video…';setCreationProgress(64,'Videon skapas','Väntar på att videomotorn ska färdigställa filmen.');
+  let completed=false;
+  for(let attempt=0;attempt<180;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,4000));
+   const poll=await fetch('/api/neural-director/jobs/'+jobId,{cache:'no-store'});
+   const job=await poll.json().catch(()=>null);
+   if(!poll.ok||!job)throw new Error((job&&job.error)||'Kunde inte läsa videokön.');
+   if(job.status==='failed'||job.status==='blocked')throw new Error(job.error||'Videon kunde inte godkännas eller färdigställas.');
+   if(job.status==='completed'){completed=true;break;}
+   statusEl.textContent='Videon bearbetas… status: '+String(job.status||'processing')+'.';
+   setCreationProgress(Math.min(88,65+attempt*.12),'Videon skapas','Säkerhetskontroll av samtliga bildrutor sker innan videon lämnas ut.');
+  }
+  if(!completed)throw new Error('Videomotorn har ännu inte slutfört jobbet. Filmplanen är sparad; försök igen senare.');
+  const videoResponse=await fetch('/api/neural-director/jobs/'+jobId+'/video',{cache:'no-store'});
+  if(!videoResponse.ok)throw new Error('Videon blev inte godkänd i den fullständiga bildrutekontrollen.');
+  const blob=await videoResponse.blob();
+  if(!blob.size)throw new Error('Videomotorn returnerade en tom videofil.');
+  const url=URL.createObjectURL(blob);
+  output.src=url;output.hidden=false;download.href=url;download.download=blob.type.includes('mp4')?'begavo-ai-film.mp4':'begavo-ai-film.webm';download.hidden=false;
+  statusEl.textContent='Klart! Videon är färdigrenderad och godkänd bildruta för bildruta.';
+  setCreationProgress(100,'100 % – filmen är klar','Videon är färdig och kan spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
- }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Videon kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och de fem AI-scenerna är sparade i studion. Försök igen efter att felet åtgärdats.');}
- finally{button.disabled=false;}
+ }catch(error){
+  const reason=error&&error.message?String(error.message):'Okänt renderingsfel';
+  statusEl.textContent='Videon kunde inte färdigställas: '+reason;
+  setCreationProgress(58,'Filmplanen är sparad','Du kan fortsätta arbeta med filmplanen. '+reason);
+ }finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{
  let audioContext=null;
@@ -426,6 +450,52 @@ $('mic').addEventListener('click',()=>{
  recognition.onerror=()=>{status.textContent='Mikrofonen kunde inte starta. Kontrollera webbläsarens mikrofontillstånd.';};
  recognition.onend=()=>{$('mic').textContent='🎙️ Prata in';recognition=null;};
  recognition.start();
+});
+
+
+let logoRecognition=null;
+function logoEscape(value){
+ return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
+}
+function buildLogoSvg(description){
+ const prompt=String(description||'').trim();
+ const named=prompt.match(/(?:namn|text|ordmärke)\\s*[:=]\\s*["“]?([^"”\\n,.;]{1,32})/i);
+ const brand=(named&&named[1]?named[1]:'BEGAVO').trim().slice(0,28);
+ const lower=prompt.toLowerCase();
+ const color=/silver|silverfärgad|silvergrå/.test(lower)?'#c7d0d9':/blå|blue|navy/.test(lower)?'#78aee8':/röd|red/.test(lower)?'#e56e68':/grön|green/.test(lower)?'#80c7a2':'#e7bd70';
+ const symbol=/flyg|vinge|aircraft|jet|flygbolag/.test(lower)
+  ? '<path d="M92 18 115 64 169 78 169 92 116 87 101 125 86 125 94 86 48 98 37 88 87 68Z" fill="url(#g)"/><path d="M93 70 119 83 92 96 75 91Z" fill="#ffffff" opacity=".38"/>'
+  : '<path d="M102 20 119 70 169 88 119 106 102 156 85 106 35 88 85 70Z" fill="url(#g)"/><circle cx="102" cy="88" r="13" fill="#10151b"/>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 190" role="img" aria-label="Logotyp '+logoEscape(brand)+'"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff2cf"/><stop offset=".48" stop-color="'+color+'"/><stop offset="1" stop-color="#9b713b"/></linearGradient></defs><rect width="760" height="190" rx="22" fill="#0b1016"/><g transform="translate(22 16)">'+symbol+'</g><text x="220" y="112" fill="#f3f5f7" font-family="Arial,sans-serif" font-size="66" font-weight="800" letter-spacing="3">'+logoEscape(brand)+'</text><path d="M222 133H690" stroke="'+color+'" stroke-width="4" stroke-linecap="round" opacity=".8"/></svg>';
+}
+$('makeLogo').addEventListener('click',()=>{
+ const prompt=$('logoIdea').value.trim();
+ if(!prompt){$('logoStatus').textContent='Beskriv logotypen först, eller skriv ett namn och en stil.';return;}
+ if(isBlocked(prompt)){$('logoStatus').textContent='Den här beskrivningen kan inte användas.';warning.style.display='block';return;}
+ const svg=buildLogoSvg(prompt);
+ $('logoArtwork').innerHTML=svg;
+ $('logoPreview').style.display='block';
+ $('logoStatus').textContent='Logotypen är skapad lokalt. Du kan ladda ner den som SVG utan GPU eller betald tjänst.';
+ $('downloadLogo').dataset.svg=svg;
+});
+$('downloadLogo').addEventListener('click',()=>{
+ const svg=$('downloadLogo').dataset.svg;
+ if(!svg){$('logoStatus').textContent='Skapa en logotyp först.';return;}
+ const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download='begavo-logotyp.svg';document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('logoMic').addEventListener('click',()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$('logoStatus').textContent='Taligenkänning stöds inte i den här webbläsaren. Skriv i rutan i stället.';return;}
+ if(logoRecognition){logoRecognition.stop();logoRecognition=null;$('logoMic').textContent='🎙️ Prata';return;}
+ logoRecognition=new SR();logoRecognition.lang='sv-SE';logoRecognition.interimResults=true;logoRecognition.continuous=false;
+ logoRecognition.onstart=()=>{$('logoMic').textContent='⏹ Stoppa';$('logoStatus').textContent='Lyssnar på din logotypidé…';};
+ logoRecognition.onresult=event=>{let words='';for(let i=event.resultIndex;i<event.results.length;i++)words+=event.results[i][0].transcript+' ';$('logoIdea').value=( $('logoIdea').value+' '+words).trim();};
+ logoRecognition.onerror=()=>{$('logoStatus').textContent='Mikrofonen kunde inte starta. Kontrollera mikrofontillståndet.';};
+ logoRecognition.onend=()=>{$('logoMic').textContent='🎙️ Prata';logoRecognition=null;};
+ logoRecognition.start();
 });
 
 const looks={
