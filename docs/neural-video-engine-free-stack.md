@@ -16,25 +16,30 @@ Build a BEGAVO-owned image-to-video workflow: the user describes an action (or d
 5. **Safety gate:** prompt moderation before model inference; input-image moderation before image conditioning; generated-frame moderation before preview, export, or publication. Fail closed if moderation errors, times out, or returns an uncertain result. Do not treat keyword filters or client-side heuristics as image moderation.
 6. **Resource limits:** queue jobs, cap duration/resolution/frame count, set per-user concurrency limits, and automatically reject jobs when the free compute quota is exhausted. Never silently incur paid GPU/API costs.
 
-## Mobile-first free GPU test
-A Colab notebook has been added at `notebooks/begavo-free-gpu-engine.ipynb`. It is designed to open in a phone browser and run in Colab's temporary free GPU runtime. It installs DiffSynth-Studio, obtains Wan 2.2 TI2V-5B through ModelScope, accepts a test image, and attempts a short 832×480 render. It uses a safe fixed moped prompt and downloads the MP4 to the phone. The notebook is an experimental bootstrap, not a deployed BEGAVO service; it has not yet been executed end-to-end in a live Colab GPU session.
+## Strict infrastructure boundary: Cloudflare only
 
-Colab explicitly states that free GPU availability and limits fluctuate and are not guaranteed. The notebook must never select a paid plan or purchase compute. A session can end and the user may need to start again. See the [Colab resource limits](https://research.google.com/colaboratory/faq.html).
+The active BEGAVO requirements are:
+- Cloudflare is the only hosted runtime.
+- No Hugging Face, Google Colab, rented GPU, external inference host, or paid video API.
+- No model may be activated unless its actual inference price and free allowance are verified and the owner explicitly approves any cost.
+- The Worker must fail closed when no qualifying free video model is available. It must never fall back to a paid provider.
 
-The Wan 2.2 TI2V-5B reference implementation supports image-to-video and 720p/24 fps, while the notebook deliberately starts at a smaller resolution and frame count. DiffSynth-Studio provides disk/CPU/GPU offload and quantization options for limited VRAM. A free T4/P100 may still fail because of VRAM, disk, RAM, package compatibility, or runtime quota; treat the notebook as a hardware experiment rather than a promise of successful rendering.
+The earlier Colab notebook and standalone GPU-worker experiment are not part of the approved deployment path. They must not be deployed, linked from the Studio, or treated as an available service. They are retained only as historical research artifacts until removed in a separate cleanup.
 
-## Honest infrastructure constraint
-A genuine diffusion-based video model cannot be hosted for free by a static website or run reliably on an ordinary phone browser. The official Wan 2.2 TI2V-5B example describes a single-GPU 720p run requiring at least 24 GB VRAM. Until BEGAVO has access to a permitted GPU worker, a Colab notebook is only a temporary test route; it is not a permanent server. The current local 2.5D animation remains the only browser-only fallback. Do not label it as AI-generated video.
+## Current model availability finding (2026-12-26)
+
+Cloudflare's model catalog currently lists xAI Grok Imagine Video, which can generate video from text and image inputs with synchronized dialogue, sound effects, and music. However, Cloudflare lists it as a third-party xAI model priced at $0.05 per second by default and $0.07 per second at 720p. This does not satisfy BEGAVO's no-cost requirement, so it must not be enabled or called.
+
+Cloudflare Workers AI has a daily free Neurons allocation, but that does not make every third-party model free. Model-specific pricing and billing requirements take precedence. The existence of a Workers AI binding is not proof that a video request is free.
 
 ## Delivery sequence
-- [x] Keep the existing local prototype isolated and clearly labelled.
-- [x] Add fail-closed client gates for image use, director image/prompt requests, and full-video export; server moderation endpoint remains to be implemented and verified.
-- [x] Add a provider-neutral Worker job API for image-to-video generation and polling. It remains disabled until a free, trusted GPU adapter is configured.
-- [x] Add a mobile-oriented Colab notebook for a free-GPU feasibility test (not yet run end-to-end).
-- [ ] Execute the notebook on an actually assigned free GPU; record GPU model, VRAM, disk use, model download result, render result and elapsed time.
-- [ ] Verify Wan 2.2 TI2V-5B checkpoint and dependency licenses; record exact hashes and notices.
-- [ ] Add automated tests for prompt/image moderation failures, timeouts, quota exhaustion, and output moderation.
-- [ ] Enable real generation only after a free, permitted GPU worker is available and the full safety/test suite passes.
+- [x] Keep story-driven planning independent of a fixed scene count.
+- [x] Keep the local film compositor separate from video generation; it may join genuine clips but must never label still-image motion as AI video.
+- [x] Keep full-frame output moderation fail-closed.
+- [x] Keep the video-generation status explicitly unavailable while no qualifying model is configured.
+- [ ] Find and verify a genuinely free, Cloudflare-hosted native video model whose license and daily quota permit BEGAVO use.
+- [ ] Only after verification, implement and test the model adapter with strict per-day usage caps and no paid fallback.
+- [ ] Verify prompt moderation, reference-image moderation, every generated video frame, timeout handling, and quota exhaustion before enabling preview or export.
 
 ## Rollout rules
 This is a draft development plan only. No production deployment, paid subscription, paid inference, or merge is authorized by this document.
