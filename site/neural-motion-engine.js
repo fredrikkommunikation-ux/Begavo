@@ -7,7 +7,7 @@
   'use strict';
   const clamp = (n, min, max) => Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : min;
   const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
-  const words = (value) => String(value || '').toLocaleLowerCase('sv-SE');
+  const words = (value) => String([value?.action,value?.camera,value?.renderPrompt,value?.effects,value?.sound,...(value?.activeEvents||[]).flatMap(e=>[e.subject,e.action,e.interaction,e.soundCue])].join(' ')).toLocaleLowerCase('sv-SE');
   const hash = (n) => {
     const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
     return x - Math.floor(x);
