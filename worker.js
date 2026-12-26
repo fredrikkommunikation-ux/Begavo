@@ -393,12 +393,32 @@ export default {
       const scenes = Array.isArray(body?.scenes) ? body.scenes : [];
       if (scenes.length < 1 || scenes.length > 24) return json({ error: "Filmplanen måste innehålla mellan 1 och 24 berättelsestyrda sekvenser." }, 400);
       const cleanScenes = scenes.map((scene, index) => ({
-        title: String(scene?.title || "Scen " + (index + 1)).slice(0, 120),
+        title: String(scene?.title || "Sekvens " + (index + 1)).slice(0, 120),
+        durationSeconds: Math.max(1, Math.min(60, Number(scene?.durationSeconds) || 5)),
         renderPrompt: String(scene?.renderPrompt || "").trim().slice(0, 1800),
-        negativePrompt: String(scene?.negativePrompt || "").trim().slice(0, 500)
+        negativePrompt: String(scene?.negativePrompt || "").trim().slice(0, 500),
+        events: (Array.isArray(scene?.events) ? scene.events : []).slice(0, 12).map(event => ({
+          subject: String(event?.subject || "").trim().slice(0, 100),
+          action: String(event?.action || "").trim().slice(0, 240),
+          interaction: String(event?.interaction || "").trim().slice(0, 180),
+          soundCue: String(event?.soundCue || "").trim().slice(0, 180)
+        })).filter(event => event.subject && event.action),
+        motionTracks: (Array.isArray(scene?.motionTracks) ? scene.motionTracks : []).slice(0, 12).map(track => ({
+          subjectId: String(track?.subjectId || "").trim().slice(0, 48),
+          subject: String(track?.subject || "").trim().slice(0, 100),
+          action: String(track?.action || "").trim().slice(0, 240),
+          bodyLanguage: String(track?.bodyLanguage || "").trim().slice(0, 180),
+          facialExpression: String(track?.facialExpression || "").trim().slice(0, 180),
+          handAction: String(track?.handAction || "").trim().slice(0, 180),
+          gaze: String(track?.gaze || "").trim().slice(0, 120)
+        })).filter(track => track.subject && track.action)
       }));
       if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Varje sekvens måste ha en renderingsprompt." }, 400);
-      if (cleanScenes.some(scene => blocked(scene.renderPrompt))) return json({ error: "En scen stoppades av BEGAVO:s innehållskontroll." }, 422);
+      if (cleanScenes.some(scene => blocked([
+        scene.title, scene.renderPrompt,
+        ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
+        ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
+      ].join("\\n")))) return json({ error: "En sekvens stoppades av BEGAVO:s innehållskontroll." }, 422);
 
       // Generate story-driven Cloudflare AI keyframes. Each input and each output
       // is checked before release. This is still image-keyframe generation, not native video AI.
@@ -406,7 +426,12 @@ export default {
       try {
         for (let index = 0; index < cleanScenes.length; index++) {
           const scene = cleanScenes[index];
-          const sceneVerdict = await moderateText(scene.renderPrompt, env);
+          const sceneSafetyText = [
+            scene.renderPrompt,
+            ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
+            ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
+          ].filter(Boolean).join("\\n");
+          const sceneVerdict = await moderateText(sceneSafetyText, env);
           if (!sceneVerdict.approved) return json({
             error: sceneVerdict.unavailable
               ? "Säkerhetskontrollen är inte tillgänglig. Ingen scen genererades."
@@ -416,8 +441,10 @@ export default {
           const promptText = [
             "Create one cinematic film keyframe for sequence " + (index + 1) + " of " + cleanScenes.length + ".",
             scene.renderPrompt,
+            scene.motionTracks.length ? "Actor performance direction: " + scene.motionTracks.map(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze].filter(Boolean).join(", ")).join("; ") : "",
+            scene.events.length ? "Synchronized scene events: " + scene.events.map(event => [event.subject, event.action, event.interaction].filter(Boolean).join(", ")).join("; ") : "",
             scene.negativePrompt ? "Avoid: " + scene.negativePrompt : "",
-            "Photorealistic coherent film frame, no captions, no watermark."
+            "Photorealistic coherent film keyframe, preserve cast identity, natural anatomy, no captions, no watermark."
           ].filter(Boolean).join("\n");
           const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
             prompt: promptText.slice(0, 2048),
