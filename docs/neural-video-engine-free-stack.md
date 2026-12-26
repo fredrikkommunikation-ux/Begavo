@@ -28,8 +28,8 @@ BEGAVO's creator flow should turn one plain-language idea into a coherent film: 
 - Never configure or call `NEURAL_VIDEO_API_URL` or `NEURAL_VIDEO_API_KEY`. These legacy names are inert and must not enable an external job service.
 - If a qualifying native video model is not demonstrably included in the no-cost allowance, leave native video disabled and return a clear unavailable response. Never fall back to a paid provider.
 
-## Cloudflare model availability check — 2026-12-26
-The current Cloudflare catalog search found third-party video models including PixVerse v6 and v5.6. Their published prices are charged per second (for example, v6 lists $0.025/sec at 360p and $0.06/sec at 720p with audio). These are not eligible for BEGAVO's free-only rule and must not be enabled.
+## Cloudflare model availability check — 2026-12-26 (catalog rechecked)
+The current Cloudflare catalog now lists several genuine third-party video models, including `black-forest-labs/flux-3-video`, `xai/grok-imagine-video`, `alibaba/wan-3.0`, `runwayml/gen-4.5`, and Google's Veo/Gemini video models. These are provider-backed third-party models, not evidence of a free native Cloudflare model. Runway Gen-4.5 publishes a per-second price; other providers also have model-specific pricing/terms. The Workers AI free allowance of 10,000 Neurons/day does not establish that third-party video provider calls are included. None may be activated under BEGAVO's free-only rule without a model-specific written zero-cost entitlement and quota verification.
 
 Cloudflare Workers AI pricing currently documents 10,000 Neurons per day on the Free plan, with paid usage above that requiring Workers Paid. The daily allowance applies to eligible Workers AI usage; it does not make third-party video models free. Check the current model page and pricing again before any future change.
 
@@ -38,7 +38,7 @@ Cloudflare Workers AI pricing currently documents 10,000 Neurons per day on the 
 - [x] Separate local compositor from native video generation.
 - [x] Keep native video status explicitly unavailable when no eligible model is configured.
 - [x] Keep video moderation fail-closed; do not approve exports without all-frame coverage.
-- [ ] Find a genuinely no-cost, Cloudflare-hosted native video model whose exact inference use is covered by the free allowance.
+- [ ] Find a genuinely no-cost, Cloudflare-hosted native video model whose exact inference use is covered by the free allowance. Rechecked 2026-12-26: no qualifying model found; current catalog video models are third-party/provider-priced.
 - [ ] Only after verification, implement a Cloudflare-only adapter with strict daily caps and no paid fallback.
 - [ ] Implement real human/object motion with coherent identity, anatomy, hands and facial performance; validate against real test clips.
 - [ ] Implement real event-driven audio, dialogue, laughter and lip sync.
@@ -46,3 +46,11 @@ Cloudflare Workers AI pricing currently documents 10,000 Neurons per day on the 
 
 ## Rollout
 This remains isolated development work. No production deployment, merge, paid service, paid inference, or account upgrade is authorized. Keep the preview environment separate until the owner explicitly approves a verified release.
+
+
+## Native video engine architecture checkpoint — 2026-12-26
+- The Studio already has a clip compositor that accepts one genuine video clip per planned sequence and joins them into a single WebM with optional uploaded audio.
+- The Worker currently returns approved still-image keyframes only; it does not return generated video clips. Its legacy job route returns 503 and does not call external endpoints.
+- The next implementation step is a provider adapter that returns genuine clip URLs/blobs to the existing compositor, with per-sequence prompt continuity, bounded durations, timeout/cancellation, and full-frame moderation before any clip is exposed.
+- Do not wire a paid model merely because it appears in the Cloudflare catalog. Until a truly free model is confirmed, the engine must fail clearly rather than silently substitute a keyframe slideshow.
+- Real human motion, consistent faces/hands, synchronized natural audio, and all-frame moderation remain acceptance requirements, not completed features.
