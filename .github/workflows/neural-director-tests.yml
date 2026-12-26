@@ -17,6 +17,7 @@ on:
       - "site/neural-director-lab.html"
       - "tests/neural-director-worker.test.mjs"
       - "tests/begavo-neural-director.test.cjs"
+      - "tests/neural-motion-engine.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
@@ -57,6 +58,8 @@ jobs:
         run: node --check site/neural-video-engine.js
       - name: Parse-check BEGAVO free motion engine
         run: node --check site/neural-motion-engine.js
+      - name: Test BEGAVO free motion engine
+        run: node --test tests/neural-motion-engine.test.cjs
       - name: Parse-check BEGAVO Video Studio editor
         run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
