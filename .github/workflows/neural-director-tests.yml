@@ -3,6 +3,7 @@ name: BEGAVO Neural Video Engine checks
 on:
   push:
     branches:
+      - main
       - "feature/neural-director-*"
     paths:
       - "site/begavo-neural-director.js"
