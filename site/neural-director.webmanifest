@@ -1,0 +1,21 @@
+{
+  "id": "/neural-director-lab.html",
+  "name": "BEGAVO Neural Director",
+  "short_name": "BEGAVO Studio",
+  "description": "Skapa film med BEGAVO Neural Director.",
+  "lang": "sv-SE",
+  "start_url": "/neural-director-lab.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b0e",
+  "theme_color": "#090b0e",
+  "icons": [
+    {
+      "src": "/neural-director-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
