@@ -35,7 +35,7 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <div class="actions" style="margin-top:8px"><button id="speak" type="button" aria-label="Prata in annonsen">🎙️ Prata in</button><span class="hint" id="speechStatus">Tryck på mikrofonen och säg vad du vill skapa.</span></div>
 
 <label for="images">Lägg till produktbilder</label>
-<input id="images" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+<input id="images" type="file" accept="image/*" multiple>
 <p class="hint">Välj 1–5 bilder. Har du färre än fem återanvänds den sista bilden så filmen alltid får exakt fem scener. Bilderna stannar i din webbläsare.</p>
 <div id="sceneGrid" class="grid" aria-live="polite">
 <div class="scene"><img alt="Scen 1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 1%3C/text%3E%3C/svg%3E"><div>SCEN 1</div></div><div class="scene"><img alt="Scen 2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 2%3C/text%3E%3C/svg%3E"><div>SCEN 2</div></div><div class="scene"><img alt="Scen 3" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 3%3C/text%3E%3C/svg%3E"><div>SCEN 3</div></div><div class="scene"><img alt="Scen 4" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 4%3C/text%3E%3C/svg%3E"><div>SCEN 4</div></div><div class="scene"><img alt="Scen 5" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 5%3C/text%3E%3C/svg%3E"><div>SCEN 5</div></div>
@@ -102,7 +102,7 @@ function drawSlots(){
   const file=selectedImages[Math.min(i,selectedImages.length-1)];
   const card=document.createElement('div');card.className='scene';
   const img=document.createElement('img');img.alt='Förhandsvisning scen '+(i+1);
-  if(file){const url=URL.createObjectURL(file);objectUrls.push(url);img.src=url;}
+  if(file){const url=URL.createObjectURL(file);objectUrls.push(url);img.onload=()=>{if(i===0)status.textContent=selectedImages.length+' bild(er) inlästa och redo.';};img.onerror=()=>{status.textContent='Bilden '+file.name+' kunde inte visas. Prova att spara den som JPG eller PNG.';};img.src=url;}
   else img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320"%3E%3Crect width="240" height="320" fill="%23131a21"/%3E%3Ctext x="120" y="165" text-anchor="middle" fill="%23808b96" font-size="22"%3EScen '+(i+1)+'%3C/text%3E%3C/svg%3E';
   const caption=document.createElement('div');caption.textContent='SCEN '+(i+1)+(file&&i>=selectedImages.length?' · återanvänd':'');
   card.append(img,caption);grid.append(card);
@@ -155,7 +155,7 @@ imageInput.addEventListener('change',()=>{
  objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];
  const files=Array.from(imageInput.files||[]);
  if(files.length>5){status.textContent='Välj högst fem bilder.';imageInput.value='';selectedImages=[];drawSlots();return;}
- if(files.some(file=>!/^image\/(jpeg|png|webp|avif)$/.test(file.type))){status.textContent='Välj JPG, PNG, WebP eller AVIF-bilder.';selectedImages=[];drawSlots();return;}
+ if(files.some(file=>file.type&&!file.type.startsWith('image/'))){status.textContent='En eller flera filer känns inte igen som bilder. Prova JPG eller PNG.';selectedImages=[];drawSlots();return;}
  if(files.some(file=>file.size>12*1024*1024)){status.textContent='Varje bild får vara högst 12 MB.';selectedImages=[];drawSlots();return;}
  selectedImages=files;drawSlots();
  status.textContent=files.length?files.length+' bild(er) valda – filmen får exakt fem scener.':'Välj minst en bild.';
