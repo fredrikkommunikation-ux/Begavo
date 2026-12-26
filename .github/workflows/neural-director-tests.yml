@@ -69,16 +69,20 @@ jobs:
           import json
           from pathlib import Path
           notebook = json.loads(Path("notebooks/begavo-free-gpu-engine.ipynb").read_text())
-          scan = "".join(notebook["cells"][8].get("source", []))
+          generate = "".join(notebook["cells"][8].get("source", []))
           download = "".join(notebook["cells"][9].get("source", []))
-          assert "worker_base + '/api/neural-director/moderate'" in scan
-          assert "scanned_frames += 1" in scan
-          assert "if scanned_frames != 49" in scan
-          assert "video_approved = True" in scan
-          assert scan.index("video_approved = True") < scan.index("display(Video")
-          assert "video_approved" in download
-          assert "opencv-python-headless" in "".join(notebook["cells"][3].get("source", []))
-          print("Every generated frame is moderated before preview/download")
+          required_checks = [
+              "moderation.get('approved') is not True",
+              "moderation.get('coverage') != 'all_frames'",
+              "moderation.get('scannedFrames') != 49",
+          ]
+          for check in required_checks:
+              assert check in generate, f"Missing mandatory output moderation check: {check}"
+          assert generate.index("moderation.get('scannedFrames') != 49") < generate.index("video_response = requests.get")
+          assert "save_job_state('approved'" in generate
+          assert "get('status') != 'approved'" in download
+          assert "files.download(str(OUTPUT_VIDEO))" in download
+          print("The notebook verifies approval of all 49 frames before saving or downloading the MP4")
           PY
       - name: Validate GPU worker frame-by-frame moderation
         run: |
