@@ -126,8 +126,11 @@ class WorkerRuntime:
         )
 
     def execute_one(self) -> str:
-        telemetry = self.telemetry_sampler() or {}
-        self._post("/v1/gpu/heartbeat", telemetry)
+        telemetry = self.telemetry_sampler()
+        heartbeat = {"gpuTelemetryAvailable": telemetry is not None}
+        if telemetry is not None:
+            heartbeat.update(telemetry)
+        self._post("/v1/gpu/heartbeat", heartbeat)
         leased = self._post("/v1/gpu/lease", {})
         task = leased.get("task")
         if task is None:
