@@ -157,6 +157,24 @@ def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None
         def do_POST(self):
             path = urlparse(self.path).path
             try:
+                if path == "/v1/admin/jobs":
+                    if not admin_token:
+                        self._send(404, {"error": "Not found."})
+                        return
+                    if self._limited("admin:jobs", 12):
+                        return
+                    authorization = self.headers.get("Authorization", "")
+                    supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
+                    if not supplied or not secrets.compare_digest(supplied, admin_token):
+                        self._send(403, {"error": "Administrator authentication required."})
+                        return
+                    data = self._json()
+                    task_ids = coordinator.enqueue_batch(
+                        job_id=data.get("jobId"), tasks=data.get("tasks"))
+                    self._send(202, {"jobId": data.get("jobId"), "queued": len(task_ids),
+                                     "taskIds": task_ids})
+                    return
+
                 if path == "/v1/gpu/enroll":
                     # Enrollment secret is required as well; this limits brute-force attempts.
                     if self._limited("enroll:" + self.client_address[0], 5):
