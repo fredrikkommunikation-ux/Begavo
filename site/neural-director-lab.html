@@ -43,9 +43,12 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <div class="status" id="imageStatus" aria-live="polite">Välj minst en bild för att börja.</div>
 
 
-<label for="music">Lägg till musik (valfritt)</label>
+<label for="musicTrack">Välj musik från BEGAVO:s musikbank</label>
+<select id="musicTrack"><option value="0">Laddar musikbanken…</option></select>
+<div class="actions" style="margin-top:8px"><button id="previewMusic" type="button">▶ Förhandslyssna</button><button id="stopMusic" type="button">■ Stoppa</button><span class="hint" id="musicStatus">50 originalinstrumentala musikteman · gratis att använda i dina egna annonser.</span></div>
+<label for="music" style="margin-top:14px">Eller ladda upp egen musik</label>
 <input id="music" type="file" accept="audio/*">
-<p class="hint">MP3, M4A, WAV eller annan ljudfil som din mobil kan spela upp. Musiken mixas in i videon.</p>
+<p class="hint">Väljer du en egen ljudfil används den i stället för musikbankens spår. Inbyggd musik skapas lokalt i mobilen och kräver ingen extern tjänst.</p>
 
 
 <label>Välj annonsformat och tempo</label>
@@ -77,6 +80,20 @@ const $=id=>document.getElementById(id);
 const imageInput=$('images'),musicInput=$('music'),createButton=$('create'),status=$('status'),progress=$('progress'),progressText=$('progressText');
 let selectedImages=[],objectUrls=[],musicUrl='',outputUrl='';
 const slots=5;
+const musicTitles=[
+["Golden Arrival","Cinematic"],["Luxury Motion","Luxury"],["Coastal Drive","Cinematic"],["Modern Prestige","Luxury"],["Bright Future","Corporate"],
+["Urban Pulse","Electronic"],["Electric Horizon","Electronic"],["Neon Momentum","Electronic"],["Digital Dreams","Electronic"],["Future Forward","Corporate"],
+["Pure Elegance","Luxury"],["Velvet Lounge","Luxury"],["Diamond Glow","Luxury"],["Silk & Gold","Luxury"],["Grand Entrance","Cinematic"],
+["Open Road","Automotive"],["Engine & Energy","Automotive"],["Midnight Motor","Automotive"],["Fast Lane","Automotive"],["Road to Freedom","Automotive"],
+["Fresh Start","Upbeat"],["Good Things Ahead","Upbeat"],["Sunny Side","Upbeat"],["Happy Days","Upbeat"],["Feel the Moment","Upbeat"],
+["Soft Focus","Calm"],["Quiet Luxury","Calm"],["Piano Morning","Piano"],["Gentle Promise","Piano"],["Still Waters","Calm"],
+["Bold Ambition","Corporate"],["Clear Vision","Corporate"],["Business Class","Corporate"],["Next Chapter","Corporate"],["Inspire More","Corporate"],
+["Island Escape","Travel"],["Summer Horizon","Travel"],["Ocean Breeze","Travel"],["Wanderlust","Travel"],["Sunset Boulevard","Travel"],
+["Acoustic Heart","Acoustic"],["Warm Memories","Acoustic"],["Hopeful Steps","Acoustic"],["Dream Bigger","Cinematic"],["Epic Reveal","Cinematic"],
+["Minimal Chic","Minimal"],["Clean Lines","Minimal"],["Soft Confidence","Minimal"],["Momentum","Electronic"],["The Grand Finale","Cinematic"]
+];
+const musicTracks=musicTitles.map((item,i)=>({id:i,name:item[0],genre:item[1],bpm:[92,108,116,100,124,112,120,128,104,118][i%10],root:[48,50,53,55,57,45,52,47,43,50][i%10],minor:[1,3,5,6,8,9,11].includes(i%12),wave:i%3===0?'triangle':i%3===1?'sine':'sawtooth'}));
+let previewContext=null,previewTimer=null,previewStart=0,musicScheduler=null;
 function setProgress(value,label){progress.value=Math.max(0,Math.min(100,value));progressText.textContent=Math.round(progress.value)+' % · '+label;}
 function revokeAll(){objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl='';if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl='';}
 function drawSlots(){
@@ -103,6 +120,37 @@ speakButton.addEventListener('click',()=>{
  recognition.onend=()=>{speakButton.disabled=false;if(speechStatus.textContent==='Lyssnar… prata nu.')speechStatus.textContent='Tal infogat i rutan. Du kan redigera texten.';};
  try{recognition.start();}catch(e){speakButton.disabled=false;speechStatus.textContent='Mikrofonen kunde inte starta. Försök igen.';}
 });
+function fillMusicBank(){
+ const select=$('musicTrack');select.innerHTML='';
+ musicTracks.forEach(track=>{const option=document.createElement('option');option.value=String(track.id);option.textContent=String(track.id+1).padStart(2,'0')+' · '+track.name+' — '+track.genre;select.append(option);});
+}
+function stopMusicPreview(){
+ if(previewTimer){clearInterval(previewTimer);previewTimer=null;}
+ if(previewContext){previewContext.close().catch(()=>{});previewContext=null;}
+ $('musicStatus').textContent='Förhandslyssningen är stoppad.';
+}
+function playMusicPreview(){
+ stopMusicPreview();
+ const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx){$('musicStatus').textContent='Ljud stöds inte i den här webbläsaren.';return;}
+ previewContext=new Ctx();const track=musicTracks[Number($('musicTrack').value)||0];
+ const dest=previewContext.destination;let next=previewContext.currentTime+.08,step=0;
+ const scale=track.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],progression=[0,5,7,3];
+ const tone=(freq,time,dur,wave,vol,filter)=>{const osc=previewContext.createOscillator(),gain=previewContext.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq,time);if(filter){const f=previewContext.createBiquadFilter();f.type='lowpass';f.frequency.value=filter;osc.connect(f);f.connect(gain);}else osc.connect(gain);gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(vol,time+.025);gain.gain.exponentialRampToValueAtTime(.0001,time+dur);gain.connect(dest);osc.start(time);osc.stop(time+dur+.04);};
+ const beat=60/track.bpm;
+ const schedule=()=>{while(next<previewContext.currentTime+.18){const pos=step%16,bar=Math.floor(pos/4),beatInBar=pos%4,root=track.root+progression[bar]*1;
+  if(beatInBar===0||beatInBar===2)tone(48, next,.22,'sine',.14);
+  if(beatInBar===1||beatInBar===3)tone(145,next,.10,'triangle',.035);
+  tone(900+(step%2)*180,next,.035,'square',.009);
+  if(beatInBar===0){[0,2,4].forEach((n,j)=>tone(110*Math.pow(2,(root-45+scale[n])/12),next,beat*1.85,j===0?'sawtooth':'triangle',.025,850));}
+  const note=scale[(pos*3+bar)%scale.length];tone(220*Math.pow(2,(root-45+note)/12),next,beat*.68,track.wave,.038,1800);
+  if(pos%2===0)tone(55*Math.pow(2,(root-45)/12),next,beat*.8,'sine',.075,400);
+  next+=beat;step++;
+ }};
+ schedule();previewTimer=setInterval(schedule,50);$('musicStatus').textContent='Spelar: '+track.name+' · '+track.bpm+' BPM. Tryck Stoppa när du vill.';
+}
+$('previewMusic').addEventListener('click',playMusicPreview);
+$('stopMusic').addEventListener('click',stopMusicPreview);
+$('musicTrack').addEventListener('change',()=>{if(previewContext)playMusicPreview();});
 imageInput.addEventListener('change',()=>{
  objectUrls.forEach(url=>URL.revokeObjectURL(url));objectUrls=[];
  const files=Array.from(imageInput.files||[]);
@@ -168,6 +216,21 @@ function drawScene(ctx,img,w,h,index,local,elapsed,prompt,format){
  // A subtle animated progress line makes the five-part sequence feel intentional.
  ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(w*.075,h*.94,w*.85,3);ctx.fillStyle=accent;ctx.fillRect(w*.075,h*.94,w*.85*((index+local)/slots),3);
 }
+function startGeneratedMusic(ctx,destination,track){
+ const beat=60/track.bpm,scale=track.minor?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11],progression=[0,5,7,3];
+ let next=ctx.currentTime+.08,step=0;
+ const tone=(freq,time,dur,wave,vol,filter)=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq,time);if(filter){const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=filter;osc.connect(f);f.connect(gain);}else osc.connect(gain);gain.gain.setValueAtTime(.0001,time);gain.gain.exponentialRampToValueAtTime(vol,time+.025);gain.gain.exponentialRampToValueAtTime(.0001,time+dur);gain.connect(destination);osc.start(time);osc.stop(time+dur+.04);};
+ const schedule=()=>{while(next<ctx.currentTime+.22){const pos=step%16,bar=Math.floor(pos/4),beatInBar=pos%4,root=track.root+progression[bar];
+  if(beatInBar===0||beatInBar===2)tone(48,next,.22,'sine',.12);
+  if(beatInBar===1||beatInBar===3)tone(145,next,.10,'triangle',.03);
+  tone(1000+(step%2)*180,next,.03,'square',.006);
+  if(beatInBar===0)[0,2,4].forEach((n,j)=>tone(110*Math.pow(2,(root-45+scale[n])/12),next,beat*1.8,j===0?'sawtooth':'triangle',.018,850));
+  const note=scale[(pos*3+bar)%scale.length];tone(220*Math.pow(2,(root-45+note)/12),next,beat*.65,track.wave,.028,1800);
+  if(pos%2===0)tone(55*Math.pow(2,(root-45)/12),next,beat*.8,'sine',.06,400);
+  next+=beat;step++;
+ }};
+ schedule();musicScheduler=setInterval(schedule,50);
+}
 function pickMime(){return ['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));}
 async function render(){
  if(!selectedImages.length)throw new Error('Välj minst en bild.');
@@ -181,14 +244,20 @@ async function render(){
  const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
  const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Videoytan kunde inte starta.');
  const stream=canvas.captureStream(24);
- const musicFile=musicInput.files&&musicInput.files[0];
+ const musicFile=musicInput.files&&musicInput.files[0];\n const musicTrack=musicTracks[Number($('musicTrack').value)||0];
  if(musicFile){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass)throw new Error('Ljudmixning stöds inte i den här webbläsaren.');
   audioContext=new AudioContextClass();audio=new Audio(musicUrl);audio.loop=true;audio.preload='auto';
   audioDestination=audioContext.createMediaStreamDestination();audioSource=audioContext.createMediaElementSource(audio);
-  audioSource.connect(audioDestination);audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+  audioSource.connect(audioDestination);
+ }else{
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContextClass)throw new Error('Ljudmixning stöds inte i den här webbläsaren.');
+  audioContext=new AudioContextClass();audioDestination=audioContext.createMediaStreamDestination();
+  startGeneratedMusic(audioContext,audioDestination,musicTrack);
  }
+ audioDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  const mime=pickMime();if(!mime)throw new Error('Webbläsaren saknar stöd för WebM-export.');
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});}
@@ -217,7 +286,7 @@ async function render(){
   raf=requestAnimationFrame(frame);
  }
  try{
-  if(audio){if(audioContext.state==='suspended')await audioContext.resume();await audio.play();}
+  if(audioContext&&audioContext.state==='suspended')await audioContext.resume();if(audio)await audio.play();
   recorder.start(500);frame();
   const blob=await Promise.race([stoppedPromise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Videokodaren tog för lång tid. Försök igen.')),60000))]);
   if(!blob||!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
@@ -225,7 +294,7 @@ async function render(){
  }finally{
   stopped=true;cancelAnimationFrame(raf);if(recorder.state!=='inactive'){try{recorder.stop();}catch(e){}}
   stream.getTracks().forEach(track=>track.stop());
-  if(audio){audio.pause();audio.removeAttribute('src');audio.load();}
+  if(audio){audio.pause();audio.removeAttribute('src');audio.load();}if(musicScheduler){clearInterval(musicScheduler);musicScheduler=null;}
   if(audioSource){try{audioSource.disconnect();}catch(e){}}
   if(audioDestination)audioDestination.stream.getTracks().forEach(track=>track.stop());
   if(audioContext){try{await audioContext.close();}catch(e){}}
@@ -247,7 +316,7 @@ createButton.addEventListener('click',async()=>{
  }catch(error){status.textContent='Kunde inte skapa filmen: '+(error.message||'Okänt fel');setProgress(0,'Renderingen avbröts.');}
  finally{createButton.disabled=selectedImages.length===0||!$('confirmContent').checked;}
 });
-drawSlots();
+fillMusicBank();drawSlots();
 })();
 </script>
 </body>
