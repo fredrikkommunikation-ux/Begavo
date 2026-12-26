@@ -290,7 +290,8 @@ export default {
             error: verdict.unavailable
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
               : "Materialet kunde inte godkännas av säkerhetskontrollen.",
-            approved: false
+            approved: false,
+            diagnostic: verdict.diagnostic || null
           }, verdict.unavailable ? 503 : 422);
         }
         return json({ approved: true, coverage: imageDataUrls.length ? (legacySingleImage ? "single_image" : "all_uploaded_images") : "text", scannedImages: imageDataUrls.length, scannedFrames: legacySingleImage ? 1 : 0 });
@@ -573,7 +574,10 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
           ])
         ].filter(Boolean).join("\n");
         const planVerdict = await moderateText(safetyText, env);
-        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
+        if (!planVerdict.approved) return json({
+          error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet.",
+          diagnostic: planVerdict.diagnostic || null
+        }, planVerdict.unavailable ? 503 : 422);
         return json({ plan, model: MODEL });
       } catch (error) {
         return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
