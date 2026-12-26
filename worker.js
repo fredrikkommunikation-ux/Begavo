@@ -522,7 +522,8 @@ export default {
           return json({
             error: verdict.unavailable
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. AI-anropet stoppades."
-              : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen."
+              : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen.",
+            diagnostic: verdict.diagnostic || null
           }, verdict.unavailable ? 503 : 422);
         }
       } catch {
