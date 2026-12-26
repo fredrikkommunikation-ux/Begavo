@@ -165,3 +165,56 @@ test("Cloudflare AI stays disabled until free-tier status is explicitly confirme
   assert.equal(response.status, 503);
   assert.equal((await response.json()).approved, false);
 });
+
+
+test("readiness does not trust configured GPU secrets when the worker is unreachable", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response("offline", { status: 503 });
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: 0 } }; } },
+      NEURAL_VIDEO_API_URL: "https://gpu.example",
+      NEURAL_VIDEO_API_KEY: "test-secret"
+    });
+    const body = await response.json();
+    assert.equal(body.videoEngineConfigured, true);
+    assert.equal(body.videoEngineReachable, false);
+    assert.equal(body.gpuAvailable, false);
+    assert.equal(body.ready, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("readiness requires a live CUDA Wan worker with moderation and free-only flags", async () => {
+  const originalFetch = globalThis.fetch;
+  let checkedUrl = "";
+  globalThis.fetch = async (url, init) => {
+    checkedUrl = String(url);
+    assert.equal(init.headers.authorization, "Bearer test-secret");
+    return new Response(JSON.stringify({
+      ok: true,
+      engine: "Wan 2.2 TI2V-5B",
+      cuda: true,
+      moderationConfigured: true,
+      freeOnly: true
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/status"), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: 0 } }; } },
+      NEURAL_VIDEO_API_URL: "https://gpu.example/base",
+      NEURAL_VIDEO_API_KEY: "test-secret"
+    });
+    const body = await response.json();
+    assert.equal(checkedUrl, "https://gpu.example/health");
+    assert.equal(body.videoEngineReachable, true);
+    assert.equal(body.gpuAvailable, true);
+    assert.equal(body.ready, true);
+    assert.equal(body.freeOnly, true);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
