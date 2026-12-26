@@ -94,6 +94,28 @@ class WorkerRuntimeTests(unittest.TestCase):
                 return "uploaded"
         run_task_loop(Runtime(), stop_event=stop, idle_seconds=2, on_status=lambda _s: None)
 
+    def test_run_task_loop_paces_active_job_cycles(self):
+        class StopAfterWait:
+            def __init__(self):
+                self.stopped = False
+                self.delays = []
+            def is_set(self):
+                return self.stopped
+            def wait(self, seconds):
+                self.delays.append(seconds)
+                self.stopped = True
+        stop = StopAfterWait()
+        class Runtime:
+            telemetry_sampler = staticmethod(lambda: [{"gpuIndex": 0}, {"gpuIndex": 1}])
+            def _send_heartbeat(self, telemetry):
+                pass
+            def execute_one(self, *, telemetry=None, send_heartbeat=True):
+                return "uploaded"
+        run_task_loop(Runtime(), stop_event=stop, idle_seconds=2, on_status=lambda _s: None)
+        self.assertEqual(len(stop.delays), 1)
+        self.assertGreaterEqual(stop.delays[0], 2)
+        self.assertLessEqual(stop.delays[0], 2)
+
     def test_nvidia_smi_sampler_fails_closed_when_tool_is_missing(self):
         def runner(*args, **kwargs):
             raise FileNotFoundError("nvidia-smi")
