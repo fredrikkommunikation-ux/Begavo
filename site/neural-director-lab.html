@@ -195,7 +195,7 @@ async function imageFileToDataUrl(file){
 async function requireModeration(payload){
  const response=await fetch('/api/neural-director/moderate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
  let result=null;try{result=await response.json();}catch(e){}
- if(!response.ok||!result||result.approved!==true)throw new Error(((result&&result.error)||'Säkerhetskontrollen är inte tillgänglig eller kunde inte godkänna materialet.')+(result&&result.diagnostic?' ('+result.diagnostic+')':''));
+ if(!response.ok||!result||result.approved!==true)throw new Error(((result&&result.error)||'Säkerhetskontrollen är inte tillgänglig eller kunde inte godkänna materialet.')+(result&&result.diagnostic?' ('+result.diagnostic+(result.diagnosticDetail?': '+result.diagnosticDetail:'')+')':''));
 }
 async function moderateVideoFile(file){
  if(!file)throw new Error('Videofilen saknas.');
@@ -246,7 +246,7 @@ async function makePlan(){
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
   } finally { clearTimeout(timeout); clearInterval(progressTimer); }
-  if(!response.ok) throw new Error(((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'))+(payload&&payload.diagnostic?' ('+payload.diagnostic+')':''));
+  if(!response.ok) throw new Error(((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'))+(payload&&payload.diagnostic?' ('+payload.diagnostic+(payload.diagnosticDetail?': '+payload.diagnosticDetail:'')+')':''));
   if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
   if(!plan||!Array.isArray(plan.scenes)||plan.scenes.length!==5) throw new Error('AI:n returnerade ingen giltig scenplan.');
