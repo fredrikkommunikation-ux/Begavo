@@ -86,7 +86,9 @@ class WorkerRuntimeTests(unittest.TestCase):
         stop = threading.Event()
         class Runtime:
             telemetry_sampler = staticmethod(lambda: [{"gpuIndex": 0}, {"gpuIndex": 1}])
-            def execute_one(self):
+            def _send_heartbeat(self, telemetry):
+                self.heartbeat_count = getattr(self, "heartbeat_count", 0) + 1
+            def execute_one(self, *, telemetry=None, send_heartbeat=True):
                 barrier.wait(timeout=2)
                 stop.set()
                 return "uploaded"
