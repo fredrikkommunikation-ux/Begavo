@@ -315,7 +315,7 @@ export default {
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. Ingen video startades." }, 503);
       }
-      if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true" || env.NEURAL_IMAGE_FREE_CONFIRMED !== "true" || typeof env.AI?.run !== "function") {
+      if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true" || typeof env.AI?.run !== "function") {
         return json({
           error: "AI-bildmotorn är avstängd tills Cloudflare Free-kvoten är uttryckligen bekräftad. Ingen generering eller debitering startades.",
           videoGenerationAvailable: false,
