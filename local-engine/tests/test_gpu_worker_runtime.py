@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gpu_worker import WorkerError
-from gpu_worker_runtime import WorkerRuntime, upload_result, sample_nvidia_smi
+from gpu_worker_runtime import WorkerRuntime, upload_result, sample_nvidia_smi, run_task_loop
 
 
 TASK_ID = "12345678-1234-4234-8234-123456789abc"
@@ -67,17 +68,29 @@ class WorkerRuntimeTests(unittest.TestCase):
             self.assertEqual(kwargs["timeout"], 3)
             self.assertIn("index,utilization.gpu", command[1])
             return Result()
-        self.assertEqual(sample_nvidia_smi(runner=runner), {
+        self.assertEqual(sample_nvidia_smi(runner=runner), [{
             "gpuIndex": 0, "gpuUtilization": 42.0, "freeVramGiB": 8.0,
             "temperatureC": 67.0, "powerW": 155.5,
-        })
+        }])
 
     def test_nvidia_smi_sampler_selects_best_safe_gpu_from_multiple_devices(self):
         class Result:
             stdout = "0, 99, 2048, 70, 180\n1, 25, 16384, 62, 210\n2, 20, 12000, 90, 190\n"
         sample = sample_nvidia_smi(runner=lambda *a, **k: Result())
-        self.assertEqual(sample["gpuIndex"], 1)
-        self.assertEqual(sample["freeVramGiB"], 16.0)
+        self.assertEqual(len(sample), 3)
+        self.assertEqual(sample[1]["gpuIndex"], 1)
+        self.assertEqual(sample[1]["freeVramGiB"], 16.0)
+
+    def test_run_task_loop_uses_parallel_slots_for_visible_gpus(self):
+        barrier = threading.Barrier(2)
+        stop = threading.Event()
+        class Runtime:
+            telemetry_sampler = staticmethod(lambda: [{"gpuIndex": 0}, {"gpuIndex": 1}])
+            def execute_one(self):
+                barrier.wait(timeout=2)
+                stop.set()
+                return "uploaded"
+        run_task_loop(Runtime(), stop_event=stop, idle_seconds=2, on_status=lambda _s: None)
 
     def test_nvidia_smi_sampler_fails_closed_when_tool_is_missing(self):
         def runner(*args, **kwargs):
