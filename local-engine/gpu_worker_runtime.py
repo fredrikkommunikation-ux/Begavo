@@ -128,6 +128,21 @@ class WorkerRuntime:
             token=self.credentials["workerToken"],
         )
 
+    def register_capabilities(self):
+        """Advertise Wan support only from this explicitly started local runner."""
+        self.adapter._preflight()
+        telemetry = self.telemetry_sampler()
+        if not telemetry:
+            raise WorkerError("No live local NVIDIA GPU telemetry; Wan capability was not advertised.")
+        declaration = {
+            "version": 1,
+            "deviceKind": "gpu",
+            "backend": "cuda",
+            "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+        }
+        self._post("/v1/gpu/capabilities", declaration)
+        return declaration
+
     def _send_heartbeat(self, telemetry):
         heartbeat = {"gpuTelemetryAvailable": telemetry is not None}
         if telemetry is not None:
