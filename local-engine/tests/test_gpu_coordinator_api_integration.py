@@ -223,6 +223,27 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(claimed[0]["taskId"], task_id)
         self.assertEqual(self.coordinator.task_status(task_id)["status"], "leased")
 
+
+    def test_worker_can_update_capabilities_only_with_valid_contract(self):
+        self.enroll()
+        headers = self.worker_headers()
+        declaration = {
+            "version": 1, "deviceKind": "gpu", "backend": "cuda",
+            "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+        }
+        status, raw = self.request("/v1/gpu/capabilities", body=declaration, headers=headers)
+        self.assertEqual(status, 200, raw)
+        self.assertEqual(json.loads(raw)["capabilities"], declaration)
+        invalid = {
+            "version": 1, "deviceKind": "console", "backend": "xbox_gdk",
+            "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+        }
+        status, _ = self.request("/v1/gpu/capabilities", body=invalid, headers=headers)
+        self.assertEqual(status, 400)
+        status, _ = self.request("/v1/gpu/capabilities", body=declaration,
+                                 headers=self.worker_headers("invalid-token"))
+        self.assertEqual(status, 403)
+
     def test_admin_fleet_requires_admin_token_and_reports_gpu_readiness(self):
         self.enroll()
         denied, _ = self.get("/v1/admin/gpu/fleet")
