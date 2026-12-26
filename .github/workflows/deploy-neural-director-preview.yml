@@ -51,7 +51,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
         run: |
           set -euo pipefail
-          npx wrangler deploy --name begavo-neural-director-preview --workers-dev 2>&1 | tee /tmp/neural-director-deploy.log
+          npx wrangler deploy --name begavo-neural-director-preview 2>&1 | tee /tmp/neural-director-deploy.log
           url="$(grep -Eo 'https://[a-zA-Z0-9.-]+\.workers\.dev' /tmp/neural-director-deploy.log | tail -n 1)"
           if [ -z "$url" ]; then
             echo "::error::Wrangler did not report a workers.dev preview URL."
