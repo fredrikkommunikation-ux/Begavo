@@ -1,0 +1,30 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const source=fs.readFileSync('site/neural-performance-capture.js','utf8');
+test('bridges camera frames into pose, hands and face performance data',async()=>{
+ const callbacks=[];let stopped=false,detected=0,frames=[];
+ const window={BegavoPoseAdapter:{fromMediaPipe(input){return {detected:true,width:input.width,height:input.height};}},requestAnimationFrame(fn){callbacks.push(fn);return callbacks.length;},cancelAnimationFrame(){}};
+ vm.runInNewContext(source,{window,Number,TypeError,Error});
+ const video={readyState:2,videoWidth:1280,videoHeight:720,srcObject:null,async play(){},pause(){}};
+ const detector={detectForVideo(_video,timestamp){detected++;return {poseLandmarks:[{x:.5,y:.5}],faceLandmarks:[{x:.4,y:.4}],faceBlendshapes:[{categoryName:'smile',score:.8}],leftHandLandmarks:[],rightHandLandmarks:[]};}};
+ const mediaDevices={async getUserMedia(){return {getTracks(){return [{stop(){stopped=true;}}]};}};
+ const session=window.BegavoPerformanceCapture.createSession({videoElement:video,detector,mediaDevices,onFrame(frame){frames.push(frame);},requestFrame(fn){callbacks.push(fn);return callbacks.length;},cancelFrame(){}});
+ await session.start();
+ assert.equal(session.running,true);
+ assert.ok(video.srcObject);
+ callbacks.shift()(16);
+ assert.equal(detected,1);
+ assert.equal(frames[0].pose.detected,true);
+ assert.equal(frames[0].faceBlendshapes[0].categoryName,'smile');
+ session.stop();
+ assert.equal(session.running,false);
+ assert.equal(stopped,true);
+ assert.equal(video.srcObject,null);
+});
+test('refuses to start without a real landmark detector',()=>{
+ const sandbox={window:{requestAnimationFrame(){return 1;},cancelAnimationFrame(){}}};
+ vm.runInNewContext(source,sandbox);
+ assert.throws(()=>sandbox.window.BegavoPerformanceCapture.createSession({videoElement:{},mediaDevices:{getUserMedia(){}}}),/detector/i);
+});
