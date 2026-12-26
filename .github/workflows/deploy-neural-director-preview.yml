@@ -84,7 +84,8 @@ jobs:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
           set -euo pipefail
-          curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 -D /tmp/neural-director-headers.txt "$PREVIEW_URL/neural-director-lab.html" -o /tmp/neural-director-lab.html\n          cat /tmp/neural-director-headers.txt
+          curl --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 -D /tmp/neural-director-headers.txt "$PREVIEW_URL/neural-director-lab.html" -o /tmp/neural-director-lab.html
+          cat /tmp/neural-director-headers.txt
           node -e '
             const fs = require("fs");
             const html = fs.readFileSync("/tmp/neural-director-lab.html", "utf8");
