@@ -300,8 +300,8 @@ export default {
       try { body = await request.json(); } catch { return json({ error: "Ogiltig förfrågan." }, 400); }
       const prompt = typeof body?.prompt === "string" ? body.prompt.trim() : "";
       const imageDataUrl = typeof body?.imageDataUrl === "string" ? body.imageDataUrl : "";
-      if (!imageDataUrl || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5_600_000) {
-        return json({ error: "Ladda upp en PNG-, JPEG- eller WebP-bild på högst 4 MB." }, 413);
+      if (imageDataUrl && (!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl) || imageDataUrl.length > 5_600_000)) {
+        return json({ error: "Referensbilden måste vara PNG, JPEG eller WebP på högst 4 MB." }, 413);
       }
       if (!prompt || prompt.length > 1600) return json({ error: "Beskriv vad som ska hända (högst 1 600 tecken)." }, 400);
       if (blocked(prompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll." }, 422);
