@@ -20,7 +20,7 @@ The companion binds to 127.0.0.1 only. It never calls a hosted inference API. Mo
    - \`BEGAVO_ENABLE_LOCAL_VIDEO=true\`: explicit local opt-in.
 6. Start with \`python local-engine/server.py\`.
 
-Generation is intentionally disabled until the model, compatible GPU, FFmpeg and per-frame safety scanner are configured. This prevents output from bypassing BEGAVO's no-explicit-content rule.
+Generation is intentionally disabled until the model, compatible GPU, FFmpeg and local OpenNSFW2 frame classifier are configured. This prevents output from bypassing BEGAVO's no-explicit-content rule.
 
 ## Local API
 - \`GET http://127.0.0.1:8765/health\`
