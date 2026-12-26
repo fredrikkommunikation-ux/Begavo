@@ -23,6 +23,10 @@ class DurableCoordinatorTests(unittest.TestCase):
             supplied_secret="x" * 40, operator_consent=True,
             gpu_name="Test GPU", vram_gib=24,
             models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
+            capabilities={
+                "version": 1, "deviceKind": "gpu", "backend": "cuda",
+                "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+            },
         )
 
     def tearDown(self):
@@ -370,14 +374,17 @@ class DurableCoordinatorTests(unittest.TestCase):
             job_id="wan-capability-gate", task_type="video_shot",
             model="Wan2.1-T2V-1.3B", input_ref="opaque_wan_capability",
             input_digest="f" * 64, required_vram_gib=4)
+        legacy, legacy_token = self.coordinator.enroll(
+            supplied_secret="x" * 40, operator_consent=True, gpu_name="Legacy GPU",
+            vram_gib=24, models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"])
         self.coordinator.heartbeat(
-            self.worker["workerId"], self.token, telemetry_available=True,
+            legacy["workerId"], legacy_token, telemetry_available=True,
             gpu_utilization=20, free_vram_gib=20, temperature_c=60, power_w=100)
-        self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
+        self.assertIsNone(self.coordinator.lease(legacy["workerId"], legacy_token))
         self.assertEqual(self.coordinator.task_status(task_id)["status"], "queued")
 
         capable, capable_token = self.coordinator.enroll(
-            supplied_secret="test-enrollment-secret-" + "x" * 24,
+            supplied_secret="x" * 40,
             operator_consent=True, gpu_name="Validated CUDA GPU", vram_gib=24,
             models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
             capabilities={
@@ -393,7 +400,7 @@ class DurableCoordinatorTests(unittest.TestCase):
     def test_invalid_capability_is_rejected_during_enrollment(self):
         with self.assertRaises(ValueError):
             self.coordinator.enroll(
-                supplied_secret="test-enrollment-secret-" + "x" * 24,
+                supplied_secret="x" * 40,
                 operator_consent=True, gpu_name="Fake Console", vram_gib=16,
                 models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
                 capabilities={
