@@ -415,34 +415,73 @@ test("video generation blocks sexual prompts before contacting GPU", async () =>
   }
 });
 
-test("video generation remains blocked without a verified Cloudflare-native video model", async () => {
+test("video generation creates five Cloudflare AI frames and moderates every output", async () => {
   const originalFetch = globalThis.fetch;
-  let gpuCalled = false;
+  const calls = [];
   globalThis.fetch = async (url) => {
     if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
-    gpuCalled = true;
-    throw new Error("No GPU should be called");
+    throw new Error("Unexpected external request");
   };
+  const scenes = Array.from({ length: 5 }, (_, index) => ({
+    title: "Scen " + (index + 1),
+    renderPrompt: "A safe cinematic red car scene, shot " + (index + 1),
+    negativePrompt: "No flicker, no watermark."
+  }));
   try {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
       method: "POST",
       headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
       body: JSON.stringify({
-        prompt: "En fiskmås talar och flyger sedan iväg.",
-        imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128)
+        prompt: "En familjevänlig film om en röd bil.",
+        imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128),
+        scenes
       })
     }), {
       NEURAL_AI_FREE_TIER_CONFIRMED: "true",
       SUPABASE_URL: "https://example.supabase.co",
       SUPABASE_ANON_KEY: "public-test-key",
-      AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
+      AI: { async run(model, input) {
+        calls.push({ model, input });
+        if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+        if (model === "@cf/black-forest-labs/flux-1-schnell") return { image: "QUJDRA==" };
+        throw new Error("Unexpected model " + model);
+      } }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(body.sceneCount, 5);
+    assert.equal(body.frames.length, 5);
+    assert.equal(body.nativeTextToVideo, false);
+    assert.equal(body.freeOnly, true);
+    assert.ok(body.frames.every(frame => frame.imageDataUrl.startsWith("data:image/jpeg;base64,")));
+    assert.equal(calls.filter(call => call.model === "@cf/black-forest-labs/flux-1-schnell").length, 5);
+    assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 12);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("video generation refuses when Cloudflare Free is not confirmed", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => String(url).endsWith("/auth/v1/user")
+    ? new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 })
+    : new Response("{}", { status: 500 });
+  let called = false;
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "A safe film.",
+        imageDataUrl: "data:image/jpeg;base64,AAAA",
+        scenes: Array.from({ length: 5 }, () => ({ renderPrompt: "A safe cinematic scene." }))
+      })
+    }), {
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "public-test-key",
+      AI: { async run() { called = true; return { answers: { unsafe: 0.0001 } }; } }
     });
     assert.equal(response.status, 503);
-    assert.match((await response.json()).error, /ingen verifierad kostnadsfri videogenereringsmodell/i);
-    assert.equal(gpuCalled, false);
-  } finally {
-    globalThis.fetch = originalFetch;
-  }
+    assert.equal(called, false);
+  } finally { globalThis.fetch = originalFetch; }
 });
 
 test("generation refuses unauthenticated callers before contacting GPU", async () => {
