@@ -13,7 +13,7 @@ function makeContext() {
     canvas: { width: 540, height: 960 },
     globalAlpha: 1, fillStyle: '', strokeStyle: '', lineWidth: 1,
     save() { calls.saves++; }, restore() { calls.restores++; },
-    drawImage() { calls.drawImage++; }, fillRect() { calls.fillRect++; },
+    translate() {}, rotate() {}, drawImage() { calls.drawImage++; }, fillRect() { calls.fillRect++; },
     beginPath() {}, moveTo() {}, lineTo() {}, stroke() { calls.stroke++; },
     arc() { calls.arc++; }, fill() {},
     createLinearGradient() { calls.gradients++; return gradient(); },
@@ -25,7 +25,7 @@ function makeContext() {
 test('exports a versioned, dependency-free browser API', () => {
   const sandbox = { window: {} };
   vm.runInNewContext(source, sandbox, { timeout: 1000 });
-  assert.equal(sandbox.window.BegavoMotionEngine.version, '0.1.0-free-2.5d');
+  assert.equal(sandbox.window.BegavoMotionEngine.version, '0.2.0-free-turbo-2.5d');
   assert.equal(typeof sandbox.window.BegavoMotionEngine.draw, 'function');
 });
 
