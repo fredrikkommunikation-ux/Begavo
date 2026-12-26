@@ -85,7 +85,7 @@ function renderList(){
 function select(i){selected=i;renderList();drawAt(0)}
 function fillEditor(){const c=activeClip();if(!c)return;$('editor').classList.remove('hidden');$('clipName').value=c.name;$('clipDuration').value=c.type==='image'?c.duration:duration(c);$('clipDuration').disabled=c.type!=='image';$('clipText').value=c.text||'';$('clipLook').value=c.look||'none'}
 function move(i,d){const j=i+d;if(j<0||j>=clips.length)return;[clips[i],clips[j]]=[clips[j],clips[i]];selected=j;renderList();say('Klippets ordning har ändrats.')}
-function drawImageFit(img,filter='none'){ctx.save();ctx.fillStyle='#050709';ctx.fillRect(0,0,1280,720);let s=Math.min(canvas.width/img.width,canvas.height/img.height),w=img.width*s,h=img.height*s;ctx.filter=filter;ctx.drawImage(img,(1280-w)/2,(720-h)/2,w,h);ctx.restore()}
+function drawImageFit(img,filter='none',progress=0){ctx.save();ctx.fillStyle='#050709';ctx.fillRect(0,0,canvas.width,canvas.height);const base=Math.min(canvas.width/img.width,canvas.height/img.height),zoom=1+Math.max(0,Math.min(1,progress))*.045,w=img.width*base*zoom,h=img.height*base*zoom;ctx.filter=filter;ctx.drawImage(img,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.restore()}
 function drawOverlay(c){if(!c.text)return;ctx.save();ctx.fillStyle='#0009';ctx.fillRect(36,393,782,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 25px system-ui';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(c.text.slice(0,60),55,428);ctx.restore()}
 function filterFor(c){return c.look==='cinema'?'contrast(1.15) saturate(1.12)':c.look==='warm'?'sepia(.18) saturate(1.2)':c.look==='mono'?'grayscale(1) contrast(1.08)':'none'}
 async function getVideo(c){if(videoEl&&loadedVideoId===c.id&&videoEl.readyState>=2)return;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(c.file);videoEl=document.createElement('video');loadedVideoId=c.id;videoEl.src=videoUrl;videoEl.muted=true;videoEl.playsInline=true;videoEl.preload='auto';await new Promise((res,rej)=>{videoEl.onloadeddata=res;videoEl.onerror=()=>rej(Error('Videoklippet kunde inte öppnas.'))});}
@@ -94,8 +94,8 @@ async function drawAt(time){
  let t=Math.max(0,Math.min(time,total()-.001)),index=0;
  while(index<clips.length-1&&t>=duration(clips[index])){t-=duration(clips[index]);index++}
  const c=clips[index];if(selected!==index){selected=index;renderList()}
- if(c.type==='image'){const img=new Image();img.src=c.url;await new Promise(r=>{if(img.complete)r();else img.onload=r});drawImageFit(img,filterFor(c))}
- else{try{await getVideo(c);videoEl.currentTime=Math.min(c.start+t,Math.max(0,(c.end??c.mediaDuration)-.05));await new Promise(r=>{const done=()=>{videoEl.removeEventListener('seeked',done);r()};videoEl.addEventListener('seeked',done);setTimeout(r,700)});drawImageFit(videoEl,filterFor(c))}catch(e){drawPlaceholder()}}
+ if(c.type==='image'){const img=new Image();img.src=c.url;await new Promise(r=>{if(img.complete)r();else img.onload=r});drawImageFit(img,filterFor(c),t/duration(c))}
+ else{try{await getVideo(c);videoEl.currentTime=Math.min(c.start+t,Math.max(0,(c.end??c.mediaDuration)-.05));await new Promise(r=>{const done=()=>{videoEl.removeEventListener('seeked',done);r()};videoEl.addEventListener('seeked',done);setTimeout(r,700)});drawImageFit(videoEl,filterFor(c),t/duration(c))}catch(e){drawPlaceholder()}}
  drawOverlay(c);
 }
 async function addFiles(files){for(const f of files){if(f.type.startsWith('image/')){if(f.size>15*1024*1024){say('En bild var för stor och hoppades över.');continue}const url=URL.createObjectURL(f);urls.push(url);clips.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),file:f,url,type:'image',name:f.name,duration:4,text:'',look:'none'})}
