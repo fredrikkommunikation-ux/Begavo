@@ -361,7 +361,7 @@ async function generateVideo(){
   output.src=url;output.hidden=false;download.href=url;download.hidden=false;
   statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film. Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
- }catch(error){statusEl.textContent=error.message||'Videogenereringen kunde inte starta.';setCreationProgress(88,'Skapandet avbröts','Ett fel stoppade processen före färdig rendering. Försök igen.');}
+ }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Videon kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och de fem AI-scenerna är sparade i studion. Försök igen efter att felet åtgärdats.');}
  finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{const created=await makePlan();if(created)await generateVideo();});
