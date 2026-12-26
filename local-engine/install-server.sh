@@ -5,7 +5,9 @@ set -Eeuo pipefail
 # Run only on a BEGAVO-controlled Ubuntu host with NVIDIA drivers and a compatible GPU.
 # This script does not rent compute, configure billing, open a public port, or deploy production.
 
-ROOT="${BEGAVO_ROOT:-/srv/begavo}"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd -- "$SCRIPT_DIR/.." && pwd)"
+ROOT="${BEGAVO_ROOT:-$REPO_ROOT}"
 WAN_REPO="${WAN_REPO_DIR:-/srv/Wan2.1}"
 MODEL_DIR="${WAN_MODEL_DIR:-/srv/models/Wan2.1-T2V-1.3B}"
 SERVICE_USER="${BEGAVO_SERVICE_USER:-$USER}"
@@ -51,7 +53,7 @@ VENV="$ROOT/venv/bin"
 sudo -u "$SERVICE_USER" "$VENV/pip" install --upgrade pip
 sudo -u "$SERVICE_USER" "$VENV/pip" install modelscope
 sudo -u "$SERVICE_USER" "$VENV/pip" install -r "$WAN_REPO/requirements.txt"
-sudo -u "$SERVICE_USER" "$VENV/pip" install -r "$ROOT/local-engine/requirements-safety.txt"
+sudo -u "$SERVICE_USER" "$VENV/pip" install -r "$REPO_ROOT/local-engine/requirements-safety.txt"
 
 # Never silently substitute CPU or paid inference. Require CUDA before downloading the large weights.
 sudo -u "$SERVICE_USER" "$VENV/python" - <<'PY'
@@ -99,14 +101,14 @@ User=$SERVICE_USER
 Group=$(id -gn "$SERVICE_USER")
 WorkingDirectory=$ROOT
 EnvironmentFile=$ENV_FILE
-ExecStart=$VENV/python $ROOT/local-engine/server.py
+ExecStart=$VENV/python $REPO_ROOT/local-engine/server.py
 Restart=on-failure
 RestartSec=10
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
-ReadWritePaths=$ROOT/local-engine/outputs
+ReadWritePaths=$REPO_ROOT/local-engine/outputs
 ReadWritePaths=$MODEL_DIR
 ReadWritePaths=$WAN_REPO
 UMask=0077
@@ -115,8 +117,8 @@ UMask=0077
 WantedBy=multi-user.target
 EOF
 
-mkdir -p "$ROOT/local-engine/outputs"
-chown -R "$SERVICE_USER":"$(id -gn "$SERVICE_USER")" "$ROOT/local-engine"
+mkdir -p "$REPO_ROOT/local-engine/outputs"
+chown -R "$SERVICE_USER":"$(id -gn "$SERVICE_USER")" "$REPO_ROOT/local-engine"
 chmod 700 "$ROOT/local-engine/outputs"
 
 systemctl daemon-reload
