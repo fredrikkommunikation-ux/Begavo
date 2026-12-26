@@ -54,3 +54,12 @@ This remains isolated development work. No production deployment, merge, paid se
 - The next implementation step is a provider adapter that returns genuine clip URLs/blobs to the existing compositor, with per-sequence prompt continuity, bounded durations, timeout/cancellation, and full-frame moderation before any clip is exposed.
 - Do not wire a paid model merely because it appears in the Cloudflare catalog. Until a truly free model is confirmed, the engine must fail clearly rather than silently substitute a keyframe slideshow.
 - Real human motion, consistent faces/hands, synchronized natural audio, and all-frame moderation remain acceptance requirements, not completed features.
+
+
+## Local open-weight video backend — implementation started 2026-12-26
+- Added `site/neural-local-video-engine.js`, a browser bridge that talks only to a loopback companion at `127.0.0.1:8765`. It has no hosted inference fallback and blocks explicit-content prompts before sending them to a local model.
+- Added `local-engine/server.py`, a loopback-only job service for the official Wan2.1 T2V-1.3B model. It uses the official `generate.py` CLI and local model directory, with no Hugging Face download path and no hosted inference API.
+- Added a fail-closed local frame scan using OpenNSFW2. Every extracted output frame must return a score below the configured conservative threshold; missing, malformed or failed scans block and delete the video.
+- The companion requires explicit local opt-in, the Wan source checkout, local model weights, a compatible CUDA GPU (upstream reports about 8.19 GB VRAM), FFmpeg and OpenNSFW2. It binds to loopback only.
+- Initial backend is desktop CUDA text-to-video only. It is not expected to run on ordinary Android phones. The browser bridge and readiness status are integrated into the separate test studio.
+- Not yet verified end-to-end on a physical GPU. No generated clip has been produced by BEGAVO yet. Image-to-video, multi-shot character identity, natural audio and Android-native inference remain future work.
