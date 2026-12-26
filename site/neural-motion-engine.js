@@ -68,7 +68,7 @@
         speed: 0.18 + hash(seed + 3) * (kind === 'rain' ? 1.2 : 0.48),
         drift: (hash(seed + 4) - 0.5) * (kind === 'rain' ? 26 : 70),
         radius: 1 + hash(seed + 5) * (kind === 'snow' ? 2.4 : kind === 'smoke' ? 22 : 3),
-        length: particle.length
+        length: 2 + hash(seed + 6) * 5
       };
     });
     if (particleCache.size > 48) particleCache.clear();
@@ -90,7 +90,7 @@
       } else if (kind === 'snow') {
         ctx.fillStyle = '#f5f8ff'; ctx.beginPath(); ctx.arc(x, y, particle.radius, 0, Math.PI * 2); ctx.fill();
       } else if (kind === 'sparks') {
-        ctx.fillStyle = '#ffc06b'; ctx.fillRect(x, y, 2, 2 + hash(seed + 6) * 5);
+        ctx.fillStyle = '#ffc06b'; ctx.fillRect(x, y, 2, particle.length);
       } else if (kind === 'smoke') {
         ctx.fillStyle = '#c4cbd2'; ctx.beginPath(); ctx.arc(x, y, particle.radius, 0, Math.PI * 2); ctx.fill();
       } else {
