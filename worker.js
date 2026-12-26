@@ -180,6 +180,15 @@ function parsePlan(raw) {
       voiceover: clean(scene.voiceover, 900),
       dialogue: clean(scene.dialogue, 900),
       lyricLine: clean(scene.lyricLine, 180),
+      events: (Array.isArray(scene.events) ? scene.events : []).slice(0, 12).map((event, eventIndex) => ({
+        id: clean(event.id || `event-${eventIndex + 1}`, 48),
+        subject: clean(event.subject, 100),
+        action: clean(event.action, 240),
+        startSeconds: Math.max(0, Math.min(20, Number(event.startSeconds) || 0)),
+        durationSeconds: Math.max(0.1, Math.min(20, Number(event.durationSeconds) || 5)),
+        interaction: clean(event.interaction, 180),
+        soundCue: clean(event.soundCue, 180)
+      })).filter(event => event.subject && event.action),
       effects: clean(scene.effects, 700),
       transition: clean(scene.transition, 500),
       renderPrompt: clean(scene.renderPrompt, 2400),
@@ -533,9 +542,9 @@ REFERENSER: Om bilder finns ska du identifiera synliga motiv och bevara deras k�
 
 LJUD OCH MUSIK: Ange ljuddesign för varje scen. Om användaren ber om musik, beskriv genre, tempo, instrument och stämning i sound. Skriv voiceover som exakt text som kan läsas upp och dialogue som exakt tal, men lämna fälten tomma om det inte passar. Hitta inte på tal bara för att fylla fält. Om användaren ber om låttext eller karaoke, skriv en kort, helt originell lyricLine per scen på svenska (eller användarens språk), med ord som passar berättelsen och kan visas som karaoke. Kopiera aldrig befintliga låttexter och efterlikna inte en specifik artists låttext. Lämna lyricLine tom när sångtext inte efterfrågas.
 
-FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, effects, transition, renderPrompt och negativePrompt. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
+FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, events, effects, transition, renderPrompt och negativePrompt. events är en lista med upp till 12 samtidiga händelser. Varje event ska ha subject, action, startSeconds, durationSeconds, interaction och soundCue. Använd separata events för flygplan, regn, passagerare, skratt och musik när de förekommer. Starttider och längder ska ligga inom scenens längd. Samordna händelsernas orsak och verkan. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
 
-SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
+SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","events":[{"subject":"Flygplanet","action":"sjunker och landar","startSeconds":1,"durationSeconds":4,"interaction":"hjulen stänker vatten mot banan","soundCue":"motorljud och däck mot våt asfalt"},{"subject":"Regnet","action":"faller över landningsbanan","startSeconds":0,"durationSeconds":5,"interaction":"vatten samlas och stänker","soundCue":"kraftigt regn"}],"effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
       const userText = `Regissera en originell, sammanhängande film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa exakt fem scener med tydlig dramaturgisk utveckling och ett genomtänkt slut.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
       const user = imageDataUrls.length ? [
         { type: "text", text: userText },
