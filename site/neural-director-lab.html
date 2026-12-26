@@ -366,6 +366,21 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   if(musicDestination)musicDestination.stream.getTracks().forEach(track=>track.stop());
  }
 }
+async function getDirectorAccessToken(){
+ // Supabase persists the signed-in session in a project-specific localStorage entry.
+ // Read only the access token; never send refresh tokens to the Worker.
+ try{
+  for(let i=0;i<localStorage.length;i++){
+   const key=localStorage.key(i);
+   if(!key||!/-auth-token$/.test(key))continue;
+   const raw=localStorage.getItem(key);
+   if(!raw)continue;
+   const session=JSON.parse(raw);
+   if(typeof session?.access_token==='string'&&session.access_token)return session.access_token;
+  }
+ }catch(error){}
+ return '';
+}
 async function generateVideo(audioContext=null){
  const statusEl=$('videoJobStatus'),button=$('make'),output=$('generatedVideo'),download=$('generatedVideoDownload');
  output.hidden=true;output.removeAttribute('src');download.hidden=true;
@@ -379,7 +394,9 @@ async function generateVideo(audioContext=null){
   const imageDataUrl=file?await imageFileToDataUrl(file):'';
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
   statusEl.textContent='Cloudflare AI skapar fem filmrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';setCreationProgress(65,'Skapar fem AI-bilder','Cloudflare AI arbetar. Framstegen uppdateras när servern lämnar nästa steg.');
-  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
+  const accessToken=await getDirectorAccessToken();
+  if(!accessToken)throw new Error('Logga in på ditt BEGAVO-konto innan du skapar filmen.');
+  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+accessToken},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
   statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
