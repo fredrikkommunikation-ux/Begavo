@@ -164,6 +164,14 @@ function parsePlan(raw) {
     throw new Error("AI must return between one and twenty-four story-driven sequences");
   }
   const clean = (value, max) => String(value ?? "").trim().slice(0, max);
+  const cast = (Array.isArray(parsed.cast) ? parsed.cast : []).slice(0, 12).map((person, index) => ({
+    id: clean(person.id || `character-${index + 1}`, 48),
+    role: clean(person.role, 100),
+    appearance: clean(person.appearance, 500),
+    wardrobe: clean(person.wardrobe, 300),
+    voiceProfile: clean(person.voiceProfile, 240),
+    continuityAnchor: clean(person.continuityAnchor, 300)
+  }));
   const scenes = parsed.scenes.map((scene, index) => {
     const durationSeconds = Math.max(1, Math.min(60, Number(scene.durationSeconds) || 5));
     const events = (Array.isArray(scene.events) ? scene.events : []).slice(0, 12).map((event, eventIndex) => {
@@ -178,6 +186,22 @@ function parsePlan(raw) {
         soundCue: clean(event.soundCue, 180)
       };
     }).filter(event => event.subject && event.action);
+    const motionTracks = (Array.isArray(scene.motionTracks) ? scene.motionTracks : []).slice(0, 12).map((track, trackIndex) => {
+      const startSeconds = Math.max(0, Math.min(durationSeconds - 0.1, Number(track.startSeconds) || 0));
+      return {
+        id: clean(track.id || `motion-${trackIndex + 1}`, 48),
+        subjectId: clean(track.subjectId, 48),
+        subject: clean(track.subject, 100),
+        action: clean(track.action, 240),
+        startSeconds,
+        durationSeconds: Math.max(0.1, Math.min(durationSeconds - startSeconds, Number(track.durationSeconds) || (durationSeconds - startSeconds))),
+        bodyLanguage: clean(track.bodyLanguage, 180),
+        facialExpression: clean(track.facialExpression, 180),
+        handAction: clean(track.handAction, 180),
+        gaze: clean(track.gaze, 120),
+        intensity: Math.max(0, Math.min(1, Number(track.intensity) || 0.5))
+      };
+    }).filter(track => track.subject && track.action);
     return {
       title: clean(scene.title || `Sekvens ${index + 1}`, 160),
       durationSeconds,
@@ -188,6 +212,7 @@ function parsePlan(raw) {
       dialogue: clean(scene.dialogue, 900),
       lyricLine: clean(scene.lyricLine, 180),
       events,
+      motionTracks,
       effects: clean(scene.effects, 700),
       transition: clean(scene.transition, 500),
       renderPrompt: clean(scene.renderPrompt, 2400),
@@ -203,6 +228,7 @@ function parsePlan(raw) {
     continuity: clean(parsed.continuity, 1600),
     language: clean(parsed.language || "sv-SE", 24),
     totalDurationSeconds,
+    cast,
     scenes
   };
 }
@@ -551,9 +577,9 @@ REFERENSER: Om bilder finns ska du identifiera synliga motiv och bevara deras k�
 
 LJUD OCH MUSIK: Ange ljuddesign för varje scen. Om användaren ber om musik, beskriv genre, tempo, instrument och stämning i sound. Skriv voiceover som exakt text som kan läsas upp och dialogue som exakt tal, men lämna fälten tomma om det inte passar. Hitta inte på tal bara för att fylla fält. Om användaren ber om låttext eller karaoke, skriv en kort, helt originell lyricLine per scen på svenska (eller användarens språk), med ord som passar berättelsen och kan visas som karaoke. Kopiera aldrig befintliga låttexter och efterlikna inte en specifik artists låttext. Lämna lyricLine tom när sångtext inte efterfrågas.
 
-FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje sekvens ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, events, effects, transition, renderPrompt och negativePrompt. events är en lista med upp till 12 samtidiga händelser. Varje event ska ha subject, action, startSeconds, durationSeconds, interaction och soundCue. Använd separata events för flygplan, regn, passagerare, skratt och musik när de förekommer. Starttider och längder ska ligga inom sekvensens längd. Samordna händelsernas orsak och verkan. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
+FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language, totalDurationSeconds och cast (upp till 12 återkommande karaktärer med stabilt id, roll, utseende, kläder, röstprofil och kontinuitetsankare). Varje sekvens ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, events, motionTracks, effects, transition, renderPrompt och negativePrompt. motionTracks är en lista med upp till 12 tidsatta skådespelar- och objektrörelser: subjectId, subject, action, startSeconds, durationSeconds, bodyLanguage, facialExpression, handAction, gaze och intensity. Ge varje karaktär samma subjectId i hela filmen. Varje event ska ha subject, action, startSeconds, durationSeconds, interaction och soundCue. Använd separata events för flygplan, regn, passagerare, skratt och musik när de förekommer. Starttider och längder ska ligga inom sekvensens längd. Samordna händelsernas orsak och verkan. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
 
-SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","events":[{"subject":"Flygplanet","action":"sjunker och landar","startSeconds":1,"durationSeconds":4,"interaction":"hjulen stänker vatten mot banan","soundCue":"motorljud och däck mot våt asfalt"},{"subject":"Regnet","action":"faller över landningsbanan","startSeconds":0,"durationSeconds":5,"interaction":"vatten samlas och stänker","soundCue":"kraftigt regn"}],"effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
+SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"cast":[{"id":"pilot-1","role":"Pilot","appearance":"...","wardrobe":"...","voiceProfile":"...","continuityAnchor":"..."}],"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","motionTracks":[{"subjectId":"pilot-1","subject":"Piloten","action":"skrattar och pratar","startSeconds":1,"durationSeconds":3,"bodyLanguage":"axlar och överkropp rör sig naturligt","facialExpression":"brett spontant leende","handAction":"ena handen gestikulerar","gaze":"mot passagerarna","intensity":0.7}],"events":[{"subject":"Flygplanet","action":"sjunker och landar","startSeconds":1,"durationSeconds":4,"interaction":"hjulen stänker vatten mot banan","soundCue":"motorljud och däck mot våt asfalt"},{"subject":"Regnet","action":"faller över landningsbanan","startSeconds":0,"durationSeconds":5,"interaction":"vatten samlas och stänker","soundCue":"kraftigt regn"}],"effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
       const userText = `Regissera en originell, sammanhängande TV- och biofilmslik film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa en sammanhängande film med det antal sekvenser berättelsen behöver, tydlig dramaturgisk utveckling och ett genomtänkt slut. Låt filmens längd styras av användarens idé och berättelsens behov.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
       const user = imageDataUrls.length ? [
         { type: "text", text: userText },
@@ -598,7 +624,8 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
             scene.title, scene.action, scene.camera, scene.sound,
             scene.voiceover, scene.dialogue, scene.lyricLine, scene.effects,
             scene.transition, scene.renderPrompt,
-            ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue])
+            ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
+            ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
           ])
         ].filter(Boolean).join("\n");
         if (blocked(safetyText)) return json({ error: "AI-filmplanen stoppades av BEGAVO:s innehållskontroll." }, 422);
