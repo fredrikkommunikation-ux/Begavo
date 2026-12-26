@@ -23,14 +23,14 @@ class WorkerFleetTests(unittest.TestCase):
             enrollment_secret="owner-secret", expected_secret="owner-secret",
             gpu_name="Test NVIDIA GPU", vram_gib=24,
             supported_models=["Wan2.1-T2V-1.3B"],
-            supported_tasks=["video_shot"], software_version="0.1"
+            supported_tasks=["video_shot"], software_version="0.1", operator_consent=True
         )
 
     def test_enrollment_requires_secret(self):
         with self.assertRaises(PermissionError):
             self.fleet.register(enrollment_secret="wrong", expected_secret="owner-secret",
                 gpu_name="GPU", vram_gib=16, supported_models=["m"],
-                supported_tasks=["video_shot"], software_version="1")
+                supported_tasks=["video_shot"], software_version="1", operator_consent=True)
 
     def test_worker_receives_only_compatible_task_and_scoped_payload(self):
         self.fleet.enqueue(job_id="job-1", task_type="audio", model="Wan2.1-T2V-1.3B", payload={"prompt":"x"})
@@ -99,6 +99,38 @@ class WorkerFleetTests(unittest.TestCase):
             self.fleet.enqueue(job_id="j", task_type="video_shot",
                 model="Wan2.1-T2V-1.3B", payload={}, required_vram_gib=-1)
 
+
+    def test_explicit_operator_consent_is_required(self):
+        with self.assertRaises(PermissionError):
+            self.fleet.register(
+                enrollment_secret="owner-secret", expected_secret="owner-secret",
+                gpu_name="Unapproved GPU", vram_gib=24,
+                supported_models=["Wan2.1-T2V-1.3B"],
+                supported_tasks=["video_shot"], software_version="0.1",
+                operator_consent=False)
+
+    def test_orbital_nodes_only_receive_delay_tolerant_tasks(self):
+        orbital, orbital_token = self.fleet.register(
+            enrollment_secret="owner-secret", expected_secret="owner-secret",
+            gpu_name="Orbital GPU", vram_gib=48,
+            supported_models=["Wan2.1-T2V-1.3B"],
+            supported_tasks=["video_shot"], software_version="0.1",
+            network_zone="orbital", link_mode="satellite",
+            round_trip_ms=1800, bandwidth_mbps=20, operator_consent=True)
+        self.fleet.enqueue(job_id="realtime", task_type="video_shot",
+            model="Wan2.1-T2V-1.3B", payload={}, network_policy="low_latency")
+        self.assertIsNone(self.fleet.lease_next(orbital["workerId"], orbital_token))
+        task = self.fleet.enqueue(job_id="batch", task_type="video_shot",
+            model="Wan2.1-T2V-1.3B", payload={"assetRef":"opaque://shot-1"},
+            network_policy="delay_tolerant")
+        lease = self.fleet.lease_next(orbital["workerId"], orbital_token)
+        self.assertEqual(lease["taskId"], task)
+        self.assertEqual(lease["networkZone"], "orbital")
+
+    def test_invalid_network_policy_is_rejected(self):
+        with self.assertRaises(ValueError):
+            self.fleet.enqueue(job_id="j", task_type="video_shot",
+                model="Wan2.1-T2V-1.3B", payload={}, network_policy="instant-space")
 
 if __name__ == "__main__":
     unittest.main()
