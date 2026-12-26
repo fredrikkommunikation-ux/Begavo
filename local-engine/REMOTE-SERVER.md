@@ -19,7 +19,13 @@ The software and model weights are open source. GPU hosting is not automatically
 
 ## Server setup
 
-1. Provision an Ubuntu 22.04/24.04 host with NVIDIA drivers and a CUDA-compatible GPU. The Wan2.1 1.3B model needs roughly 8.2 GiB VRAM according to its upstream model card; more headroom is recommended.
+1. Provision an Ubuntu 22.04/24.04 host with NVIDIA drivers and a CUDA-compatible GPU. This must be an existing BEGAVO-controlled or genuinely donated/free machine; the repository cannot create free GPU capacity by itself.
+2. Clone this BEGAVO branch onto the host. From the repository root, run `sudo bash local-engine/install-server.sh`. The bootstrap checks NVIDIA/CUDA, installs the open Wan2.1 source and safety scanner, downloads the official ModelScope weights, creates a protected systemd service and generates a private server token. It does not open a public port, rent compute, configure billing or deploy the website.
+3. Review `systemctl status begavo-video-engine` and `journalctl -u begavo-video-engine`. The token is stored root-only in `/etc/begavo-video-engine.env`; never paste it into chat or commit it.
+4. Configure a Cloudflare Tunnel on that same host to forward a private hostname to `http://127.0.0.1:8765`. Keep port 8765 blocked from public ingress.
+5. The Cloudflare Worker must be configured with the tunnel HTTPS URL and the matching token as Worker secrets. Only after those secrets are configured will the signed-in mobile Studio be able to reach the engine.
+
+4. Install Python 3.10/3.11, Git and FFmpeg. The Wan2.1 1.3B model needs roughly 8.2 GiB VRAM according to its upstream model card; more headroom is recommended.
 2. Install Python 3.10/3.11, Git and FFmpeg.
 3. Clone the BEGAVO repository and the official Wan2.1 source. Install the matching PyTorch CUDA build and Wan2.1 requirements.
 4. Download the official Wan2.1 T2V-1.3B weights from ModelScope (not Hugging Face):
