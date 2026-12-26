@@ -16,6 +16,7 @@ test('maps normalized body landmarks to pixel joints and segment angles',()=>{
  const rig=a.fromMediaPipe({poseLandmarks:pose,width:1000,height:500});
  assert.equal(rig.detected,true);assert.equal(rig.joints.neck.x,500);assert.equal(rig.joints.neck.y,100);
  assert.ok(Math.abs(rig.poseSegments.leftUpperArm.angle)>0);
+ assert.equal(rig.restPose.leftUpperArm,rig.poseSegments.leftUpperArm.angle);
  assert.equal(rig.coordinateSpace,'pixels');
 });
 test('extracts all five finger chains from 21 hand landmarks',()=>{
