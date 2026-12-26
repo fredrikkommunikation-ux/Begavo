@@ -377,8 +377,8 @@ test("image-to-storyboard retries a transient model failure and still returns ex
   assert.equal(directorCalls, 2);
 });
 
-test("image-to-storyboard rejects any AI response that is not exactly five scenes", async () => {
-  for (const sceneCount of [4, 6]) {
+test("image-to-storyboard rejects only empty or excessive sequence lists", async () => {
+  for (const sceneCount of [0, 25]) {
     const invalidPlan = {
       title: "Testfilm",
       logline: "En kort testfilm.",
@@ -411,9 +411,55 @@ test("image-to-storyboard rejects any AI response that is not exactly five scene
         return { choices: [{ message: { content: JSON.stringify(invalidPlan) } }] };
       } }
     });
-    assert.equal(response.status, 502, "AI response with " + sceneCount + " scenes must be rejected");
+    assert.equal(response.status, 502, "AI response with " + sceneCount + " sequences must be rejected");
     assert.match((await response.json()).error, /filmplan/i);
   }
+});
+
+
+
+test("AI director accepts a story-driven film with three sequences and no five-scene lock", async () => {
+  const sequences = Array.from({ length: 3 }, (_, index) => ({
+    title: "Sekvens " + (index + 1),
+    durationSeconds: index === 1 ? 8 : 4,
+    action: "Handlingen fortsätter naturligt.",
+    camera: "Filmisk följande kamera.",
+    sound: "Synkroniserad originell ljuddesign.",
+    voiceover: "",
+    dialogue: "",
+    lyricLine: "",
+    events: [{ subject: "Huvudpersonen", action: "går framåt", startSeconds: 0, durationSeconds: 3 }],
+    effects: "",
+    transition: "Naturlig klippning.",
+    renderPrompt: "A photorealistic continuous film sequence with consistent character and environment.",
+    negativePrompt: "No flicker, no morphing."
+  }));
+  const plan = {
+    title: "En sammanhängande kortfilm",
+    logline: "En historia med tre naturliga sekvenser.",
+    style: "TV-filmisk realism.",
+    continuity: "Samma huvudperson genom hela filmen.",
+    language: "sv-SE",
+    totalDurationSeconds: 16,
+    scenes: sequences
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Skapa en kort TV-film om en person som går hem i regnet." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model) {
+      if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+      return { choices: [{ message: { content: JSON.stringify(plan) } }] };
+    } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.plan.scenes.length, 3);
+  assert.equal(body.plan.totalDurationSeconds, 16);
+  assert.equal(body.plan.scenes[1].durationSeconds, 8);
+  assert.equal(body.plan.scenes[0].events[0].subject, "Huvudpersonen");
 });
 
 test("image-to-storyboard blocks sexual prompts before calling AI", async () => {
