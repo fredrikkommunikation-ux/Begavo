@@ -1,0 +1,27 @@
+name: Wan 2.2 14B REST protocol smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/universal-neural-director-dec25
+    paths:
+      - gpu-worker/smoke_wan22_14b_rest.py
+      - .github/workflows/wan22-14b-rest-smoke.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wan22-14b-rest-smoke
+  cancel-in-progress: false
+
+jobs:
+  rest-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+      - name: Verify Gradio REST submission and completion using public sample image
+        run: python gpu-worker/smoke_wan22_14b_rest.py
