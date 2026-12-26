@@ -94,27 +94,36 @@ class WorkerRuntimeTests(unittest.TestCase):
                 return "uploaded"
         run_task_loop(Runtime(), stop_event=stop, idle_seconds=2, on_status=lambda _s: None)
 
-    def test_run_task_loop_paces_active_job_cycles(self):
-        class StopAfterWait:
-            def __init__(self):
-                self.stopped = False
-                self.delays = []
-            def is_set(self):
-                return self.stopped
-            def wait(self, seconds):
-                self.delays.append(seconds)
-                self.stopped = True
-        stop = StopAfterWait()
+    def test_fast_gpu_slot_does_not_wait_for_slow_gpu_slot(self):
+        stop = threading.Event()
+        release_slow = threading.Event()
+        fast_repolled = threading.Event()
         class Runtime:
             telemetry_sampler = staticmethod(lambda: [{"gpuIndex": 0}, {"gpuIndex": 1}])
             def _send_heartbeat(self, telemetry):
                 pass
             def execute_one(self, *, telemetry=None, send_heartbeat=True):
-                return "uploaded"
-        run_task_loop(Runtime(), stop_event=stop, idle_seconds=2, on_status=lambda _s: None)
-        self.assertEqual(len(stop.delays), 1)
-        self.assertGreaterEqual(stop.delays[0], 2)
-        self.assertLessEqual(stop.delays[0], 2)
+                name = threading.current_thread().name
+                if name.endswith("_1"):
+                    release_slow.wait(timeout=5)
+                    return "uploaded"
+                if fast_repolled.is_set():
+                    stop.set()
+                    return "idle"
+                fast_repolled.set()
+                return "idle"
+        runtime = Runtime()
+        loop = threading.Thread(
+            target=run_task_loop,
+            kwargs={"runtime": runtime, "stop_event": stop, "idle_seconds": 2,
+                    "on_status": lambda _s: None},
+        )
+        loop.start()
+        self.assertTrue(fast_repolled.wait(timeout=5))
+        stop.set()
+        release_slow.set()
+        loop.join(timeout=5)
+        self.assertFalse(loop.is_alive())
 
     def test_nvidia_smi_sampler_fails_closed_when_tool_is_missing(self):
         def runner(*args, **kwargs):
