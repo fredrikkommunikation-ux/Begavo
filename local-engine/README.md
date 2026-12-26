@@ -51,6 +51,25 @@ This is a desktop GPU backend. It is not expected to run on an ordinary Android 
 
 Open the BEGAVO Neural Director test studio in the same browser. The local status line should say that the local engine is ready before generation is enabled.
 
+## Volunteer GPU readiness check (read-only)
+
+Before enrolling a computer or starting a worker, run the preflight diagnostic:
+
+```bash
+python local-engine/gpu_worker_preflight.py \
+  --wan-repo-dir /absolute/path/to/Wan2.1 \
+  --model-dir /absolute/path/to/Wan2.1-T2V-1.3B \
+  --manifest-dir /absolute/path/to/approved-manifests
+```
+
+The report checks NVIDIA driver visibility, PyTorch CUDA access, FFmpeg and the
+operator-supplied local paths. Add `--json` for a machine-readable report.
+It is read-only: it does not enroll, contact a coordinator, install packages,
+download models, execute inference or change machine settings. A passing report
+is a readiness signal only; it is not proof that a complete video generation
+will succeed. Actual task execution still requires explicit owner consent,
+coordinator credentials and a separately started worker runtime.
+
 ## Local API
 - \`GET http://127.0.0.1:8765/health\`
 - \`POST /v1/jobs\` with \`{"shots":[{"label":"Shot 1","prompt":"..."},{"label":"Shot 2","prompt":"..."}],"seed":-1}\`
