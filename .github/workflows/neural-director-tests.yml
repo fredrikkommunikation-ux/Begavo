@@ -15,6 +15,7 @@ on:
       - "site/neural-motion-engine.js"
       - "site/neural-character-motion.js"
       - "site/neural-character-engine.js"
+      - "site/neural-object-engine.js"
       - "site/neural-pose-adapter.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
@@ -23,6 +24,7 @@ on:
       - "tests/neural-motion-engine.test.cjs"
       - "tests/neural-character-motion.test.cjs"
       - "tests/neural-character-engine.test.cjs"
+      - "tests/neural-object-engine.test.cjs"
       - "tests/neural-pose-adapter.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
@@ -81,6 +83,10 @@ jobs:
         run: node --check site/neural-character-engine.js
       - name: Test free character animation engine
         run: node --test tests/neural-character-engine.test.cjs
+      - name: Parse-check free object motion engine
+        run: node --check site/neural-object-engine.js
+      - name: Test free object motion engine
+        run: node --test tests/neural-object-engine.test.cjs
       - name: Parse-check pose and hand landmark adapter
         run: node --check site/neural-pose-adapter.js
       - name: Test pose and hand landmark adapter
