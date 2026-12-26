@@ -374,6 +374,24 @@ class DurableCoordinatorTests(unittest.TestCase):
 
 
 
+    def test_job_status_rolls_up_parallel_task_progress_without_local_paths(self):
+        ids = self.coordinator.enqueue_batch(job_id="status-project", tasks=[
+            {"taskType": "video_shot", "model": "test-model",
+             "inputRef": "shot_1", "inputDigest": "1" * 64},
+            {"taskType": "video_shot", "model": "test-model",
+             "inputRef": "shot_2", "inputDigest": "2" * 64},
+            {"taskType": "video_shot", "model": "test-model",
+             "inputRef": "shot_3", "inputDigest": "3" * 64},
+        ])
+        status = self.coordinator.job_status("status-project")
+        self.assertEqual(status["status"], "queued")
+        self.assertEqual(status["totalTasks"], 3)
+        self.assertEqual(status["queuedTasks"], 3)
+        self.assertEqual(status["progressPercent"], 0)
+        self.assertEqual({task["taskId"] for task in status["tasks"]}, set(ids))
+        self.assertNotIn("result_path", str(status))
+        self.assertIsNone(self.coordinator.job_status("missing-project"))
+
     def test_batch_enqueue_is_atomic_and_creates_parallel_shot_tasks(self):
         tasks = [
             {"taskType": "video_shot", "model": "Wan2.1-T2V-1.3B",
