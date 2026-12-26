@@ -744,7 +744,9 @@ test("remote BEGAVO video gateway authenticates the user, moderates prompts and 
       AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
     });
     assert.equal(response.status, 202, JSON.stringify({ response: await response.clone().text(), calls: calls.map(call => call.url) }));
-    assert.equal(calls[0]?.init?.headers?.authorization, "Bearer user-session-token");
+    const authCall = calls.find(call => call.url.endsWith("/auth/v1/user"));
+    assert.ok(authCall, "Supabase auth lookup must occur");
+    assert.equal(new Headers(authCall.init.headers).get("authorization"), "Bearer user-session-token");
     const payload = await response.json();
     assert.equal(payload.status, "queued");
     assert.equal(JSON.stringify(payload).includes("server-secret"), false);
