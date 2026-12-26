@@ -38,7 +38,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <h1>Din idé. Din film.</h1>
 <div class="actions" id="installArea" hidden><button id="installApp" type="button">＋ Installera BEGAVO Studio</button></div>
 <p class="hint" id="installHint" hidden></p>
-<p class="lead">Skriv, prata eller lägg till material. AI-regissören planerar filmen och skapar en storyboardförhandsvisning. Riktig AI-videogenerering kopplas in när en kostnadsfri modell är verifierad.</p>
+<p class="lead">Skriv, prata eller lägg till material. AI-regissören planerar filmen. Med en bild kan mobilen även rendera en rörlig film direkt i webbläsaren – ingen dator behövs. Riktig text-till-video kräver fortfarande en ansluten AI-modell.</p>
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
@@ -500,9 +500,31 @@ async function generateVideo(audioContext=null){
     return;
    }
   }
-  statusEl.textContent='Filmplanen är klar, men riktig AI-video kan inte starta förrän en kompatibel lokal videomodell är installerad och ansluten. Ingen bildspelsfilm skapas som ersättning.';
-   setCreationProgress(58,'Filmplan klar – videomotor saknas','Ingen riktig AI-video har genererats. Anslut BEGAVO Local Video Engine på en kompatibel CUDA-dator för att fortsätta.');
+  // Mobile-first fallback: render an actual motion clip on the phone from the
+  // user's own approved image. This is editing/motion, not generative AI.
+  if(file){
+   const scenes=Array.isArray(lastPlanData.scenes)?lastPlanData.scenes.slice(0,8):[];
+   if(!scenes.length)throw new Error('Filmplanen saknar sekvenser för mobilrendering.');
+   const mobileFrames=scenes.map(()=>({imageDataUrl}));
+   statusEl.textContent='Ingen AI-server behövs. Mobilen renderar nu en rörlig film från din bild…';
+   setCreationProgress(72,'Renderar direkt på mobilen','Bilden animeras med kamerarörelse, scenövergångar och eventuell text. Ingen dator krävs.');
+   const mobileBlob=await renderGeneratedFilm(mobileFrames,value=>{
+    setCreationProgress(72+Math.round(value*18),'Renderar på mobilen',Math.round(value*100)+' % av filmrenderingen.');
+   },null,null,scenes);
+   const mobileFile=new File([mobileBlob],'begavo-mobile-render.webm',{type:mobileBlob.type||'video/webm'});
+   statusEl.textContent='Kontrollerar hela mobilfilmen bildruta för bildruta…';
+   setCreationProgress(92,'Säkerhetskontroll','Hela videon måste godkännas innan den visas eller kan laddas ned.');
+   await moderateVideoFile(mobileFile);
+   const mobileUrl=URL.createObjectURL(mobileBlob);
+   output.src=mobileUrl;output.hidden=false;download.href=mobileUrl;download.download='begavo-mobilfilm.webm';download.hidden=false;
+   statusEl.textContent='Mobilfilm klar. Den skapades direkt i webbläsaren och hela videon passerade säkerhetskontrollen. Detta är animering av din bild, inte AI-genererade nya filmrutor.';
+   setCreationProgress(100,'100 % – mobilfilmen är klar','Spara videon direkt på telefonen. Ingen dator eller GPU behövdes.');
+   output.scrollIntoView({behavior:'smooth',block:'center'});
    return;
+  }
+  statusEl.textContent='Filmplanen är klar. För att skapa en film direkt på mobilen behöver du lägga till minst en bild. Du kan välja en bild från telefonen eller ta en ny med kameran.';
+  setCreationProgress(58,'Lägg till en bild','Mobilrendering fungerar utan dator när projektet innehåller minst en bild. Ren text-till-video kräver fortfarande en ansluten AI-videomotor.');
+  return;
  }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Förhandsvisningen kunde inte färdigställas: '+reason;setCreationProgress(58,'AI-videon kunde inte skapas', 'Orsak: '+reason+' — Ingen färdig film har skapats. Filmplanen finns kvar i studion.');}
  finally{button.disabled=false;}
 }
