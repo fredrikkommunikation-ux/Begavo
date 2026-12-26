@@ -21,30 +21,37 @@ MAX_UPLOAD_BYTES = 512 * 1024 * 1024
 
 
 def sample_nvidia_smi(*, runner=subprocess.run) -> dict | None:
-    """Read local NVIDIA telemetry; return None when no supported GPU is visible."""
+    """Choose the safest available local NVIDIA GPU; never probe remote machines."""
     command = [
         "nvidia-smi",
-        "--query-gpu=utilization.gpu,memory.free,temperature.gpu,power.draw",
+        "--query-gpu=index,utilization.gpu,memory.free,temperature.gpu,power.draw",
         "--format=csv,noheader,nounits",
     ]
     try:
         result = runner(command, capture_output=True, text=True, timeout=3, check=True)
-        line = next((item.strip() for item in result.stdout.splitlines() if item.strip()), "")
-        fields = [part.strip() for part in line.split(",")]
-        if len(fields) != 4:
+        candidates = []
+        for line in result.stdout.splitlines():
+            if not line.strip():
+                continue
+            fields = [part.strip() for part in line.split(",")]
+            if len(fields) != 5:
+                continue
+            index = int(fields[0])
+            utilization, free_mib, temperature, power = map(float, fields[1:])
+            if not (0 <= index <= 255 and 0 <= utilization <= 100
+                    and 0 <= free_mib <= 4_194_304 and 0 <= temperature <= 120
+                    and 0 <= power <= 10000):
+                continue
+            if utilization >= 95 or temperature >= 85 or free_mib <= 0:
+                continue
+            candidates.append((free_mib, -utilization, -temperature, index,
+                {"gpuIndex": index, "gpuUtilization": utilization,
+                 "freeVramGiB": round(free_mib / 1024, 3),
+                 "temperatureC": temperature, "powerW": power}))
+        if not candidates:
             return None
-        values = [float(item) for item in fields]
-        utilization, free_mib, temperature, power = values
-        if not (0 <= utilization <= 100 and 0 <= free_mib <= 4_194_304
-                and 0 <= temperature <= 120 and 0 <= power <= 10000):
-            return None
-        return {
-            "gpuUtilization": utilization,
-            "freeVramGiB": round(free_mib / 1024, 3),
-            "temperatureC": temperature,
-            "powerW": power,
-        }
-    except (OSError, subprocess.SubprocessError, ValueError, StopIteration):
+        return max(candidates, key=lambda item: item[:4])[4]
+    except (OSError, subprocess.SubprocessError, ValueError):
         return None
 
 
