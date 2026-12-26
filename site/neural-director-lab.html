@@ -226,13 +226,13 @@ async function makePlan(){
   lastPlanData=plan;setCreationProgress(55,'Filmplan klar','Alla fem scener är planerade. Förbereder bildgenerering.');
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[
-    ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
+    ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['KARAOKE-LÅTTEXT',s.lyricLine],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
    ].filter(x=>x[1]).map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
    return '<article class="shot"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
   }).join('');
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' av 5 scener – samma fasta filmstruktur varje gång.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
-  lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
+  lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nKARAOKE: '+(s.lyricLine||'')+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
   result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';setCreationProgress(58,'Filmplan färdig','Fem scener klara. Nästa steg är AI-bilder och videorendering.');
   result.scrollIntoView({behavior:'smooth',block:'start'});
   return true;
@@ -245,7 +245,7 @@ async function makePlan(){
  }
  finally{button.disabled=false;button.textContent='✦ Skapa film';}
 }
-async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null){
+async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
  if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
@@ -286,6 +286,39 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   const driftX=(progress-.5)*canvas.width*.045,driftY=(.5-progress)*canvas.height*.035;
   ctx.globalAlpha=alpha;ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);ctx.globalAlpha=1;
  }
+ function drawKaraokeLyric(scene,sceneTime){
+  const line=String(scene?.lyricLine||'').trim();
+  if(!line)return;
+  const words=line.split(/\s+/).filter(Boolean);
+  if(!words.length)return;
+  const active=Math.min(words.length-1,Math.floor(sceneTime*words.length));
+  const fontSize=25;
+  ctx.save();ctx.font='800 '+fontSize+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  const widths=words.map(word=>ctx.measureText(word).width);
+  const gap=9,maxWidth=canvas.width-48;
+  const lines=[];let current=[],currentWidth=0;
+  words.forEach((word,index)=>{
+   const w=widths[index]+(current.length?gap:0);
+   if(current.length&&currentWidth+w>maxWidth){lines.push(current);current=[];currentWidth=0;}
+   current.push({word,index,width:widths[index]});currentWidth+=widths[index]+(current.length>1?gap:0);
+  });
+  if(current.length)lines.push(current);
+  const lineHeight=32,boxHeight=lines.length*lineHeight+26;
+  const boxY=canvas.height-boxHeight-58;
+  ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(18,boxY,canvas.width-36,boxHeight,14);ctx.fill();
+  lines.forEach((items,lineIndex)=>{
+   const total=items.reduce((sum,item)=>sum+item.width,0)+gap*(items.length-1);
+   let x=(canvas.width-total)/2;
+   const y=boxY+13+lineIndex*lineHeight+lineHeight/2;
+   items.forEach(item=>{
+    ctx.fillStyle=item.index===active?'#f2c56f':'#ffffff';
+    ctx.shadowColor='#000';ctx.shadowBlur=3;
+    ctx.fillText(item.word,x+item.width/2,y);
+    x+=item.width+gap;
+   });
+  });
+  ctx.restore();
+ }
  function drawFrame(){
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
@@ -298,6 +331,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    const blend=(sceneTime-(1-fade))/fade;
    drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
   }
+  drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
  }
  try{
@@ -350,7 +384,7 @@ async function generateVideo(audioContext=null){
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
   statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
   const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
-  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop scener, kamerarörelser och övergångar'+(selectedAudio?' och musikspår.':'.')),selectedAudio,audioContext);const url=URL.createObjectURL(blob);
+  const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop scener, kamerarörelser och övergångar'+(selectedAudio?' och musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.hidden=false;
   statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film'+(selectedAudio?' med din musik.':' utan musikspår.')+' Videon har skapats lokalt och kan laddas ner.';setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
