@@ -49,6 +49,10 @@ jobs:
         run: node --check site/neural-motion-engine.js
       - name: Test free 2.5D motion engine
         run: node --test tests/neural-motion-engine.test.cjs
+      - name: Parse-check local cinematic audio engine
+        run: node --check site/neural-audio-engine.js
+      - name: Test local cinematic audio engine
+        run: node --test tests/neural-audio-engine.test.cjs
       - name: Parse-check scene timeline engine
         run: node --check site/neural-scene-engine.js
       - name: Test scene timeline engine
