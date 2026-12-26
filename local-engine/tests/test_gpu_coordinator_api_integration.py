@@ -27,7 +27,8 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         )
         self.server = BoundedThreadingHTTPServer(
             ("127.0.0.1", 0),
-            make_handler(self.coordinator, limiter=SlidingWindowLimiter(), admin_token="test-admin-token-" + "z" * 24),
+            make_handler(self.coordinator, limiter=SlidingWindowLimiter(), admin_token="test-admin-token-" + "z" * 24,
+                         scanner=lambda _path, _ffmpeg: (True, "test scanner approved")),
             max_concurrent=4,
         )
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -160,7 +161,8 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
             headers={**headers, "X-Content-SHA256": digest},
         )
         self.assertEqual(status, 202, raw)
-        self.assertEqual(json.loads(raw)["status"], "awaiting_moderation")
+        self.assertEqual(json.loads(raw)["status"], "complete")
+        self.assertEqual(self.coordinator.task_status(task_id)["status"], "complete")
 
     def test_two_approved_workers_cannot_claim_the_same_task(self):
         self.enroll()
