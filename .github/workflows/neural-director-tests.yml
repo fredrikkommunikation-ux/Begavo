@@ -96,7 +96,9 @@ jobs:
       - name: Parse-check GPU server installer
         run: bash -n local-engine/install-server.sh
       - name: Parse-check local Wan video companion
-        run: python -m py_compile local-engine/server.py
+        run: python -m py_compile local-engine/server.py local-engine/worker_fleet.py
+      - name: Test BEGAVO GPU worker scheduler
+        run: python -m unittest discover -s local-engine/tests -v
       - name: Test local Wan video companion safety gates
         run: python tests/test_local_video_server.py
       - name: Parse-check BEGAVO Video Studio editor
