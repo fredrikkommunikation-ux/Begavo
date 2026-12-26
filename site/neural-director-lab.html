@@ -355,6 +355,14 @@ async function generateVideo(){
   statusEl.textContent='Cloudflare AI skapar fem filmrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';setCreationProgress(65,'Skapar fem AI-bilder','Cloudflare AI arbetar. Framstegen uppdateras när servern lämnar nästa steg.');
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
+  if(response.status===401){
+   try{const authClient=await ensureBegavoAuthClient();await authClient.auth.signOut({scope:'local'});}catch(_){}
+   $('directorLogin').hidden=false;
+   $('directorLoginStatus').textContent='Sessionen kunde inte verifieras. Logga in igen med ditt BEGAVO-konto så fortsätter filmen.';
+   statusEl.textContent='Inloggningen behöver bekräftas. Filmplanen och de fem scenerna är kvar.';
+   setCreationProgress(58,'Väntar på inloggning','Filmplanen är sparad. Logga in igen för att fortsätta videon.');
+   return;
+  }
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
   statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';setCreationProgress(88,'AI-bilder klara','Fem godkända scener. Sätter nu ihop videon.');
   const blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar videon','Sätter ihop scener, kamerarörelser och övergångar.'));const url=URL.createObjectURL(blob);
