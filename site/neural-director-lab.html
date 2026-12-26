@@ -99,9 +99,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
 <div class="actions"><button id="copy" type="button">Kopiera filmplan</button><button id="generateVideo" class="primary" type="button">✦ Skapa riktig AI-video</button></div>
-<div class="status" id="videoJobStatus" aria-live="polite">Cloudflare AI kan planera filmen och hjälpa till med redigering. Riktig videogenerering är avstängd tills en verifierad kostnadsfri Cloudflare-videomodell och fullständig bildrutekontroll finns.</div>
-<video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
-<p class="hint">AI:n skapar en regiplan och VFX-instruktioner. Själva videorenderingen och genereringen av nya bildrutor är nästa utvecklingssteg.</p>
+<div class="status" id="videoJobStatus" aria-live="polite">Fem AI-genererade scenbilder kontrolleras automatiskt och sätts ihop till en rörlig film lokalt på enheten.</div>
+<video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video><a id="generatedVideoDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-ai-film.webm">Ladda ner färdig AI-film</a>
+<p class="hint">Varje scenbild skapas av Cloudflare AI. Kamerarörelse, övergångar och WebM-export görs lokalt på enheten. Detta är fem AI-genererade filmrutor med rörelse – inte en separat text-till-video-diffusionsmodell.</p>
 </section>
 <footer>BEGAVO Neural Director · AI-baserad filmplanering · Ingen videoöverföring · Inget pornografiskt eller sexuellt explicit innehåll</footer>
 </main>
@@ -110,7 +110,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
-let recognition = null, lastPlan = '';
+let recognition = null, lastPlan = '', lastPlanData = null;
 function setHiddenFileInput(id, file){
  const input=$(id); const transfer=new DataTransfer();
  if(file) transfer.items.add(file);
@@ -224,7 +224,8 @@ async function makePlan(){
   if(!response.ok) throw new Error((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'));
   if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
-  if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length) throw new Error('AI:n returnerade ingen giltig scenplan.');
+  if(!plan||!Array.isArray(plan.scenes)||plan.scenes.length!==5) throw new Error('AI:n returnerade ingen giltig scenplan.');
+  lastPlanData=plan;
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[
     ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
@@ -244,37 +245,86 @@ async function makePlan(){
  }
  finally{button.disabled=false;button.textContent='✦ Skapa filmplan';}
 }
-async function generateVideo(){
- const file=$('imageFile').files&&$('imageFile').files[0],prompt=idea.value.trim();
- const statusEl=$('videoJobStatus'),button=$('generateVideo'),output=$('generatedVideo');
- output.hidden=true;output.removeAttribute('src');statusEl.textContent='';
- if(!file){statusEl.textContent='Ladda upp en bild först.';return;}
- if(!prompt){statusEl.textContent='Beskriv vad som ska hända i videon först.';return;}
- if(file.size>4*1024*1024||!/^image\/(png|jpeg|webp)$/.test(file.type)){statusEl.textContent='Välj PNG, JPEG eller WebP på högst 4 MB.';return;}
- if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
- button.disabled=true;statusEl.textContent='Kontrollerar bild och instruktion…';
+async function getAccessToken(){
+ const clients=[window.__BEGAVO_SUPABASE__,window.supabaseClient,window.supabase];
+ for(const client of clients){
+  try{const result=await client?.auth?.getSession();const token=result?.data?.session?.access_token;if(token)return token;}catch(e){}
+ }
  try{
-  const imageDataUrl=await imageFileToDataUrl(file);
-  await requireModeration({kind:'director-input',prompt,imageDataUrl});
-  statusEl.textContent='Skickar jobbet till BEGAVO:s egen videomotor…';
-  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
-  const data=await response.json().catch(()=>null);
-  if(!response.ok||!data||!data.jobId)throw new Error((data&&data.error)||'Videomotorn kunde inte starta.');
-  statusEl.textContent='Videon skapas…';
-  const deadline=Date.now()+10*60*1000;
-  while(Date.now()<deadline){
-   await new Promise(resolve=>setTimeout(resolve,3000));
-   const poll=await fetch('/api/neural-director/jobs/'+encodeURIComponent(data.jobId),{cache:'no-store'});
-   const state=await poll.json().catch(()=>null);
-   if(!poll.ok||!state)throw new Error((state&&state.error)||'Kunde inte läsa jobbstatus.');
-   if(state.status==='failed'||state.status==='blocked')throw new Error(state.error||'Videon stoppades av säkerhetskontrollen.');
-   if(state.status==='completed'){
-    output.src='/api/neural-director/jobs/'+encodeURIComponent(data.jobId)+'/video';
-    output.hidden=false;statusEl.textContent='AI-videon är klar och har godkänts av bildrutekontrollen.';return;
+  const key='sb-sgbtdwfiijfwfykolobn-auth-token';
+  const stored=localStorage.getItem(key);
+  if(stored){const session=JSON.parse(stored);if(typeof session?.access_token==='string')return session.access_token;}
+ }catch(e){}
+ return '';
+}
+async function renderGeneratedFilm(frames){
+ if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
+ const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En AI-scen kunde inte laddas.'));img.src=frame.imageDataUrl;
+ })));
+ const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;
+ const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Videorenderaren kunde inte starta.');
+ const stream=canvas.captureStream(30);
+ const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
+ const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+ const chunks=[];
+ const blobPromise=new Promise((resolve,reject)=>{
+  recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
+  recorder.onerror=()=>reject(new Error('Videon kunde inte kodas på enheten.'));
+  recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));
+ });
+ const sceneDuration=3500,totalDuration=sceneDuration*images.length,start=performance.now();
+ function drawCover(img,progress,alpha=1){
+  const scale=Math.max(canvas.width/img.width,canvas.height/img.height)*(1+0.07*progress);
+  const w=img.width*scale,h=img.height*scale;
+  const driftX=(progress-.5)*canvas.width*.045,driftY=(.5-progress)*canvas.height*.035;
+  ctx.globalAlpha=alpha;ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);ctx.globalAlpha=1;
+ }
+ recorder.start(250);
+ await new Promise(resolve=>{
+  const tick=now=>{
+   const elapsed=now-start,sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
+   const sceneTime=(elapsed-sceneIndex*sceneDuration)/sceneDuration;
+   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
+   drawCover(images[sceneIndex],Math.max(0,Math.min(1,sceneTime)));
+   const fade=0.45;
+   if(sceneIndex<images.length-1&&sceneTime>1-fade){
+    const blend=(sceneTime-(1-fade))/fade;
+    drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
    }
-   statusEl.textContent='Videon skapas säkert… '+String(state.status||'bearbetar');
-  }
-  throw new Error('Videon tar längre tid än väntat. Jobbet kan kontrolleras igen senare.');
+   if(elapsed>=totalDuration){recorder.stop();resolve();return;}
+   requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+ });
+ const blob=await blobPromise;stream.getTracks().forEach(track=>track.stop());
+ if(!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
+ return blob;
+}
+async function generateVideo(){
+ const statusEl=$('videoJobStatus'),button=$('generateVideo'),output=$('generatedVideo'),download=$('generatedVideoDownload');
+ output.hidden=true;output.removeAttribute('src');download.hidden=true;
+ if(!lastPlanData||!Array.isArray(lastPlanData.scenes)||lastPlanData.scenes.length!==5){statusEl.textContent='Skapa först en filmplan med exakt fem scener.';return;}
+ const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
+ if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
+ button.disabled=true;
+ try{
+  statusEl.textContent='Kontrollerar filmplanen och hämtar säker inloggning…';
+  const token=await getAccessToken();if(!token)throw new Error('Logga in på ditt BEGAVO-konto och öppna studion igen.');
+  const file=$('imageFile').files&&$('imageFile').files[0];
+  const imageDataUrl=file?await imageFileToDataUrl(file):'';
+  await requireModeration({kind:'director-input',prompt,imageDataUrl});
+  statusEl.textContent='Cloudflare AI skapar fem filmrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';
+  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+token},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==5)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa fem godkända scener.');
+  statusEl.textContent='Alla fem AI-bilder är godkända. Renderar kamerarörelse och övergångar lokalt…';
+  const blob=await renderGeneratedFilm(data.frames),url=URL.createObjectURL(blob);
+  output.src=url;output.hidden=false;download.href=url;download.hidden=false;
+  statusEl.textContent='Klart! Fem AI-genererade scener har blivit en cirka 18 sekunder lång film. Videon har skapats lokalt och kan laddas ner.';
+  output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){statusEl.textContent=error.message||'Videogenereringen kunde inte starta.';}
  finally{button.disabled=false;}
 }
