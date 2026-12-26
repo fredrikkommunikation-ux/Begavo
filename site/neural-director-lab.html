@@ -37,8 +37,8 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <div><label for="offer" class="muted">Erbjudande eller fördel</label><input id="offer" type="text" maxlength="55" placeholder="Exempel: Välutrustad · Nyservad"></div>
 </div>
 <div style="margin-top:12px"><label for="cta" class="muted">Uppmaning (valfritt)</label><input id="cta" type="text" maxlength="45" placeholder="Exempel: Kontakta oss idag"></div>
-</section>
-<section class="panel">
+
+
 <label for="images">2. Lägg till produktbilder</label>
 <input id="images" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
 <p class="hint">Välj 1–5 bilder. Har du färre än fem återanvänds den sista bilden så filmen alltid får exakt fem scener. Bilderna stannar i din webbläsare.</p>
@@ -46,13 +46,13 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <div class="scene"><img alt="Scen 1" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 1%3C/text%3E%3C/svg%3E"><div>SCEN 1</div></div><div class="scene"><img alt="Scen 2" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 2%3C/text%3E%3C/svg%3E"><div>SCEN 2</div></div><div class="scene"><img alt="Scen 3" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 3%3C/text%3E%3C/svg%3E"><div>SCEN 3</div></div><div class="scene"><img alt="Scen 4" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 4%3C/text%3E%3C/svg%3E"><div>SCEN 4</div></div><div class="scene"><img alt="Scen 5" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 320'%3E%3Crect width='240' height='320' fill='%23131a21'/%3E%3Ctext x='120' y='165' text-anchor='middle' fill='%23808b96' font-size='22'%3EScen 5%3C/text%3E%3C/svg%3E"><div>SCEN 5</div></div>
 </div>
 <div class="status" id="imageStatus" aria-live="polite">Välj minst en bild för att börja.</div>
-</section>
-<section class="panel">
+
+
 <label for="music">3. Lägg till musik (valfritt)</label>
 <input id="music" type="file" accept="audio/*">
 <p class="hint">MP3, M4A, WAV eller annan ljudfil som din mobil kan spela upp. Musiken mixas in i videon.</p>
-</section>
-<section class="panel">
+
+
 <label>4. Välj annonsformat och tempo</label>
 <div class="controls">
 <div><label for="format" class="muted">Bildformat</label><select id="format"><option value="portrait">Mobil – 9:16</option><option value="landscape">Liggande – 16:9</option><option value="square">Kvadrat – 1:1</option></select></div>
@@ -64,12 +64,14 @@ a.download{display:inline-block;margin-top:12px;color:var(--gold);font-weight:70
 <div class="status" id="status" role="status" aria-live="polite">Redo när du har valt bilder och bekräftat innehållet.</div>
 <progress id="progress" max="100" value="0"></progress>
 <div class="hint" id="progressText">0 % · Väntar på bilder.</div>
-</section>
-<section class="panel" id="outputPanel" hidden>
+
+<div id="outputPanel" hidden>
 <h2 style="margin:0">Din säljanimation är klar</h2>
 <p class="hint" id="outputInfo">Spela upp eller spara videon på mobilen.</p>
 <video id="output" controls playsinline></video>
 <a id="download" class="download" download="begavo-film.webm">Ladda ner animationen</a>
+
+</div>
 </section>
 <footer class="muted">BEGAVO Animation Studio · Testversion · Skapa och exportera reklamanimationer lokalt i webbläsaren. Format: WebM.</footer>
 </main>
