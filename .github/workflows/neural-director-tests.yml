@@ -6,34 +6,39 @@ on:
       - "feature/universal-neural-director-dec25"
       - "fix/neural-director-exact-five-scenes"
       - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-motion-engine"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
-      - "site/begavo-neural-director.js"
-      - "site/neural-video-engine.js"
-      - "site/begavo-video.js"
-      - "site/neural-director-lab.html"
-      - "tests/neural-director-worker.test.mjs"
-      - "tests/begavo-neural-director.test.cjs"
+      - "site/**"
+      - "local-engine/**"
+      - "docs/neural-video-engine-free-stack.md"
+      - "tests/**"
       - ".github/workflows/neural-director-tests.yml"
   pull_request:
     branches:
       - main
       - "feature/universal-neural-director-dec25"
+      - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-motion-engine"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
-      - "site/begavo-neural-director.js"
-      - "site/neural-video-engine.js"
-      - "site/begavo-video.js"
-      - "site/neural-director-lab.html"
-      - "tests/neural-director-worker.test.mjs"
-      - "tests/begavo-neural-director.test.cjs"
+      - "site/**"
+      - "local-engine/**"
+      - "docs/neural-video-engine-free-stack.md"
+      - "tests/**"
       - ".github/workflows/neural-director-tests.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# Keep only the newest validation for this PR/ref. Older queued runs are
+# cancelled so rapid fixes do not create a wall of stale failure emails.
+concurrency:
+  group: neural-director-checks-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   neural-director-cloudflare-check:
@@ -51,12 +56,61 @@ jobs:
         run: node --test tests/neural-director-worker.test.mjs
       - name: Parse-check local Neural Video Engine
         run: node --check site/neural-video-engine.js
+      - name: Parse-check free 2.5D motion engine
+        run: node --check site/neural-motion-engine.js
+      - name: Test free 2.5D motion engine
+        run: node --test tests/neural-motion-engine.test.cjs
+      - name: Parse-check local cinematic audio engine
+        run: node --check site/neural-audio-engine.js
+      - name: Test local cinematic audio engine
+        run: node --test tests/neural-audio-engine.test.cjs
+      - name: Parse-check scene timeline engine
+        run: node --check site/neural-scene-engine.js
+      - name: Test scene timeline engine
+        run: node --test tests/neural-scene-engine.test.cjs
+      - name: Parse-check articulated character motion rig
+        run: node --check site/neural-character-motion.js
+      - name: Test articulated character motion rig
+        run: node --test tests/neural-character-motion.test.cjs
+      - name: Parse-check free character engine
+        run: node --check site/neural-character-engine.js
+      - name: Test free character engine
+        run: node --test tests/neural-character-engine.test.cjs
+      - name: Parse-check free object engine
+        run: node --check site/neural-object-engine.js
+      - name: Test free object engine
+        run: node --test tests/neural-object-engine.test.cjs
+      - name: Parse-check pose and hand landmark adapter
+        run: node --check site/neural-pose-adapter.js
+      - name: Test pose and hand landmark adapter
+        run: node --test tests/neural-pose-adapter.test.cjs
+      - name: Parse-check markerless performance capture bridge
+        run: node --check site/neural-performance-capture.js
+      - name: Test markerless performance capture bridge
+        run: node --test tests/neural-performance-capture.test.cjs
+      - name: Parse-check local film compositor
+        run: node --check site/neural-film-compositor.js
+      - name: Test local film compositor
+        run: node --test tests/neural-film-compositor.test.cjs
+      - name: Parse-check local AI video engine bridge
+        run: node --check site/neural-local-video-engine.js
+      - name: Test local AI video engine bridge
+        run: node --test tests/neural-local-video-engine.test.cjs
+      - name: Set up Python for local video companion checks
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Parse-check GPU server installer
+        run: bash -n local-engine/install-server.sh
+      - name: Parse-check local Wan video companion and distributed coordinator
+        run: python -m py_compile local-engine/server.py local-engine/worker_fleet.py local-engine/durable_coordinator.py local-engine/gpu_signal.py local-engine/gpu_coordinator_api.py local-engine/gpu_worker.py local-engine/gpu_worker_runtime.py local-engine/gpu_worker_run_tasks.py local-engine/gpu_worker_preflight.py local-engine/worker_model_adapter.py local-engine/cpu_motion_renderer.py
+      - name: Test BEGAVO GPU worker schedulers and durable coordinator
+        run: python -m unittest discover -s local-engine/tests -v
+      - name: Test local Wan video companion safety gates
+        run: python tests/test_local_video_server.py
       - name: Parse-check BEGAVO Video Studio editor
         run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
         run: |
-          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("site/neural-director-lab.html","utf8"); const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!scripts.length) throw new Error("No inline script found"); fs.writeFileSync("/tmp/neural-director-inline.js", scripts.map(s=>s[1]).join("\n"));'
           node --check /tmp/neural-director-inline.js
-
-# Re-run validation after unified multi-image and audio upload wiring.
-# Triggered validation run on 2026-12-26; production remains untouched.

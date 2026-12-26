@@ -5,6 +5,7 @@ on:
     branches:
       - "fix/neural-director-exact-five-scenes"
       - "feat/neural-director-stage-3-ai-scenes"
+      - "feat/neural-director-free-motion-engine"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
@@ -12,6 +13,7 @@ on:
       - "global-marketplace.html"
       - ".github/workflows/deploy-neural-director-preview.yml"
       - "tests/neural-director-worker.test.mjs"
+      - "tests/neural-motion-engine.test.cjs"
   workflow_dispatch:
 
 permissions:
@@ -72,8 +74,26 @@ jobs:
             const s = require("/tmp/neural-director-status.json");
             if (s.provider !== "cloudflare-workers-ai" || s.freeOnly !== true) throw new Error("Unexpected provider or billing mode");
             if (s.directorPlanningAvailable !== true || s.moderationConfigured !== true) throw new Error("Cloudflare AI binding or free-tier guard is not active");
+            if (s.storyDrivenSequencePlanning !== true || s.performanceCaptureBridgeAvailable !== true || s.performanceCaptureDetectorAvailable !== false) throw new Error("Story timeline or honest capture capability flags are missing");
             if (s.videoGenerationAvailable !== false) throw new Error("Unexpected video generation state");
             console.log("PASS: live preview, Cloudflare AI binding, moderation guard and free-only flag.");
+          '
+
+      - name: Verify mobile-first Studio asset and GPU-free image renderer
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          curl --location --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 -D /tmp/neural-director-headers.txt "$PREVIEW_URL/neural-director-lab.html" -o /tmp/neural-director-lab.html
+          cat /tmp/neural-director-headers.txt
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("/tmp/neural-director-lab.html", "utf8");
+            console.log("Live Studio response diagnostics:", { bytes: Buffer.byteLength(html), contentType: process.env.STUDIO_CONTENT_TYPE || "see curl headers", prefix: html.slice(0, 500).replace(/\\s+/g, " ") });
+            for (const marker of ["Din idé. Din film.", "renderGeneratedFilm(mobileFrames", "moderateVideoFile(mobileFile)", "begavo-mobilfilm.webm"]) {
+              if (!html.includes(marker)) throw new Error("Mobile Studio is missing: " + marker);
+            }
+            console.log("PASS: mobile Studio asset is served with browser-side rendering and full-video moderation.");
           '
 
       - name: Verify explicit-content request is blocked before AI
@@ -97,7 +117,7 @@ jobs:
             console.log("PASS: explicit-content prompt blocked before any model call.");
           '
 
-      - name: Run real Cloudflare AI five-scene plan test
+      - name: Test real Cloudflare AI story plan and built-in safety fallback
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
@@ -116,13 +136,13 @@ jobs:
           node -e '
             const r = require("/tmp/neural-director-plan.json");
             if (r.model !== "@cf/google/gemma-4-26b-a4b-it") throw new Error("Unexpected AI model");
-            if (!r.plan || !Array.isArray(r.plan.scenes) || r.plan.scenes.length !== 5) throw new Error("AI did not return exactly five scenes");
+            if (!r.plan || !Array.isArray(r.plan.scenes) || r.plan.scenes.length < 1 || r.plan.scenes.length > 24) throw new Error("AI did not return a valid story-driven sequence list");
             for (const [i, s] of r.plan.scenes.entries()) {
               for (const key of ["title","action","camera","sound","effects","transition","renderPrompt","negativePrompt"]) {
-                if (typeof s[key] !== "string" || !s[key].trim()) throw new Error("Scene " + (i+1) + " missing " + key);
+                if (typeof s[key] !== "string" || !s[key].trim()) throw new Error("Sequence " + (i+1) + " missing " + key);
               }
             }
-            console.log("PASS: real Cloudflare AI returned exactly five complete scenes.");
+            console.log("PASS: real Cloudflare AI returned " + r.plan.scenes.length + " complete story-driven sequences.");
             console.log("Film: " + r.plan.title);
             r.plan.scenes.forEach((s,i) => console.log((i+1) + ". " + s.title));
           '

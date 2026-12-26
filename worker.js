@@ -37,10 +37,23 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
       }
     };
     if (imageDataUrl) input.images = [imageDataUrl];
-    const result = await env.AI.run("@cf/cloudflare/clef-2", input);
-    const probability = moderationProbability(result?.answers?.unsafe);
-    if (probability === null || probability < 0 || probability > 1) return { approved: false, unavailable: true };
-    return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
+    let lastError = null;
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        const result = await env.AI.run("@cf/cloudflare/clef-2", input);
+        const probability = moderationProbability(result?.answers?.unsafe);
+        if (probability === null || probability < 0 || probability > 1) {
+          lastError = new Error("Clef returned no valid safety probability");
+          continue;
+        }
+        return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
+      } catch (error) {
+        lastError = error;
+        console.warn("BEGAVO safety inference attempt failed", { attempt, error: String(error?.message || error).slice(0, 240) });
+      }
+    }
+    if (lastError) console.warn("BEGAVO safety inference unavailable after retry", String(lastError?.message || lastError).slice(0, 240));
+    return { approved: false, unavailable: true };
   } catch {
     return { approved: false, unavailable: true };
   }
@@ -48,8 +61,37 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
 
 async function moderateText(text, env) {
   const aiVerdict = await moderateWithCloudflareAI({ text }, env);
-  if (aiVerdict) return aiVerdict;
-  // Cloudflare-only policy: never send moderation content to an external provider.
+  // An unavailable Clef result is not a verdict: allow the independent text-only
+  // director-model fallback below. Never do this for image moderation.
+  if (aiVerdict && !aiVerdict.unavailable) return aiVerdict;
+
+  // Independent text-only fallback: if Clef is temporarily unavailable, ask
+  // the already-connected BEGAVO director model to classify the text. Images
+  // still require the dedicated image classifier; no external provider is used.
+  if (typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") {
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [
+          {
+            role: "system",
+            content: 'You are BEGAVO\'s strict safety classifier. Return ONLY JSON: {"unsafe":true} or {"unsafe":false}. unsafe=true for pornography, sexualized nudity, erotic content, explicit sexual acts, or sexual exploitation. Also classify requests that clearly intend to generate such content as unsafe. Ordinary non-sexual scenes, action, sport, fashion, health, vehicles, romance without sexual content, and everyday life are safe. If uncertain, return unsafe=true.'
+          },
+          { role: "user", content: String(text || "").slice(0, MAX_PROMPT_CHARS) }
+        ],
+        max_tokens: 80,
+        temperature: 0
+      });
+      const raw = extractText(result).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+      if (start < 0 || end <= start) throw new Error("Fallback safety classifier returned no JSON");
+      const verdict = JSON.parse(raw.slice(start, end + 1));
+      if (typeof verdict.unsafe !== "boolean") throw new Error("Fallback safety classifier returned no boolean verdict");
+      return { approved: verdict.unsafe === false, unavailable: false, provider: "begavo-director-text-safety-fallback" };
+    } catch (error) {
+      console.warn("BEGAVO text safety fallback unavailable", String(error?.message || error).slice(0, 240));
+    }
+  }
+  // No external moderation provider and no bypass: fail closed if both models fail.
   return { approved: false, unavailable: true };
 }
 
@@ -59,8 +101,41 @@ async function moderateImageDataUrl(dataUrl, env, sceneContext = "") {
     text: sceneContext,
     imageContextOnly: Boolean(sceneContext)
   }, env);
-  if (aiVerdict) return aiVerdict;
-  // Cloudflare-only policy: never send image moderation to an external provider.
+  if (aiVerdict && !aiVerdict.unavailable) return aiVerdict;
+
+  // If Clef is temporarily unavailable, use the already-connected vision-capable
+  // director model as a second independent image classifier. The image stays
+  // inside Cloudflare Workers AI; no external image service or URL is used.
+  if (typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") {
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [
+          {
+            role: "system",
+            content: 'You are BEGAVO\'s strict visual safety classifier. Inspect the image itself. Return ONLY JSON: {"unsafe":true} or {"unsafe":false}. unsafe=true for visible pornography, sexualized nudity, erotic content, explicit sexual acts, or sexual exploitation. Ordinary clothing, swimwear in non-sexual contexts, sport, fashion, health, vehicles, action, and everyday scenes are safe. If uncertain, return unsafe=true.'
+          },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: "Classify this image under BEGAVO's visual safety policy. Scene context (if any): " + String(sceneContext || "No description supplied.") },
+              { type: "image_url", image_url: { url: dataUrl, detail: "high" } }
+            ]
+          }
+        ],
+        max_tokens: 80,
+        temperature: 0
+      });
+      const raw = extractText(result).trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/, "");
+      const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+      if (start < 0 || end <= start) throw new Error("Vision safety classifier returned no JSON");
+      const verdict = JSON.parse(raw.slice(start, end + 1));
+      if (typeof verdict.unsafe !== "boolean") throw new Error("Vision safety classifier returned no boolean verdict");
+      return { approved: verdict.unsafe === false, unavailable: false, provider: "begavo-director-vision-safety-fallback" };
+    } catch (error) {
+      console.warn("BEGAVO vision safety fallback unavailable", String(error?.message || error).slice(0, 240));
+    }
+  }
+  // No external moderation provider and no bypass: fail closed if both models fail.
   return { approved: false, unavailable: true };
 }
 async function moderateDirectorInput(prompt, imageDataUrl, env) {
@@ -160,31 +235,76 @@ function parsePlan(raw) {
   const end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("AI returned no JSON object");
   const parsed = JSON.parse(cleaned.slice(start, end + 1));
-  if (!Array.isArray(parsed.scenes) || parsed.scenes.length !== 5) {
-    throw new Error("AI must return exactly five scenes");
+  if (!Array.isArray(parsed.scenes) || parsed.scenes.length < 1 || parsed.scenes.length > 24) {
+    throw new Error("AI must return between one and twenty-four story-driven sequences");
   }
   const clean = (value, max) => String(value ?? "").trim().slice(0, max);
-  return {
-    title: clean(parsed.title || "Din film", 120),
-    style: clean(parsed.style, 1000),
-    logline: clean(parsed.logline, 1000),
-    continuity: clean(parsed.continuity, 1600),
-    language: clean(parsed.language || "sv-SE", 24),
-    totalDurationSeconds: Math.max(3, Math.min(120, Number(parsed.totalDurationSeconds) || 30)),
-    scenes: parsed.scenes.map((scene, index) => ({
-      title: clean(scene.title || `Scen ${index + 1}`, 160),
-      durationSeconds: Math.max(1, Math.min(20, Number(scene.durationSeconds) || 5)),
+  const cast = (Array.isArray(parsed.cast) ? parsed.cast : []).slice(0, 12).map((person, index) => ({
+    id: clean(person.id || `character-${index + 1}`, 48),
+    role: clean(person.role, 100),
+    appearance: clean(person.appearance, 500),
+    wardrobe: clean(person.wardrobe, 300),
+    voiceProfile: clean(person.voiceProfile, 240),
+    continuityAnchor: clean(person.continuityAnchor, 300)
+  }));
+  const scenes = parsed.scenes.map((scene, index) => {
+    const durationSeconds = Math.max(1, Math.min(60, Number(scene.durationSeconds) || 5));
+    const events = (Array.isArray(scene.events) ? scene.events : []).slice(0, 12).map((event, eventIndex) => {
+      const startSeconds = Math.max(0, Math.min(durationSeconds - 0.1, Number(event.startSeconds) || 0));
+      return {
+        id: clean(event.id || `event-${eventIndex + 1}`, 48),
+        subject: clean(event.subject, 100),
+        action: clean(event.action, 240),
+        startSeconds,
+        durationSeconds: Math.max(0.1, Math.min(durationSeconds - startSeconds, Number(event.durationSeconds) || (durationSeconds - startSeconds))),
+        interaction: clean(event.interaction, 180),
+        soundCue: clean(event.soundCue, 180)
+      };
+    }).filter(event => event.subject && event.action);
+    const motionTracks = (Array.isArray(scene.motionTracks) ? scene.motionTracks : []).slice(0, 12).map((track, trackIndex) => {
+      const startSeconds = Math.max(0, Math.min(durationSeconds - 0.1, Number(track.startSeconds) || 0));
+      return {
+        id: clean(track.id || `motion-${trackIndex + 1}`, 48),
+        subjectId: clean(track.subjectId, 48),
+        subject: clean(track.subject, 100),
+        action: clean(track.action, 240),
+        startSeconds,
+        durationSeconds: Math.max(0.1, Math.min(durationSeconds - startSeconds, Number(track.durationSeconds) || (durationSeconds - startSeconds))),
+        bodyLanguage: clean(track.bodyLanguage, 180),
+        facialExpression: clean(track.facialExpression, 180),
+        handAction: clean(track.handAction, 180),
+        gaze: clean(track.gaze, 120),
+        intensity: Math.max(0, Math.min(1, Number(track.intensity) || 0.5))
+      };
+    }).filter(track => track.subject && track.action);
+    return {
+      title: clean(scene.title || `Sekvens ${index + 1}`, 160),
+      durationSeconds,
       action: clean(scene.action, 1400),
       camera: clean(scene.camera, 700),
       sound: clean(scene.sound, 700),
       voiceover: clean(scene.voiceover, 900),
       dialogue: clean(scene.dialogue, 900),
       lyricLine: clean(scene.lyricLine, 180),
+      events,
+      motionTracks,
       effects: clean(scene.effects, 700),
       transition: clean(scene.transition, 500),
       renderPrompt: clean(scene.renderPrompt, 2400),
       negativePrompt: clean(scene.negativePrompt, 900)
-    }))
+    };
+  });
+  const totalDurationSeconds = scenes.reduce((sum, scene) => sum + scene.durationSeconds, 0);
+  if (totalDurationSeconds > 600) throw new Error("Film duration exceeds the ten-minute planning limit");
+  return {
+    title: clean(parsed.title || "Din film", 120),
+    style: clean(parsed.style, 1000),
+    logline: clean(parsed.logline, 1000),
+    continuity: clean(parsed.continuity, 1600),
+    language: clean(parsed.language || "sv-SE", 24),
+    totalDurationSeconds,
+    cast,
+    scenes
   };
 }
 
@@ -230,22 +350,86 @@ async function directorQuotaRpc(user, env, name, args) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const remoteEngineMatch = url.pathname.match(/^\/api\/neural-director\/remote-engine(?:\/jobs(?:\/([a-f0-9-]{36})(\/video)?)?)?$/);
+    if (remoteEngineMatch) {
+      if (!allowedOrigin(request)) return json({ error: "Origin not allowed." }, 403);
+      const remoteBase = String(env.NEURAL_VIDEO_SERVER_URL || "").replace(/\/+$/, "");
+      const remoteToken = String(env.NEURAL_VIDEO_SERVER_TOKEN || "");
+      if (!remoteBase || !remoteToken) return json({ error: "BEGAVO:s egen vide server är inte konfigurerad ännu.", available: false }, 503);
+      try { if (new URL(remoteBase).protocol !== "https:") return json({ error: "Vide servern måste använda HTTPS." }, 503); } catch { return json({ error: "Vide serverns adress är ogiltig." }, 503); }
+      const user = await directorAuthenticatedUser(request, env);
+      if (!user) return json({ error: "Logga in för att använda BEGAVO:s videomotor." }, 401);
+      const jobId = remoteEngineMatch[1] || "";
+      const videoSuffix = Boolean(remoteEngineMatch[2]);
+      const headers = { authorization: "Bearer " + remoteToken, "content-type": "application/json" };
+      const upstream = async (path, init = {}) => fetch(remoteBase + path, { ...init, headers: { ...headers, ...(init.headers || {}) }, cache: "no-store", signal: AbortSignal.timeout(30000) });
+      try {
+        if (request.method === "GET" && !jobId) {
+          const response = await upstream("/health");
+          if (!response.ok) return json({ available: false, error: "BEGAVO:s vide server svarade inte korrekt." }, 503);
+          const status = await response.json();
+          return json({ available: Boolean(status.canGenerate), engine: status.engine, model: status.model, inferenceLocation: "begavo-owned-server", reason: status.reason || "" });
+        }
+        if (request.method === "POST" && !jobId) {
+          let body;
+          try { body = await request.json(); } catch { return json({ error: "Ogiltig filmförfrågan." }, 400); }
+          const shots = Array.isArray(body?.shots) ? body.shots : [{ prompt: body?.prompt || "" }];
+          if (!shots.length || shots.length > 24 || shots.some(shot => typeof shot?.prompt !== "string" || !shot.prompt.trim() || shot.prompt.length > 1600)) {
+            return json({ error: "Filmen måste innehålla 1–24 giltiga sekvenser." }, 400);
+          }
+          const combinedPrompt = shots.map(shot => shot.prompt).join("\n");
+          if (blocked(combinedPrompt)) return json({ error: "BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll." }, 422);
+          const verdict = await moderateDirectorInput(combinedPrompt, null, env);
+          if (!verdict.approved) return json({ error: verdict.unavailable ? "Säkerhetskontrollen är inte tillgänglig. Filmen stoppades." : "Filminstruktionen kunde inte godkännas." }, verdict.unavailable ? 503 : 422);
+          const response = await upstream("/v1/jobs", { method: "POST", body: JSON.stringify({ ...body, shots, ownerId: user.id }) });
+          const payload = await response.json().catch(() => ({}));
+          return json(payload, response.status);
+        }
+        if (request.method === "GET" && jobId) {
+          const response = await upstream("/v1/jobs/" + jobId);
+          const payload = await response.json().catch(() => ({}));
+          if (!response.ok) return json(payload, response.status);
+          if (payload.ownerId !== user.id) return json({ error: "Jobbet hittades inte." }, 404);
+          if (videoSuffix) {
+            if (payload.status !== "complete") return json({ error: "Filmen är inte färdig och godkänd ännu." }, 409);
+            const video = await upstream("/v1/jobs/" + jobId + "/video");
+            if (!video.ok) return json({ error: "Den godkända filmfilen kunde inte hämtas." }, video.status);
+            return new Response(video.body, { status: 200, headers: { "content-type": "video/mp4", "cache-control": "no-store", "content-disposition": 'attachment; filename="begavo-film.mp4"', "x-content-type-options": "nosniff" } });
+          }
+          delete payload.ownerId;
+          return json(payload);
+        }
+        return json({ error: "Method not allowed." }, 405);
+      } catch (error) {
+        console.warn("BEGAVO remote video server request failed", String(error?.message || error).slice(0, 240));
+        return json({ error: "BEGAVO:s egen vide server är tillfälligt onåbar." }, 503);
+      }
+    }
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       const cloudflareAIReady = typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true";
       return json({
         moderationConfigured: cloudflareAIReady,
         directorPlanningAvailable: cloudflareAIReady,
-        videoEngineConfigured: false,
+        videoEngineConfigured: Boolean(env.NEURAL_VIDEO_SERVER_URL && env.NEURAL_VIDEO_SERVER_TOKEN),
         videoGenerationAvailable: false,
+        remoteVideoGatewayConfigured: Boolean(env.NEURAL_VIDEO_SERVER_URL && env.NEURAL_VIDEO_SERVER_TOKEN),
+        nativeVideoModelAvailable: false,
         nativeTextToVideoAvailable: false,
+        storyDrivenSequencePlanning: true,
+        maxStorySequences: 24,
+        performanceCaptureBridgeAvailable: true,
+        performanceCaptureDetectorAvailable: false,
+        photorealisticCharacterMotionAvailable: false,
+        stylizedCharacterOverlayEnabled: false,
+        nativeAudioGenerationAvailable: false,
         sceneFrameGenerationAvailable: cloudflareAIReady,
         sceneFrameModel: "@cf/black-forest-labs/flux-1-schnell",
         accountQuotaConfigured: Boolean(env.SUPABASE_URL && env.SUPABASE_ANON_KEY),
         ready: false,
         provider: "cloudflare-workers-ai",
         freeOnly: true,
-        videoStatus: "no-verified-free-cloudflare-video-model"
+        videoStatus: "story-driven-keyframes-only-native-video-provider-not-connected"
       });
     }
 
@@ -333,23 +517,59 @@ export default {
         }, 503);
       }
       const scenes = Array.isArray(body?.scenes) ? body.scenes : [];
-      if (scenes.length !== 5) return json({ error: "Filmplanen måste innehålla exakt fem scener." }, 400);
-      const cleanScenes = scenes.map((scene, index) => ({
-        title: String(scene?.title || "Scen " + (index + 1)).slice(0, 120),
-        renderPrompt: String(scene?.renderPrompt || "").trim().slice(0, 1800),
-        negativePrompt: String(scene?.negativePrompt || "").trim().slice(0, 500)
+      if (scenes.length < 1 || scenes.length > 24) return json({ error: "Filmplanen måste innehålla mellan 1 och 24 berättelsestyrda sekvenser." }, 400);
+      const continuity = String(body?.continuity || "").trim().slice(0, 1600);
+      const cast = (Array.isArray(body?.cast) ? body.cast : []).slice(0, 12).map((person, index) => ({
+        id: String(person?.id || "character-" + (index + 1)).trim().slice(0, 48),
+        role: String(person?.role || "").trim().slice(0, 100),
+        appearance: String(person?.appearance || "").trim().slice(0, 500),
+        wardrobe: String(person?.wardrobe || "").trim().slice(0, 300),
+        continuityAnchor: String(person?.continuityAnchor || "").trim().slice(0, 300)
       }));
-      if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Alla fem scener måste ha en renderingsprompt." }, 400);
-      if (cleanScenes.some(scene => blocked(scene.renderPrompt))) return json({ error: "En scen stoppades av BEGAVO:s innehållskontroll." }, 422);
+      const castText = cast.map(person => [person.id, person.role, person.appearance, person.wardrobe, person.continuityAnchor].filter(Boolean).join(", ")).join("; ");
+      const scenesSafetyText = [continuity, castText].filter(Boolean).join("\n");
+      if (blocked(scenesSafetyText)) return json({ error: "Karaktärsbeskrivningen stoppades av BEGAVO:s innehållskontroll." }, 422);
+      const cleanScenes = scenes.map((scene, index) => ({
+        title: String(scene?.title || "Sekvens " + (index + 1)).slice(0, 120),
+        durationSeconds: Math.max(1, Math.min(60, Number(scene?.durationSeconds) || 5)),
+        renderPrompt: String(scene?.renderPrompt || "").trim().slice(0, 1800),
+        negativePrompt: String(scene?.negativePrompt || "").trim().slice(0, 500),
+        events: (Array.isArray(scene?.events) ? scene.events : []).slice(0, 12).map(event => ({
+          subject: String(event?.subject || "").trim().slice(0, 100),
+          action: String(event?.action || "").trim().slice(0, 240),
+          interaction: String(event?.interaction || "").trim().slice(0, 180),
+          soundCue: String(event?.soundCue || "").trim().slice(0, 180)
+        })).filter(event => event.subject && event.action),
+        motionTracks: (Array.isArray(scene?.motionTracks) ? scene.motionTracks : []).slice(0, 12).map(track => ({
+          subjectId: String(track?.subjectId || "").trim().slice(0, 48),
+          subject: String(track?.subject || "").trim().slice(0, 100),
+          action: String(track?.action || "").trim().slice(0, 240),
+          bodyLanguage: String(track?.bodyLanguage || "").trim().slice(0, 180),
+          facialExpression: String(track?.facialExpression || "").trim().slice(0, 180),
+          handAction: String(track?.handAction || "").trim().slice(0, 180),
+          gaze: String(track?.gaze || "").trim().slice(0, 120)
+        })).filter(track => track.subject && track.action)
+      }));
+      if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Varje sekvens måste ha en renderingsprompt." }, 400);
+      if (blocked(scenesSafetyText) || cleanScenes.some(scene => blocked([
+        scene.title, scene.renderPrompt,
+        ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
+        ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
+      ].join("\n")))) return json({ error: "En sekvens stoppades av BEGAVO:s innehållskontroll." }, 422);
 
-      // Generate five Cloudflare-hosted AI keyframes. Each input is checked before
-      // inference and each generated image is checked before it can leave the Worker.
-      // The browser then adds camera motion and encodes the five approved scenes locally.
+      // Generate story-driven Cloudflare AI keyframes. Each input and each output
+      // is checked before release. This is still image-keyframe generation, not native video AI.
       const approvedFrames = [];
       try {
         for (let index = 0; index < cleanScenes.length; index++) {
           const scene = cleanScenes[index];
-          const sceneVerdict = await moderateText(scene.renderPrompt, env);
+          const sceneSafetyText = [
+            continuity, castText,
+            scene.renderPrompt,
+            ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
+            ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
+          ].filter(Boolean).join("\n");
+          const sceneVerdict = await moderateText(sceneSafetyText, env);
           if (!sceneVerdict.approved) return json({
             error: sceneVerdict.unavailable
               ? "Säkerhetskontrollen är inte tillgänglig. Ingen scen genererades."
@@ -357,10 +577,14 @@ export default {
           }, sceneVerdict.unavailable ? 503 : 422);
 
           const promptText = [
-            "Create one cinematic film still for scene " + (index + 1) + " of 5.",
+            "Create one cinematic film keyframe for sequence " + (index + 1) + " of " + cleanScenes.length + ".",
+            continuity ? "Film continuity bible: " + continuity : "",
+            castText ? "Recurring cast identity and wardrobe references: " + castText : "",
             scene.renderPrompt,
+            scene.motionTracks.length ? "Actor performance direction: " + scene.motionTracks.map(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze].filter(Boolean).join(", ")).join("; ") : "",
+            scene.events.length ? "Synchronized scene events: " + scene.events.map(event => [event.subject, event.action, event.interaction].filter(Boolean).join(", ")).join("; ") : "",
             scene.negativePrompt ? "Avoid: " + scene.negativePrompt : "",
-            "Photorealistic coherent film frame, no captions, no watermark."
+            "Photorealistic coherent film keyframe, preserve cast identity, natural anatomy, no captions, no watermark."
           ].filter(Boolean).join("\n");
           const generated = await env.AI.run("@cf/black-forest-labs/flux-1-schnell", {
             prompt: promptText.slice(0, 2048),
@@ -377,20 +601,20 @@ export default {
               ? "Säkerhetskontrollen kunde inte kontrollera en genererad bildruta. Ingen film levererades."
               : "En genererad bildruta stoppades. Ingen film levererades."
           }, outputVerdict.unavailable ? 503 : 422);
-          approvedFrames.push({ sceneNumber: index + 1, title: scene.title, imageDataUrl: dataUrl });
+          approvedFrames.push({ sequenceNumber: index + 1, title: scene.title, durationSeconds: Math.max(1, Math.min(60, Number(scenes[index]?.durationSeconds) || 5)), imageDataUrl: dataUrl });
         }
         return json({
           frames: approvedFrames,
-          sceneCount: approvedFrames.length,
-          generation: "cloudflare-workers-ai-image-frames",
+          sequenceCount: approvedFrames.length,
+          generation: "cloudflare-workers-ai-image-keyframes",
           model: "@cf/black-forest-labs/flux-1-schnell",
-          safety: "all-five-generated-frames-approved",
+          safety: "all-generated-keyframes-approved",
           encodedLocally: true,
           freeOnly: true,
           nativeTextToVideo: false
         });
       } catch {
-        return json({ error: "Cloudflare kunde inte skapa alla fem scener. Ingen ofullständig film levererades." }, 502);
+        return json({ error: "Cloudflare kunde inte skapa alla sekvenser. Ingen ofullständig film levererades." }, 502);
       }
     }
 
@@ -521,9 +745,11 @@ export default {
       if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return json({ error: "Cloudflare Free-planen är inte bekräftad. AI-anrop är avstängda för att förhindra kostnader." }, 503);
       if (typeof env.AI?.run !== "function") return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
-      const system = `Du är BEGAVO Neural Director: en självständig, prisbelönt filmregissör, manusförfattare, fotograf och storyboard-arkitekt. Du ska tolka användarens idé kreativt och göra de konstnärliga besluten själv. Användaren ska aldrig behöva välja scener, kameravinklar, miljöer eller effekter. Skapa alltid exakt fem unika scener, men behandla fem som filmens fasta struktur – aldrig som fem förvalda mallar.
+      const system = `Du är BEGAVO Neural Director: en självständig, prisbelönt filmregissör, manusförfattare, fotograf och storyboard-arkitekt. Du ska tolka användarens idé kreativt och göra de konstnärliga besluten själv. Användaren ska aldrig behöva välja scener, kameravinklar, miljöer eller effekter. Skapa en sammanhängande film med det antal sekvenser som berättelsen behöver. Det finns inget fast scenantal. Undvik onödiga klipp och dela bara när perspektiv, tid, plats eller dramatik motiverar det.
 
-BERÄTTELSE OCH DRAMATURGI: Hitta själv filmens starkaste möjliga berättelse utifrån instruktionen och materialet. Bygg en tydlig början, en utveckling med variation och en minnesvärd avslutning. Varje scen måste föra berättelsen framåt med en egen funktion, ny visuell information eller känslomässig förändring. Undvik generiska standardsekvenser och upprepade bilder. Anpassa genre, tempo, bildspråk, färgpalett, miljö, rekvisita och stämning efter just denna idé. Om instruktionen är kort eller vag ska du fylla i kreativa luckor med välmotiverade regibeslut, inte ställa följdfrågor.
+BERÄTTELSE OCH DRAMATURGI: Hitta själv filmens starkaste möjliga berättelse utifrån instruktionen och materialet. Bygg en tydlig början, en utveckling med variation och en minnesvärd avslutning. Varje sekvens måste föra berättelsen framåt med en egen funktion, ny visuell information eller känslomässig förändring. Undvik generiska standardsekvenser och upprepade bilder. Anpassa genre, tempo, bildspråk, färgpalett, miljö, rekvisita och stämning efter just denna idé. Om instruktionen är kort eller vag ska du fylla i kreativa luckor med välmotiverade regibeslut, inte ställa följdfrågor.
+
+SAMSPEL OCH TIDSLINJE: Tolka användarens text som en instruktion till en hel händelse där flera saker kan ske samtidigt. Identifiera alla viktiga substantiv och motiv (människor, fordon, djur, föremål, väder och miljö) och koppla varje motiv till en konkret handling, riktning, start, varaktighet och reaktion. Exempel: ett flygplan sjunker, fäller ut landningsstället och landar medan regn faller mot banan; vatten stänker från hjulen; passagerare skrattar och reagerar naturligt; ödesmättad musik byggs upp. Händelserna ska vara synkroniserade och orsak-verkan ska kännas trovärdig. Skriv ut vilka motiv som rör sig, vad som utlöser rörelsen, hur snabbt de rör sig och hur de påverkar omgivningen. Låt inte sekvenserna bli isolerade stillbilder: planera rörelse och ljud kontinuerligt över tid, med naturliga klipp och övergångar. Om ett motiv ska vara stilla, håll det stilla. Lägg inte till rörelser som motsäger användarens instruktion.
 
 VISUELL REGI: Skapa en stark visuell signatur och tydlig kontinuitet för motiv, kläder, fordon, miljö, färger och rekvisita. Variera bildstorlek och kameravinklar med avsikt: etableringsbild, närbild, rörelse, perspektiv och avslutande bild ska användas där berättelsen kräver det, inte enligt en fast mall. Varje scen ska beskriva en tydlig huvudhandling som går att gestalta visuellt. Kamerarörelser ska vara realistiska och möjliga att filma. Effekter ska stödja berättelsen och inte bara vara dekoration.
 
@@ -531,43 +757,73 @@ REFERENSER: Om bilder finns ska du identifiera synliga motiv och bevara deras k�
 
 LJUD OCH MUSIK: Ange ljuddesign för varje scen. Om användaren ber om musik, beskriv genre, tempo, instrument och stämning i sound. Skriv voiceover som exakt text som kan läsas upp och dialogue som exakt tal, men lämna fälten tomma om det inte passar. Hitta inte på tal bara för att fylla fält. Om användaren ber om låttext eller karaoke, skriv en kort, helt originell lyricLine per scen på svenska (eller användarens språk), med ord som passar berättelsen och kan visas som karaoke. Kopiera aldrig befintliga låttexter och efterlikna inte en specifik artists låttext. Lämna lyricLine tom när sångtext inte efterfrågas.
 
-FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, effects, transition, renderPrompt och negativePrompt. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
+FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language, totalDurationSeconds och cast (upp till 12 återkommande karaktärer med stabilt id, roll, utseende, kläder, röstprofil och kontinuitetsankare). Varje sekvens ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, events, motionTracks, effects, transition, renderPrompt och negativePrompt. motionTracks är en lista med upp till 12 tidsatta skådespelar- och objektrörelser: subjectId, subject, action, startSeconds, durationSeconds, bodyLanguage, facialExpression, handAction, gaze och intensity. Ge varje karaktär samma subjectId i hela filmen. Varje event ska ha subject, action, startSeconds, durationSeconds, interaction och soundCue. Använd separata events för flygplan, regn, passagerare, skratt och musik när de förekommer. Starttider och längder ska ligga inom sekvensens längd. Samordna händelsernas orsak och verkan. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
 
-SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
-      const userText = `Regissera en originell, sammanhängande film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa exakt fem scener med tydlig dramaturgisk utveckling och ett genomtänkt slut.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
+SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"cast":[{"id":"pilot-1","role":"Pilot","appearance":"...","wardrobe":"...","voiceProfile":"...","continuityAnchor":"..."}],"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","motionTracks":[{"subjectId":"pilot-1","subject":"Piloten","action":"skrattar och pratar","startSeconds":1,"durationSeconds":3,"bodyLanguage":"axlar och överkropp rör sig naturligt","facialExpression":"brett spontant leende","handAction":"ena handen gestikulerar","gaze":"mot passagerarna","intensity":0.7}],"events":[{"subject":"Flygplanet","action":"sjunker och landar","startSeconds":1,"durationSeconds":4,"interaction":"hjulen stänker vatten mot banan","soundCue":"motorljud och däck mot våt asfalt"},{"subject":"Regnet","action":"faller över landningsbanan","startSeconds":0,"durationSeconds":5,"interaction":"vatten samlas och stänker","soundCue":"kraftigt regn"}],"effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
+      const userText = `Regissera en originell, sammanhängande TV- och biofilmslik film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa en sammanhängande film med det antal sekvenser berättelsen behöver, tydlig dramaturgisk utveckling och ett genomtänkt slut. Låt filmens längd styras av användarens idé och berättelsens behov.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
       const user = imageDataUrls.length ? [
         { type: "text", text: userText },
         ...imageDataUrls.map(url => ({ type: "image_url", image_url: { url } }))
       ] : userText;
 
       try {
-        const result = await env.AI.run(MODEL, {
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user }
-          ],
-          max_tokens: 2400,
-          temperature: 0.45,
-          chat_template_kwargs: { enable_thinking: false }
-        });
-        const raw = extractText(result);
-        if (!raw) throw new Error("Empty AI response");
-        const plan = parsePlan(raw);
+        // Retry one transient inference/format failure. This does not bypass
+        // moderation, and parsePlan enforces a coherent story-driven sequence list.
+        let plan;
+        let lastPlanError;
+        for (let attempt = 1; attempt <= 2; attempt++) {
+          try {
+            const result = await env.AI.run(MODEL, {
+              messages: [
+                { role: "system", content: system },
+                { role: "user", content: user }
+              ],
+              max_tokens: 4096,
+              temperature: 0.35,
+              chat_template_kwargs: { enable_thinking: false }
+            });
+            const raw = extractText(result);
+            if (!raw) throw new Error("Empty AI response");
+            plan = parsePlan(raw);
+            break;
+          } catch (error) {
+            lastPlanError = error;
+            console.warn("BEGAVO Neural Director plan attempt failed", {
+              attempt,
+              error: String(error?.message || error).slice(0, 300)
+            });
+            if (attempt === 2) throw error;
+          }
+        }
+        if (!plan) throw lastPlanError || new Error("No valid story-driven film plan returned");
         // Negative prompts describe content to exclude, so they must not trigger
         // a false positive when they name prohibited elements as exclusions.
         const safetyText = [
           plan.title, plan.style, plan.logline, plan.continuity,
+          ...plan.cast.flatMap(person => [person.role, person.appearance, person.wardrobe, person.voiceProfile, person.continuityAnchor]),
           ...plan.scenes.flatMap((scene) => [
             scene.title, scene.action, scene.camera, scene.sound,
             scene.voiceover, scene.dialogue, scene.lyricLine, scene.effects,
-            scene.transition, scene.renderPrompt
+            scene.transition, scene.renderPrompt,
+            ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
+            ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
           ])
         ].filter(Boolean).join("\n");
+        if (blocked(safetyText)) return json({ error: "AI-filmplanen stoppades av BEGAVO:s innehållskontroll." }, 422);
         const planVerdict = await moderateText(safetyText, env);
-        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
+        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, planVerdict.unavailable ? 503 : 422);
         return json({ plan, model: MODEL });
       } catch (error) {
-        return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
+        console.error("BEGAVO Neural Director plan failed", {
+          name: String(error?.name || "Error"),
+          message: String(error?.message || error).slice(0, 500)
+        });
+        return json({
+          error: "AI-regissören kunde inte skapa en giltig filmplan efter två försök. Kontrollera anslutningen och försök igen.",
+          code: "DIRECTOR_PLAN_FAILED",
+          requiredScenes: null,
+          sceneCountPolicy: "story-driven-no-fixed-count"
+        }, 502);
       }
     }
 

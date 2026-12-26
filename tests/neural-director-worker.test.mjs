@@ -29,6 +29,13 @@ test("readiness never reports ready when secrets are missing", async () => {
   const body = await response.json();
   assert.equal(body.moderationConfigured, false);
   assert.equal(body.videoEngineConfigured, false);
+  assert.equal(body.nativeVideoModelAvailable, false);
+  assert.equal(body.storyDrivenSequencePlanning, true);
+  assert.equal(body.performanceCaptureBridgeAvailable, true);
+  assert.equal(body.performanceCaptureDetectorAvailable, false);
+  assert.equal(body.photorealisticCharacterMotionAvailable, false);
+  assert.equal(body.stylizedCharacterOverlayEnabled, false);
+  assert.equal(body.nativeAudioGenerationAvailable, false);
   assert.equal(body.ready, false);
   assert.equal(body.freeOnly, true);
 });
@@ -332,8 +339,53 @@ test("image-to-storyboard plan moderates the image, prompt and generated scenes"
   assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
 });
 
-test("image-to-storyboard rejects any AI response that is not exactly five scenes", async () => {
-  for (const sceneCount of [4, 6]) {
+test("image-to-storyboard retries a transient model failure and returns a story-sized sequence list", async () => {
+  let directorCalls = 0;
+  const scenes = Array.from({ length: 3 }, (_, index) => ({
+    title: "Scen " + (index + 1),
+    durationSeconds: 4,
+    action: "En sammanhängande säker filmhändelse utvecklas.",
+    camera: "Kameran följer motivet.",
+    sound: "Naturligt filmljud.",
+    voiceover: "",
+    dialogue: "",
+    lyricLine: "",
+    events: [],
+    effects: "",
+    transition: "Mjuk klippning.",
+    renderPrompt: "A coherent cinematic scene with consistent subjects.",
+    negativePrompt: "No flicker or morphing."
+  }));
+  const plan = {
+    title: "Tre sekvenser",
+    logline: "En sammanhängande kortfilm.",
+    style: "Filmisk realism.",
+    continuity: "Samma motiv genom hela filmen.",
+    language: "sv-SE",
+    totalDurationSeconds: 20,
+    scenes
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Skapa en kort film om ett flygplan som landar i regn." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model) {
+      if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+      directorCalls++;
+      if (directorCalls === 1) throw new Error("temporary model overload");
+      return { choices: [{ message: { content: JSON.stringify(plan) } }] };
+    } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.plan.scenes.length, 3);
+  assert.equal(directorCalls, 2);
+});
+
+test("image-to-storyboard rejects only empty or excessive sequence lists", async () => {
+  for (const sceneCount of [0, 25]) {
     const invalidPlan = {
       title: "Testfilm",
       logline: "En kort testfilm.",
@@ -366,9 +418,60 @@ test("image-to-storyboard rejects any AI response that is not exactly five scene
         return { choices: [{ message: { content: JSON.stringify(invalidPlan) } }] };
       } }
     });
-    assert.equal(response.status, 502, "AI response with " + sceneCount + " scenes must be rejected");
+    assert.equal(response.status, 502, "AI response with " + sceneCount + " sequences must be rejected");
     assert.match((await response.json()).error, /filmplan/i);
   }
+});
+
+
+
+test("AI director accepts a story-driven film with three sequences and no five-scene lock", async () => {
+  const sequences = Array.from({ length: 3 }, (_, index) => ({
+    title: "Sekvens " + (index + 1),
+    durationSeconds: index === 1 ? 8 : 4,
+    action: "Handlingen fortsätter naturligt.",
+    camera: "Filmisk följande kamera.",
+    sound: "Synkroniserad originell ljuddesign.",
+    voiceover: "",
+    dialogue: "",
+    lyricLine: "",
+    events: [{ subject: "Huvudpersonen", action: "går framåt", startSeconds: 0, durationSeconds: 3 }],
+    motionTracks: [{ subjectId: "hero-1", subject: "Huvudpersonen", action: "går och ler", startSeconds: 1, durationSeconds: 2, bodyLanguage: "avslappnade axlar", facialExpression: "litet leende", handAction: "vinkar", gaze: "mot kameran", intensity: 0.6 }],
+    effects: "",
+    transition: "Naturlig klippning.",
+    renderPrompt: "A photorealistic continuous film sequence with consistent character and environment.",
+    negativePrompt: "No flicker, no morphing."
+  }));
+  const plan = {
+    title: "En sammanhängande kortfilm",
+    logline: "En historia med tre naturliga sekvenser.",
+    style: "TV-filmisk realism.",
+    continuity: "Samma huvudperson genom hela filmen.",
+    language: "sv-SE",
+    totalDurationSeconds: 16,
+    cast: [{ id: "hero-1", role: "Huvudperson", appearance: "Kort mörkt hår", wardrobe: "Mörk jacka", voiceProfile: "Lugn svensk röst", continuityAnchor: "Samma ansikte och kläder i alla sekvenser" }],
+    scenes: sequences
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Skapa en kort TV-film om en person som går hem i regnet." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model) {
+      if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+      return { choices: [{ message: { content: JSON.stringify(plan) } }] };
+    } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.plan.scenes.length, 3);
+  assert.equal(body.plan.totalDurationSeconds, 16);
+  assert.equal(body.plan.scenes[1].durationSeconds, 8);
+  assert.equal(body.plan.scenes[0].events[0].subject, "Huvudpersonen");
+  assert.equal(body.plan.cast[0].id, "hero-1");
+  assert.equal(body.plan.scenes[0].motionTracks[0].subjectId, "hero-1");
+  assert.equal(body.plan.scenes[0].motionTracks[0].handAction, "vinkar");
 });
 
 test("image-to-storyboard blocks sexual prompts before calling AI", async () => {
@@ -449,13 +552,58 @@ test("video generation creates five Cloudflare AI frames and moderates every out
     });
     const body = await response.json();
     assert.equal(response.status, 200, JSON.stringify(body));
-    assert.equal(body.sceneCount, 5);
+    assert.equal(body.sequenceCount, 5);
     assert.equal(body.frames.length, 5);
     assert.equal(body.nativeTextToVideo, false);
     assert.equal(body.freeOnly, true);
     assert.ok(body.frames.every(frame => frame.imageDataUrl.startsWith("data:image/jpeg;base64,")));
     assert.equal(calls.filter(call => call.model === "@cf/black-forest-labs/flux-1-schnell").length, 5);
     assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 12);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("video generation accepts a variable story-driven sequence count", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
+    throw new Error("Unexpected external request");
+  };
+  const sequences = Array.from({ length: 3 }, (_, index) => ({
+    title: "Sekvens " + (index + 1),
+    durationSeconds: 4 + index,
+    renderPrompt: "A safe cinematic continuous film sequence, shot " + (index + 1),
+    negativePrompt: "No flicker, no morphing.",
+    events: [{ subject: "Rain", action: "falls on the runway", interaction: "splashes against the ground" }],
+    motionTracks: [{ subjectId: "pilot-1", subject: "Pilot", action: "laughs", bodyLanguage: "shoulders shake", facialExpression: "wide smile", handAction: "waves", gaze: "toward passengers" }]
+  }));
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "En kort sammanhängande film.", continuity: "Samma pilot med blå uniform i alla sekvenser.", cast: [{ id: "pilot-1", role: "Pilot", appearance: "Kort mörkt hår", wardrobe: "Blå uniform", continuityAnchor: "Samma ansikte" }], scenes: sequences })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run(model, input) {
+        calls.push({ model, input });
+        if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+        if (model === "@cf/black-forest-labs/flux-1-schnell") return { image: "QUJDRA==" };
+        throw new Error("Unexpected model " + model);
+      } }
+    });
+    const body = await response.json();
+    assert.equal(response.status, 200, JSON.stringify(body));
+    assert.equal(body.sequenceCount, 3);
+    assert.equal(body.frames.length, 3);
+    assert.equal(body.frames[1].durationSeconds, 5);
+    assert.equal(calls.filter(call => call.model === "@cf/black-forest-labs/flux-1-schnell").length, 3);
+    const generatedPrompt = calls.find(call => call.model === "@cf/black-forest-labs/flux-1-schnell").input.prompt;
+    assert.match(generatedPrompt, /Pilot/);
+    assert.match(generatedPrompt, /shoulders shake/);
+    assert.match(generatedPrompt, /Rain/);
+    assert.match(generatedPrompt, /Kort mörkt hår/);
+    assert.match(generatedPrompt, /Samma pilot med blå uniform/);
   } finally { globalThis.fetch = originalFetch; }
 });
 
@@ -534,4 +682,100 @@ test("storyboard and AI edit-plan routes stay blocked when Cloudflare Free is no
     assert.match((await response.json()).error, /Säkerhetskontrollen/);
   }
   assert.equal(called, false);
+});
+
+
+test("authenticated legacy video job route never contacts an external GPU endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: "test-user" }), { status: 200 });
+    }
+    throw new Error("external inference must never be called");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/legacy-job", {
+      headers: { authorization: "Bearer test-token" }
+    }), {
+      NEURAL_VIDEO_API_URL: "https://gpu.example",
+      NEURAL_VIDEO_API_KEY: "must-remain-inert",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "public-test-key"
+    });
+    assert.equal(response.status, 503);
+    assert.deepEqual(calls, ["https://example.supabase.co/auth/v1/user"]);
+    assert.equal((await response.json()).videoGenerationAvailable, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("remote BEGAVO video gateway authenticates the user, moderates prompts and keeps server token private", async () => {
+  const calls = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input, init = {}) => {
+    const url = String(input);
+    calls.push({ url, init });
+    if (url.endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: "user-123" }), { status: 200 });
+    }
+    if (url === "https://private-video.example/v1/jobs") {
+      assert.equal(init.headers.authorization, "Bearer server-secret");
+      const payload = JSON.parse(init.body);
+      assert.equal(payload.ownerId, "user-123");
+      return new Response(JSON.stringify({ jobId: "123e4567-e89b-12d3-a456-426614174000", status: "queued" }), { status: 202 });
+    }
+    throw new Error("Unexpected network request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/remote-engine/jobs", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer user-session-token", "content-type": "application/json" },
+      body: JSON.stringify({ shots: [{ label: "Landing", prompt: "A passenger plane lands safely in heavy rain." }] })
+    }), {
+      NEURAL_VIDEO_SERVER_URL: "https://private-video.example",
+      NEURAL_VIDEO_SERVER_TOKEN: "server-secret",
+      SUPABASE_URL: "https://supabase.example",
+      SUPABASE_ANON_KEY: "anon",
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
+    });
+    assert.equal(response.status, 202, JSON.stringify({ response: await response.clone().text(), calls: calls.map(call => call.url) }));
+    const authCall = calls.find(call => call.url.endsWith("/auth/v1/user"));
+    assert.ok(authCall, "Supabase auth lookup must occur");
+    const payload = await response.json();
+    assert.equal(payload.status, "queued");
+    assert.equal(JSON.stringify(payload).includes("server-secret"), false);
+    assert.equal(calls.length, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("remote BEGAVO video gateway rejects jobs owned by another account", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (input) => {
+    const url = String(input);
+    if (url.endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "user-456" }), { status: 200 });
+    if (url.endsWith("/v1/jobs/123e4567-e89b-12d3-a456-426614174000")) {
+      return new Response(JSON.stringify({ jobId: "123e4567-e89b-12d3-a456-426614174000", ownerId: "user-123", status: "complete" }), { status: 200 });
+    }
+    throw new Error("Unexpected network request: " + url);
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/remote-engine/jobs/123e4567-e89b-12d3-a456-426614174000", {
+      headers: { authorization: "Bearer another-user-token" }
+    }), {
+      NEURAL_VIDEO_SERVER_URL: "https://private-video.example",
+      NEURAL_VIDEO_SERVER_TOKEN: "server-secret",
+      SUPABASE_URL: "https://supabase.example",
+      SUPABASE_ANON_KEY: "anon"
+    });
+    assert.equal(response.status, 404);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });

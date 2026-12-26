@@ -1,48 +1,65 @@
-# BEGAVO Neural Video Engine – free-first build plan
+# BEGAVO Neural Reality Engine – verified free-first status
 
 ## Goal
-Build a BEGAVO-owned image-to-video workflow: the user describes an action (or dictates it), Neural Director plans the shots, a video model generates motion, BEGAVO adds sound and finishing, and the user can preview/export. Keep the creator flow simple and mobile-first.
+BEGAVO's creator flow should turn one plain-language idea into a coherent film: direction, characters, objects, simultaneous events, camera, sound and a finished export. The interface stays mobile-first and simple. The story determines the number of sequences; it is not locked to five.
 
-## What is already in this branch
-- Natural-language scene planning through the existing Cloudflare Workers AI binding.
-- A local browser prototype that animates a still image, synthesizes simple Foley, previews it, and exports WebM.
-- This is a prototype, not generative image-to-video. It does not create new photorealistic frames.
+## Verified capabilities in this branch
+- Cloudflare Worker plans story-driven sequences and returns structured direction, cast, events and motion tracks.
+- Cloudflare Workers AI can create still image keyframes with `@cf/black-forest-labs/flux-1-schnell`, subject to the explicitly enabled free-tier guard and remaining account quota.
+- The browser has a local 2.5D compositor for camera movement, atmosphere and transitions.
+- Local procedural character and object overlays exist as prototypes. They are stylized overlays, not photorealistic animation or image segmentation.
+- A scene timeline can describe concurrent events and cues. Metadata for rain, laughter or dramatic music is not the same as synthesized natural sound.
+- User-supplied audio can be added to the local render. The browser-generated score is a simple synthesized prototype, not an orchestral music model.
+- The preview renderer can create a local WebM from approved keyframes. This is not native AI video generation.
 
-## Free-first stack
-1. **Director and orchestration:** retain the existing Cloudflare Worker + Workers AI model for scene planning. Enforce a hard free-tier budget: do not switch to a paid Workers plan or paid model; stop requests gracefully when the documented free daily allowance is exhausted.
-2. **Open video model candidate:** evaluate Alibaba Wan 2.2 TI2V-5B first for image-to-video and text-to-video. Before production use, pin the exact checkpoint, verify its own model-card/license and all dependency licenses, and retain required notices. Do not assume every Wan-family checkpoint has identical terms.
-3. **Inference runtime:** use DiffSynth-Studio's VRAM management/offload or ComfyUI behind a BEGAVO-owned API. Keep the model endpoint configurable; do not bind the browser directly to a third-party provider. Use the ModelScope distribution route, not Hugging Face.
-4. **Sound and finishing:** keep BEGAVO's Web Audio Foley prototype as a fallback; add generated or layered sound only when its source and license are verified. Mux audio/video and encode the final output server-side when a GPU worker is available.
-5. **Safety gate:** prompt moderation before model inference; input-image moderation before image conditioning; generated-frame moderation before preview, export, or publication. Fail closed if moderation errors, times out, or returns an uncertain result. Do not treat keyword filters or client-side heuristics as image moderation.
-6. **Resource limits:** queue jobs, cap duration/resolution/frame count, set per-user concurrency limits, and automatically reject jobs when the free compute quota is exhausted. Never silently incur paid GPU/API costs.
+## Important limitations — do not overstate
+- No native text-to-video or image-to-video model is currently enabled.
+- Flat generated images are not automatically separated into real people, limbs, hands, fingers or objects. The current character/object drawings are stylized overlays and do not meet the photorealistic movement goal.
+- The pose adapter consumes MediaPipe-style landmarks but does not run a pose detector. Automatic markerless capture is not active.
+- There is no generated natural dialogue, laughter, facial animation or lip-sync engine.
+- Full-video moderation is not implemented. Upload/render/export paths that require every-frame moderation must remain blocked until a server-side scanner can verify every frame.
+- Do not label a keyframe animation as an AI-generated video.
 
-## Mobile-first free GPU test
-A Colab notebook has been added at `notebooks/begavo-free-gpu-engine.ipynb`. It is designed to open in a phone browser and run in Colab's temporary free GPU runtime. It installs DiffSynth-Studio, obtains Wan 2.2 TI2V-5B through ModelScope, accepts a test image, and attempts a short 832×480 render. It uses a safe fixed moped prompt and downloads the MP4 to the phone. The notebook is an experimental bootstrap, not a deployed BEGAVO service; it has not yet been executed end-to-end in a live Colab GPU session.
+## Hard infrastructure and cost boundary
+- Cloudflare is the only permitted hosted runtime.
+- No Hugging Face, Google Colab, rented GPU, external inference host, third-party inference API, or paid video API.
+- No paid Workers plan, prepaid AI Gateway credits, paid model, subscription or automatic charge.
+- A Workers AI binding or its daily free allowance does not prove that a particular model is free. Model-specific pricing and billing requirements take precedence.
+- Never configure or call `NEURAL_VIDEO_API_URL` or `NEURAL_VIDEO_API_KEY`. These legacy names are inert and must not enable an external job service.
+- If a qualifying native video model is not demonstrably included in the no-cost allowance, leave native video disabled and return a clear unavailable response. Never fall back to a paid provider.
 
-Colab explicitly states that free GPU availability and limits fluctuate and are not guaranteed. The notebook must never select a paid plan or purchase compute. A session can end and the user may need to start again. See the [Colab resource limits](https://research.google.com/colaboratory/faq.html).
+## Cloudflare model availability check — 2026-12-26 (catalog rechecked)
+The current Cloudflare catalog now lists several genuine third-party video models, including `black-forest-labs/flux-3-video`, `xai/grok-imagine-video`, `alibaba/wan-3.0`, `runwayml/gen-4.5`, and Google's Veo/Gemini video models. These are provider-backed third-party models, not evidence of a free native Cloudflare model. Runway Gen-4.5 publishes a per-second price; other providers also have model-specific pricing/terms. The Workers AI free allowance of 10,000 Neurons/day does not establish that third-party video provider calls are included. None may be activated under BEGAVO's free-only rule without a model-specific written zero-cost entitlement and quota verification.
 
-The Wan 2.2 TI2V-5B reference implementation supports image-to-video and 720p/24 fps, while the notebook deliberately starts at a smaller resolution and frame count. DiffSynth-Studio provides disk/CPU/GPU offload and quantization options for limited VRAM. A free T4/P100 may still fail because of VRAM, disk, RAM, package compatibility, or runtime quota; treat the notebook as a hardware experiment rather than a promise of successful rendering.
-
-## Honest infrastructure constraint
-A genuine diffusion-based video model cannot be hosted for free by a static website or run reliably on an ordinary phone browser. The official Wan 2.2 TI2V-5B example describes a single-GPU 720p run requiring at least 24 GB VRAM. Until BEGAVO has access to a permitted GPU worker, a Colab notebook is only a temporary test route; it is not a permanent server. The current local 2.5D animation remains the only browser-only fallback. Do not label it as AI-generated video.
+Cloudflare Workers AI pricing currently documents 10,000 Neurons per day on the Free plan, with paid usage above that requiring Workers Paid. The daily allowance applies to eligible Workers AI usage; it does not make third-party video models free. Check the current model page and pricing again before any future change.
 
 ## Delivery sequence
-- [x] Keep the existing local prototype isolated and clearly labelled.
-- [x] Add fail-closed client gates for image use, director image/prompt requests, and full-video export; server moderation endpoint remains to be implemented and verified.
-- [x] Add a provider-neutral Worker job API for image-to-video generation and polling. It remains disabled until a free, trusted GPU adapter is configured.
-- [x] Add a mobile-oriented Colab notebook for a free-GPU feasibility test (not yet run end-to-end).
-- [ ] Execute the notebook on an actually assigned free GPU; record GPU model, VRAM, disk use, model download result, render result and elapsed time.
-- [ ] Verify Wan 2.2 TI2V-5B checkpoint and dependency licenses; record exact hashes and notices.
-- [ ] Add automated tests for prompt/image moderation failures, timeouts, quota exhaustion, and output moderation.
-- [ ] Enable real generation only after a free, permitted GPU worker is available and the full safety/test suite passes.
+- [x] Story-driven planning with variable sequence count (technical parser limit: 24 sequences per generation request).
+- [x] Separate local compositor from native video generation.
+- [x] Keep native video status explicitly unavailable when no eligible model is configured.
+- [x] Keep video moderation fail-closed; do not approve exports without all-frame coverage.
+- [ ] Find a genuinely no-cost, Cloudflare-hosted native video model whose exact inference use is covered by the free allowance. Rechecked 2026-12-26: no qualifying model found; current catalog video models are third-party/provider-priced.
+- [ ] Only after verification, implement a Cloudflare-only adapter with strict daily caps and no paid fallback.
+- [ ] Implement real human/object motion with coherent identity, anatomy, hands and facial performance; validate against real test clips.
+- [ ] Implement real event-driven audio, dialogue, laughter and lip sync.
+- [ ] Verify prompt, input-image and every output-frame moderation, timeout handling, quota exhaustion and mobile export before enabling video generation.
 
-## Rollout rules
-This is a draft development plan only. No production deployment, paid subscription, paid inference, or merge is authorized by this document.
+## Rollout
+This remains isolated development work. No production deployment, merge, paid service, paid inference, or account upgrade is authorized. Keep the preview environment separate until the owner explicitly approves a verified release.
 
-## BEGAVO image-to-video job adapter contract
-The Worker exposes:
-- `POST /api/neural-director/generate`: accepts `{prompt,imageDataUrl}`, re-runs server moderation, then submits a five-second 720p `wan2.2-ti2v-5b` image-to-video job to the configured endpoint.
-- `GET /api/neural-director/jobs/{id}`: reports queued/processing/completed/failed. A completed job is only reported as completed when the adapter attests that every generated frame was scanned and approved.
-- `GET /api/neural-director/jobs/{id}/video`: proxies the output only after full-frame approval and only from the configured endpoint's own HTTPS origin.
 
-Configuration is deliberately opt-in through Worker secrets `NEURAL_VIDEO_API_URL` and `NEURAL_VIDEO_API_KEY`. The adapter must implement `POST /v1/jobs` and `GET /v1/jobs/{id}`, accept the request fields shown in the Worker, and return a completed job with `moderation: {approved:true, coverage:"all_frames", scannedFrames:<positive integer>}` and a video URL on the same origin. No endpoint is configured, no GPU is provisioned, and the route returns 503 rather than switching to a paid provider. The browser has a real job/poll/playback flow but it cannot produce a clip until this free GPU service exists.
+## Native video engine architecture checkpoint — 2026-12-26
+- The Studio already has a clip compositor that accepts one genuine video clip per planned sequence and joins them into a single WebM with optional uploaded audio.
+- The Worker currently returns approved still-image keyframes only; it does not return generated video clips. Its legacy job route returns 503 and does not call external endpoints.
+- The next implementation step is a provider adapter that returns genuine clip URLs/blobs to the existing compositor, with per-sequence prompt continuity, bounded durations, timeout/cancellation, and full-frame moderation before any clip is exposed.
+- Do not wire a paid model merely because it appears in the Cloudflare catalog. Until a truly free model is confirmed, the engine must fail clearly rather than silently substitute a keyframe slideshow.
+- Real human motion, consistent faces/hands, synchronized natural audio, and all-frame moderation remain acceptance requirements, not completed features.
+
+
+## Local open-weight video backend — implementation started 2026-12-26
+- Added `site/neural-local-video-engine.js`, a browser bridge that talks only to a loopback companion at `127.0.0.1:8765`. It has no hosted inference fallback and blocks explicit-content prompts before sending them to a local model.
+- Added `local-engine/server.py`, a loopback-only job service for the official Wan2.1 T2V-1.3B model. It uses the official `generate.py` CLI and local model directory, with no Hugging Face download path and no hosted inference API.
+- Added a fail-closed local frame scan using OpenNSFW2. Every extracted output frame must return a score below the configured conservative threshold; missing, malformed or failed scans block and delete the video.
+- The companion requires explicit local opt-in, the Wan source checkout, local model weights, a compatible CUDA GPU (upstream reports about 8.19 GB VRAM), FFmpeg and OpenNSFW2. It binds to loopback only.
+- Initial backend is desktop CUDA text-to-video only. It is not expected to run on ordinary Android phones. The browser bridge and readiness status are integrated into the separate test studio.
+- Not yet verified end-to-end on a physical GPU. No generated clip has been produced by BEGAVO yet. Image-to-video, multi-shot character identity, natural audio and Android-native inference remain future work.

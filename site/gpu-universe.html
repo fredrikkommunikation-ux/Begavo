@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e">
+<meta name="description" content="Help build BEGAVO's free, open, volunteer-powered GPU network for independent AI video creation.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="BEGAVO GPU Universe — Build it together">
+<meta property="og:description" content="A free, permission-based global GPU network. Every computer joins only with its owner's clear approval.">
+<meta property="og:url" content="https://begavo.se/gpu-universe.html">
+<title>BEGAVO GPU Universe — Build it together</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#141a21;--line:#303b46;--gold:#e7bd70;--muted:#aeb8c2;--text:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#263744 0,transparent 58%),var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(780px,100%);margin:auto;padding:28px 17px 56px}.brand{font-weight:900;letter-spacing:.13em}.brand span{color:var(--gold)}.tag{display:inline-block;margin-top:24px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;color:var(--muted);font-size:12px}
+h1{font-size:clamp(34px,8vw,60px);line-height:1.04;margin:17px 0}.lead{font-size:19px;color:var(--muted);max-width:650px}
+.panel{background:linear-gradient(145deg,#19222b,#10151a);border:1px solid var(--line);border-radius:20px;padding:20px;margin:18px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.tile{background:#0d1217;border:1px solid var(--line);border-radius:14px;padding:15px}.tile b{display:block;color:var(--gold);margin-bottom:5px}
+button{border:0;border-radius:13px;padding:14px 18px;font:700 16px system-ui;cursor:pointer;background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;width:100%;margin-top:8px}
+.secondary{background:#202a34;color:var(--text);border:1px solid #46515d}.hint{font-size:13px;color:var(--muted)}.status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
+a{color:var(--gold)}footer{font-size:12px;color:var(--muted);margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ GPU UNIVERSE</small></div>
+<div class="tag">FREE · OPEN · VOLUNTARY</div>
+<h1>One planet.<br>Many GPUs.<br>One shared future.</h1>
+<p class="lead">We are building an independent, volunteer-powered computing network to help create AI films with BEGAVO. Share the invitation. Bring your ideas. If you have a compatible GPU, you may be able to contribute when the worker app is ready.</p>
+<section class="panel">
+<h2>How it will work</h2>
+<div class="grid">
+<div class="tile"><b>01 · Discover</b>People share this invitation with friends, creators and GPU owners.</div>
+<div class="tile"><b>02 · Choose</b>Each computer owner reviews the software, permissions and workload before opting in.</div>
+<div class="tile"><b>03 · Contribute</b>Approved nodes can receive limited, authenticated rendering tasks and return verified results.</div>
+<div class="tile"><b>04 · Create</b>BEGAVO combines approved results into creative projects.</div>
+</div>
+</section>
+<section class="panel">
+<h2>Help spread the invitation</h2>
+<p>Share this page anywhere. No account, payment card or GPU is needed just to support the project.</p>
+<button id="share" type="button">Share BEGAVO GPU Universe</button>
+<button id="copy" class="secondary" type="button">Copy invitation link</button>
+<div class="status" id="status" role="status" aria-live="polite"></div>
+<p class="hint">The GPU worker app and live network are still under development. Sharing this page does not install software or connect any device.</p>
+</section>
+<section class="panel">
+<h2>Our ground rules</h2>
+<ul>
+<li>Free to join; no rentals, subscriptions or automatic charges.</li>
+<li>Only machines whose owners explicitly approve participation.</li>
+<li>No hidden installation, background propagation or device scanning.</li>
+<li>Workers can pause or leave at any time.</li>
+<li>Only authenticated, limited tasks; no arbitrary remote commands.</li>
+<li>All generated media must pass BEGAVO's automatic safety checks before release.</li>
+</ul>
+</section>
+<p><a href="/neural-director-lab.html">Open BEGAVO Neural Director Studio →</a></p>
+<footer>BEGAVO GPU Universe · An independent open development project. Real network capacity depends on volunteers and available hardware.</footer>
+</main>
+<script>
+(()=>{
+const url=window.location.href;
+const message="Help build BEGAVO's free, volunteer-powered GPU universe. Share the invitation: "+url;
+const status=document.getElementById("status");
+document.getElementById("share").addEventListener("click",async()=>{
+ try{
+  if(navigator.share){await navigator.share({title:"BEGAVO GPU Universe",text:message,url});status.textContent="Thanks for helping spread the invitation.";}
+  else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);status.textContent="Invitation copied. Share it anywhere.";}
+  else{status.textContent="Use Copy invitation link to share this page.";}
+ }catch(error){if(error?.name!=="AbortError")status.textContent="Sharing was not available on this device.";}
+});
+document.getElementById("copy").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText(url);status.textContent="Link copied. Share it anywhere.";}
+ catch{status.textContent="Copy is unavailable here. You can copy the page address from your browser.";}
+});
+})();
+</script>
+</body>
+</html>
