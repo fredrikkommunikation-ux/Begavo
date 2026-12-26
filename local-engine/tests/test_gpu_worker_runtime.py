@@ -61,7 +61,7 @@ class WorkerRuntimeTests(unittest.TestCase):
 
     def test_nvidia_smi_sampler_parses_live_gpu_telemetry(self):
         class Result:
-            stdout = "42, 8192, 67, 155.5\\n"
+            stdout = "42, 8192, 67, 155.5\n"
         def runner(command, **kwargs):
             self.assertIn("nvidia-smi", command[0])
             self.assertEqual(kwargs["timeout"], 3)
