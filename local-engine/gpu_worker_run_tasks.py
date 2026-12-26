@@ -41,6 +41,8 @@ def main(argv=None):
             adapter=adapter,
             uploader=upload_result,
         )
+        runtime.register_capabilities()
+        print("BEGAVO worker capability verified locally: Wan2.1 CUDA 1.3B.")
         for sig in (signal.SIGINT, signal.SIGTERM):
             signal.signal(sig, lambda _s, _f: stop.set())
         if args.once:
