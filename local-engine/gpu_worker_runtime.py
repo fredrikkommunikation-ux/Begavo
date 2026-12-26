@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import subprocess
 import threading
 import time
 from pathlib import Path
@@ -17,6 +18,34 @@ from gpu_worker import NoRedirect, WorkerError, _request, validate_base_url
 from worker_model_adapter import AdapterError, LocalWanAdapter
 
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
+
+
+def sample_nvidia_smi(*, runner=subprocess.run) -> dict | None:
+    """Read local NVIDIA telemetry; return None when no supported GPU is visible."""
+    command = [
+        "nvidia-smi",
+        "--query-gpu=utilization.gpu,memory.free,temperature.gpu,power.draw",
+        "--format=csv,noheader,nounits",
+    ]
+    try:
+        result = runner(command, capture_output=True, text=True, timeout=3, check=True)
+        line = next((item.strip() for item in result.stdout.splitlines() if item.strip()), "")
+        fields = [part.strip() for part in line.split(",")]
+        if len(fields) != 4:
+            return None
+        values = [float(item) for item in fields]
+        utilization, free_mib, temperature, power = values
+        if not (0 <= utilization <= 100 and 0 <= free_mib <= 4_194_304
+                and 0 <= temperature <= 120 and 0 <= power <= 10000):
+            return None
+        return {
+            "gpuUtilization": utilization,
+            "freeVramGiB": round(free_mib / 1024, 3),
+            "temperatureC": temperature,
+            "powerW": power,
+        }
+    except (OSError, subprocess.SubprocessError, ValueError, StopIteration):
+        return None
 
 
 def upload_result(base_url: str, credentials: dict[str, str], task_id: str,
@@ -78,6 +107,7 @@ class WorkerRuntime:
         uploader: Callable | None = None,
         renew_interval: int = 45,
         sleep: Callable = time.sleep,
+        telemetry_sampler: Callable = sample_nvidia_smi,
     ):
         self.coordinator = coordinator.rstrip("/")
         self.credentials = credentials
@@ -86,6 +116,7 @@ class WorkerRuntime:
         self.uploader = uploader
         self.renew_interval = max(10, min(int(renew_interval), 60))
         self.sleep = sleep
+        self.telemetry_sampler = telemetry_sampler
 
     def _post(self, path: str, payload=None):
         return self.request(
@@ -95,7 +126,8 @@ class WorkerRuntime:
         )
 
     def execute_one(self) -> str:
-        self._post("/v1/gpu/heartbeat", {})
+        telemetry = self.telemetry_sampler() or {}
+        self._post("/v1/gpu/heartbeat", telemetry)
         leased = self._post("/v1/gpu/lease", {})
         task = leased.get("task")
         if task is None:
