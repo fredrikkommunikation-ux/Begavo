@@ -130,7 +130,7 @@ function fitImage(ctx,img,w,h,zoom,panX,panY){
 }
 function containImage(ctx,img,x,y,w,h){const scale=Math.min(w/img.width,h/img.height),dw=img.width*scale,dh=img.height*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);}
 function roundedPath(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
-function wrapLines(ctx,value,maxWidth,maxLines){const words=value.split(/\\s+/),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines.slice(0,maxLines);}
+function wrapLines(ctx,value,maxWidth,maxLines){const words=value.split(/\s+/),lines=[];let line='';for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);return lines.slice(0,maxLines);}
 function drawScene(ctx,img,w,h,index,local,elapsed,prompt,format){
  const t=elapsed/1000,accent='#e7bd70',gold='#f3d49a';
  const zoom=1.025+0.075*local,drift=Math.sin(t*.65)*w*.018;
@@ -239,7 +239,7 @@ createButton.addEventListener('click',async()=>{
   const blob=await render();
   if(outputUrl)URL.revokeObjectURL(outputUrl);outputUrl=URL.createObjectURL(blob);
   $('output').src=outputUrl;$('download').href=outputUrl;
-  const name=(($('prompt').value.trim().split(/[.!?\\n]/)[0])||'begavo-film').replace(/[^a-z0-9åäö_-]+/gi,'-').replace(/^-|-$/g,'').slice(0,45)||'begavo-film';
+  const name=(($('prompt').value.trim().split(/[.!?\n]/)[0])||'begavo-film').replace(/[^a-z0-9åäö_-]+/gi,'-').replace(/^-|-$/g,'').slice(0,45)||'begavo-film';
   $('download').download=name+'.webm';
   $('outputInfo').textContent='Fem scener · '+(Number($('duration').value)*5)+' sekunder · '+Math.round(blob.size/1024/1024*10)/10+' MB · WebM.';
   $('outputPanel').hidden=false;status.textContent='Klart! Din film är färdigrenderad på mobilen.';setProgress(100,'Videon är klar att spela upp och spara.');
