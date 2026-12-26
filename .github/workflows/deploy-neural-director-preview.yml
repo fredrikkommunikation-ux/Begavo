@@ -79,6 +79,22 @@ jobs:
             console.log("PASS: live preview, Cloudflare AI binding, moderation guard and free-only flag.");
           '
 
+      - name: Verify mobile-first Studio asset and GPU-free image renderer
+        env:
+          PREVIEW_URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 3 \\
+            "$PREVIEW_URL/neural-director-lab.html" -o /tmp/neural-director-lab.html
+          node -e '
+            const fs = require("fs");
+            const html = fs.readFileSync("/tmp/neural-director-lab.html", "utf8");
+            for (const marker of ["Med en bild kan mobilen", "renderGeneratedFilm(mobileFrames", "moderateVideoFile(mobileFile)", "begavo-mobilfilm.webm"]) {
+              if (!html.includes(marker)) throw new Error("Mobile Studio is missing: " + marker);
+            }
+            console.log("PASS: mobile Studio asset is served with browser-side rendering and full-video moderation.");
+          '
+
       - name: Verify explicit-content request is blocked before AI
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
