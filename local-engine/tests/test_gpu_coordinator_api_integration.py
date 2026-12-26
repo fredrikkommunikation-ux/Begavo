@@ -313,6 +313,53 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(fleet["workers"][0]["gpus"][0]["state"], "ready")
         self.assertEqual(fleet["workers"][0]["gpus"][0]["freeVramGiB"], 18)
         self.assertNotIn("token", raw.decode("utf-8").lower())
+    def test_all_approved_nodes_communicate_through_shared_coordinator(self):
+        self.enroll()
+        workers = [(self.worker_id, self.token, "First GPU")]
+
+        # Add two separately enrolled volunteer nodes; each must opt in.
+        for gpu_name in ("Second GPU", "Third GPU"):
+            status, raw = self.request("/v1/gpu/enroll", body={
+                "enrollmentSecret": "test-enrollment-secret-" + "x" * 24,
+                "operatorConsent": True,
+                "gpuName": gpu_name,
+                "vramGiB": 24,
+                "models": ["test-model"],
+                "tasks": ["video_shot"],
+            })
+            self.assertEqual(status, 201, raw)
+            enrolled = json.loads(raw)
+            workers.append((enrolled["workerId"], enrolled["workerToken"], gpu_name))
+
+        # All three nodes independently authenticate and publish fresh telemetry.
+        for worker_id, token, _gpu_name in workers:
+            headers = {
+                "X-BEGAVO-Worker": worker_id,
+                "Authorization": "Bearer " + token,
+            }
+            status, raw = self.request("/v1/gpu/heartbeat", body={
+                "gpuTelemetryAvailable": True,
+                "gpuIndex": 0,
+                "gpuUtilization": 12,
+                "freeVramGiB": 20,
+                "temperatureC": 56,
+                "powerW": 95,
+            }, headers=headers)
+            self.assertEqual(status, 200, raw)
+
+        # The authenticated fleet view must show every node as online and ready.
+        status, raw = self.get(
+            "/v1/admin/gpu/fleet",
+            headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
+        )
+        self.assertEqual(status, 200, raw)
+        fleet = json.loads(raw)
+        self.assertEqual(fleet["counts"]["online"], 3)
+        self.assertEqual(fleet["counts"]["ready"], 3)
+        reported_names = {worker["gpuName"] for worker in fleet["workers"]}
+        self.assertEqual(reported_names, {"Test GPU", "Second GPU", "Third GPU"})
+        self.assertNotIn("workerToken", raw.decode("utf-8"))
+
     def test_invalid_worker_token_is_rejected(self):
         self.enroll()
         status, _ = self.request(
