@@ -425,8 +425,7 @@ async function generateVideo(audioContext=null){
     return;
    }
   }
-  statusEl.textContent='Ingen kompatibel lokal videomodell är ansluten. Skapar endast storyboardförhandsvisning tills enheten kan köra riktig AI-video…';
-  statusEl.textContent='Cloudflare AI skapar filmens referensbilder. Varje bild säkerhetskontrolleras…';setCreationProgress(65,'Skapar referensbilder','Cloudflare AI arbetar sekvens för sekvens.');
+  statusEl.textContent='Lokal videomodell är inte redo. Den här körningen skapar endast en storyboardförhandsvisning – inte en riktig AI-film.';setCreationProgress(65,'Skapar storyboardförhandsvisning','Ingen riktig AI-videogenerering är aktiv på den här enheten.');
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,continuity:lastPlanData.continuity||'',cast:lastPlanData.cast||[],scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
   const hasNativeClips=Array.isArray(data?.clips)&&data.clips.length===lastPlanData.scenes.length;
