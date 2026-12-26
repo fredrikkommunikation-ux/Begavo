@@ -54,6 +54,22 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(lease["taskId"], task_id)
         self.assertEqual(lease["gpuIndex"], 0)
 
+    def test_compatible_task_is_not_starved_behind_older_unsupported_tasks(self):
+        for index in range(105):
+            self.coordinator.enqueue(
+                job_id="other-model-" + str(index), task_type="audio",
+                model="Wan2.1-T2V-1.3B", input_ref="opaque_audio_" + str(index),
+                input_digest="a" * 64)
+        wanted = self.coordinator.enqueue(
+            job_id="wanted", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_wanted", input_digest="b" * 64)
+        self.coordinator.heartbeat(
+            self.worker["workerId"], self.token, gpu_utilization=20,
+            free_vram_gib=20, temperature_c=60, power_w=100,
+            telemetry_available=True)
+        lease = self.coordinator.lease(self.worker["workerId"], self.token)
+        self.assertEqual(lease["taskId"], wanted)
+
     def test_worker_can_reserve_each_gpu_once_for_parallel_tasks(self):
         first_id = self.coordinator.enqueue(
             job_id="multi", task_type="video_shot", model="Wan2.1-T2V-1.3B",
