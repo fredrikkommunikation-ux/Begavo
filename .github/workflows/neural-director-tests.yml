@@ -15,7 +15,9 @@ on:
       - "site/neural-motion-engine.js"
       - "site/neural-character-motion.js"
       - "site/neural-character-engine.js"
-      - "site/neural-scene-engine.js"\n      - "tests/neural-scene-engine.test.cjs"\n      - "site/neural-object-engine.js"
+      - "site/neural-scene-engine.js"
+      - "tests/neural-scene-engine.test.cjs"
+      - "site/neural-object-engine.js"
       - "site/neural-pose-adapter.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
@@ -42,6 +44,8 @@ on:
       - "site/neural-character-motion.js"
       - "site/neural-pose-adapter.js"
       - "site/begavo-video.js"
+      - "site/neural-scene-engine.js"
+      - "tests/neural-scene-engine.test.cjs"
       - "site/neural-director-lab.html"
       - "tests/neural-director-worker.test.mjs"
       - "tests/neural-character-engine.test.cjs"
@@ -95,8 +99,13 @@ jobs:
         run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
         run: |
-          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
+          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\
+'));"
           node --check /tmp/neural-director-inline.js
 
 # Re-run validation after unified multi-image and audio upload wiring.
-# Triggered validation run on 2026-12-26; production remains untouched.
+# Triggered validation run on 2026-12-26; production remains untouched.      - name: Parse-check free scene timeline engine
+        run: node --check site/neural-scene-engine.js
+      - name: Run free scene timeline tests
+        run: node --test tests/neural-scene-engine.test.cjs
+
