@@ -194,7 +194,7 @@ async function imageFileToDataUrl(file){
 async function requireModeration(payload){
  const response=await fetch('/api/neural-director/moderate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
  let result=null;try{result=await response.json();}catch(e){}
- if(!response.ok||!result||result.approved!==true)throw new Error((result&&result.error)||'Säkerhetskontrollen är inte tillgänglig eller kunde inte godkänna materialet.');
+ if(!response.ok||!result||result.approved!==true)throw new Error(((result&&result.error)||'Säkerhetskontrollen är inte tillgänglig eller kunde inte godkänna materialet.')+(result&&result.diagnostic?' ('+result.diagnostic+')':''));
 }
 async function moderateVideoFile(file){
  if(!file)throw new Error('Videofilen saknas.');
