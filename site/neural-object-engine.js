@@ -7,7 +7,7 @@
   'use strict';
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
   const TAU=Math.PI*2;
-  const textOf=s=>String([s?.action,s?.description,s?.renderPrompt,s?.effects].join(' ')).toLocaleLowerCase('sv-SE');
+  const textOf=s=>String([s?.action,s?.description,s?.renderPrompt,s?.effects,...(s?.activeEvents||[]).flatMap(e=>[e.subject,e.action,e.interaction])].join(' ')).toLocaleLowerCase('sv-SE');
   const TYPES=[
     ['car',/\b(bil|bilen|bilar|car|cars|vehicle|fordon|mustang|taxi|truck|lastbil|van)\b/],
     ['motorcycle',/\b(motorcykel|motorcykeln|motorbike|motorcycle|mc|moped)\b/],
