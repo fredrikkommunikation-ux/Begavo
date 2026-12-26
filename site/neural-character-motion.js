@@ -1,0 +1,70 @@
+/* BEGAVO Character Motion Rig — free, browser-local articulated sprite animator.
+ * Animates separately prepared transparent character parts. It does not pretend a
+ * single flattened photograph contains separable limbs or finger pixels.
+ */
+(() => {
+  'use strict';
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(v)?v:a));
+  const mix=(a,b,t)=>a+(b-a)*t;
+  const wave=(t,phase=0)=>Math.sin(t*Math.PI*2+phase);
+  const MODES=Object.freeze({
+    idle:{speed:0.18,arm:0.025,leg:0.012,head:0.012,fingers:0.025},
+    walk:{speed:1,arm:0.24,leg:0.22,head:0.035,fingers:0.045},
+    run:{speed:1.75,arm:0.58,leg:0.52,head:0.07,fingers:0.08},
+    wave:{speed:1,arm:0.72,leg:0.015,head:0.025,fingers:0.18},
+    point:{speed:0.3,arm:0.12,leg:0.01,head:0.018,fingers:0.1},
+    grip:{speed:0.6,arm:0.035,leg:0.01,head:0.01,fingers:0.16}
+  });
+  function modeFor(action='') {
+    const s=String(action).toLocaleLowerCase('sv-SE');
+    if(/spring|springer|springa|run|running/.test(s))return 'run';
+    if(/gå |går |promenad|walk|walking/.test(s))return 'walk';
+    if(/vink|wave/.test(s))return 'wave';
+    if(/pek|point/.test(s))return 'point';
+    if(/grepp|håller|grip|hold|grab|knyter näven/.test(s))return 'grip';
+    return 'idle';
+  }
+  function sample(action,seconds,phase=0) {
+    const mode=MODES[MODES[action]?action:modeFor(action)]||MODES.idle;
+    const t=Math.max(0,Number(seconds)||0)*mode.speed+phase;
+    const gait=wave(t);
+    return {
+      mode:modeFor(action),
+      torso:{rotation:wave(t*0.5)*0.018},
+      head:{rotation:wave(t*0.5+0.7)*mode.head},
+      leftArm:{rotation:gait*mode.arm},
+      rightArm:{rotation:-gait*mode.arm},
+      leftLeg:{rotation:-gait*mode.leg},
+      rightLeg:{rotation:gait*mode.leg},
+      fingers:{curl:mode.fingers*(0.5+0.5*Math.sin(t*1.7))}
+    };
+  }
+  function drawPart(ctx,part,pivot,angle,scale=1) {
+    if(!part||!part.image)return;
+    ctx.save();ctx.translate(pivot.x,pivot.y);ctx.rotate(angle||0);
+    const w=part.width||part.image.width,h=part.height||part.image.height;
+    ctx.drawImage(part.image,-(part.anchorX??0.5)*w,-(part.anchorY??0.5)*h,w*scale,h*scale);
+    ctx.restore();
+  }
+  function drawRig(ctx,rig,track,progress=0) {
+    if(!rig||!rig.parts||!rig.joints)return false;
+    const p=sample(track,progress*5);
+    const j=rig.joints,parts=rig.parts;
+    const root=j.root||{x:0,y:0};
+    const draw=(name,pivot,angle)=>drawPart(ctx,parts[name],pivot,angle);
+    draw('torso',root,p.torso.rotation);
+    draw('head',j.neck||root,p.head.rotation);
+    draw('leftUpperArm',j.leftShoulder||root,p.leftArm.rotation);
+    draw('leftForearm',j.leftElbow||root,p.leftArm.rotation*0.55);
+    draw('leftHand',j.leftWrist||root,p.leftArm.rotation*0.3);
+    draw('leftFingers',j.leftFingers||j.leftWrist||root,p.fingers.curl);
+    draw('rightUpperArm',j.rightShoulder||root,p.rightArm.rotation);
+    draw('rightForearm',j.rightElbow||root,p.rightArm.rotation*0.55);
+    draw('rightHand',j.rightWrist||root,p.rightArm.rotation*0.3);
+    draw('rightFingers',j.rightFingers||j.rightWrist||root,-p.fingers.curl);
+    draw('leftLeg',j.leftHip||root,p.leftLeg.rotation);
+    draw('rightLeg',j.rightHip||root,p.rightLeg.rotation);
+    return true;
+  }
+  window.BegavoCharacterMotion=Object.freeze({version:'0.1.0-free-rig',sample,modeFor,drawRig});
+})();
