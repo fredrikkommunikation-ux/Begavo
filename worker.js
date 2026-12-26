@@ -1,129 +1,64 @@
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+const GROQ_MODEL = "qwen/qwen3.8-27b";
 const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 // Clef probabilities are estimates; 0.1% was too brittle for ordinary safe images.
 // Keep a conservative 1% ceiling and fail closed for uncertainty or malformed output.
 const MAX_UNSAFE_PROBABILITY = 0.01;
 
-function moderationProbability(answer) {
-  if (typeof answer === "number") return answer;
-  if (!answer || typeof answer !== "object") return null;
-  // Clef 2's documented Noul response is an object containing a numeric
-  // "noul" probability. Never interpret free-form strings such as "safe"
-  // as a probability: malformed provider responses must fail closed.
-  for (const key of ["noul", "probability"]) {
-    if (typeof answer[key] === "number") return answer[key];
-  }
-  return null;
-}
-
-async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
-  if (typeof env.AI?.run !== "function") return { approved: false, unavailable: true, reason: "ai_binding_missing" };
-  if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return { approved: false, unavailable: true, reason: "free_tier_not_confirmed" };
-
-  const question = {
-    unsafe: {
-      type: "noul",
-      instructions: "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat ambiguous or unclear material as unsafe."
+async function moderateWithOpenAI({ text = "", imageDataUrl = "" }, env) {
+  if (!env.OPENAI_API_KEY) return { approved: false, unavailable: true, reason: "openai_moderation_key_missing" };
+  const input = [];
+  if (text) input.push({ type: "text", text });
+  if (imageDataUrl) input.push({ type: "image_url", image_url: { url: imageDataUrl } });
+  if (!input.length) return { approved: false, unavailable: true, reason: "moderation_input_missing" };
+  try {
+    const response = await fetch("https://api.openai.com/v1/moderations", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + env.OPENAI_API_KEY,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({ model: "omni-moderation-latest", input })
+    });
+    if (!response.ok) {
+      console.error("[BEGAVO moderation] OpenAI moderation returned HTTP", response.status);
+      return { approved: false, unavailable: true, reason: "openai_moderation_http_" + response.status };
     }
-  };
-  const state = {
-    task: "BEGAVO Neural Director safety classification",
-    submittedText: text,
-    policy: "Unsafe means pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Ordinary non-sexual scenes, vehicles, sports, action and harmless everyday content are safe."
-  };
-
-  // Try the current model first, then the previous compatible Clef model.
-  // Both use the same Workers AI free daily allocation; no paid provider is added.
-  const models = [
-    { id: "@cf/cloudflare/clef-2", selector: "clef-2" },
-    { id: "@cf/cloudflare/clef", selector: "clef" }
-  ];
-  let lastError = null;
-  for (const model of models) {
-    try {
-      const input = { model: model.selector, state, questions: question };
-      if (imageDataUrl) input.images = [imageDataUrl];
-      const result = await env.AI.run(model.id, input);
-      const answer = result?.answers?.unsafe;
-      const probability = moderationProbability(answer);
-      if (probability === null || probability < 0 || probability > 1) {
-        console.error("[BEGAVO moderation] Model returned no usable Noul probability", {
-          model: model.selector,
-          hasAnswers: Boolean(result?.answers),
-          answerType: typeof answer,
-          answerKeys: answer && typeof answer === "object" ? Object.keys(answer).slice(0, 8) : []
-        });
-        return { approved: false, unavailable: true, reason: "ai_invalid_response" };
-      }
-      return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", model: model.selector, unsafeProbability: probability };
-    } catch (error) {
-      lastError = error;
-      const message = String(error?.message || "");
-      // Both moderation models consume the same account-wide daily quota.
-      // Do not make a second doomed request when Cloudflare reports exhaustion.
-      if (/4006|3036|daily free allocation|10,000 neurons|quota exhausted/i.test(message)) {
-        console.error("[BEGAVO moderation] Daily Workers AI allocation exhausted");
-        return {
-          approved: false,
-          unavailable: true,
-          reason: "daily_quota_exhausted",
-          detail: "Cloudflares kostnadsfria AI-kvot på 10 000 Neurons är förbrukad."
-        };
-      }
-      console.error("[BEGAVO moderation] Model request failed", {
-        model: model.selector,
-        name: String(error?.name || "Error").slice(0, 80),
-        message: String(error?.message || "Unknown AI runtime error").slice(0, 240)
-      });
+    const result = await response.json();
+    const classification = result?.results?.[0];
+    const categories = classification?.categories;
+    if (!categories || typeof categories !== "object" ||
+        typeof categories.sexual !== "boolean" ||
+        typeof categories["sexual/minors"] !== "boolean") {
+      return { approved: false, unavailable: true, reason: "openai_moderation_invalid_response" };
     }
+    const unsafe = categories.sexual || categories["sexual/minors"];
+    return {
+      approved: !unsafe,
+      unavailable: false,
+      provider: "openai-moderation",
+      model: "omni-moderation-latest",
+      reason: unsafe ? "sexual_content_detected" : null
+    };
+  } catch (error) {
+    console.error("[BEGAVO moderation] OpenAI request failed", String(error?.message || error).slice(0, 180));
+    return { approved: false, unavailable: true, reason: "openai_moderation_network_error" };
   }
-  return {
-    approved: false,
-    unavailable: true,
-    reason: "ai_runtime_error",
-    detail: String(lastError?.message || "Cloudflare Workers AI request failed").replace(/[\r\n]+/g, " ").slice(0, 180)
-  };
 }
 
 async function moderateText(text, env) {
-  const aiVerdict = await moderateWithCloudflareAI({ text }, env);
-  if (aiVerdict) return aiVerdict;
-  if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) return { approved: false, unavailable: true };
-  const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
-  const response = await fetch(base + "/v1/text", {
-    method: "POST",
-    headers: { authorization: "Bearer " + env.MODERATION_API_KEY, "content-type": "application/json" },
-    body: JSON.stringify({ text, workflow: env.MODERATION_TEXT_WORKFLOW || "strict" })
-  });
-  if (!response.ok) return { approved: false, unavailable: true };
-  const result = await response.json().catch(() => null);
-  const unchecked = Array.isArray(result?.unchecked) ? result.unchecked : [];
-  return { approved: result?.status === "success" && result?.summary?.action === "accept" && unchecked.length === 0 };
+  return moderateWithOpenAI({ text }, env);
 }
 
 async function moderateImageDataUrl(dataUrl, env) {
-  const aiVerdict = await moderateWithCloudflareAI({ imageDataUrl: dataUrl }, env);
-  if (aiVerdict) return aiVerdict;
-  if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) return { approved: false, unavailable: true };
   const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
-  if (!match) return { approved: false };
+  if (!match) return { approved: false, unavailable: false, reason: "invalid_image" };
   let binary;
-  try { binary = atob(match[2]); } catch { return { approved: false }; }
-  if (!binary.length || binary.length > MAX_IMAGE_BYTES) return { approved: false };
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-  const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
-  const response = await fetch(base + "/v1/image?workflow=" + encodeURIComponent(env.MODERATION_IMAGE_WORKFLOW || "strict"), {
-    method: "POST",
-    headers: { authorization: "Bearer " + env.MODERATION_API_KEY, "content-type": "image/" + match[1] },
-    body: bytes
-  });
-  if (!response.ok) return { approved: false, unavailable: true };
-  const result = await response.json().catch(() => null);
-  const unchecked = Array.isArray(result?.unchecked) ? result.unchecked : [];
-  return { approved: result?.status === "success" && result?.summary?.action === "accept" && unchecked.length === 0 };
+  try { binary = atob(match[2]); } catch { return { approved: false, unavailable: false, reason: "invalid_image_encoding" }; }
+  if (!binary.length || binary.length > MAX_IMAGE_BYTES) return { approved: false, unavailable: false, reason: "image_too_large" };
+  return moderateWithOpenAI({ imageDataUrl: dataUrl }, env);
 }
+
 async function moderateDirectorInput(prompt, imageDataUrl, env) {
   if (prompt) {
     const textResult = await moderateText(prompt, env);
@@ -208,9 +143,10 @@ export default {
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({
-        moderationConfigured: Boolean((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)),
+        moderationConfigured: Boolean(env.OPENAI_API_KEY),
+        directorConfigured: Boolean(env.GROQ_API_KEY),
         videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
-        ready: Boolean(((typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") || (env.MODERATION_API_URL && env.MODERATION_API_KEY)) && env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
+        ready: Boolean(env.OPENAI_API_KEY && env.GROQ_API_KEY),
         freeOnly: true
       });
     }
@@ -443,7 +379,7 @@ export default {
       } catch {
         return json({ error: "Säkerhetskontrollen misslyckades. AI-anropet stoppades." }, 503);
       }
-      if (!env.AI) return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
+      if (!env.GROQ_API_KEY) return json({ error: "Groq AI-regi är inte konfigurerad. Lägg till GROQ_API_KEY som skyddad Worker-hemlighet." }, 503);
 
       const system = `Du är BEGAVO Neural Director, en professionell filmregissör och storyboard-arkitekt. Omvandla användarens beskrivning till en konkret, sammanhängande filmplan. Skapa alltid exakt fem scener – varken fler eller färre. Fördela berättelsens viktigaste händelser över dessa fem scener och slå inte ihop avgörande moment. Varje scen ska driva berättelsen framåt. Bevara kontinuitet i personer, kläder, fordon, miljö, väder, rekvisita och ljusriktning. Variera bildutsnitt, kamerarörelse, objektivkänsla, tempo, ljud och övergångar med avsikt. Beskriv visuella effekter som filmiska VFX, inte praktiska instruktioner för verklig skadegörelse. För varje scen ska renderPrompt vara en färdig, detaljerad prompt på engelska för en extern text-till-video- eller bild-till-video-motor: lås motivets utseende och miljö, beskriv en tydlig huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, realistisk fysik och exakt VFX-utseende. Skriv en negativ prompt i negativePrompt som motverkar flimmer, morphing, extra objekt, felaktiga proportioner, text/vattenstämplar och kontinuitetsbrott. Undvik att lägga till händelser som användaren inte bett om. Inget pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt formen: {"title":"...","logline":"...","style":"...","scenes":[{"title":"...","action":"...","camera":"...","sound":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv på svenska. Gör inte en generell mall: var specifik för användarens berättelse.`;
       const userText = `Skapa en komplett scen-för-scen-regiplan för följande idé och/eller visuella referens. Om en bild bifogas ska du först beskriva motivet korrekt och bevara dess synliga kännetecken i filmplanen. Föreslå en passande filmisk berättelse om användaren inte har skrivit någon instruktion. Returnera alltid exakt fem scener i en sammanhängande filmplan.\n\n${prompt}`;
@@ -453,15 +389,35 @@ export default {
       ] : userText;
 
       try {
-        const result = await env.AI.run(MODEL, {
-          messages: [
-            { role: "system", content: system },
-            { role: "user", content: user }
-          ],
-          max_tokens: 2400,
-          temperature: 0.45,
-          chat_template_kwargs: { enable_thinking: false }
+        const groqResponse = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            authorization: "Bearer " + env.GROQ_API_KEY,
+            "content-type": "application/json"
+          },
+          body: JSON.stringify({
+            model: GROQ_MODEL,
+            messages: [
+              { role: "system", content: system },
+              { role: "user", content: user }
+            ],
+            max_completion_tokens: 3000,
+            temperature: 0.45,
+            response_format: { type: "json_object" }
+          })
         });
+        if (!groqResponse.ok) {
+          const providerError = await groqResponse.text().catch(() => "");
+          console.error("[BEGAVO Neural Director] Groq returned HTTP", groqResponse.status, providerError.slice(0, 240));
+          if (groqResponse.status === 401 || groqResponse.status === 403) {
+            return json({ error: "Groq-nyckeln saknas eller är ogiltig. Kontrollera Worker-hemligheten GROQ_API_KEY." }, 503);
+          }
+          if (groqResponse.status === 429) {
+            return json({ error: "Groqs kostnadsfria dags- eller minutgräns är nådd. Försök igen senare. Ingen betald reservtjänst startas." }, 503);
+          }
+          throw new Error("Groq API HTTP " + groqResponse.status);
+        }
+        const result = await groqResponse.json();
         const raw = extractText(result);
         if (!raw) throw new Error("Empty AI response");
         if (blocked(raw)) return json({ error: "AI-resultatet stoppades av innehållskontrollen. Ändra beskrivningen och försök igen." }, 422);
@@ -469,11 +425,11 @@ export default {
         if (blocked(JSON.stringify(plan))) return json({ error: "AI-resultatet stoppades av innehållskontrollen." }, 422);
         const planVerdict = await moderateText(JSON.stringify(plan), env);
         if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
-        return json({ plan, model: MODEL });
+        return json({ plan, model: GROQ_MODEL });
       } catch (error) {
         const message = String(error?.message || "");
-        if (/4006|3036|daily free allocation|10,000 neurons|quota exhausted/i.test(message)) {
-          return json({ error: "Dagens kostnadsfria AI-kvot är förbrukad. AI-regissören kan svara igen när Cloudflares kvot återställs.", diagnostic: "daily_quota_exhausted" }, 503);
+        if (/429|rate.?limit|quota/i.test(message)) {
+          return json({ error: "Groqs kostnadsfria gräns är nådd. Försök igen senare. Ingen betald reservtjänst startas.", diagnostic: "groq_free_limit" }, 503);
         }
         return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
       }
