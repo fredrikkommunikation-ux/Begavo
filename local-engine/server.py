@@ -126,15 +126,15 @@ def run_job(job_id,shots,seed):
  repo,model=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR")
  ffmpeg=os.environ.get("FFMPEG_PATH","ffmpeg")
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
- restore_jobs()
  target=OUTPUT_DIR/f"{job_id}.mp4"
  clip_paths=[]
  try:
   for index,shot in enumerate(shots,1):
    clip=OUTPUT_DIR/f"{job_id}-shot-{index:02d}.mp4"
    command=[sys.executable,str(repo/"generate.py"),"--task","t2v-1.3B","--size","832*480","--ckpt_dir",str(model),"--offload_model","True","--t5_cpu","--sample_shift","8","--sample_guide_scale","6","--frame_num","81","--base_seed",str(seed),"--prompt",shot["prompt"],"--save_file",str(clip)]
-   with JOBS_LOCK: JOBS[job_id].update(status="generating",progress=int((index-1)/len(shots)*75),currentShot=index,totalShots=len(shots),detail=f"Skapar {shot['label']}.")
-   persist_jobs_locked()
+   with JOBS_LOCK:
+    JOBS[job_id].update(status="generating",progress=int((index-1)/len(shots)*75),currentShot=index,totalShots=len(shots),detail=f"Skapar {shot['label']}.")
+    persist_jobs_locked()
    result=subprocess.run(command,cwd=str(repo),capture_output=True,text=True,timeout=JOB_TIMEOUT_SECONDS,check=False)
    if result.returncode!=0 or not clip.is_file() or clip.stat().st_size<1024:
     raise RuntimeError(f"Wan2.1 kunde inte skapa sekvens {index}. Kontrollera modell, GPU och loggen lokalt.")
@@ -150,15 +150,18 @@ def run_job(job_id,shots,seed):
     if rejoined.returncode!=0 or not target.is_file() or target.stat().st_size<1024: raise RuntimeError("Kunde inte sammanfoga filmsekvenserna.")
   finally:
    concat_path.unlink(missing_ok=True)
-  with JOBS_LOCK: JOBS[job_id].update(status="moderating",progress=85,detail="Kontrollerar samtliga bildrutor i den färdiga filmen.")
+  with JOBS_LOCK:
+   JOBS[job_id].update(status="moderating",progress=85,detail="Kontrollerar samtliga bildrutor i den färdiga filmen.")
    persist_jobs_locked()
   safe,detail=scan_every_frame(target,ffmpeg)
   if not safe: raise RuntimeError(detail)
-  with JOBS_LOCK: JOBS[job_id].update(status="complete",progress=100,detail=detail,videoPath=str(target),finishedAt=time.time())
+  with JOBS_LOCK:
+   JOBS[job_id].update(status="complete",progress=100,detail=detail,videoPath=str(target),finishedAt=time.time())
    persist_jobs_locked()
  except Exception as exc:
   target.unlink(missing_ok=True)
-  with JOBS_LOCK: JOBS[job_id].update(status="failed",progress=0,error=str(exc)[:400],finishedAt=time.time())
+  with JOBS_LOCK:
+   JOBS[job_id].update(status="failed",progress=0,error=str(exc)[:400],finishedAt=time.time())
    persist_jobs_locked()
  finally:
   for clip in clip_paths: clip.unlink(missing_ok=True)
@@ -229,6 +232,7 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__=="__main__":
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
+ restore_jobs()
  print(f"BEGAVO Video Engine listening on http://{HOST}:{PORT} (remote auth required: {REMOTE_BIND})")
  print(json.dumps(runtime_status(),ensure_ascii=False,indent=2))
  ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
