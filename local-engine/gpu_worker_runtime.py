@@ -18,12 +18,17 @@ from worker_model_adapter import AdapterError, LocalWanAdapter
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
 
 
-def upload_result(base_url: str, credentials: dict[str, str], path: str | Path,
-                  *, opener=None) -> dict:
+def upload_result(base_url: str, credentials: dict[str, str], task_id: str,
+                  path: str | Path, *, expected_sha256: str,
+                  opener=None) -> dict:
     """Upload a bounded local artifact with a verified SHA-256 header."""
+    import json
+    import re
     import urllib.error
     import urllib.request
 
+    if not isinstance(task_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", task_id):
+        raise WorkerError("Task identifier is invalid.")
     file_path = Path(path)
     if file_path.is_symlink() or not file_path.is_file():
         raise WorkerError("Result path must be a regular local file.")
@@ -39,24 +44,26 @@ def upload_result(base_url: str, credentials: dict[str, str], path: str | Path,
                 break
             digest.update(chunk)
             chunks.append(chunk)
+    actual_digest = digest.hexdigest()
+    if not isinstance(expected_sha256, str) or actual_digest != expected_sha256:
+        raise WorkerError("Local result changed after the model adapter verified it.")
     body = b"".join(chunks)
     headers = {
         "Accept": "application/json",
         "Content-Type": "application/octet-stream",
         "Content-Length": str(len(body)),
-        "X-Content-SHA256": digest.hexdigest(),
+        "X-Content-SHA256": actual_digest,
         "X-BEGAVO-Worker": credentials["workerId"],
         "Authorization": "Bearer " + credentials["workerToken"],
         "User-Agent": "BEGAVO-GPU-Worker/0.2.0",
     }
     request = urllib.request.Request(
-        base_url.rstrip("/") + "/v1/gpu/tasks/" + _task_id_from_path(path) + "/result",
+        base_url.rstrip("/") + "/v1/gpu/tasks/" + task_id + "/result",
         data=body, headers=headers, method="POST",
     )
     opener = opener or urllib.request.build_opener()
     try:
         with opener.open(request, timeout=60) as response:
-            import json
             value = json.loads(response.read(64 * 1024 + 1).decode("utf-8"))
             if not isinstance(value, dict):
                 raise WorkerError("Coordinator returned an invalid upload response.")
@@ -65,12 +72,6 @@ def upload_result(base_url: str, credentials: dict[str, str], path: str | Path,
         raise WorkerError("Coordinator rejected result upload (HTTP %d)." % exc.code) from None
     except (urllib.error.URLError, TimeoutError, OSError):
         raise WorkerError("Result upload failed; the local artifact was retained.") from None
-
-
-def _task_id_from_path(path: str | Path) -> str:
-    # The task ID is supplied by execute_one; this helper is not used to derive
-    # authority from a filename. Kept only for strict path validation.
-    raise WorkerError("Task ID must be passed explicitly to upload_result.")
 
 
 class WorkerRuntime:
