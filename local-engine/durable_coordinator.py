@@ -332,8 +332,7 @@ class DurableCoordinator:
             items.append({"workerId": worker["worker_id"], "gpuName": worker["gpu_name"], "zone": worker["zone"], "state": "offline" if not online else "waiting_for_telemetry" if not worker["telemetry_seen"] else "online", "lastSeenSecondsAgo": age, "latencyMs": worker["latency_ms"], "bandwidthMbps": worker["bandwidth_mbps"], "models": json.loads(worker["models_json"]), "tasks": json.loads(worker["tasks_json"]), "gpus": gpu_items})
         # Energy Core is a live compute-capacity snapshot, not an electrical
         # energy source. Only fresh, authenticated GPU telemetry contributes.
-        gpu_rows = [gpu for worker in items if worker["state"] != "offline"
-                    for gpu in worker["gpus"]]
+        gpu_rows = [gpu for worker in items for gpu in worker["gpus"]]
         online_gpu_rows = [gpu for worker in items if worker["state"] == "online"
                            for gpu in worker["gpus"]]
         zones = {"terrestrial": 0, "orbital": 0}
