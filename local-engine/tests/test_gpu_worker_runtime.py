@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gpu_worker import WorkerError
-from gpu_worker_runtime import WorkerRuntime, upload_result
+from gpu_worker_runtime import WorkerRuntime, upload_result, sample_nvidia_smi
 
 
 TASK_ID = "12345678-1234-4234-8234-123456789abc"
@@ -58,6 +58,23 @@ class WorkerRuntimeTests(unittest.TestCase):
         self.assertEqual(uploaded[0][1], b"test mp4")
         self.assertEqual(self.calls[0][0], "/v1/gpu/heartbeat")
         self.assertEqual(self.calls[1][0], "/v1/gpu/lease")
+
+    def test_nvidia_smi_sampler_parses_live_gpu_telemetry(self):
+        class Result:
+            stdout = "42, 8192, 67, 155.5\\n"
+        def runner(command, **kwargs):
+            self.assertIn("nvidia-smi", command[0])
+            self.assertEqual(kwargs["timeout"], 3)
+            return Result()
+        self.assertEqual(sample_nvidia_smi(runner=runner), {
+            "gpuUtilization": 42.0, "freeVramGiB": 8.0,
+            "temperatureC": 67.0, "powerW": 155.5,
+        })
+
+    def test_nvidia_smi_sampler_fails_closed_when_tool_is_missing(self):
+        def runner(*args, **kwargs):
+            raise FileNotFoundError("nvidia-smi")
+        self.assertIsNone(sample_nvidia_smi(runner=runner))
 
     def test_idle_worker_does_not_invoke_adapter_or_uploader(self):
         def idle_request(base, path, **kwargs):
