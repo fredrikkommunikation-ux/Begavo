@@ -237,6 +237,7 @@ export default {
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
               : "Materialet kunde inte godkännas av säkerhetskontrollen.",
             diagnostic: verdict.reason || null,
+            diagnosticDetail: verdict.detail || null,
             approved: false
           }, verdict.unavailable ? 503 : 422);
         }
@@ -419,7 +420,8 @@ export default {
             error: verdict.unavailable
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. AI-anropet stoppades."
               : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen.",
-            diagnostic: verdict.reason || null
+            diagnostic: verdict.reason || null,
+            diagnosticDetail: verdict.detail || null
           }, verdict.unavailable ? 503 : 422);
         }
       } catch {
