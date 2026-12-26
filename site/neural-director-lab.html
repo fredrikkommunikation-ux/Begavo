@@ -428,30 +428,10 @@ async function generateVideo(audioContext=null){
     return;
    }
   }
-  statusEl.textContent='Lokal videomodell är inte redo. Den här körningen skapar endast en storyboardförhandsvisning – inte en riktig AI-film.';setCreationProgress(65,'Skapar storyboardförhandsvisning','Ingen riktig AI-videogenerering är aktiv på den här enheten.');
-  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,continuity:lastPlanData.continuity||'',cast:lastPlanData.cast||[],scenes:lastPlanData.scenes}),cache:'no-store'});
-  const data=await response.json().catch(()=>null);
-  const hasNativeClips=Array.isArray(data?.clips)&&data.clips.length===lastPlanData.scenes.length;
-  const hasStoryboardFrames=Array.isArray(data?.frames)&&data.frames.length===lastPlanData.scenes.length;
-  if(!response.ok||!data||(!hasNativeClips&&!hasStoryboardFrames))throw new Error((data&&data.error)||'Cloudflare kunde inte skapa alla godkända filmsekvenser.');
-  statusEl.textContent='Alla AI-referensbilder är godkända. Skapar en enkel storyboardförhandsvisning…';setCreationProgress(88,'Referensbilder godkända',data.frames.length+' sekvenser. Sätter ihop en förhandsvisning.');
-  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
-  let blob;
-  if(hasNativeClips&&window.BegavoFilmCompositor){
-   statusEl.textContent='Riktiga AI-videoklipp är klara. BEGAVO:s filmkompositor synkroniserar klipp och ljud…';
-   blob=await window.BegavoFilmCompositor.compose(data.clips,{width:1920,height:1080,fps:24,audioFiles:selectedAudio?[selectedAudio]:[],onProgress:value=>setCreationProgress(90+value*0.09,'Klipper ihop filmen','Synkroniserar riktiga videoklipp och ljud.')});
-  }else{
-   blob=await renderGeneratedFilm(data.frames,value=>setCreationProgress(90+value*0.09,'Renderar storyboard','Sätter ihop referensbilder och kamerarörelse'+(selectedAudio?' med uppladdad musik.':(musicRequested?' utan AI-genererad musik – den funktionen är inte ansluten ännu.':'.'))),selectedAudio,audioContext,lastPlanData.scenes);
-  }
-  const url=URL.createObjectURL(blob);
-  output.src=url;output.hidden=false;download.href=url;download.hidden=false;
-  if(hasNativeClips){
-   statusEl.textContent='Färdig AI-film. '+data.clips.length+' riktiga videosekvenser har klippts ihop med synkroniserat ljud.';setCreationProgress(100,'100 % – AI-filmen är klar','Riktiga AI-videoklipp är färdigrenderade.');
-  }else{
-   statusEl.textContent='Storyboardförhandsvisningen är klar. '+data.frames.length+' AI-genererade stillbilder har satts ihop med lokal kamerarörelse.'+(selectedAudio?' Med uppladdat musikspår.':(musicRequested?' Utan AI-genererad musik – den funktionen är inte ansluten ännu.':' Utan musikspår.'))+' Detta är inte en färdig AI-film med realistiskt animerade människor och föremål.';setCreationProgress(100,'100 % – förhandsvisningen är klar','Storyboardförhandsvisningen är färdigrenderad. Den är inte den slutliga AI-filmen.');
-  }
-  output.scrollIntoView({behavior:'smooth',block:'center'});
- }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Förhandsvisningen kunde inte färdigställas: '+reason;setCreationProgress(88,'Skapandet avbröts', 'Orsak: '+reason+' — Filmplanen och referensbilderna är sparade i studion. Försök igen efter att felet åtgärdats.');}
+  statusEl.textContent='Filmplanen är klar, men riktig AI-video kan inte starta förrän en kompatibel lokal videomodell är installerad och ansluten. Ingen bildspelsfilm skapas som ersättning.';
+   setCreationProgress(58,'Filmplan klar – videomotor saknas','Ingen riktig AI-video har genererats. Anslut BEGAVO Local Video Engine på en kompatibel CUDA-dator för att fortsätta.');
+   return;
+ }catch(error){const reason=error&&error.message?String(error.message):'Okänt renderingsfel';console.error('[BEGAVO Neural Director] Videorendering misslyckades:',error);statusEl.textContent='Förhandsvisningen kunde inte färdigställas: '+reason;setCreationProgress(58,'AI-videon kunde inte skapas', 'Orsak: '+reason+' — Ingen färdig film har skapats. Filmplanen finns kvar i studion.');}
  finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{
@@ -465,7 +445,7 @@ $('make').addEventListener('click',async()=>{
  if(created)await generateVideo(audioContext);
  else if(audioContext){try{await audioContext.close();}catch(error){}}
 });
-$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att förhandsvisningen är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
+$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att den riktiga AI-videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
