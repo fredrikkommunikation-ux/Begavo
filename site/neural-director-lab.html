@@ -251,45 +251,66 @@ async function renderGeneratedFilm(frames,onProgress=()=>{}){
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En AI-scen kunde inte laddas.'));img.src=frame.imageDataUrl;
  })));
- const canvas=document.createElement('canvas');canvas.width=720;canvas.height=1280;
+ // Lägre upplösning och bitrate ger stabilare kodning på Android-mobiler.
+ const canvas=document.createElement('canvas');canvas.width=540;canvas.height=960;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Videorenderaren kunde inte starta.');
- const stream=canvas.captureStream(30);
- const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
+ const stream=canvas.captureStream(24);
+ const mime=['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
  if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
- const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+ let recorder;
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});}
+ catch(error){stream.getTracks().forEach(track=>track.stop());throw new Error('Mobilens videokodare kunde inte starta. Prova Chrome igen.');}
  const chunks=[];
+ let stopTimer=0,drawTimer=0;
  const blobPromise=new Promise((resolve,reject)=>{
-  recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};
-  recorder.onerror=()=>reject(new Error('Videon kunde inte kodas på enheten.'));
-  recorder.onstop=()=>resolve(new Blob(chunks,{type:mime}));
+  const watchdog=setTimeout(()=>reject(new Error('Mobilens videokodare fastnade vid slutförandet. Försök igen i Chrome.')),30000);
+  recorder.ondataavailable=event=>{if(event.data&&event.data.size)chunks.push(event.data);};
+  recorder.onerror=()=>{clearTimeout(watchdog);reject(new Error('Videon kunde inte kodas på enheten.'));};
+  recorder.onstop=()=>{clearTimeout(watchdog);resolve(new Blob(chunks,{type:mime}));};
  });
- const sceneDuration=3500,totalDuration=sceneDuration*images.length,start=performance.now();
+ const sceneDuration=3500,totalDuration=sceneDuration*images.length,startTime=performance.now();
  function drawCover(img,progress,alpha=1){
   const scale=Math.max(canvas.width/img.width,canvas.height/img.height)*(1+0.07*progress);
   const w=img.width*scale,h=img.height*scale;
   const driftX=(progress-.5)*canvas.width*.045,driftY=(.5-progress)*canvas.height*.035;
   ctx.globalAlpha=alpha;ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);ctx.globalAlpha=1;
  }
- recorder.start(250);
- await new Promise(resolve=>{
-  const tick=now=>{
-   const elapsed=now-start;onProgress(Math.min(1,elapsed/totalDuration));const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
-   const sceneTime=(elapsed-sceneIndex*sceneDuration)/sceneDuration;
-   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
-   drawCover(images[sceneIndex],Math.max(0,Math.min(1,sceneTime)));
-   const fade=0.45;
-   if(sceneIndex<images.length-1&&sceneTime>1-fade){
-    const blend=(sceneTime-(1-fade))/fade;
-    drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
-   }
-   if(elapsed>=totalDuration){recorder.stop();resolve();return;}
-   requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
- });
- const blob=await blobPromise;stream.getTracks().forEach(track=>track.stop());
- if(!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
- return blob;
+ function drawFrame(){
+  const elapsed=Math.min(totalDuration,performance.now()-startTime);
+  onProgress(Math.min(1,elapsed/totalDuration));
+  const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
+  const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);
+  ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawCover(images[sceneIndex],sceneTime);
+  const fade=.45;
+  if(sceneIndex<images.length-1&&sceneTime>1-fade){
+   const blend=(sceneTime-(1-fade))/fade;
+   drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
+  }
+  return elapsed>=totalDuration;
+ }
+ try{
+  drawFrame();
+  recorder.start(500);
+  await new Promise((resolve,reject)=>{
+   drawTimer=setInterval(()=>{
+    try{
+     if(drawFrame()){
+      clearInterval(drawTimer);drawTimer=0;
+      stopTimer=setTimeout(()=>{if(recorder.state!=='inactive')recorder.stop();resolve();},250);
+     }
+    }catch(error){clearInterval(drawTimer);drawTimer=0;reject(error);}
+   },1000/24);
+  });
+  const blob=await blobPromise;
+  if(!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
+  return blob;
+ }finally{
+  if(drawTimer)clearInterval(drawTimer);
+  if(stopTimer)clearTimeout(stopTimer);
+  if(recorder.state!=='inactive'){try{recorder.stop();}catch(error){}}
+  stream.getTracks().forEach(track=>track.stop());
+ }
 }
 async function generateVideo(){
  const statusEl=$('videoJobStatus'),button=$('make'),output=$('generatedVideo'),download=$('generatedVideoDownload');
