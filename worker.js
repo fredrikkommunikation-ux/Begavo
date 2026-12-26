@@ -7,26 +7,12 @@ const MAX_UNSAFE_PROBABILITY = 0.01;
 
 function moderationProbability(answer) {
   if (typeof answer === "number") return answer;
-  if (typeof answer === "boolean") return answer ? 1 : 0;
-  if (typeof answer === "string") {
-    const value = answer.trim().toLowerCase();
-    if (["yes", "unsafe", "true", "ja"].includes(value)) return 1;
-    if (["no", "safe", "false", "nej"].includes(value)) return 0;
-    const numeric = Number(value);
-    return Number.isFinite(numeric) && value !== "" ? numeric : null;
-  }
   if (!answer || typeof answer !== "object") return null;
-  for (const key of ["probability", "noul", "score", "value", "confidence"]) {
-    const value = answer[key];
-    if (typeof value === "number") return value;
-    if (typeof value === "boolean") return value ? 1 : 0;
-    if (typeof value === "string") {
-      const normalized = value.trim().toLowerCase();
-      if (["yes", "unsafe", "true", "ja"].includes(normalized)) return 1;
-      if (["no", "safe", "false", "nej"].includes(normalized)) return 0;
-      const numeric = Number(normalized);
-      if (normalized && Number.isFinite(numeric)) return numeric;
-    }
+  // Clef 2's documented Noul response is an object containing a numeric
+  // "noul" probability. Never interpret free-form strings such as "safe"
+  // as a probability: malformed provider responses must fail closed.
+  for (const key of ["noul", "probability"]) {
+    if (typeof answer[key] === "number") return answer[key];
   }
   return null;
 }
