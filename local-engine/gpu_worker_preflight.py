@@ -88,14 +88,27 @@ def check_paths(wan_repo: str | None, model_dir: str | None,
     return checks
 
 
+MIN_WAN_VRAM_GIB = 8.2
+
+
 def build_report(wan_repo=None, model_dir=None, manifest_dir=None) -> dict[str, Any]:
     nvidia = check_nvidia_smi()
     torch_cuda = check_torch_cuda()
     ffmpeg = shutil.which("ffmpeg")
+    # Require the minimum total VRAM expected by this specific Wan2.1 1.3B
+    # worker path. Do not mark an under-sized GPU as ready merely because CUDA
+    # is visible; future lighter task types may use a different profile.
+    reported_vram = [
+        float(device.get("total_vram_gib", 0))
+        for device in (nvidia.get("devices", []) + torch_cuda.get("devices", []))
+        if isinstance(device, dict)
+    ]
+    wan_vram_ok = any(value >= MIN_WAN_VRAM_GIB for value in reported_vram)
     paths = check_paths(wan_repo, model_dir, manifest_dir)
     checks = {
         "nvidia_smi": nvidia["ok"],
         "pytorch_cuda": torch_cuda["ok"],
+        "wan_minimum_vram": wan_vram_ok,
         "ffmpeg": bool(ffmpeg),
         **{name: value["ok"] for name, value in paths.items()},
     }
