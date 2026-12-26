@@ -286,8 +286,11 @@ class DurableCoordinator:
             active = db.execute("""SELECT gpu_index FROM tasks
                 WHERE worker_id=? AND status='leased' AND lease_until>?""", (worker_id, now)).fetchall()
             reserved = {row["gpu_index"] for row in active}
+            if None in reserved:
+                return None  # Legacy active leases without a device index reserve the whole worker.
             available_devices = [d for d in devices if d.get("gpuIndex") not in reserved
-                and d.get("gpuUtilization", 100) < 95 and d.get("temperatureC", 120) < 85]
+                and d.get("gpuUtilization", 100) < 95 and d.get("temperatureC", 120) < 85
+                and d.get("freeVramGiB", 0) > 0]
             if not available_devices:
                 return None
             rows = db.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY created_at LIMIT 100").fetchall()
