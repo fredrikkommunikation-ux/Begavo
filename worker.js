@@ -397,6 +397,17 @@ export default {
       }
       const scenes = Array.isArray(body?.scenes) ? body.scenes : [];
       if (scenes.length < 1 || scenes.length > 24) return json({ error: "Filmplanen måste innehålla mellan 1 och 24 berättelsestyrda sekvenser." }, 400);
+      const continuity = String(body?.continuity || "").trim().slice(0, 1600);
+      const cast = (Array.isArray(body?.cast) ? body.cast : []).slice(0, 12).map((person, index) => ({
+        id: String(person?.id || "character-" + (index + 1)).trim().slice(0, 48),
+        role: String(person?.role || "").trim().slice(0, 100),
+        appearance: String(person?.appearance || "").trim().slice(0, 500),
+        wardrobe: String(person?.wardrobe || "").trim().slice(0, 300),
+        continuityAnchor: String(person?.continuityAnchor || "").trim().slice(0, 300)
+      }));
+      const castText = cast.map(person => [person.id, person.role, person.appearance, person.wardrobe, person.continuityAnchor].filter(Boolean).join(", ")).join("; ");
+      const scenesSafetyText = [continuity, castText].filter(Boolean).join("\\n");
+      if (blocked(scenesSafetyText)) return json({ error: "Karaktärsbeskrivningen stoppades av BEGAVO:s innehållskontroll." }, 422);
       const cleanScenes = scenes.map((scene, index) => ({
         title: String(scene?.title || "Sekvens " + (index + 1)).slice(0, 120),
         durationSeconds: Math.max(1, Math.min(60, Number(scene?.durationSeconds) || 5)),
@@ -419,7 +430,7 @@ export default {
         })).filter(track => track.subject && track.action)
       }));
       if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Varje sekvens måste ha en renderingsprompt." }, 400);
-      if (cleanScenes.some(scene => blocked([
+      if (blocked(scenesSafetyText) || cleanScenes.some(scene => blocked([
         scene.title, scene.renderPrompt,
         ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
         ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
@@ -432,6 +443,7 @@ export default {
         for (let index = 0; index < cleanScenes.length; index++) {
           const scene = cleanScenes[index];
           const sceneSafetyText = [
+            continuity, castText,
             scene.renderPrompt,
             ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue]),
             ...scene.motionTracks.flatMap(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze])
@@ -445,6 +457,8 @@ export default {
 
           const promptText = [
             "Create one cinematic film keyframe for sequence " + (index + 1) + " of " + cleanScenes.length + ".",
+            continuity ? "Film continuity bible: " + continuity : "",
+            castText ? "Recurring cast identity and wardrobe references: " + castText : "",
             scene.renderPrompt,
             scene.motionTracks.length ? "Actor performance direction: " + scene.motionTracks.map(track => [track.subject, track.action, track.bodyLanguage, track.facialExpression, track.handAction, track.gaze].filter(Boolean).join(", ")).join("; ") : "",
             scene.events.length ? "Synchronized scene events: " + scene.events.map(event => [event.subject, event.action, event.interaction].filter(Boolean).join(", ")).join("; ") : "",
