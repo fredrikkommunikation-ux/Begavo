@@ -52,11 +52,13 @@ class DurableCoordinatorTests(unittest.TestCase):
             free_vram_gib=12, temperature_c=65, power_w=180, telemetry_available=True)
         lease = self.coordinator.lease(worker_id, self.token)
         self.assertEqual(lease["taskId"], task_id)
+        self.assertEqual(lease["gpuIndex"], 0)
 
     def test_missing_gpu_telemetry_fails_closed(self):
         task_id = self.coordinator.enqueue(
             job_id="no-telemetry", task_type="video_shot", model="Wan2.1-T2V-1.3B",
             input_ref="opaque_no_telemetry", input_digest="d" * 64)
+        self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
         self.coordinator.heartbeat(self.worker["workerId"], self.token,
                                    telemetry_available=False)
         self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
@@ -70,6 +72,9 @@ class DurableCoordinatorTests(unittest.TestCase):
         restarted = DurableCoordinator(
             self.root / "queue.sqlite3", enrollment_secret="x" * 40,
             output_dir=self.root / "outputs")
+        restarted.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True, gpu_index=0)
         lease = restarted.lease(self.worker["workerId"], self.token)
         self.assertEqual(lease["taskId"], task_id)
         self.assertEqual(lease["inputRef"], "asset_opaque_123")
