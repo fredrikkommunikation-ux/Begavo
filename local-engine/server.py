@@ -8,7 +8,9 @@ from urllib.parse import urlparse
 
 ROOT=Path(__file__).resolve().parent
 OUTPUT_DIR=ROOT/"outputs"
-HOST,PORT="127.0.0.1",8765
+HOST=os.environ.get("BEGAVO_BIND_HOST","127.0.0.1").strip() or "127.0.0.1"
+PORT=int(os.environ.get("BEGAVO_PORT","8765"))
+REMOTE_BIND=HOST not in {"127.0.0.1","localhost","::1"}
 MAX_BODY,MAX_PROMPT,MAX_SHOTS=64*1024,1600,24
 JOB_TIMEOUT_SECONDS=3600
 ALLOWED_ORIGINS={
@@ -122,16 +124,27 @@ def run_job(job_id,shots,seed):
 class Handler(BaseHTTPRequestHandler):
  server_version="BEGAVO-Local-Video/0.2"
  def log_message(self,fmt,*args): return
- def origin_allowed(self): return self.headers.get("Origin","") in ALLOWED_ORIGINS
+ def authorized(self):
+  if not REMOTE_BIND: return True
+  expected=os.environ.get("BEGAVO_SERVER_TOKEN","")
+  supplied=self.headers.get("Authorization","")
+  if not expected or not supplied.startswith("Bearer "): return False
+  return secrets.compare_digest(supplied[7:].strip(),expected)
+ def origin_allowed(self):
+  origin=self.headers.get("Origin","")
+  if not origin: return self.authorized()
+  return origin in ALLOWED_ORIGINS
  def send_payload(self,status,payload,content_type="application/json"):
   raw=payload if isinstance(payload,bytes) else json.dumps(payload,ensure_ascii=False).encode()
   self.send_response(status); self.send_header("Content-Type",content_type); self.send_header("Content-Length",str(len(raw))); self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff")
   if self.origin_allowed(): self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Vary","Origin")
   self.end_headers(); self.wfile.write(raw)
  def do_OPTIONS(self):
+  if not self.authorized(): return self.send_payload(401,{"error":"Unauthorized."})
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
   self.send_response(204); self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS"); self.send_header("Access-Control-Allow-Headers","Content-Type"); self.send_header("Access-Control-Max-Age","600"); self.send_header("Access-Control-Allow-Private-Network","true"); self.end_headers()
  def do_GET(self):
+  if not self.authorized(): return self.send_payload(401,{"error":"Unauthorized."})
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
   path=urlparse(self.path).path
   if path=="/health": return self.send_payload(200,runtime_status())
@@ -147,6 +160,7 @@ class Handler(BaseHTTPRequestHandler):
    return self.send_payload(200,file_path.read_bytes(),"video/mp4")
   return self.send_payload(200,{k:v for k,v in job.items() if k!="videoPath"})
  def do_POST(self):
+  if not self.authorized(): return self.send_payload(401,{"error":"Unauthorized."})
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
   if urlparse(self.path).path!="/v1/jobs": return self.send_payload(404,{"error":"Not found."})
   try: length=int(self.headers.get("Content-Length","0"))
@@ -166,12 +180,12 @@ class Handler(BaseHTTPRequestHandler):
   with JOBS_LOCK:
    if any(job.get("status") in {"queued","generating","moderating"} for job in JOBS.values()):
     return self.send_payload(429,{"error":"En lokal videogenerering pågår redan. Vänta tills den är klar."})
-   JOBS[job_id]={"jobId":job_id,"status":"queued","progress":0,"createdAt":time.time(),"model":"Wan2.1-T2V-1.3B","totalShots":len(shots),"currentShot":0}
+   JOBS[job_id]={"jobId":job_id,"ownerId":str(data.get("ownerId") or "")[:128],"status":"queued","progress":0,"createdAt":time.time(),"model":"Wan2.1-T2V-1.3B","totalShots":len(shots),"currentShot":0}
   threading.Thread(target=run_job,args=(job_id,shots,seed),daemon=True).start()
   return self.send_payload(202,{"jobId":job_id,"status":"queued","model":"Wan2.1-T2V-1.3B","totalShots":len(shots)})
 
 if __name__=="__main__":
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
- print("BEGAVO Local Video Engine listening on http://127.0.0.1:8765")
+ print(f"BEGAVO Video Engine listening on http://{HOST}:{PORT} (remote auth required: {REMOTE_BIND})")
  print(json.dumps(runtime_status(),ensure_ascii=False,indent=2))
  ThreadingHTTPServer((HOST,PORT),Handler).serve_forever()
