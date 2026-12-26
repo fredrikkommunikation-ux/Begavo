@@ -143,6 +143,23 @@ def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None
 
         def do_GET(self):
             path = urlparse(self.path).path
+            if path in {"/", "/energy-core"}:
+                from pathlib import Path
+                dashboard = Path(__file__).with_name("energy_core_dashboard.html")
+                try:
+                    page = dashboard.read_bytes()
+                except OSError:
+                    self._send(503, {"error": "Energy Core dashboard unavailable."})
+                    return
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(page)))
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+                self.end_headers()
+                self.wfile.write(page)
+                return
             job_match = re.fullmatch(r"/v1/admin/jobs/([A-Za-z0-9._-]{1,128})", path)
             if job_match and admin_token:
                 if self._limited("admin:job-status", 60):
