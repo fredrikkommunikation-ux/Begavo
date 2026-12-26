@@ -30,4 +30,6 @@ jobs:
       - name: Install image test dependency
         run: python -m pip install "Pillow>=10,<12"
       - name: Verify image upload, video generation, video download and frame extraction
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python gpu-worker/smoke_wan22_14b_upload_rest.py
