@@ -139,6 +139,21 @@ def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None
 
         def do_GET(self):
             path = urlparse(self.path).path
+            job_match = re.fullmatch(r"/v1/admin/jobs/([A-Za-z0-9._-]{1,128})", path)
+            if job_match and admin_token:
+                if self._limited("admin:job-status", 60):
+                    return
+                authorization = self.headers.get("Authorization", "")
+                supplied = authorization[7:].strip() if authorization.startswith("Bearer ") else ""
+                if not supplied or not secrets.compare_digest(supplied, admin_token):
+                    self._send(403, {"error": "Administrator authentication required."})
+                    return
+                status = coordinator.job_status(job_match.group(1))
+                if status is None:
+                    self._send(404, {"error": "Job not found."})
+                    return
+                self._send(200, status)
+                return
             if path != "/v1/admin/gpu/fleet" or not admin_token:
                 self._send(404, {"error": "Not found."})
                 return
