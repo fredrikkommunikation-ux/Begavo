@@ -27,7 +27,7 @@
   function sample(actionInput,seconds,phase=0) {
     const track=actionInput&&typeof actionInput==='object'?actionInput:null;
     const action=track?(track.handAction||track.action||''):actionInput;
-    const modeName=MODES[MODES[action]?action:modeFor(action)]?action:modeFor(action);
+    const modeName=MODES[action]?action:modeFor(action);
     const mode=MODES[modeName]||MODES.idle;
     const intensity=track&&Number.isFinite(Number(track.intensity))?clamp(Number(track.intensity),0,1):1;
     const t=Math.max(0,Number(seconds)||0)*mode.speed+phase;
