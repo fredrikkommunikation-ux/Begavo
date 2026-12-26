@@ -341,7 +341,7 @@ class DurableCoordinator:
                     db.execute("UPDATE tasks SET status='failed',error='Retry limit reached',updated_at=? WHERE task_id=?",
                                (now, task["task_id"]))
                     continue
-                selected = max(suitable, key=lambda d: (d["freeVramGiB"], -d["gpuUtilization"], -d["temperatureC"]))
+                selected = suitable[0]
                 selected_index = selected["gpuIndex"]
                 db.execute("""UPDATE tasks SET status='leased',worker_id=?,gpu_index=?,attempts=attempts+1,
                     lease_until=?,updated_at=? WHERE task_id=? AND status='queued'""",
