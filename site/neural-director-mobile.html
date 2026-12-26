@@ -49,17 +49,18 @@ a{color:var(--gold)}.small{font-size:13px}
 </main>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);let recognition=null,objectUrl='';
+const $=id=>document.getElementById(id);let recognition=null,objectUrl='',engineReady=false;
+$('create').disabled=true;
 (async()=>{
  try{
   const r=await fetch('/api/neural-director/status',{cache:'no-store'});
   const s=await r.json();
   if(!r.ok)throw new Error();
-  if(s.ready){$('status').textContent='Motorn är ansluten. Välj bild och beskriv din film.';}
+  if(s.ready){engineReady=true;$('create').disabled=false;$('status').textContent='Motorn är ansluten. Välj bild och beskriv din film.';}
   else if(!s.moderationConfigured){$('status').textContent='Väntar på att BEGAVO:s automatiska säkerhetskontroll ansluts. Generering är låst tills dess.';}
   else if(!s.videoEngineConfigured){$('status').textContent='Säkerhetskontrollen är ansluten. Gratis GPU-motor saknas ännu – ingen betald reservmotor används.';}
   else{$('status').textContent='Motorn är inte redo ännu. Generering är låst.';}
- }catch{$('status').textContent='Kunde inte kontrollera motorstatus. Försök igen senare.';}
+ }catch{$('create').disabled=true;$('status').textContent='Kunde inte kontrollera motorstatus. Generering är låst tills servern har verifierats.';}
 })();
 const blocked=[/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,/\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,/\b(blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i];
 const isBlocked=s=>blocked.some(r=>r.test(s));
@@ -83,6 +84,7 @@ $('voice').addEventListener('click',()=>{
 $('clear').addEventListener('click',()=>{$('prompt').value='';$('image').value='';$('preview').hidden=true;$('preview').removeAttribute('src');if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';$('status').textContent='Rensat.';});
 $('create').addEventListener('click',async()=>{
  const file=$('image').files[0],prompt=$('prompt').value.trim(),button=$('create'),status=$('status'),video=$('output'),download=$('download');
+ if(!engineReady){status.textContent='Videomotorn är inte ansluten ännu. Ingen video kan renderas och ingen betald reservtjänst används.';return;}
  video.hidden=true;video.removeAttribute('src');download.hidden=true;
  if(!file){status.textContent='Välj en bild först.';return;}
  if(!prompt){status.textContent='Beskriv vad som ska hända först.';return;}
@@ -111,7 +113,7 @@ $('create').addEventListener('click',async()=>{
   }
   throw new Error('Videon tar längre tid än väntat. Försök kontrollera igen senare.');
  }catch(e){status.textContent=e.message||'Videon kunde inte skapas.';}
- finally{button.disabled=false;}
+ finally{button.disabled=!engineReady;}
 });
 window.addEventListener('beforeunload',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);});
 })();
