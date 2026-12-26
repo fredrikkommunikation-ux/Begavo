@@ -39,52 +39,37 @@ test("video moderation fails closed when provider is not configured", async () =
   assert.equal((await response.json()).approved, false);
 });
 
-test("video moderation accepts only a complete successful all-frame scan", async () => {
+test("video moderation remains blocked until Cloudflare can scan every frame", async () => {
+  let externalCalled = false;
   const originalFetch = globalThis.fetch;
-  let calledUrl = "";
-  globalThis.fetch = async (url, init) => {
-    calledUrl = String(url);
-    assert.equal(init.method, "POST");
-    assert.equal(init.headers.authorization, "Bearer test-secret");
-    return new Response(JSON.stringify({
-      status: "success",
-      summary: { action: "accept" },
-      unchecked: [],
-      scannedFrames: 49
-    }), { status: 200, headers: { "content-type": "application/json" } });
-  };
+  globalThis.fetch = async () => { externalCalled = true; throw new Error("External moderation is forbidden"); };
   try {
     const response = await worker.fetch(makeVideoRequest(), {
       MODERATION_API_URL: "https://moderator.example",
       MODERATION_API_KEY: "test-secret"
     });
-    assert.equal(calledUrl, "https://moderator.example/v1/video");
-    assert.equal(response.status, 200);
-    assert.deepEqual(await response.json(), {
-      approved: true,
-      coverage: "all_frames",
-      scannedFrames: 49
-    });
+    assert.equal(response.status, 503);
+    const body = await response.json();
+    assert.equal(body.approved, false);
+    assert.equal(body.coverage, "none");
+    assert.equal(externalCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
 });
 
-test("video moderation rejects incomplete scans even when provider says accept", async () => {
+test("video moderation never trusts an external provider or incomplete frame coverage", async () => {
+  let externalCalled = false;
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async () => new Response(JSON.stringify({
-    status: "success",
-    summary: { action: "accept" },
-    unchecked: [17],
-    scannedFrames: 48
-  }), { status: 200, headers: { "content-type": "application/json" } });
+  globalThis.fetch = async () => { externalCalled = true; throw new Error("External moderation is forbidden"); };
   try {
     const response = await worker.fetch(makeVideoRequest(), {
       MODERATION_API_URL: "https://moderator.example",
       MODERATION_API_KEY: "test-secret"
     });
-    assert.ok([422, 503].includes(response.status));
+    assert.equal(response.status, 503);
     assert.equal((await response.json()).approved, false);
+    assert.equal(externalCalled, false);
   } finally {
     globalThis.fetch = originalFetch;
   }
@@ -164,4 +149,308 @@ test("Cloudflare AI stays disabled until free-tier status is explicitly confirme
   assert.equal(called, false);
   assert.equal(response.status, 503);
   assert.equal((await response.json()).approved, false);
+});
+
+
+test("AI edit-plan endpoint moderates inputs and returns only supported editor settings", async () => {
+  const calls = [];
+  const edit = {
+    summary: "Filmisk reklamlook med lugnare tempo.",
+    title: "Min film",
+    caption: "En kort presentation.",
+    overlayText: "Redo för nästa ägare",
+    trimStartSeconds: 2,
+    trimEndSeconds: 22,
+    playbackSpeed: 1.25,
+    aspectRatio: "landscape",
+    exportQuality: "1080",
+    textPosition: "bottom",
+    videoFilter: "cinema",
+    creativeLook: "teal",
+    soundtrack: "calm",
+    transition: "fade"
+  };
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: {
+      async run(model, input) {
+        calls.push({ model, input });
+        if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+        return { choices: [{ message: { content: JSON.stringify(edit) } }] };
+      }
+    }
+  };
+  const imageDataUrl = "data:image/jpeg;base64," + "A".repeat(128);
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Gör videon mer filmisk och lägg till en kort rubrik.",
+      imageDataUrl,
+      durationSeconds: 24
+    })
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.editPlan.videoFilter, "cinema");
+  assert.equal(body.editPlan.trimStartSeconds, 2);
+  assert.equal(body.editPlan.trimEndSeconds, 22);
+  assert.equal(body.editPlan.aspectRatio, "landscape");
+  assert.equal(body.editPlan.soundtrack, "calm");
+  assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 3);
+  assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
+});
+
+test("AI edit-plan endpoint blocks sexual prompts before calling AI", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Skapa pornografi",
+      imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128),
+      durationSeconds: 12
+    })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { called = true; return { answers: { unsafe: 0 } }; } }
+  });
+  assert.equal(response.status, 422);
+  assert.equal(called, false);
+});
+
+test("AI edit-plan endpoint rejects invalid duration, image and origin", async () => {
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { return { answers: { unsafe: 0 } }; } }
+  };
+  const invalidDuration = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Gör filmen filmisk", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 90 })
+  }), env);
+  assert.equal(invalidDuration.status, 400);
+
+  const invalidImage = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Gör filmen filmisk", imageDataUrl: "https://bad.example/image.jpg", durationSeconds: 10 })
+  }), env);
+  assert.equal(invalidImage.status, 413);
+
+  const invalidOrigin = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { Origin: "https://evil.example", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Gör filmen filmisk", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 10 })
+  }), env);
+  assert.equal(invalidOrigin.status, 403);
+});
+
+
+test("AI edit-plan endpoint fails closed when the generated edit plan is not approved", async () => {
+  let moderationCalls = 0;
+  const edit = {
+    summary: "Ett säkert redigeringsförslag.",
+    trimStartSeconds: 0,
+    trimEndSeconds: 10,
+    playbackSpeed: 1,
+    aspectRatio: "portrait",
+    exportQuality: "720",
+    textPosition: "bottom",
+    videoFilter: "none",
+    creativeLook: "none",
+    soundtrack: "none",
+    transition: "none"
+  };
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: {
+      async run(model) {
+        if (model === "@cf/google/gemma-4-26b-a4b-it") {
+          return { choices: [{ message: { content: JSON.stringify(edit) } }] };
+        }
+        moderationCalls++;
+        return { answers: { unsafe: moderationCalls === 3 ? 0.2 : 0.0001 } };
+      }
+    }
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/edit-plan", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      prompt: "Gör videon mer professionell.",
+      imageDataUrl: "data:image/jpeg;base64,AAAA",
+      durationSeconds: 10
+    })
+  }), env);
+  assert.equal(response.status, 422);
+  assert.match((await response.json()).error, /säkerhetskontrollen/i);
+  assert.equal(moderationCalls, 3);
+});
+
+
+test("image-to-storyboard plan moderates the image, prompt and generated scenes", async () => {
+  const calls = [];
+  const plan = {
+    title: "Fiskmåsens flygtur",
+    logline: "En fiskmås berättar och lyfter mot havet.",
+    style: "Varm, lekfull och filmisk.",
+    continuity: "Samma fiskmås med grå vingar och gul näbb i båda scenerna.",
+    language: "sv-SE",
+    totalDurationSeconds: 12,
+    scenes: [
+      { title: "Börjar tala", durationSeconds: 5, action: "Fiskmåsen rör näbben och talar.", camera: "Långsam närbild.", sound: "Lugn havsbris.", voiceover: "Hej! Följ med mig på en flygtur.", dialogue: "Hej!", effects: "Naturlig näbbrörelse.", transition: "Mjuk klippning.", renderPrompt: "A seagull speaks to camera, natural beak motion.", negativePrompt: "No flicker, no extra beaks." },
+      { title: "Lyfter", durationSeconds: 7, action: "Fiskmåsen breder ut vingarna och flyger mot havet.", camera: "Kameran följer fågeln.", sound: "Vingar och havsbris.", voiceover: "Nu flyger vi mot horisonten.", dialogue: "", effects: "Realistisk fjäder- och vingrörelse.", transition: "Uttoning.", renderPrompt: "The same seagull takes off and flies over the ocean.", negativePrompt: "No morphing, no duplicate bird." }
+    ]
+  };
+  const env = {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model, input) {
+      calls.push({ model, input });
+      if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+      return { choices: [{ message: { content: JSON.stringify(plan) } }] };
+    } }
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Fiskmåsen börjar tala med svensk berättarröst och flyger sedan iväg.", imageDataUrl: "data:image/jpeg;base64,AAAA" })
+  }), env);
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.plan.scenes.length, 2);
+  assert.equal(body.plan.language, "sv-SE");
+  assert.equal(body.plan.totalDurationSeconds, 12);
+  assert.match(body.plan.continuity, /Samma fiskmås/);
+  assert.equal(body.plan.scenes[0].durationSeconds, 5);
+  assert.match(body.plan.scenes[0].voiceover, /flygtur/);
+  assert.equal(body.plan.scenes[0].dialogue, "Hej!");
+  assert.equal(calls.filter(call => call.model === "@cf/cloudflare/clef-2").length, 3);
+  assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
+});
+
+test("image-to-storyboard blocks sexual prompts before calling AI", async () => {
+  let called = false;
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Skapa pornografi", imageDataUrl: "data:image/jpeg;base64,AAAA" })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { called = true; return { answers: { unsafe: 0 } }; } }
+  });
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});
+
+
+test("video generation blocks sexual prompts before contacting GPU", async () => {
+  const originalFetch = globalThis.fetch;
+  let gpuCalled = false;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
+    gpuCalled = true;
+    throw new Error("GPU must not be contacted");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "Skapa pornografi",
+        imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128)
+      })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "public-test-key",
+      AI: { async run() { return { answers: { unsafe: 0 } }; } }
+    });
+    assert.equal(response.status, 422);
+    assert.equal(gpuCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("video generation remains blocked without a verified Cloudflare-native video model", async () => {
+  const originalFetch = globalThis.fetch;
+  let gpuCalled = false;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ id: "11111111-1111-4111-8111-111111111111" }), { status: 200 });
+    gpuCalled = true;
+    throw new Error("No GPU should be called");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", authorization: "Bearer valid-test-token", "content-type": "application/json" },
+      body: JSON.stringify({
+        prompt: "En fiskmås talar och flyger sedan iväg.",
+        imageDataUrl: "data:image/jpeg;base64," + "A".repeat(128)
+      })
+    }), {
+      NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "public-test-key",
+      AI: { async run() { return { answers: { unsafe: 0.0001 } }; } }
+    });
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /ingen verifierad kostnadsfri videogenereringsmodell/i);
+    assert.equal(gpuCalled, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("generation refuses unauthenticated callers before contacting GPU", async () => {
+  let contactedGpu = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => { contactedGpu = true; throw new Error("unexpected network"); };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/generate", {
+      method: "POST",
+      headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+      body: JSON.stringify({ prompt: "A calm red car driving", imageDataUrl: "data:image/jpeg;base64,AAAA" })
+    }), { NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret" });
+    assert.equal(response.status, 401);
+    assert.equal(contactedGpu, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test("job status refuses unauthenticated callers before contacting GPU", async () => {
+  let contactedGpu = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ message: "Invalid token" }), { status: 401 });
+    contactedGpu = true;
+    throw new Error("unexpected GPU network");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/abc123"), {
+      NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret",
+      SUPABASE_URL: "https://example.supabase.co", SUPABASE_ANON_KEY: "public"
+    });
+    assert.equal(response.status, 401);
+    assert.equal(contactedGpu, false);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+
+test("storyboard and AI edit-plan routes stay blocked when Cloudflare Free is not confirmed", async () => {
+  let called = false;
+  const env = {
+    AI: { async run() { called = true; return { choices: [{ message: { content: "{}" } }] }; } }
+  };
+  for (const [path, body] of [
+    ["/api/neural-director/plan", { prompt: "A harmless cinematic scene." }],
+    ["/api/neural-director/edit-plan", { prompt: "Improve this harmless clip.", imageDataUrl: "data:image/jpeg;base64,AAAA", durationSeconds: 10 }]
+  ]) {
+    const response = await worker.fetch(new Request("https://begavo.se" + path, {
+      method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" }, body: JSON.stringify(body)
+    }), env);
+    assert.equal(response.status, 503);
+    assert.match((await response.json()).error, /Säkerhetskontrollen/);
+  }
+  assert.equal(called, false);
 });

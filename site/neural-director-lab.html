@@ -33,14 +33,19 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="lead">Börja med en bild eller beskriv din idé med text eller röst. AI-regissören analyserar underlaget och gör en tydlig filmplan med scener, kameraidéer, ljud och visuella effekter. AI-regissören analyserar din idé via BEGAVO:s säkra serveranslutning och väljer själv antal scener. Mikrofonens taligenkänning kan hanteras av webbläsarens tjänst och kräva internetanslutning.</p>
 
 <section class="panel">
-<label for="imageFile">Börja med en bild – eller hoppa direkt till din idé</label>
-<input id="imageFile" type="file" accept="image/*">
+<label for="unifiedFiles">Ladda upp allt till samma projekt</label>
+<input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
+<p class="hint">Välj flera bilder, videor, ljudfiler och musik på en gång. Allt samlas här och följer samma projekt.</p>
+<div class="status" id="unifiedFilesStatus" aria-live="polite">Inget material valt ännu.</div>
+<input id="imageFile" type="file" accept="image/*" hidden>
+<input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
+<input id="videoFile" type="file" accept="video/*" hidden>
 <p class="hint">Ladda upp en bild som AI-regissören kan använda som visuellt underlag. BEGAVO:s server måste godkänna både beskrivning och bild innan AI-anropet. Om säkerhetskontrollen inte är ansluten stoppas funktionen.</p>
 <img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:360px;object-fit:contain;border-radius:14px;margin-top:12px">
 <div class="status" id="imageStatus" aria-live="polite">Du kan också börja med att beskriva din idé direkt.</div>
 </section>
 
-<section class="panel" id="enginePanel">
+<section class="panel" id="enginePanel" hidden>
 <label for="engineImage">Egen videomotor – animera en frilagd bild</label>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg">
 <p class="hint">För bästa resultat: använd en PNG där mopeden eller motivet har transparent bakgrund. Motorn simulerar ett gravitationsfall, skapar ett effektljud och exporterar en kort WebM-video direkt på mobilen. Bilden måste först godkännas av serverns säkerhetskontroll. Detta är en lokal prototyp – inte generativ AI-video.</p>
@@ -66,9 +71,8 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <div class="warning" id="blocked" role="alert">Den här instruktionen kan inte användas. BEGAVO Neural Director skapar inte pornografiskt eller sexuellt explicit innehåll. Ändra beskrivningen och försök igen.</div>
 </section>
 
-<section class="panel">
-<label for="videoFile">Lägg till en video att planera redigering för (valfritt)</label>
-<input id="videoFile" type="file" accept="video/*">
+<section class="panel" hidden>
+<label for="videoFile">Videomaterial</label>
 <p class="hint">Videon öppnas lokalt på din enhet. Den laddas inte upp och publiceras inte.</p>
 <video id="preview" controls playsinline hidden></video>
 </section>
@@ -95,7 +99,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="hint" id="summary"></p>
 <div id="shots"></div>
 <div class="actions"><button id="copy" type="button">Kopiera filmplan</button><button id="generateVideo" class="primary" type="button">✦ Skapa riktig AI-video</button></div>
-<div class="status" id="videoJobStatus" aria-live="polite">När en kostnadsfri GPU-motor är ansluten kan BEGAVO skapa en riktig video från din bild.</div>
+<div class="status" id="videoJobStatus" aria-live="polite">Cloudflare AI kan planera filmen och hjälpa till med redigering. Riktig videogenerering är avstängd tills en verifierad kostnadsfri Cloudflare-videomodell och fullständig bildrutekontroll finns.</div>
 <video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
 <p class="hint">AI:n skapar en regiplan och VFX-instruktioner. Själva videorenderingen och genereringen av nya bildrutor är nästa utvecklingssteg.</p>
 </section>
@@ -105,7 +109,37 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 (() => {
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
+
 let recognition = null, lastPlan = '';
+function setHiddenFileInput(id, file){
+ const input=$(id); const transfer=new DataTransfer();
+ if(file) transfer.items.add(file);
+ input.files=transfer.files;
+}
+$('unifiedFiles').addEventListener('change',()=>{
+ const files=Array.from($('unifiedFiles').files||[]);
+ const images=files.filter(file=>file.type.startsWith('image/'));
+ const video=files.find(file=>file.type.startsWith('video/'))||null;
+ const audio=files.filter(file=>file.type.startsWith('audio/'));
+ setHiddenFileInput('imageFile',images[0]||null);
+ setHiddenFileInput('engineImage',images[0]||null);
+ setHiddenFileInput('videoFile',video);
+ $('unifiedFilesStatus').textContent=files.length
+  ? files.length+' filer valda · '+images.length+' bilder · '+(video?1:0)+' video · '+audio.length+' ljudfiler. Bilder och tal-ljud analyseras av AI-regissören; video visas som källmaterial.'
+  : 'Inget material valt ännu.';
+ if(images[0]){
+  const preview=$('imagePreview');
+  if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+  preview.dataset.url=URL.createObjectURL(images[0]);preview.src=preview.dataset.url;
+  preview.hidden=false;$('imageStatus').textContent=images.length+' bild(er) tillagda i projektet.';
+ }else{$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');}
+ if(video){
+  const preview=$('preview');
+  if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
+  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.hidden=false;
+ }
+});
+
 const forbidden = [
   /\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,
   /\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,
@@ -113,6 +147,40 @@ const forbidden = [
 ];
 function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
 function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+async function imageFileToDataUrl(file){
+ if(!file || !file.type || !file.type.startsWith('image/')) throw new Error('Välj en giltig bildfil.');
+ if(file.size>4*1024*1024) throw new Error('Bilden får vara högst 4 MB.');
+ // Decode and normalize the image before sending it. This avoids browser-specific
+ // FileReader failures and strips unsupported metadata from the upload.
+ if(typeof createImageBitmap==='function'){
+  let bitmap;
+  try{
+   bitmap=await createImageBitmap(file);
+   const maxSide=2048,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(bitmap.width*scale));
+   canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+   const context=canvas.getContext('2d');
+   if(!context)throw new Error('Bildytan kunde inte startas.');
+   context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+   const blob=await new Promise((resolve,reject)=>canvas.toBlob(value=>value?resolve(value):reject(new Error('Bilden kunde inte konverteras.')),'image/jpeg',0.88));
+   const bytes=new Uint8Array(await blob.arrayBuffer());
+   let binary='';
+   const chunk=0x8000;
+   for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
+   return 'data:image/jpeg;base64,'+btoa(binary);
+  }catch(error){
+   if(error && error.message) throw error;
+  }finally{if(bitmap)bitmap.close();}
+ }
+ return await new Promise((resolve,reject)=>{
+  const reader=new FileReader();
+  reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Bilden kunde inte läsas.'));
+  reader.onerror=()=>reject(new Error('Webbläsaren kunde inte läsa bildfilen. Prova JPG eller PNG.'));
+  reader.onabort=()=>reject(new Error('Bildläsningen avbröts.'));
+  reader.readAsDataURL(file);
+ });
+}
 async function requireModeration(payload){
  const response=await fetch('/api/neural-director/moderate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
  let result=null;try{result=await response.json();}catch(e){}
@@ -130,20 +198,26 @@ async function moderateVideoFile(file){
 async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none';
- const imageFile=$('imageFile').files&&$('imageFile').files[0];
- if(!prompt&&!imageFile){status.textContent='Börja med att ladda upp en bild eller skriv/prata in din idé.';return;}
- if(imageFile&&(!imageFile.type.startsWith('image/')||imageFile.size>4*1024*1024)){status.textContent='Välj en bild på högst 4 MB.';return;}
+ const allFiles=Array.from($('unifiedFiles').files||[]);
+ const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
+ const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
+ const imageFile=imageFiles[0]||null;
+ if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
+ if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
+ if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';
  try{
-  let imageDataUrl=null;
-  if(imageFile){imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(imageFile);});}
-  await requireModeration({kind:'director-input',prompt,imageDataUrl});
+  const imageDataUrls=[];
+  for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
+  const fullPrompt=prompt;
+  if(audioFiles.length)status.textContent='Ljudfilerna finns med i projektet. AI-regissören analyserar text och bilder; ljudanalys aktiveras först när den kan garanteras kostnadsfri.';
+  await requireModeration({kind:'director-input',prompt:fullPrompt,imageDataUrls});
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
   try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:prompt||'Analysera den uppladdade bilden och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrl}),signal:controller.signal,cache:'no-store'});
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
   } finally { clearTimeout(timeout); }
@@ -153,7 +227,7 @@ async function makePlan(){
   if(!plan||!Array.isArray(plan.scenes)||!plan.scenes.length) throw new Error('AI:n returnerade ingen giltig scenplan.');
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[
-    ['HANDLING',s.action],['KAMERA',s.camera],['LJUD',s.sound],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
+    ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
    ].filter(x=>x[1]).map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
    return '<article class="shot"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
   }).join('');
@@ -180,7 +254,7 @@ async function generateVideo(){
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  button.disabled=true;statusEl.textContent='Kontrollerar bild och instruktion…';
  try{
-  const imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));reader.readAsDataURL(file);});
+  const imageDataUrl=await imageFileToDataUrl(file);
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
   statusEl.textContent='Skickar jobbet till BEGAVO:s egen videomotor…';
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
@@ -206,7 +280,7 @@ async function generateVideo(){
 }
 $('generateVideo').addEventListener('click',generateVideo);
 $('make').addEventListener('click',makePlan);
-$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
+$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
