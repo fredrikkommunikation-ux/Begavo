@@ -69,7 +69,8 @@ class DurableCoordinator:
                     power_w REAL NOT NULL DEFAULT 0,
                     telemetry_seen INTEGER NOT NULL DEFAULT 0,
                     gpu_index INTEGER NOT NULL DEFAULT 0,
-                    gpu_devices_json TEXT NOT NULL DEFAULT '[]'
+                    gpu_devices_json TEXT NOT NULL DEFAULT '[]',
+                    gpu_thermal_lockout_json TEXT NOT NULL DEFAULT '[]'
                 );
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY, job_id TEXT NOT NULL,
@@ -98,6 +99,7 @@ class DurableCoordinator:
                 ("telemetry_seen", "INTEGER NOT NULL DEFAULT 0"),
                 ("gpu_index", "INTEGER NOT NULL DEFAULT 0"),
                 ("gpu_devices_json", "TEXT NOT NULL DEFAULT '[]'"),
+                ("gpu_thermal_lockout_json", "TEXT NOT NULL DEFAULT '[]'"),
             ):
                 if name not in columns:
                     db.execute(f"ALTER TABLE workers ADD COLUMN {name} {declaration}")
@@ -230,12 +232,26 @@ class DurableCoordinator:
                     [{"gpuIndex": selected_gpu, "gpuUtilization": current["gpu_utilization"],
                       "freeVramGiB": current["free_vram_gib"], "temperatureC": current["temperature_c"],
                       "powerW": current["power_w"]}] if seen else []))
+            # Thermal hysteresis: trip at 85 C, release only after cooling to 75 C.
+            try:
+                thermal_lockouts = set(json.loads(worker["gpu_thermal_lockout_json"] or "[]"))
+            except (TypeError, json.JSONDecodeError):
+                thermal_lockouts = set()
+            if telemetry_available is False:
+                thermal_lockouts.clear()
+            else:
+                for device in device_payload:
+                    index, temperature = device["gpuIndex"], device["temperatureC"]
+                    if temperature >= 85:
+                        thermal_lockouts.add(index)
+                    elif temperature <= 75:
+                        thermal_lockouts.discard(index)
             db.execute("""UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=?,
                 gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=?,telemetry_seen=?,gpu_index=?,
-                gpu_devices_json=? WHERE worker_id=?""",
+                gpu_devices_json=?,gpu_thermal_lockout_json=? WHERE worker_id=?""",
                 (self._clock(), float(latency), float(bandwidth), current["gpu_utilization"],
                  current["free_vram_gib"], current["temperature_c"], current["power_w"], seen,
-                 selected_gpu, json.dumps(device_payload), worker_id))
+                 selected_gpu, json.dumps(device_payload), json.dumps(sorted(thermal_lockouts)), worker_id))
         return True
 
     def enqueue(self, *, job_id: str, task_type: str, model: str,
@@ -290,7 +306,12 @@ class DurableCoordinator:
             reserved = {row["gpu_index"] for row in active}
             if None in reserved:
                 return None  # Legacy active leases without a device index reserve the whole worker.
+            try:
+                thermal_lockouts = set(json.loads(worker["gpu_thermal_lockout_json"] or "[]"))
+            except (TypeError, json.JSONDecodeError):
+                thermal_lockouts = set()
             available_devices = [d for d in devices if d.get("gpuIndex") not in reserved
+                and d.get("gpuIndex") not in thermal_lockouts
                 and d.get("gpuUtilization", 100) < 95 and d.get("temperatureC", 120) < 85
                 and d.get("freeVramGiB", 0) > 0]
             if not available_devices:
