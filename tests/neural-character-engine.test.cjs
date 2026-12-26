@@ -7,7 +7,7 @@ const source=fs.readFileSync('site/neural-character-engine.js','utf8');
 function makeContext(){
  const noop=()=>{};
  const gradient={addColorStop:noop};
- const ctx={canvas:{width:540,height:960},save:noop,restore:noop,beginPath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,fill:noop,stroke:noop,arc:noop,ellipse:noop,roundRect:noop,
+ const ctx={canvas:{width:540,height:960},save:noop,restore:noop,translate:noop,rotate:noop,beginPath:noop,moveTo:noop,lineTo:noop,quadraticCurveTo:noop,closePath:noop,fill:noop,stroke:noop,arc:noop,ellipse:noop,roundRect:noop,
  createLinearGradient:()=>gradient,createRadialGradient:()=>gradient};
  return ctx;
 }
