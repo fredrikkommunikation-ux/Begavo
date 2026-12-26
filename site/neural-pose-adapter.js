@@ -91,8 +91,17 @@
       left:handData(leftHandLandmarks,width,height),
       right:handData(rightHandLandmarks,width,height)
     };
+    const restPose={};
+    for(const [name,segment] of Object.entries(poseSegments))if(segment)restPose[name]=segment.angle;
+    restPose.hands={};
+    for(const side of ['left','right']){
+      restPose.hands[side]={};
+      for(const [digit,data] of Object.entries(hands[side]?.fingers||{})){
+        restPose.hands[side][digit]=(data.segments||[]).map(segment=>segment?.angle??0);
+      }
+    }
     return {
-      coordinateSpace:'pixels',width,height,joints,poseSegments,hands,
+      coordinateSpace:'pixels',width,height,joints,poseSegments,hands,restPose,
       detected:!!(joints.root||joints.neck||joints.leftWrist||joints.rightWrist)
     };
   }
