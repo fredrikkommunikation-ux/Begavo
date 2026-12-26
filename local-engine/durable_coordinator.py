@@ -319,7 +319,17 @@ class DurableCoordinator:
                 and d.get("freeVramGiB", 0) > 0]
             if not available_devices:
                 return None
-            rows = db.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY created_at LIMIT 100").fetchall()
+            # Scan the bounded queue for work this worker can actually execute.
+            # A fixed LIMIT before capability filtering can starve a compatible
+            # task behind many older tasks for other models or task types.
+            model_marks = ",".join("?" for _ in models)
+            task_marks = ",".join("?" for _ in tasks)
+            rows = db.execute(
+                "SELECT * FROM tasks WHERE status='queued' "
+                "AND model IN (" + model_marks + ") "
+                "AND task_type IN (" + task_marks + ") ORDER BY created_at",
+                tuple(sorted(models)) + tuple(sorted(tasks)),
+            ).fetchall()
             for task in rows:
                 if task["model"] not in models or task["task_type"] not in tasks:
                     continue
