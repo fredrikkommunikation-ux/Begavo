@@ -680,3 +680,31 @@ test("storyboard and AI edit-plan routes stay blocked when Cloudflare Free is no
   }
   assert.equal(called, false);
 });
+
+
+test("authenticated legacy video job route never contacts an external GPU endpoint", async () => {
+  const originalFetch = globalThis.fetch;
+  const calls = [];
+  globalThis.fetch = async (url) => {
+    calls.push(String(url));
+    if (String(url).endsWith("/auth/v1/user")) {
+      return new Response(JSON.stringify({ id: "test-user" }), { status: 200 });
+    }
+    throw new Error("external inference must never be called");
+  };
+  try {
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/legacy-job", {
+      headers: { authorization: "Bearer test-token" }
+    }), {
+      NEURAL_VIDEO_API_URL: "https://gpu.example",
+      NEURAL_VIDEO_API_KEY: "must-remain-inert",
+      SUPABASE_URL: "https://example.supabase.co",
+      SUPABASE_ANON_KEY: "public-test-key"
+    });
+    assert.equal(response.status, 503);
+    assert.deepEqual(calls, ["https://example.supabase.co/auth/v1/user"]);
+    assert.equal((await response.json()).videoGenerationAvailable, false);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
