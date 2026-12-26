@@ -82,8 +82,12 @@ class BoundedThreadingHTTPServer(ThreadingHTTPServer):
             self._request_slots.release()
 
 
-def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None):
+def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None, scanner=None):
     limiter = limiter or SlidingWindowLimiter()
+    if scanner is None:
+        # Reuse the same fail-closed per-frame scanner as the local video engine.
+        from server import scan_every_frame
+        scanner = scan_every_frame
     upload_slots = threading.BoundedSemaphore(2)
 
     class Handler(BaseHTTPRequestHandler):
@@ -271,7 +275,21 @@ def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None
                         if len(content) != size:
                             raise ValueError("Incomplete result upload.")
                         result = coordinator.accept_result(worker_id, token, task_id, digest, content)
-                        self._send(202, result)
+                        artifact = coordinator.output_dir / (task_id + ".mp4")
+                        try:
+                            scanner_passed, detail = scanner(artifact, os.environ.get("FFMPEG_PATH", "ffmpeg"))
+                            approved = coordinator.approve_moderated_result(
+                                task_id, scanner_passed=(scanner_passed is True)
+                            )
+                        except Exception:
+                            # Scanner errors are never interpreted as approval.
+                            coordinator.approve_moderated_result(task_id, scanner_passed=False)
+                            approved, detail = False, "Safety scanner failed; artifact rejected."
+                        self._send(202, {
+                            **result,
+                            "status": "complete" if approved else "rejected",
+                            "safetyDetail": str(detail)[:200],
+                        })
                         return
                     finally:
                         upload_slots.release()
