@@ -127,6 +127,6 @@ async function directAi(){const prompt=$('aiPrompt').value.trim(),button=$('aiCr
  }catch(error){addAiMessage('assistant','Jag kunde inte genomföra ändringen: '+(error.message||'Okänt fel'));status.textContent='Kunde inte uppdatera filmen: '+(error.message||'Okänt fel')}finally{button.disabled=false;button.textContent='Skicka till regissören ↗'}};
 $('aiCreate').onclick=directAi;
 $('aiPrompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();directAi()}});
-\ndrawPlaceholder();renderList();window.addEventListener('beforeunload',()=>{pause();urls.forEach(URL.revokeObjectURL);if(musicUrl)URL.revokeObjectURL(musicUrl);if(exportUrl)URL.revokeObjectURL(exportUrl);if(recognition)recognition.stop()});
+drawPlaceholder();renderList();window.addEventListener('beforeunload',()=>{pause();urls.forEach(URL.revokeObjectURL);if(musicUrl)URL.revokeObjectURL(musicUrl);if(exportUrl)URL.revokeObjectURL(exportUrl);if(aiRecognition)aiRecognition.stop()});
 })();
 </script></body></html>
