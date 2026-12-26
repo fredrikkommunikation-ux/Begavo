@@ -1,4 +1,5 @@
 name: Deploy BEGAVO to Cloudflare Workers
+# Keep this workflow in the change set when explicitly forcing a production Worker deployment.
 
 on:
   push:
