@@ -195,14 +195,34 @@ async function makePlan(){
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';setCreationProgress(0,'Instruktionen stoppades','Ändra beskrivningen och försök igen.');return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
-  if(imageFiles.length && !fullPrompt) throw new Error('Den lokala AI-regissören kan ännu inte tolka uppladdade bilder. Beskriv bilden med några ord så skapar den filmplanen på mobilen.');
-  if(imageFiles.length) $('localAiStatus').textContent='Bilden är uppladdad, men den här första lokala modellen arbetar med text. Beskriv motivet i textfältet.';
-  const { createLocalFilmPlan } = await import('/neural-director-local-ai.js');
-  const plan = await createLocalFilmPlan(fullPrompt || 'Skapa en kreativ, familjevänlig kortfilm med en tydlig berättelse i fem scener.', (label, detail) => {
-   $('localAiStatus').textContent='Lokal AI · '+label+' — '+detail;
-   setCreationProgress(34,label,detail);
-  });
-  $('localAiStatus').textContent='Lokal AI · filmplan skapad på enheten. Säkerhetskontroll krävs fortfarande före bildgenerering.';
+  const directorPrompt=fullPrompt || 'Skapa en kreativ, familjevänlig kortfilm utifrån de uppladdade bilderna. Låt bilderna styra berättelsen.';
+  let plan=null, localFailure=null;
+  try{
+   const { createLocalFilmPlan } = await import('/neural-director-local-ai.js');
+   plan = await createLocalFilmPlan(directorPrompt, (label, detail) => {
+    $('localAiStatus').textContent='Lokal AI · '+label+' — '+detail;
+    setCreationProgress(34,label,detail);
+   });
+   $('localAiStatus').textContent='Lokal AI · filmplan skapad på enheten. Säkerhetskontroll krävs fortfarande före bildgenerering.';
+  }catch(localError){
+   localFailure=localError;
+   $('localAiStatus').textContent='Den lokala modellen kunde inte starta. Växlar till BEGAVO:s kostnadsfria reservmotor med säkerhetskontroll.';
+   setCreationProgress(36,'Startar reservmotorn','Den lokala modellhämtningen misslyckades. Försöker BEGAVO:s säkra AI-koppling.');
+   const imageDataUrls=[];
+   for(const file of imageFiles) imageDataUrls.push(await imageFileToDataUrl(file));
+   const response=await fetch('/api/neural-director/plan',{
+    method:'POST',headers:{'content-type':'application/json'},
+    body:JSON.stringify({prompt:directorPrompt,imageDataUrls}),cache:'no-store'
+   });
+   let payload=null;try{payload=await response.json();}catch(e){}
+   if(!response.ok||!payload||!payload.plan){
+    const reason=payload&&payload.error?payload.error:'Reservmotorn svarade inte med en giltig filmplan.';
+    throw new Error('Den lokala modellen kunde inte hämtas ('+(localError&&localError.message?localError.message:'okänt fel')+'). BEGAVO:s reservmotor misslyckades också: '+reason);
+   }
+   plan=payload.plan;
+   $('localAiStatus').textContent='BEGAVO:s kostnadsfria reservmotor skapade filmplanen. Den lokala modellen kunde inte hämtas; säkerhetskontroll är genomförd på servern.';
+   setCreationProgress(50,'Reservplan klar','AI-regissören skapade en plan via BEGAVO:s skyddade reservmotor.');
+  }
 
   if(!plan||!Array.isArray(plan.scenes)||plan.scenes.length!==5) throw new Error('AI:n returnerade ingen giltig scenplan.');
   lastPlanData=plan;setCreationProgress(55,'Filmplan klar','Alla fem scener är planerade lokalt. Förbereder separat säkerhetskontroll.');
