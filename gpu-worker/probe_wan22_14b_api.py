@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Read-only API contract probe for the public BEGAVO Wan 2.2 14B test provider.
+"""Read-only API contract probe for BEGAVO's public Wan 2.2 14B provider.
 
-This script never uploads an image, submits a generation job, or requires a token.
-It only reads Gradio's public API metadata so the adapter can be built against the
-Space's actual schema instead of guessed parameter names.
+Never uploads an image or starts generation. Reads Gradio metadata only.
 """
 from __future__ import annotations
 
@@ -18,13 +16,13 @@ INFO_URLS = (
     f"https://{SPACE_HOST}/gradio_api/info",
     f"https://{SPACE_HOST}/info",
 )
-TARGET = "/generate_video"
+TARGETS = ("/generate_video", "/extract_frame", "/sync_download_path")
 
 
 def read_info(url: str) -> dict:
     request = urllib.request.Request(
         url,
-        headers={"Accept": "application/json", "User-Agent": "BEGAVO-read-only-schema-probe/1.0"},
+        headers={"Accept": "application/json", "User-Agent": "BEGAVO-read-only-schema-probe/1.1"},
     )
     with urllib.request.urlopen(request, timeout=20) as response:
         if response.status != 200:
@@ -54,23 +52,22 @@ def main() -> int:
         return 2
 
     endpoints = info.get("named_endpoints")
-    if not isinstance(endpoints, dict) or TARGET not in endpoints:
-        print(json.dumps({
-            "space": SPACE_ID,
-            "metadata_url": used_url,
-            "status": "endpoint_not_found",
-            "available_named_endpoints": sorted(endpoints) if isinstance(endpoints, dict) else [],
-        }, indent=2))
+    if not isinstance(endpoints, dict):
+        print(json.dumps({"space": SPACE_ID, "status": "invalid_endpoint_metadata"}, indent=2))
         return 3
 
+    missing = [name for name in TARGETS if name not in endpoints]
+    selected = {name: endpoints[name] for name in TARGETS if name in endpoints}
     print(json.dumps({
         "space": SPACE_ID,
         "metadata_url": used_url,
-        "endpoint": TARGET,
         "status": "schema_read_only",
-        "schema": endpoints[TARGET],
+        "required_endpoints": list(TARGETS),
+        "missing_endpoints": missing,
+        "schemas": selected,
+        "note": "Metadata only: no image upload, generation, or GPU job was submitted.",
     }, indent=2, ensure_ascii=False))
-    return 0
+    return 0 if "/generate_video" in selected else 3
 
 
 if __name__ == "__main__":
