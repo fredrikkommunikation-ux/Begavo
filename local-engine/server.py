@@ -100,13 +100,15 @@ def run_job(job_id,shots,seed):
    clip_paths.append(clip)
   with tempfile.NamedTemporaryFile("w",encoding="utf-8",suffix=".txt",delete=False,dir=OUTPUT_DIR) as concat_file:
    concat_path=Path(concat_file.name)
-   for clip in clip_paths: concat_file.write("file '"+clip.as_posix().replace("'","'\\''")+"'\n")
-  joined=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat_path),"-c","copy",str(target)],capture_output=True,text=True,timeout=300,check=False)
-  concat_path.unlink(missing_ok=True)
-  if joined.returncode!=0 or not target.is_file() or target.stat().st_size<1024:
-   target.unlink(missing_ok=True)
-   rejoined=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat_path),"-c:v","libx264","-pix_fmt","yuv420p","-an",str(target)],capture_output=True,text=True,timeout=600,check=False)
-   if rejoined.returncode!=0 or not target.is_file() or target.stat().st_size<1024: raise RuntimeError("Kunde inte sammanfoga filmsekvenserna.")
+   for clip in clip_paths: concat_file.write("file '"+clip.as_posix()+"'\n")
+  try:
+   joined=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat_path),"-c","copy",str(target)],capture_output=True,text=True,timeout=300,check=False)
+   if joined.returncode!=0 or not target.is_file() or target.stat().st_size<1024:
+    target.unlink(missing_ok=True)
+    rejoined=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat_path),"-c:v","libx264","-pix_fmt","yuv420p","-an",str(target)],capture_output=True,text=True,timeout=600,check=False)
+    if rejoined.returncode!=0 or not target.is_file() or target.stat().st_size<1024: raise RuntimeError("Kunde inte sammanfoga filmsekvenserna.")
+  finally:
+   concat_path.unlink(missing_ok=True)
   with JOBS_LOCK: JOBS[job_id].update(status="moderating",progress=85,detail="Kontrollerar samtliga bildrutor i den färdiga filmen.")
   safe,detail=scan_every_frame(target,ffmpeg)
   if not safe: raise RuntimeError(detail)
