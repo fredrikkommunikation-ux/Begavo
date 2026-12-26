@@ -6,6 +6,7 @@ for globally shared edge limits.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -159,7 +160,7 @@ def make_handler(coordinator: DurableCoordinator, limiter=None):
                     return
 
                 worker_id, token = self._identity()
-                if self._limited("worker:" + worker_id, 90):
+                if self._limited("worker:" + hashlib.sha256(token.encode("utf-8")).hexdigest(), 90):
                     return
 
                 if path == "/v1/gpu/heartbeat":
