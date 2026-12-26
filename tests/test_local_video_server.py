@@ -18,6 +18,22 @@ class LocalVideoServerTests(unittest.TestCase):
         self.assertFalse(SERVER.safe_prompt("a" * (SERVER.MAX_PROMPT + 1)))
         self.assertTrue(SERVER.safe_prompt("a short film idea"))
 
+    def test_normalizes_multiple_director_shots(self):
+        shots = SERVER.normalize_shots({"shots": [
+            {"label": "Landning", "prompt": "Ett flygplan landar i regn."},
+            {"label": "Passagerare", "prompt": "Passagerarna skrattar inne i kabinen."},
+        ]})
+        self.assertEqual(len(shots), 2)
+        self.assertEqual(shots[0]["label"], "Landning")
+
+    def test_rejects_empty_unsafe_or_oversized_shot_lists(self):
+        with self.assertRaises(ValueError):
+            SERVER.normalize_shots({"shots": []})
+        with self.assertRaises(ValueError):
+            SERVER.normalize_shots({"shots": [{"prompt": "Skapa pornografi"}]})
+        with self.assertRaises(ValueError):
+            SERVER.normalize_shots({"shots": [{"prompt": "Ett flygplan landar."}] * (SERVER.MAX_SHOTS + 1)})
+
     def test_runtime_never_claims_ready_without_explicit_opt_in(self):
         previous = os.environ.pop("BEGAVO_ENABLE_LOCAL_VIDEO", None)
         try:
