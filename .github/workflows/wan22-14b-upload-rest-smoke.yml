@@ -1,0 +1,33 @@
+name: Wan 2.2 14B uploaded-file REST end-to-end smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/universal-neural-director-dec25
+    paths:
+      - gpu-worker/smoke_wan22_14b_upload_rest.py
+      - .github/workflows/wan22-14b-upload-rest-smoke.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wan22-14b-upload-rest-smoke
+  cancel-in-progress: false
+
+jobs:
+  upload-rest-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install image test dependency
+        run: python -m pip install "Pillow>=10,<12"
+      - name: Verify image upload, video generation, video download and frame extraction
+        run: python gpu-worker/smoke_wan22_14b_upload_rest.py
