@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Loopback-only local companion for official Wan2.1 T2V-1.3B.
-Generation fails closed unless model, CUDA, FFmpeg and per-frame scanner are ready.
-"""
+"""Loopback-only BEGAVO local multi-shot Wan2.1 video companion."""
 from __future__ import annotations
-import importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
+import importlib.util, json, os, re, secrets, shutil, subprocess, sys, tempfile, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -11,8 +9,8 @@ from urllib.parse import urlparse
 ROOT=Path(__file__).resolve().parent
 OUTPUT_DIR=ROOT/"outputs"
 HOST,PORT="127.0.0.1",8765
-MAX_BODY,MAX_PROMPT=24*1024,1600
-JOB_TIMEOUT_SECONDS=1800
+MAX_BODY,MAX_PROMPT,MAX_SHOTS=64*1024,1600,8
+JOB_TIMEOUT_SECONDS=3600
 ALLOWED_ORIGINS={
  "https://begavo.se","https://www.begavo.se",
  "https://begavo-neural-director-preview.fredrik-kommunikation.workers.dev",
@@ -47,17 +45,28 @@ def runtime_status():
  if not model_ready: reasons.append("Wan2.1-T2V-1.3B-modellen saknas.")
  if not gpu_ready: reasons.append("Kompatibel CUDA-GPU med cirka 8,2 GB VRAM hittades inte.")
  if not ffmpeg_path: reasons.append("FFmpeg saknas.")
- if not scanner_ready: reasons.append("Säkerhetskontroll för varje videobildruta saknas.")
- return {"engine":"BEGAVO Local Video Engine","engineVersion":"0.1.0","model":"Wan2.1-T2V-1.3B","inferenceLocation":"local-device","hostedInference":False,"companionAvailable":True,"repositoryReady":repo_ready,"modelReady":model_ready,"safetyScannerReady":scanner_ready,"ffmpegReady":bool(ffmpeg_path),"gpu":gpu,"gpuReady":gpu_ready,"canGenerate":ready,"reason":"Redo för lokal videogenerering." if ready else " ".join(reasons)}
+ if not scanner_ready: reasons.append("Lokal OpenNSFW2-säkerhetskontroll saknas.")
+ return {"engine":"BEGAVO Local Video Engine","engineVersion":"0.2.0","model":"Wan2.1-T2V-1.3B","inferenceLocation":"local-device","hostedInference":False,"companionAvailable":True,"repositoryReady":repo_ready,"modelReady":model_ready,"safetyScannerReady":scanner_ready,"ffmpegReady":bool(ffmpeg_path),"gpu":gpu,"gpuReady":gpu_ready,"maxShots":MAX_SHOTS,"canGenerate":ready,"reason":"Redo för lokal videogenerering." if ready else " ".join(reasons)}
 
 def safe_prompt(prompt):
- return bool(prompt and len(prompt)<=MAX_PROMPT and not UNSAFE_PROMPT.search(prompt))
+ return isinstance(prompt,str) and bool(prompt.strip()) and len(prompt)<=MAX_PROMPT and not UNSAFE_PROMPT.search(prompt)
+
+def normalize_shots(data):
+ shots=data.get("shots")
+ if shots is None: shots=[{"prompt":data.get("prompt","")}]
+ if not isinstance(shots,list) or not 1<=len(shots)<=MAX_SHOTS: raise ValueError(f"Ange mellan 1 och {MAX_SHOTS} filmsekvenser.")
+ normalized=[]
+ for index,shot in enumerate(shots,1):
+  if not isinstance(shot,dict) or not safe_prompt(shot.get("prompt")):
+   raise ValueError(f"Filmsekvens {index} saknar giltig beskrivning eller stoppades av innehållsfiltret.")
+  normalized.append({"prompt":shot["prompt"].strip(),"label":str(shot.get("label") or f"Sekvens {index}")[:80]})
+ return normalized
 
 def scan_every_frame(video_path,ffmpeg):
  with tempfile.TemporaryDirectory(prefix="begavo-frames-") as temp:
   frame_dir=Path(temp)
   cmd=[ffmpeg,"-hide_banner","-loglevel","error","-i",str(video_path),"-vsync","0",str(frame_dir/"frame-%06d.png")]
-  result=subprocess.run(cmd,capture_output=True,text=True,timeout=180,check=False)
+  result=subprocess.run(cmd,capture_output=True,text=True,timeout=300,check=False)
   if result.returncode!=0: return False,"Kunde inte läsa videons bildrutor."
   frames=sorted(frame_dir.glob("frame-*.png"))
   if not frames: return False,"Videon innehöll inga verifierbara bildrutor."
@@ -74,31 +83,46 @@ def scan_every_frame(video_path,ffmpeg):
    return False,"Säkerhetskontrollen misslyckades; filmen stoppades."
   return True,f"{len(frames)} bildrutor kontrollerades med lokal OpenNSFW2."
 
-def run_job(job_id,prompt,seed):
+def run_job(job_id,shots,seed):
  repo,model=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR")
  ffmpeg=os.environ.get("FFMPEG_PATH","ffmpeg")
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
  target=OUTPUT_DIR/f"{job_id}.mp4"
- with JOBS_LOCK: JOBS[job_id]["status"]="generating"; JOBS[job_id]["progress"]=5
- command=[sys.executable,str(repo/"generate.py"),"--task","t2v-1.3B","--size","832*480","--ckpt_dir",str(model),"--offload_model","True","--t5_cpu","--sample_shift","8","--sample_guide_scale","6","--frame_num","81","--base_seed",str(seed),"--prompt",prompt,"--save_file",str(target)]
+ clip_paths=[]
  try:
-  result=subprocess.run(command,cwd=str(repo),capture_output=True,text=True,timeout=JOB_TIMEOUT_SECONDS,check=False)
-  if result.returncode!=0 or not target.is_file() or target.stat().st_size<1024:
-   raise RuntimeError("Wan2.1 kunde inte skapa en giltig video. Kontrollera modell och GPU.")
-  with JOBS_LOCK: JOBS[job_id]["status"]="moderating"; JOBS[job_id]["progress"]=85
+  for index,shot in enumerate(shots,1):
+   clip=OUTPUT_DIR/f"{job_id}-shot-{index:02d}.mp4"
+   command=[sys.executable,str(repo/"generate.py"),"--task","t2v-1.3B","--size","832*480","--ckpt_dir",str(model),"--offload_model","True","--t5_cpu","--sample_shift","8","--sample_guide_scale","6","--frame_num","81","--base_seed",str(seed),"--prompt",shot["prompt"],"--save_file",str(clip)]
+   with JOBS_LOCK: JOBS[job_id].update(status="generating",progress=int((index-1)/len(shots)*75),currentShot=index,totalShots=len(shots),detail=f"Skapar {shot['label']}.")
+   result=subprocess.run(command,cwd=str(repo),capture_output=True,text=True,timeout=JOB_TIMEOUT_SECONDS,check=False)
+   if result.returncode!=0 or not clip.is_file() or clip.stat().st_size<1024:
+    raise RuntimeError(f"Wan2.1 kunde inte skapa sekvens {index}. Kontrollera modell, GPU och loggen lokalt.")
+   clip_paths.append(clip)
+  with tempfile.NamedTemporaryFile("w",encoding="utf-8",suffix=".txt",delete=False,dir=OUTPUT_DIR) as concat_file:
+   concat_path=Path(concat_file.name)
+   for clip in clip_paths: concat_file.write("file '"+clip.as_posix().replace("'","'\\''")+"'\n")
+  joined=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat_path),"-c","copy",str(target)],capture_output=True,text=True,timeout=300,check=False)
+  concat_path.unlink(missing_ok=True)
+  if joined.returncode!=0 or not target.is_file() or target.stat().st_size<1024:
+   target.unlink(missing_ok=True)
+   rejoined=subprocess.run([ffmpeg,"-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(concat_path),"-c:v","libx264","-pix_fmt","yuv420p","-an",str(target)],capture_output=True,text=True,timeout=600,check=False)
+   if rejoined.returncode!=0 or not target.is_file() or target.stat().st_size<1024: raise RuntimeError("Kunde inte sammanfoga filmsekvenserna.")
+  with JOBS_LOCK: JOBS[job_id].update(status="moderating",progress=85,detail="Kontrollerar samtliga bildrutor i den färdiga filmen.")
   safe,detail=scan_every_frame(target,ffmpeg)
-  if not safe: target.unlink(missing_ok=True); raise RuntimeError(detail)
+  if not safe: raise RuntimeError(detail)
   with JOBS_LOCK: JOBS[job_id].update(status="complete",progress=100,detail=detail,videoPath=str(target),finishedAt=time.time())
  except Exception as exc:
   target.unlink(missing_ok=True)
   with JOBS_LOCK: JOBS[job_id].update(status="failed",progress=0,error=str(exc)[:400],finishedAt=time.time())
+ finally:
+  for clip in clip_paths: clip.unlink(missing_ok=True)
 
 class Handler(BaseHTTPRequestHandler):
- server_version="BEGAVO-Local-Video/0.1"
+ server_version="BEGAVO-Local-Video/0.2"
  def log_message(self,fmt,*args): return
  def origin_allowed(self): return self.headers.get("Origin","") in ALLOWED_ORIGINS
  def send_payload(self,status,payload,content_type="application/json"):
-  raw=payload if isinstance(payload,bytes) else json.dumps(payload).encode()
+  raw=payload if isinstance(payload,bytes) else json.dumps(payload,ensure_ascii=False).encode()
   self.send_response(status); self.send_header("Content-Type",content_type); self.send_header("Content-Length",str(len(raw))); self.send_header("Cache-Control","no-store"); self.send_header("X-Content-Type-Options","nosniff")
   if self.origin_allowed(): self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Vary","Origin")
   self.end_headers(); self.wfile.write(raw)
@@ -123,23 +147,26 @@ class Handler(BaseHTTPRequestHandler):
  def do_POST(self):
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
   if urlparse(self.path).path!="/v1/jobs": return self.send_payload(404,{"error":"Not found."})
-  length=int(self.headers.get("Content-Length","0"))
+  try: length=int(self.headers.get("Content-Length","0"))
+  except ValueError: return self.send_payload(400,{"error":"Invalid content length."})
   if length<2 or length>MAX_BODY: return self.send_payload(413,{"error":"Invalid request size."})
-  try: data=json.loads(self.rfile.read(length))
-  except Exception: return self.send_payload(400,{"error":"Invalid JSON."})
-  prompt=str(data.get("prompt","")).strip()
-  if not safe_prompt(prompt): return self.send_payload(422,{"error":"BEGAVO blockerar pornografiskt och sexuellt explicit innehåll före AI-generering."})
+  try:
+   data=json.loads(self.rfile.read(length))
+   if not isinstance(data,dict): raise ValueError("JSON root must be an object.")
+   shots=normalize_shots(data)
+  except (ValueError,TypeError,json.JSONDecodeError) as exc: return self.send_payload(422,{"error":str(exc)[:300]})
   status=runtime_status()
   if not status["canGenerate"]: return self.send_payload(503,{"error":status["reason"],"canGenerate":False})
-  with JOBS_LOCK:
-   active=any(job.get("status") in {"queued","generating","moderating"} for job in JOBS.values())
-  if active: return self.send_payload(429,{"error":"En lokal videogenerering pågår redan. Vänta tills den är klar."})
   seed=data.get("seed",-1)
-  if not isinstance(seed,int) or seed< -1 or seed>2**31-1: return self.send_payload(400,{"error":"Invalid seed."})
+  if not isinstance(seed,int) or isinstance(seed,bool) or seed< -1 or seed>2**31-1: return self.send_payload(400,{"error":"Invalid seed."})
+  if seed<0: seed=secrets.randbelow(2**31)
   job_id=str(uuid.uuid4())
-  with JOBS_LOCK: JOBS[job_id]={"jobId":job_id,"status":"queued","progress":0,"createdAt":time.time(),"model":"Wan2.1-T2V-1.3B"}
-  threading.Thread(target=run_job,args=(job_id,prompt,seed),daemon=True).start()
-  return self.send_payload(202,{"jobId":job_id,"status":"queued","model":"Wan2.1-T2V-1.3B"})
+  with JOBS_LOCK:
+   if any(job.get("status") in {"queued","generating","moderating"} for job in JOBS.values()):
+    return self.send_payload(429,{"error":"En lokal videogenerering pågår redan. Vänta tills den är klar."})
+   JOBS[job_id]={"jobId":job_id,"status":"queued","progress":0,"createdAt":time.time(),"model":"Wan2.1-T2V-1.3B","totalShots":len(shots),"currentShot":0}
+  threading.Thread(target=run_job,args=(job_id,shots,seed),daemon=True).start()
+  return self.send_payload(202,{"jobId":job_id,"status":"queued","model":"Wan2.1-T2V-1.3B","totalShots":len(shots)})
 
 if __name__=="__main__":
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
