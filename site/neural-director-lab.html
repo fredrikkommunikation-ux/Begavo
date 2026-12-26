@@ -404,7 +404,7 @@ async function generateVideo(audioContext=null){
   const imageDataUrl=file?await imageFileToDataUrl(file):'';
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
   statusEl.textContent='Cloudflare AI skapar filmens bildrutor. Varje ruta säkerhetskontrolleras innan den lämnas ut…';setCreationProgress(65,'Skapar filmens bildrutor','Cloudflare AI arbetar sekvens för sekvens.');
-  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,scenes:lastPlanData.scenes}),cache:'no-store'});
+  const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,continuity:lastPlanData.continuity||'',cast:lastPlanData.cast||[],scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
   if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==lastPlanData.scenes.length)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa alla godkända filmsekvenser.');
   statusEl.textContent='Alla AI-bildrutor är godkända. BEGAVO:s lokala filmkompositor sätter ihop sekvenserna…';setCreationProgress(88,'Bildrutor godkända',data.frames.length+' godkända sekvenser. Sätter ihop filmen.');
