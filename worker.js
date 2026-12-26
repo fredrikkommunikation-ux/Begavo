@@ -233,6 +233,7 @@ export default {
             error: verdict.unavailable
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
               : "Materialet kunde inte godkännas av säkerhetskontrollen.",
+            diagnostic: verdict.reason || null,
             approved: false
           }, verdict.unavailable ? 503 : 422);
         }
@@ -414,7 +415,8 @@ export default {
           return json({
             error: verdict.unavailable
               ? "Säkerhetskontrollen är inte ansluten eller svarade inte. AI-anropet stoppades."
-              : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen."
+              : "Beskrivningen eller bilden kunde inte godkännas av säkerhetskontrollen.",
+            diagnostic: verdict.reason || null
           }, verdict.unavailable ? 503 : 422);
         }
       } catch {
