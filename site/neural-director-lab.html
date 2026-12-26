@@ -323,11 +323,11 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
   const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
-  const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);
+  const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);\n  const sceneSource=scenes[sceneIndex]||{};\n  const scene=window.BegavoSceneEngine?window.BegavoSceneEngine.decorate(sceneSource,sceneTime):sceneSource;
   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
   const fade=.45;
   if(window.BegavoMotionEngine&&typeof window.BegavoMotionEngine.draw==='function'){
-   window.BegavoMotionEngine.draw(ctx,images[sceneIndex],scenes[sceneIndex]||{},sceneTime,{width:canvas.width,height:canvas.height,sceneIndex});
+   window.BegavoMotionEngine.draw(ctx,images[sceneIndex],scene,sceneTime,{width:canvas.width,height:canvas.height,sceneIndex});
    if(sceneIndex<images.length-1&&sceneTime>1-fade){
     const blend=(sceneTime-(1-fade))/fade;
     window.BegavoMotionEngine.draw(ctx,images[sceneIndex+1],scenes[sceneIndex+1]||{},0,{width:canvas.width,height:canvas.height,sceneIndex:sceneIndex+1,alpha:Math.max(0,Math.min(1,blend))});
@@ -340,12 +340,12 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    }
   }
   if(window.BegavoCharacterEngine&&typeof window.BegavoCharacterEngine.draw==='function'){
-   window.BegavoCharacterEngine.draw(ctx,scenes[sceneIndex]||{},sceneTime,{width:canvas.width,height:canvas.height});
+   window.BegavoCharacterEngine.draw(ctx,scene,sceneTime,{width:canvas.width,height:canvas.height});
   }
   if(window.BegavoObjectEngine&&typeof window.BegavoObjectEngine.draw==='function'){
-   window.BegavoObjectEngine.draw(ctx,scenes[sceneIndex]||{},sceneTime,{width:canvas.width,height:canvas.height});
+   window.BegavoObjectEngine.draw(ctx,scene,sceneTime,{width:canvas.width,height:canvas.height});
   }
-  drawKaraokeLyric(scenes[sceneIndex],sceneTime);
+  drawKaraokeLyric(scene,sceneTime);
   return elapsed>=totalDuration;
  }
  try{
