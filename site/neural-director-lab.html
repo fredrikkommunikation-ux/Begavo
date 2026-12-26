@@ -398,10 +398,11 @@ async function generateVideo(audioContext=null){
   statusEl.textContent='Cloudflare AI skapar filmens referensbilder. Varje bild säkerhetskontrolleras…';setCreationProgress(65,'Skapar referensbilder','Cloudflare AI arbetar sekvens för sekvens.');
   const response=await fetch('/api/neural-director/generate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl,continuity:lastPlanData.continuity||'',cast:lastPlanData.cast||[],scenes:lastPlanData.scenes}),cache:'no-store'});
   const data=await response.json().catch(()=>null);
-  if(!response.ok||!data||!Array.isArray(data.frames)||data.frames.length!==lastPlanData.scenes.length)throw new Error((data&&data.error)||'Cloudflare kunde inte skapa alla godkända filmsekvenser.');
+  const hasNativeClips=Array.isArray(data?.clips)&&data.clips.length===lastPlanData.scenes.length;
+  const hasStoryboardFrames=Array.isArray(data?.frames)&&data.frames.length===lastPlanData.scenes.length;
+  if(!response.ok||!data||(!hasNativeClips&&!hasStoryboardFrames))throw new Error((data&&data.error)||'Cloudflare kunde inte skapa alla godkända filmsekvenser.');
   statusEl.textContent='Alla AI-referensbilder är godkända. Skapar en enkel storyboardförhandsvisning…';setCreationProgress(88,'Referensbilder godkända',data.frames.length+' sekvenser. Sätter ihop en förhandsvisning.');
   const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
-  const hasNativeClips=Array.isArray(data.clips)&&data.clips.length===lastPlanData.scenes.length;
   let blob;
   if(hasNativeClips&&window.BegavoFilmCompositor){
    statusEl.textContent='Riktiga AI-videoklipp är klara. BEGAVO:s filmkompositor synkroniserar klipp och ljud…';
