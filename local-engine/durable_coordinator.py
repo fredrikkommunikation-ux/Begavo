@@ -163,6 +163,18 @@ class DurableCoordinator:
                  float(latency_ms), float(bandwidth_mbps), self._clock(), capability_json))
         return {"workerId": worker_id, "gpu": gpu_name.strip(), "zone": zone}, token
 
+    def update_capabilities(self, worker_id: str, token: str, value: dict):
+        """Update this enrolled worker with a validated, exact operation contract."""
+        try:
+            capabilities = validate_capabilities(value)
+        except CapabilityContractError as exc:
+            raise ValueError(str(exc)) from None
+        with self._connect() as db:
+            self._worker(db, worker_id, token)
+            db.execute("UPDATE workers SET capabilities_json=? WHERE worker_id=? AND enabled=1",
+                       (json.dumps(capabilities.as_dict(), separators=(",", ":")), worker_id))
+        return capabilities.as_dict()
+
     def _worker(self, db, worker_id: str, token: str):
         row = db.execute("SELECT * FROM workers WHERE worker_id=? AND enabled=1",
                          (worker_id,)).fetchone()
