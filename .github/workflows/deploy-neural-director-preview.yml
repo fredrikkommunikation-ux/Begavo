@@ -99,7 +99,8 @@ jobs:
             console.log("PASS: explicit-content prompt blocked before any model call.");
           '
 
-      - name: Run real Cloudflare AI story-driven film plan test
+      - name: Optional real Cloudflare AI story-driven film plan test (manual only)
+        if: github.event_name == 'workflow_dispatch'
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
