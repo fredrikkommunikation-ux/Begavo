@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e"><title>BEGAVO Studio – Videoredigerare</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#141a21;--panel2:#1b242e;--line:#303b47;--gold:#e7bd70;--muted:#9eabb8;--text:#f4f6f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:#0d1218ed;backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding:12px 16px}
+.top{max-width:1180px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-weight:900;letter-spacing:.13em}.brand span{color:var(--gold)}.sub{font-size:11px;color:var(--muted);letter-spacing:.12em}
+main{max-width:1180px;margin:auto;padding:18px 14px 48px}.intro{display:flex;justify-content:space-between;align-items:end;gap:12px;margin:6px 0 16px}h1{font-size:clamp(25px,4vw,36px);line-height:1.05;margin:0 0 6px}.muted{color:var(--muted)}.intro p{margin:0}
+button,.filebtn,select,input,textarea{font:inherit}button,.filebtn{border:1px solid #46515d;border-radius:10px;padding:10px 13px;background:#202a34;color:var(--text);font-weight:700;cursor:pointer}.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}.danger{color:#ffb5a9}.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.workspace{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(260px,.8fr);gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.preview{background:#050709;border-radius:11px;aspect-ratio:16/9;display:grid;place-items:center;overflow:hidden;position:relative}.preview canvas{width:100%;height:100%;object-fit:contain}.placeholder{text-align:center;color:var(--muted);padding:20px}.preview video{display:none}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.row h2{font-size:15px;margin:0}.small{font-size:12px;color:var(--muted)}.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input[type=text],input[type=number],textarea,select{width:100%;background:#0b1015;color:var(--text);border:1px solid #35414d;border-radius:9px;padding:10px;min-width:0}textarea{min-height:84px;resize:vertical}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;font-weight:700}.cliplist{display:grid;gap:8px;margin-top:12px}.clip{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px}.thumb{width:58px;height:44px;background:#080b0f;border-radius:6px;object-fit:cover}.clip strong{display:block;font-size:13px;overflow-wrap:anywhere}.clip small{color:var(--muted)}.clip.active{border-color:var(--gold);box-shadow:0 0 0 1px #e7bd7050}.clip-actions{display:flex;gap:4px}.clip-actions button{padding:6px 8px;font-size:12px}
+.timeline{margin-top:14px;overflow-x:auto;padding-bottom:4px}.track{display:flex;gap:6px;min-height:54px;min-width:max-content;background:#0b1015;border:1px solid var(--line);border-radius:9px;padding:6px}.trackitem{min-width:100px;max-width:180px;padding:8px;background:#293440;border:1px solid #526171;border-radius:7px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trackitem.active{border-color:var(--gold);background:#473b28}
+.status{min-height:20px;margin-top:8px;color:var(--muted);font-size:12px}.hidden{display:none!important}.exportbox{margin-top:14px;padding:12px;border:1px solid #655333;border-radius:10px;background:#211c14}
+@media(max-width:780px){.workspace{grid-template-columns:1fr}.intro{align-items:start;flex-direction:column}.top{align-items:start}.clip{grid-template-columns:50px 1fr auto}.thumb{width:50px}.clip-actions button{padding:6px}}
+</style></head>
+<body>
+<header><div class="top"><div><div class="brand">BEGA<span>VO</span> / STUDIO</div><div class="sub">VIDEO EDITOR</div></div><a href="/neural-director-lab.html" style="color:var(--gold);text-decoration:none;font-size:13px">← Neural Director</a></div></header>
+<main>
+<div class="intro"><div><h1>Din film. Ditt tempo.</h1><p class="muted">Enkel videoredigering direkt i webbläsaren.</p></div><div class="small">Projektet bearbetas lokalt på din enhet.</div></div>
+<div class="toolbar">
+<label class="filebtn" for="mediaFiles">＋ Lägg till klipp</label><input id="mediaFiles" class="hidden" type="file" accept="video/*,image/*" multiple>
+<label class="filebtn" for="audioFile">♫ Lägg till musik</label><input id="audioFile" class="hidden" type="file" accept="audio/*">
+<button id="addTitle">T Lägg till text</button><button id="clearAll" class="danger">Rensa projekt</button>
+</div>
+<div class="workspace">
+<section class="panel">
+<div class="row"><h2>FÖRHANDSVISNING</h2><span class="small" id="projectDuration">0 sek</span></div>
+<div class="preview" style="margin-top:10px"><canvas id="screen" width="1280" height="720"></canvas><div id="empty" class="placeholder">Lägg till ett videoklipp eller en bild för att börja.</div></div>
+<div class="controls"><button id="play" class="primary">▶ Spela upp</button><button id="pause">Ⅱ Pausa</button><button id="back">↶ Föregående</button><button id="forward">Nästa ↷</button></div>
+<div class="timeline"><div class="small" style="margin-bottom:6px">TIDSLINJE · dra inte – använd pilarna för att ändra ordning</div><div id="track" class="track"><span class="small">Dina klipp visas här</span></div></div>
+<div id="status" class="status" role="status">Redo. Lägg till dina första klipp.</div>
+<div class="exportbox"><div class="row"><strong>Exportera film</strong><span class="small">WebM · lokal export</span></div><p class="small">Spela upp projektet och spela in den färdiga sekvensen. Exporten innehåller klipp, text och eventuell musik.</p><button id="export" class="primary">⇩ Skapa färdig video</button><a id="download" class="hidden" style="display:inline-block;margin:10px 0;color:var(--gold)">Ladda ner videon</a><div id="exportStatus" class="status"></div></div>
+</section>
+<aside class="panel">
+<div class="row"><h2>SCENER / KLIPP</h2><span class="small" id="clipCount">0 klipp</span></div>
+<div id="clips" class="cliplist"><div class="placeholder">Dina klipp hamnar här.</div></div>
+<div class="field"><label for="directorIdea">REGISSÖRENS INSTRUKTION</label><textarea id="directorIdea" placeholder="Beskriv filmen, till exempel: Börja med en närbild, visa sedan hela bilen och avsluta med logotypen."></textarea><div class="controls"><button id="voice">🎙 Prata in</button><button id="makePlan">Skapa scenförslag</button></div><p class="small">Scenförslagen hjälper dig strukturera klippen. Ingen automatisk AI-filmgenerering påstås.</p></div>
+<div id="editor" class="hidden">
+<div class="field"><label for="clipName">Namn på valt klipp</label><input id="clipName" type="text"></div>
+<div class="field"><label for="clipDuration">Visningstid för bild (sekunder)</label><input id="clipDuration" type="number" min="1" max="30" step="1"></div>
+<div class="field"><label for="clipText">Text på scenen</label><input id="clipText" type="text" placeholder="Skriv en kort rubrik"></div>
+<div class="field"><label for="clipLook">Bildstil</label><select id="clipLook"><option value="none">Naturlig</option><option value="cinema">Filmisk</option><option value="warm">Varm</option><option value="mono">Svartvit</option></select></div>
+<div class="controls"><button id="moveLeft">← Flytta</button><button id="moveRight">Flytta →</button><button id="remove" class="danger">Ta bort klipp</button></div>
+</div>
+<div class="field"><label for="musicVolume">Musikvolym</label><input id="musicVolume" type="range" min="0" max="1" step=".05" value=".45"></div>
+<div id="musicName" class="small">Ingen musik vald.</div>
+</aside></div>
+</main>
+<script>
+(()=>{
+const $=id=>document.getElementById(id),canvas=$('screen'),ctx=canvas.getContext('2d');
+let clips=[],selected=-1,urls=[],musicUrl='',music=null,raf=0,recognition=null,playing=false,startedAt=0,playOffset=0,videoEl=null,videoUrl='',exportUrl='';
+const duration=c=>c.type==='image'?Math.max(1,Math.min(30,Number(c.duration)||4)):Math.max(1,Math.min(120,(c.end??c.mediaDuration??5)-(c.start??0)));
+const total=()=>clips.reduce((n,c)=>n+duration(c),0);
+function say(s){$('status').textContent=s}
+function activeClip(){return clips[selected]||null}
+function drawPlaceholder(){ctx.fillStyle='#080b0f';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#9eabb8';ctx.font='28px system-ui';ctx.textAlign='center';ctx.fillText('BEGAVO STUDIO',640,350)}
+function renderList(){
+ $('clips').innerHTML='';$('track').innerHTML='';$('clipCount').textContent=clips.length+' klipp';$('projectDuration').textContent=total().toFixed(1)+' sek';
+ if(!clips.length){$('clips').innerHTML='<div class="placeholder">Dina klipp hamnar här.</div>';drawPlaceholder();$('empty').classList.remove('hidden');$('editor').classList.add('hidden');$('track').innerHTML='<span class="small">Dina klipp visas här</span>';return}
+ $('empty').classList.add('hidden');
+ clips.forEach((c,i)=>{
+  const item=document.createElement('div');item.className='clip'+(i===selected?' active':'');
+  const img=document.createElement(c.type==='image'?'img':'div');img.className='thumb';if(c.type==='image')img.src=c.url;else{img.style.display='grid';img.style.placeItems='center';img.textContent='▶'}
+  const info=document.createElement('div'),strong=document.createElement('strong'),small=document.createElement('small');strong.textContent=c.name;small.textContent=(c.type==='image'?'Bild':'Video')+' · '+duration(c).toFixed(1)+' s';info.append(strong,small);
+  const actions=document.createElement('div');actions.className='clip-actions';const up=document.createElement('button'),down=document.createElement('button');up.textContent='↑';down.textContent='↓';up.title='Flytta upp';down.title='Flytta ned';up.onclick=e=>{e.stopPropagation();move(i,-1)};down.onclick=e=>{e.stopPropagation();move(i,1)};actions.append(up,down);item.append(img,info,actions);item.onclick=()=>select(i);$('clips').append(item);
+  const t=document.createElement('div');t.className='trackitem'+(i===selected?' active':'');t.textContent=(i+1)+'. '+c.name+' · '+duration(c).toFixed(0)+'s';$('track').append(t);
+ });
+ if(selected>=0)fillEditor();else $('editor').classList.add('hidden');
+}
+function select(i){selected=i;renderList();drawAt(0)}
+function fillEditor(){const c=activeClip();if(!c)return;$('editor').classList.remove('hidden');$('clipName').value=c.name;$('clipDuration').value=c.type==='image'?c.duration:duration(c);$('clipDuration').disabled=c.type!=='image';$('clipText').value=c.text||'';$('clipLook').value=c.look||'none'}
+function move(i,d){const j=i+d;if(j<0||j>=clips.length)return;[clips[i],clips[j]]=[clips[j],clips[i]];selected=j;renderList();say('Klippets ordning har ändrats.')}
+function drawImageFit(img,filter='none'){ctx.save();ctx.fillStyle='#050709';ctx.fillRect(0,0,1280,720);let s=Math.min(1280/img.width,720/img.height),w=img.width*s,h=img.height*s;ctx.filter=filter;ctx.drawImage(img,(1280-w)/2,(720-h)/2,w,h);ctx.restore()}
+function drawOverlay(c){if(!c.text)return;ctx.save();ctx.fillStyle='#0009';ctx.fillRect(55,590,1170,78);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 38px system-ui';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(c.text.slice(0,60),82,642);ctx.restore()}
+function filterFor(c){return c.look==='cinema'?'contrast(1.15) saturate(1.12)':c.look==='warm'?'sepia(.18) saturate(1.2)':c.look==='mono'?'grayscale(1) contrast(1.08)':'none'}
+async function getVideo(c){if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(c.file);videoEl=document.createElement('video');videoEl.src=videoUrl;videoEl.muted=true;videoEl.playsInline=true;videoEl.preload='auto';await new Promise((res,rej)=>{videoEl.onloadeddata=res;videoEl.onerror=()=>rej(Error('Videoklippet kunde inte öppnas.'))});}
+async function drawAt(time){
+ if(!clips.length){drawPlaceholder();return}
+ let t=Math.max(0,Math.min(time,total()-.001)),index=0;
+ while(index<clips.length-1&&t>=duration(clips[index])){t-=duration(clips[index]);index++}
+ const c=clips[index];if(selected!==index){selected=index;renderList()}
+ if(c.type==='image'){const img=new Image();img.src=c.url;await new Promise(r=>{if(img.complete)r();else img.onload=r});drawImageFit(img,filterFor(c))}
+ else{try{await getVideo(c);videoEl.currentTime=Math.min(c.start+t,Math.max(0,(c.end??c.mediaDuration)-.05));await new Promise(r=>{const done=()=>{videoEl.removeEventListener('seeked',done);r()};videoEl.addEventListener('seeked',done);setTimeout(r,700)});drawImageFit(videoEl,filterFor(c))}catch(e){drawPlaceholder()}}
+ drawOverlay(c);
+}
+async function addFiles(files){for(const f of files){if(f.type.startsWith('image/')){if(f.size>15*1024*1024){say('En bild var för stor och hoppades över.');continue}const url=URL.createObjectURL(f);urls.push(url);clips.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),file:f,url,type:'image',name:f.name,duration:4,text:'',look:'none'})}
+ else if(f.type.startsWith('video/')){const url=URL.createObjectURL(f);urls.push(url);const v=document.createElement('video');v.preload='metadata';v.src=url;await new Promise(r=>{v.onloadedmetadata=r;v.onerror=r});clips.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),file:f,url,type:'video',name:f.name,mediaDuration:Number.isFinite(v.duration)?v.duration:5,start:0,end:Number.isFinite(v.duration)?v.duration:5,text:'',look:'none'})}}
+ selected=clips.length?0:-1;renderList();await drawAt(0);say('Klipp tillagda. Välj ett klipp för att ändra text och stil.')}
+$('mediaFiles').addEventListener('change',e=>{addFiles([...e.target.files]);e.target.value=''});
+$('addTitle').onclick=()=>{clips.push({id:String(Date.now()),type:'image',name:'Textscen',url:'',duration:3,text:'Din rubrik här',look:'cinema',titleOnly:true});const c=clips.at(-1);c.url='';const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#111923"/></svg>';c.url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));urls.push(c.url);selected=clips.length-1;renderList();drawAt(total()-duration(c));say('Textscen tillagd. Skriv din rubrik i panelen.')}
+function pause(){playing=false;cancelAnimationFrame(raf);if(music)music.pause()}
+async function play(){if(!clips.length){say('Lägg till klipp först.');return}pause();playing=true;startedAt=performance.now();playOffset=0;if(music){music.currentTime=0;music.volume=Number($('musicVolume').value);music.play().catch(()=>{})}const tick=async now=>{if(!playing)return;const t=(now-startedAt)/1000+playOffset;if(t>=total()){pause();say('Uppspelningen är klar.');return}await drawAt(t);raf=requestAnimationFrame(tick)};raf=requestAnimationFrame(tick)}
+$('play').onclick=play;$('pause').onclick=pause;$('back').onclick=()=>{pause();select(Math.max(0,selected-1));drawAt(clips.slice(0,Math.max(0,selected)).reduce((n,c)=>n+duration(c),0))};$('forward').onclick=()=>{pause();select(Math.min(clips.length-1,selected+1));drawAt(clips.slice(0,selected).reduce((n,c)=>n+duration(c),0))};
+$('clipName').onchange=()=>{const c=activeClip();if(c){c.name=$('clipName').value;renderList()}};$('clipDuration').onchange=()=>{const c=activeClip();if(c&&c.type==='image'){c.duration=Math.max(1,Math.min(30,Number($('clipDuration').value)||4));renderList()}};$('clipText').onchange=()=>{const c=activeClip();if(c){c.text=$('clipText').value;drawAt(0)}};$('clipLook').onchange=()=>{const c=activeClip();if(c){c.look=$('clipLook').value;drawAt(0)}};
+$('moveLeft').onclick=()=>move(selected,-1);$('moveRight').onclick=()=>move(selected,1);$('remove').onclick=()=>{if(selected<0)return;clips.splice(selected,1);selected=clips.length?Math.min(selected,clips.length-1):-1;renderList();drawAt(0);say('Klippet har tagits bort.')};
+$('audioFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(f);music=new Audio(musicUrl);music.loop=true;music.volume=Number($('musicVolume').value);$('musicName').textContent=f.name;say('Musik tillagd.');};$('musicVolume').oninput=()=>{if(music)music.volume=Number($('musicVolume').value)};
+$('clearAll').onclick=()=>{pause();clips=[];selected=-1;renderList();$('download').classList.add('hidden');say('Projektet är rensat.')};
+$('voice').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){say('Taligenkänning stöds inte här – skriv instruktionen i stället.');return}if(recognition){recognition.stop();return}recognition=new SR();recognition.lang='sv-SE';recognition.onresult=e=>$('directorIdea').value=($('directorIdea').value+' '+e.results[0][0].transcript).trim();recognition.onend=()=>{recognition=null;$('voice').textContent='🎙 Prata in'};$('voice').textContent='Stoppa';recognition.start()};
+$('makePlan').onclick=()=>{const text=$('directorIdea').value.trim();if(!text){say('Skriv eller prata in en instruktion först.');return}const sentences=text.split(/[.!?\n]+/).map(x=>x.trim()).filter(Boolean);const ideas=sentences.length?sentences:[text];const count=Math.min(5,Math.max(1,ideas.length));while(clips.length<count){const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="#111923"/></svg>',url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));urls.push(url);clips.push({id:String(Date.now()+clips.length),type:'image',name:'Scen '+(clips.length+1),url,duration:3,text:'',look:'cinema'})}ideas.slice(0,5).forEach((idea,i)=>{if(clips[i]){clips[i].name='Scen '+(i+1);clips[i].text=idea.slice(0,60)}});selected=0;renderList();drawAt(0);say('Ett enkelt scenförslag har lagts i tidslinjen. Du kan ändra varje scen.');};
+$('export').onclick=async()=>{if(!clips.length){$('exportStatus').textContent='Lägg till klipp först.';return}if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Videoexport stöds inte i den här webbläsaren.';return}pause();const button=$('export');button.disabled=true;$('exportStatus').textContent='Renderar projektet – låt fliken vara öppen…';const stream=canvas.captureStream(25);let audioContext=null;try{if(music){audioContext=new AudioContext();const source=audioContext.createMediaElementSource(music),dest=audioContext.createMediaStreamDestination();source.connect(dest);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));await audioContext.resume();music.currentTime=0;music.volume=Number($('musicVolume').value);await music.play()}}catch(e){}const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime){button.disabled=false;$('exportStatus').textContent='WebM stöds inte på den här enheten.';return}const chunks=[],rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(audioContext)audioContext.close();const blob=new Blob(chunks,{type:mime});if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);const a=$('download');a.href=exportUrl;a.download='begavo-studio.webm';a.classList.remove('hidden');$('exportStatus').textContent='Export klar! Ladda ner din video.';button.disabled=false;if(music)music.pause()};rec.start(250);const start=performance.now();const run=async now=>{const t=(now-start)/1000;if(t>=total()){rec.stop();return}await drawAt(t);requestAnimationFrame(run)};requestAnimationFrame(run)};
+drawPlaceholder();renderList();window.addEventListener('beforeunload',()=>{pause();urls.forEach(URL.revokeObjectURL);if(musicUrl)URL.revokeObjectURL(musicUrl);if(exportUrl)URL.revokeObjectURL(exportUrl);if(recognition)recognition.stop()});
+})();
+</script></body></html>
