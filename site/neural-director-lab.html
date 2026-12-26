@@ -231,12 +231,25 @@ async function makePlan(){
   setCreationProgress(30,'Säkerhetskontroll','Förbereder en säker förfrågan till BEGAVO:s AI-regissör.');setCreationProgress(34,'AI-regissören planerar','Servern säkerhetskontrollerar materialet före AI-anropet och skapar sedan fem scener.');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
+  const waitingMessages=[
+   ['Granskar materialet','Säkerhetskontrollen granskar text och bilder innan AI-genereringen startar.'],
+   ['AI-regissören genererar','Skapar berättelsen och formar exakt fem unika scener.'],
+   ['Arbetar med filmplanen','Bestämmer bildspråk, kameravinklar, miljöer och scenövergångar.'],
+   ['Färdigställer scenerna','Kontrollerar att de fem scenerna hänger ihop till en sammanhängande film.']
+  ];
+  let waitingIndex=0;
+  setCreationProgress(34,waitingMessages[0][0],waitingMessages[0][1]);
+  const progressTimer=setInterval(()=>{
+   waitingIndex=(waitingIndex+1)%waitingMessages.length;
+   setCreationProgress(34,waitingMessages[waitingIndex][0],waitingMessages[waitingIndex][1]);
+  },6500);
   let response, payload;
   try {
    response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
-   setCreationProgress(40,'Bygger filmplanen','AI-regissören arbetar med berättelse, kamera och sceninnehåll.');const raw=await response.text();
+   setCreationProgress(40,'Filmplanen bearbetas','AI-regissören har svarat. Hämtar och kontrollerar de fem scenerna.');
+   const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
-  } finally { clearTimeout(timeout); }
+  } finally { clearTimeout(timeout); clearInterval(progressTimer); }
   if(!response.ok) throw new Error((payload&&payload.error)||('AI-tjänsten svarade med HTTP '+response.status+'.'));
   if(!payload||!payload.plan) throw new Error('Servern svarade, men skickade ingen filmplan. Försök igen.');
   const plan=payload.plan;
