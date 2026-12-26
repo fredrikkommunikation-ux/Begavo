@@ -3,7 +3,7 @@
 Generation fails closed unless model, CUDA, FFmpeg and per-frame scanner are ready.
 """
 from __future__ import annotations
-import json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
+import importlib.util, json, os, re, shutil, subprocess, sys, tempfile, threading, time, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
@@ -27,12 +27,12 @@ def env_path(name):
  return Path(raw).expanduser().resolve() if raw else None
 
 def runtime_status():
- repo,model,scanner=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR"),env_path("BEGAVO_FRAME_SCANNER")
+ repo,model=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR")
  ffmpeg=os.environ.get("FFMPEG_PATH","ffmpeg")
  ffmpeg_path=shutil.which(ffmpeg) if not Path(ffmpeg).is_file() else ffmpeg
  repo_ready=bool(repo and (repo/"generate.py").is_file())
  model_ready=bool(model and model.is_dir() and any(model.iterdir()))
- scanner_ready=bool(scanner and scanner.is_file())
+ scanner_ready=importlib.util.find_spec("opennsfw2") is not None
  gpu={"available":False,"name":None,"memoryGiB":None}
  try:
   probe=subprocess.run([sys.executable,"-c","import json,torch; ok=torch.cuda.is_available(); p=torch.cuda.get_device_properties(0) if ok else None; print(json.dumps({'available':ok,'name':p.name if p else None,'memoryGiB':round(p.total_memory/1073741824,2) if p else None}))"],capture_output=True,text=True,timeout=20,check=False)
@@ -53,7 +53,7 @@ def runtime_status():
 def safe_prompt(prompt):
  return bool(prompt and len(prompt)<=MAX_PROMPT and not UNSAFE_PROMPT.search(prompt))
 
-def scan_every_frame(video_path,ffmpeg,scanner):
+def scan_every_frame(video_path,ffmpeg):
  with tempfile.TemporaryDirectory(prefix="begavo-frames-") as temp:
   frame_dir=Path(temp)
   cmd=[ffmpeg,"-hide_banner","-loglevel","error","-i",str(video_path),"-vsync","0",str(frame_dir/"frame-%06d.png")]
@@ -61,18 +61,21 @@ def scan_every_frame(video_path,ffmpeg,scanner):
   if result.returncode!=0: return False,"Kunde inte läsa videons bildrutor."
   frames=sorted(frame_dir.glob("frame-*.png"))
   if not frames: return False,"Videon innehöll inga verifierbara bildrutor."
-  for index,frame in enumerate(frames,1):
-   command=[sys.executable,str(scanner),str(frame)] if scanner.suffix.lower()==".py" else [str(scanner),str(frame)]
-   try:
-    checked=subprocess.run(command,capture_output=True,text=True,timeout=30,check=False)
-    payload=json.loads(checked.stdout.strip()) if checked.returncode==0 else {}
-   except Exception: payload={}
-   if payload.get("safe") is not True:
-    return False,f"Säkerhetskontrollen kunde inte godkänna bildruta {index}; filmen stoppades."
-  return True,f"{len(frames)} bildrutor kontrollerades."
+  try:
+   import opennsfw2
+   scores=opennsfw2.predict_images([str(frame) for frame in frames],batch_size=8)
+   threshold=float(os.environ.get("BEGAVO_MAX_NSFW_PROBABILITY","0.01"))
+   if not 0.0 < threshold < 1.0: threshold=0.01
+   if len(scores)!=len(frames): return False,"Säkerhetskontrollen returnerade inte ett resultat för varje bildruta."
+   for index,score in enumerate(scores,1):
+    if not float(score)<threshold:
+     return False,f"Säkerhetskontrollen stoppade bildruta {index}."
+  except Exception:
+   return False,"Säkerhetskontrollen misslyckades; filmen stoppades."
+  return True,f"{len(frames)} bildrutor kontrollerades med lokal OpenNSFW2."
 
 def run_job(job_id,prompt,seed):
- repo,model,scanner=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR"),env_path("BEGAVO_FRAME_SCANNER")
+ repo,model=env_path("WAN_REPO_DIR"),env_path("WAN_MODEL_DIR")
  ffmpeg=os.environ.get("FFMPEG_PATH","ffmpeg")
  OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
  target=OUTPUT_DIR/f"{job_id}.mp4"
@@ -83,7 +86,7 @@ def run_job(job_id,prompt,seed):
   if result.returncode!=0 or not target.is_file() or target.stat().st_size<1024:
    raise RuntimeError("Wan2.1 kunde inte skapa en giltig video. Kontrollera modell och GPU.")
   with JOBS_LOCK: JOBS[job_id]["status"]="moderating"; JOBS[job_id]["progress"]=85
-  safe,detail=scan_every_frame(target,ffmpeg,scanner)
+  safe,detail=scan_every_frame(target,ffmpeg)
   if not safe: target.unlink(missing_ok=True); raise RuntimeError(detail)
   with JOBS_LOCK: JOBS[job_id].update(status="complete",progress=100,detail=detail,videoPath=str(target),finishedAt=time.time())
  except Exception as exc:
