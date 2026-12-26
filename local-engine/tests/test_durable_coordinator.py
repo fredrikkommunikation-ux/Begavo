@@ -54,6 +54,26 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(lease["taskId"], task_id)
         self.assertEqual(lease["gpuIndex"], 0)
 
+    def test_worker_can_reserve_each_gpu_once_for_parallel_tasks(self):
+        first_id = self.coordinator.enqueue(
+            job_id="multi", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_multi_1", input_digest="1" * 64, required_vram_gib=6)
+        second_id = self.coordinator.enqueue(
+            job_id="multi", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_multi_2", input_digest="2" * 64, required_vram_gib=6)
+        devices = [
+            {"gpuIndex": 0, "gpuUtilization": 25, "freeVramGiB": 10, "temperatureC": 62, "powerW": 150},
+            {"gpuIndex": 1, "gpuUtilization": 15, "freeVramGiB": 16, "temperatureC": 58, "powerW": 170},
+        ]
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=15, free_vram_gib=16, temperature_c=58, power_w=170,
+            telemetry_available=True, gpu_devices=devices)
+        first = self.coordinator.lease(self.worker["workerId"], self.token)
+        second = self.coordinator.lease(self.worker["workerId"], self.token)
+        self.assertEqual({first["taskId"], second["taskId"]}, {first_id, second_id})
+        self.assertEqual({first["gpuIndex"], second["gpuIndex"]}, {0, 1})
+        self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
+
     def test_missing_gpu_telemetry_fails_closed(self):
         task_id = self.coordinator.enqueue(
             job_id="no-telemetry", task_type="video_shot", model="Wan2.1-T2V-1.3B",
