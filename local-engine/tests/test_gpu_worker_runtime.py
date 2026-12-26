@@ -73,7 +73,7 @@ class WorkerRuntimeTests(unittest.TestCase):
             "temperatureC": 67.0, "powerW": 155.5,
         }])
 
-    def test_nvidia_smi_sampler_selects_best_safe_gpu_from_multiple_devices(self):
+    def test_nvidia_smi_sampler_enumerates_all_visible_gpus(self):
         class Result:
             stdout = "0, 99, 2048, 70, 180\n1, 25, 16384, 62, 210\n2, 20, 12000, 90, 190\n"
         sample = sample_nvidia_smi(runner=lambda *a, **k: Result())
