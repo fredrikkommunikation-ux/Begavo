@@ -179,6 +179,7 @@ function parsePlan(raw) {
       sound: clean(scene.sound, 700),
       voiceover: clean(scene.voiceover, 900),
       dialogue: clean(scene.dialogue, 900),
+      lyricLine: clean(scene.lyricLine, 180),
       effects: clean(scene.effects, 700),
       transition: clean(scene.transition, 500),
       renderPrompt: clean(scene.renderPrompt, 2400),
@@ -528,11 +529,11 @@ VISUELL REGI: Skapa en stark visuell signatur och tydlig kontinuitet för motiv,
 
 REFERENSER: Om bilder finns ska du identifiera synliga motiv och bevara deras kännetecken. Väg samman flera bilder till samma filmvärld utan att kopiera en bild fem gånger. Hitta inte på fakta om verkliga personer eller varumärken.
 
-LJUD: Ange ljuddesign för varje scen. Skriv voiceover som exakt text som kan läsas upp och dialogue som exakt tal, men lämna fälten tomma om det inte passar. Hitta inte på tal bara för att fylla fält.
+LJUD OCH MUSIK: Ange ljuddesign för varje scen. Om användaren ber om musik, beskriv genre, tempo, instrument och stämning i sound. Skriv voiceover som exakt text som kan läsas upp och dialogue som exakt tal, men lämna fälten tomma om det inte passar. Hitta inte på tal bara för att fylla fält. Om användaren ber om låttext eller karaoke, skriv en kort, helt originell lyricLine per scen på svenska (eller användarens språk), med ord som passar berättelsen och kan visas som karaoke. Kopiera aldrig befintliga låttexter och efterlikna inte en specifik artists låttext. Lämna lyricLine tom när sångtext inte efterfrågas.
 
-FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover, dialogue, effects, transition, renderPrompt och negativePrompt. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
+FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, effects, transition, renderPrompt och negativePrompt. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
 
-SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
+SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
       const userText = `Regissera en originell, sammanhängande film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa exakt fem scener med tydlig dramaturgisk utveckling och ett genomtänkt slut.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
       const user = imageDataUrls.length ? [
         { type: "text", text: userText },
@@ -558,7 +559,7 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
           plan.title, plan.style, plan.logline, plan.continuity,
           ...plan.scenes.flatMap((scene) => [
             scene.title, scene.action, scene.camera, scene.sound,
-            scene.voiceover, scene.dialogue, scene.effects,
+            scene.voiceover, scene.dialogue, scene.lyricLine, scene.effects,
             scene.transition, scene.renderPrompt
           ])
         ].filter(Boolean).join("\n");
