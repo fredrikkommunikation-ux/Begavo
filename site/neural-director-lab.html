@@ -188,6 +188,7 @@ async function makePlan(){
  const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
  const imageFile=imageFiles[0]||null;
+ const fullPrompt=prompt;
  if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
  if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
