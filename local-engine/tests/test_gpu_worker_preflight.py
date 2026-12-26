@@ -14,9 +14,10 @@ class GpuWorkerPreflightTests(unittest.TestCase):
         class Result:
             stdout = "0, NVIDIA RTX, 24576, 18000, 55\n"
 
-        report = preflight.check_nvidia_smi(
-            runner=lambda *args, **kwargs: Result()
-        )
+        with patch.object(preflight.shutil, "which", return_value="/usr/bin/nvidia-smi"):
+            report = preflight.check_nvidia_smi(
+                runner=lambda *args, **kwargs: Result()
+            )
         self.assertTrue(report["ok"])
         self.assertEqual(report["devices"][0]["index"], 0)
         self.assertEqual(report["devices"][0]["free_vram_gib"], 17.58)
