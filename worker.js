@@ -41,7 +41,8 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
     const probability = moderationProbability(result?.answers?.unsafe);
     if (probability === null || probability < 0 || probability > 1) return { approved: false, unavailable: true };
     return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", unsafeProbability: probability };
-  } catch {
+  } catch (error) {
+    console.error("BEGAVO Clef moderation unavailable:", String(error?.message || error).slice(0, 300));
     return { approved: false, unavailable: true };
   }
 }
