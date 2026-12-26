@@ -181,6 +181,12 @@ def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None
                 if self._limited("worker:" + hashlib.sha256(token.encode("utf-8")).hexdigest(), 90):
                     return
 
+                if path == "/v1/gpu/capabilities":
+                    data = self._json()
+                    capabilities = coordinator.update_capabilities(worker_id, token, data)
+                    self._send(200, {"capabilities": capabilities})
+                    return
+
                 if path == "/v1/gpu/heartbeat":
                     data = self._json()
                     coordinator.heartbeat(worker_id, token,
