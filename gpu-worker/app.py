@@ -232,6 +232,19 @@ def create_job(body: JobRequest, authorization: str | None = Header(default=None
         raise HTTPException(400, "This free GPU worker currently supports 480p output only")
     if not body.prompt.strip():
         raise HTTPException(400, "Prompt is required")
+    # Defense in depth: the GPU endpoint must not be able to bypass BEGAVO input moderation.
+    try:
+        moderation_response = requests.post(
+            MODERATION_URL,
+            json={"kind": "director-input", "prompt": body.prompt, "imageDataUrl": body.imageDataUrl},
+            timeout=90,
+        )
+        moderation_response.raise_for_status()
+        verdict = moderation_response.json()
+    except Exception:
+        raise HTTPException(503, "BEGAVO input moderation is unavailable; generation was stopped")
+    if verdict.get("approved") is not True:
+        raise HTTPException(422, "BEGAVO did not approve the prompt and input image")
     job_id = uuid.uuid4().hex
     with jobs_lock:
         active = sum(1 for job in jobs.values() if job.get("status") in {"queued", "loading", "processing"})
