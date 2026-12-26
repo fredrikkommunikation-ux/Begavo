@@ -377,7 +377,8 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    const blend=(sceneTime-(1-fade))/fade;
    drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
   }
-  drawSceneCaption(scenes[sceneIndex]);\n  drawKaraokeLyric(scenes[sceneIndex],sceneTime);
+  drawSceneCaption(scenes[sceneIndex]);
+  drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
  }
  try{
