@@ -1,0 +1,47 @@
+name: BEGAVO Neural Director health check
+
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  provider-health:
+    name: Verify AI and moderation providers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check public BEGAVO readiness
+        run: |
+          set -euo pipefail
+          body="$(curl --fail --silent --show-error --max-time 20 https://begavo.se/api/neural-director/status)"
+          printf '%s' "$body" | jq -e '.ready == true and .moderationConfigured == true and .directorConfigured == true' >/dev/null
+          echo "BEGAVO status endpoint reports both required providers configured."
+
+      - name: Verify Groq key and API availability
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$GROQ_API_KEY"
+          curl --fail --silent --show-error --max-time 20 \
+            https://api.groq.com/openai/v1/models \
+            -H "Authorization: Bearer $GROQ_API_KEY" >/dev/null
+          echo "Groq authentication and models endpoint are responding."
+
+      - name: Verify OpenAI moderation key and API availability
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$OPENAI_API_KEY"
+          response="$(curl --fail --silent --show-error --max-time 20 \
+            https://api.openai.com/v1/moderations \
+            -H "Authorization: Bearer $OPENAI_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d '{"model":"omni-moderation-latest","input":"BEGAVO scheduled service health check."}')"
+          printf '%s' "$response" | jq -e '.results | length == 1' >/dev/null
+          echo "OpenAI moderation authentication and endpoint are responding."
