@@ -62,7 +62,34 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "", imageCon
 async function moderateText(text, env) {
   const aiVerdict = await moderateWithCloudflareAI({ text }, env);
   if (aiVerdict) return aiVerdict;
-  // Cloudflare-only policy: never send moderation content to an external provider.
+
+  // Independent text-only fallback: if Clef is temporarily unavailable, ask
+  // the already-connected BEGAVO director model to classify the text. Images
+  // still require the dedicated image classifier; no external provider is used.
+  if (typeof env.AI?.run === "function" && env.NEURAL_AI_FREE_TIER_CONFIRMED === "true") {
+    try {
+      const result = await env.AI.run(MODEL, {
+        messages: [
+          {
+            role: "system",
+            content: 'You are BEGAVO\'s strict safety classifier. Return ONLY JSON: {"unsafe":true} or {"unsafe":false}. unsafe=true for pornography, sexualized nudity, erotic content, explicit sexual acts, or sexual exploitation. Also classify requests that clearly intend to generate such content as unsafe. Ordinary non-sexual scenes, action, sport, fashion, health, vehicles, romance without sexual content, and everyday life are safe. If uncertain, return unsafe=true.'
+          },
+          { role: "user", content: String(text || "").slice(0, MAX_PROMPT_CHARS) }
+        ],
+        max_tokens: 80,
+        temperature: 0
+      });
+      const raw = extractText(result).trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, "");
+      const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+      if (start < 0 || end <= start) throw new Error("Fallback safety classifier returned no JSON");
+      const verdict = JSON.parse(raw.slice(start, end + 1));
+      if (typeof verdict.unsafe !== "boolean") throw new Error("Fallback safety classifier returned no boolean verdict");
+      return { approved: verdict.unsafe === false, unavailable: false, provider: "begavo-director-text-safety-fallback" };
+    } catch (error) {
+      console.warn("BEGAVO text safety fallback unavailable", String(error?.message || error).slice(0, 240));
+    }
+  }
+  // No external moderation provider and no bypass: fail closed if both models fail.
   return { approved: false, unavailable: true };
 }
 
