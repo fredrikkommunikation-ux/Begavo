@@ -104,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
   self.end_headers(); self.wfile.write(raw)
  def do_OPTIONS(self):
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
-  self.send_response(204); self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS"); self.send_header("Access-Control-Allow-Headers","Content-Type"); self.send_header("Access-Control-Max-Age","600"); self.end_headers()
+  self.send_response(204); self.send_header("Access-Control-Allow-Origin",self.headers.get("Origin")); self.send_header("Access-Control-Allow-Methods","GET, POST, OPTIONS"); self.send_header("Access-Control-Allow-Headers","Content-Type"); self.send_header("Access-Control-Max-Age","600"); self.send_header("Access-Control-Allow-Private-Network","true"); self.end_headers()
  def do_GET(self):
   if not self.origin_allowed(): return self.send_payload(403,{"error":"Origin not allowed."})
   path=urlparse(self.path).path
