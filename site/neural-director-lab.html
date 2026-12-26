@@ -213,6 +213,53 @@ function drawScene(ctx,img,w,h,index,local,elapsed,prompt,format){
  ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.globalAlpha=Math.min(1,Math.max(0,(local-.05)*5));ctx.fillStyle=gold;ctx.font='800 '+Math.round(w*.075)+'px system-ui';ctx.shadowColor='rgba(0,0,0,.5)';ctx.shadowBlur=12;ctx.fillText(titles[index],w/2,titleY,w*.84);
  if(prompt){ctx.shadowBlur=0;ctx.fillStyle='#fff';ctx.font='600 '+Math.round(w*.033)+'px system-ui';const lines=wrapLines(ctx,prompt,w*.82,3);const lh=w*.045;lines.forEach((line,i)=>ctx.fillText(line,w/2,titleY+lh*(i+1),w*.84));}
  ctx.restore();
+ // Premium effects layer: moving light beams, floating embers, lens glow and animated corner flares.
+ const pulse=.5+.5*Math.sin(t*2.4);
+ ctx.save();
+ // Wide cinematic anamorphic light streaks.
+ ctx.globalCompositeOperation='screen';
+ for(let b=0;b<3;b++){
+  const y=h*(.18+b*.19)+Math.sin(t*.8+b*2.1)*h*.035;
+  const x=((local*(.7+b*.13)+b*.37)%1.5-.25)*w;
+  const beam=ctx.createLinearGradient(x-w*.32,y,x+w*.32,y+h*.08);
+  beam.addColorStop(0,'rgba(255,220,150,0)');
+  beam.addColorStop(.48,'rgba(255,218,148,'+(0.055+pulse*.045)+')');
+  beam.addColorStop(.52,'rgba(255,250,220,'+(0.11+pulse*.07)+')');
+  beam.addColorStop(1,'rgba(255,220,150,0)');
+  ctx.fillStyle=beam;ctx.save();ctx.translate(x,y);ctx.rotate(-.12);ctx.fillRect(-w*.36,-h*.012,w*.72,h*.024);ctx.restore();
+ }
+ // Floating golden particles with subtle trails; deterministic positions keep the render repeatable.
+ for(let p=0;p<34;p++){
+  const seed=p*127.1+index*19.7;
+  const px=((Math.sin(seed)*.5+.5)*w + t*(12+(p%5)*8))%w;
+  const py=((Math.cos(seed*1.7)*.5+.5)*h - t*(9+(p%7)*5)+h)%h;
+  const radius=1+(p%4)*.65,alpha=.16+.34*(.5+.5*Math.sin(t*2+p));
+  ctx.globalAlpha=alpha;ctx.fillStyle=p%6===0?'#fff2c7':'#e7bd70';
+  ctx.shadowColor='#f4c979';ctx.shadowBlur=8+(p%3)*5;
+  ctx.beginPath();ctx.arc(px,py,radius,0,Math.PI*2);ctx.fill();
+  if(p%5===0){ctx.globalAlpha=alpha*.55;ctx.fillRect(px-12,py-.6,24,.9);}
+ }
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+ // Lens flare blooms that glide across the product.
+ const flareX=w*(.12+.76*((local*.82+.13)%1));
+ const flareY=h*(.16+.2*Math.sin(t*1.15+index));
+ const bloom=ctx.createRadialGradient(flareX,flareY,1,flareX,flareY,w*.16);
+ bloom.addColorStop(0,'rgba(255,247,218,'+(.18+pulse*.12)+')');
+ bloom.addColorStop(.12,'rgba(255,214,133,.13)');
+ bloom.addColorStop(1,'rgba(255,190,90,0)');
+ ctx.fillStyle=bloom;ctx.fillRect(flareX-w*.16,flareY-w*.16,w*.32,w*.32);
+ // Four illuminated corner accents.
+ ctx.strokeStyle='rgba(255,224,164,'+(.55+pulse*.3)+')';ctx.lineWidth=Math.max(2,w*.006);
+ const inset=w*.045,len=w*.075;
+ [[inset,inset,1,1],[w-inset,inset,-1,1],[inset,h-inset,1,-1],[w-inset,h-inset,-1,-1]].forEach(([x,y,sx,sy])=>{
+  ctx.beginPath();ctx.moveTo(x+sx*len,y);ctx.lineTo(x,y);ctx.lineTo(x,y+sy*len);ctx.stroke();
+ });
+ // Soft cinematic halo behind the hero subject.
+ ctx.globalCompositeOperation='screen';
+ const halo=ctx.createRadialGradient(w*.5,h*.48,0,w*.5,h*.48,w*.58);
+ halo.addColorStop(0,'rgba(231,189,112,'+(.035+pulse*.025)+')');halo.addColorStop(1,'rgba(231,189,112,0)');
+ ctx.fillStyle=halo;ctx.fillRect(0,0,w,h);
+ ctx.restore();
  // A subtle animated progress line makes the five-part sequence feel intentional.
  ctx.fillStyle='rgba(255,255,255,.24)';ctx.fillRect(w*.075,h*.94,w*.85,3);ctx.fillStyle=accent;ctx.fillRect(w*.075,h*.94,w*.85*((index+local)/slots),3);
 }
