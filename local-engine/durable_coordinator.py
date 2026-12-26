@@ -601,6 +601,42 @@ class DurableCoordinator:
                        (self._clock(), task_id))
         return True
 
+    def job_status(self, job_id: str):
+        """Return a sanitized roll-up for one fan-out project; never expose local paths."""
+        if not isinstance(job_id, str) or not 1 <= len(job_id) <= 128:
+            raise ValueError("Invalid job id.")
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT task_id,task_type,model,status,attempts,result_digest,error,created_at,updated_at
+                   FROM tasks WHERE job_id=? ORDER BY created_at,task_id""",
+                (job_id,),
+            ).fetchall()
+        if not rows:
+            return None
+        counts = {}
+        for row in rows:
+            counts[row["status"]] = counts.get(row["status"], 0) + 1
+        total = len(rows)
+        complete = counts.get("complete", 0)
+        failed = counts.get("failed", 0) + counts.get("rejected", 0)
+        active = counts.get("leased", 0) + counts.get("awaiting_moderation", 0)
+        queued = counts.get("queued", 0)
+        status = ("complete" if complete == total else
+                  "failed" if failed and complete + failed == total else
+                  "running" if active or complete else "queued")
+        return {
+            "jobId": job_id, "status": status, "totalTasks": total,
+            "completedTasks": complete, "failedTasks": failed,
+            "activeTasks": active, "queuedTasks": queued,
+            "progressPercent": int((complete / total) * 100),
+            "tasks": [{
+                "taskId": row["task_id"], "taskType": row["task_type"],
+                "model": row["model"], "status": row["status"],
+                "attempts": row["attempts"], "resultSha256": row["result_digest"],
+                "error": row["error"], "updatedAt": row["updated_at"],
+            } for row in rows],
+        }
+
     def task_status(self, task_id: str):
         with self._connect() as db:
             row = db.execute("""SELECT task_id,job_id,status,attempts,result_digest,error
