@@ -601,6 +601,7 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
             ...scene.events.flatMap(event => [event.subject, event.action, event.interaction, event.soundCue])
           ])
         ].filter(Boolean).join("\n");
+        if (blocked(safetyText)) return json({ error: "AI-filmplanen stoppades av BEGAVO:s innehållskontroll." }, 422);
         const planVerdict = await moderateText(safetyText, env);
         if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, planVerdict.unavailable ? 503 : 422);
         return json({ plan, model: MODEL });
