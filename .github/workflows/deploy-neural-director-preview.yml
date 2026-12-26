@@ -99,7 +99,7 @@ jobs:
             console.log("PASS: explicit-content prompt blocked before any model call.");
           '
 
-      - name: Run real Cloudflare AI five-scene plan test
+      - name: Run real Cloudflare AI story-driven film plan test
         env:
           PREVIEW_URL: ${{ steps.deploy.outputs.url }}
         run: |
@@ -118,13 +118,13 @@ jobs:
           node -e '
             const r = require("/tmp/neural-director-plan.json");
             if (r.model !== "@cf/google/gemma-4-26b-a4b-it") throw new Error("Unexpected AI model");
-            if (!r.plan || !Array.isArray(r.plan.scenes) || r.plan.scenes.length !== 5) throw new Error("AI did not return exactly five scenes");
+            if (!r.plan || !Array.isArray(r.plan.scenes) || r.plan.scenes.length < 1 || r.plan.scenes.length > 24) throw new Error("AI did not return a valid story-driven sequence list");
             for (const [i, s] of r.plan.scenes.entries()) {
               for (const key of ["title","action","camera","sound","effects","transition","renderPrompt","negativePrompt"]) {
-                if (typeof s[key] !== "string" || !s[key].trim()) throw new Error("Scene " + (i+1) + " missing " + key);
+                if (typeof s[key] !== "string" || !s[key].trim()) throw new Error("Sequence " + (i+1) + " missing " + key);
               }
             }
-            console.log("PASS: real Cloudflare AI returned exactly five complete scenes.");
+            console.log("PASS: real Cloudflare AI returned " + r.plan.scenes.length + " complete story-driven sequences.");
             console.log("Film: " + r.plan.title);
             r.plan.scenes.forEach((s,i) => console.log((i+1) + ". " + s.title));
           '
