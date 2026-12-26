@@ -400,27 +400,30 @@ async function generateVideo(audioContext=null){
   if(localEngine){
    const localStatus=await localEngine.inspect();
    if(localStatus.canGenerate){
-    const sceneBrief=(lastPlanData.scenes||[]).map((scene,index)=>'Sekvens '+(index+1)+': '+String(scene.renderPrompt||scene.visualDescription||scene.action||scene.description||'').trim()).filter(Boolean).join('\n');
-    const localPrompt=(prompt+'\nFilmregi: '+String(lastPlanData.logline||'')+'\nKontinuitet: '+String(lastPlanData.continuity||'')+'\nRollista: '+JSON.stringify(lastPlanData.cast||[])+'\nSekvenser: '+sceneBrief).slice(0,1600);
-    statusEl.textContent='BEGAVO skickar filmregin till Wan på din egen dator. Nu skapas riktiga videobildrutor lokalt…';
-    setCreationProgress(70,'Genererar riktig AI-video','Wan2.1 körs lokalt. Första klippet är cirka fem sekunder.');
-    const job=await localEngine.createJob(localPrompt);
+    const scenes=Array.isArray(lastPlanData.scenes)?lastPlanData.scenes:[];
+    const continuity='Filmidé: '+String(prompt)+'; Regi: '+String(lastPlanData.logline||'')+'; Kontinuitet: '+String(lastPlanData.continuity||'')+'; Rollista: '+JSON.stringify(lastPlanData.cast||[]);
+    const shots=scenes.length?scenes.slice(0,localStatus.maxShots||8).map((scene,index)=>({label:'Sekvens '+(index+1),prompt:(continuity+'; Bildhandling: '+String(scene.renderPrompt||scene.visualDescription||scene.action||scene.description||'')).slice(0,1600)})):[{label:'Huvudsekvens',prompt:continuity.slice(0,1600)}];
+    statusEl.textContent='BEGAVO skapar '+shots.length+' riktiga AI-filmsekvenser på din egen dator…';
+    setCreationProgress(70,'Genererar riktig AI-film','Wan2.1 skapar filmsekvenserna en efter en och sammanfogar dem.');
+    const job=await localEngine.createJob(shots[0].prompt,{shots});
     const startedAt=Date.now();let jobState=null;
-    while(Date.now()-startedAt<30*60*1000){
+    while(Date.now()-startedAt<60*60*1000){
      jobState=await localEngine.getJob(job.jobId);
      if(jobState.status==='complete')break;
      if(jobState.status==='failed')throw new Error(jobState.error||'Den lokala AI-videogenereringen misslyckades.');
      const elapsed=Date.now()-startedAt;
-     setCreationProgress(Math.min(94,72+elapsed/(30*60*1000)*22),jobState.status==='moderating'?'Säkerhetskontrollerar varje bildruta':'Genererar video lokalt',jobState.status==='moderating'?'Ingen film lämnas ut innan samtliga bildrutor är godkända.':'Wan2.1 arbetar på din egen GPU.');
+     const shotLabel=jobState.currentShot&&jobState.totalShots?'Sekvens '+jobState.currentShot+' av '+jobState.totalShots:'Förbereder videon';
+     const progress=Math.min(95,70+(Number(jobState.progress)||0)*0.25);
+     setCreationProgress(progress,jobState.status==='moderating'?'Säkerhetskontrollerar varje bildruta':shotLabel,jobState.status==='moderating'?'Ingen film lämnas ut innan samtliga bildrutor är godkända.':'Wan2.1 arbetar lokalt. Förfluten tid: '+Math.floor(elapsed/60000)+' min.');
      await new Promise(resolve=>setTimeout(resolve,3000));
     }
-    if(!jobState||jobState.status!=='complete')throw new Error('Den lokala genereringen tog längre tid än 30 minuter och avbröts.');
+    if(!jobState||jobState.status!=='complete')throw new Error('Den lokala genereringen tog längre tid än 60 minuter och avbröts.');
     const localBlob=await localEngine.getVideo(job.jobId);
     if(!localBlob.size)throw new Error('Den lokala motorn returnerade en tom videofil.');
     const localUrl=URL.createObjectURL(localBlob);
     output.src=localUrl;output.hidden=false;download.href=localUrl;download.hidden=false;
     statusEl.textContent='Riktig AI-video skapad lokalt med Wan2.1. Alla bildrutor har passerat den lokala säkerhetskontrollen.';
-    setCreationProgress(100,'100 % – AI-videon är klar','En riktig AI-genererad videosekvens är färdigrenderad på din egen dator.');
+    setCreationProgress(100,'100 % – AI-videon är klar','En riktig AI-film med sammanfogade sekvenser är färdigrenderad på din egen dator.');
     output.scrollIntoView({behavior:'smooth',block:'center'});
     return;
    }
