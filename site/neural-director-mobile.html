@@ -21,7 +21,7 @@ button{font:700 16px system-ui;border:0;border-radius:12px;padding:14px;backgrou
 button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;flex:1}
 button:disabled{opacity:.55;cursor:wait}
 .status{min-height:24px;margin-top:12px;color:var(--muted);overflow-wrap:anywhere}
-a{color:var(--gold)}.small{font-size:13px}
+a{color:var(--gold)}.small{font-size:13px}.plan{margin-top:14px}.scene-card{padding:13px;margin-top:10px;border:1px solid var(--line);border-radius:12px;background:#0b1015}.scene-card h3{margin:0 0 7px;color:var(--gold);font-size:16px}.scene-card p{margin:6px 0;font-size:14px;white-space:pre-wrap}
 </style>
 </head>
 <body><main>
@@ -40,7 +40,9 @@ a{color:var(--gold)}.small{font-size:13px}
 <p class="small muted">Använd bara bilder och material som du har rätt att använda.</p>
 </section>
 <section class="panel">
-<button id="create" class="primary" type="button">✦ Skapa video</button>
+<button id="plan" type="button" disabled>✦ Skapa filmplan</button>
+<div id="planOutput" class="plan" hidden aria-live="polite"></div>
+<div class="actions"><button id="create" class="primary" type="button" disabled>✦ Skapa riktig AI-video</button></div>
 <div id="status" class="status" role="status" aria-live="polite">Redo när du är det.</div>
 <video id="output" controls playsinline hidden></video>
 <a id="download" hidden download="begavo-ai-video.mp4">Hämta videon</a>
@@ -49,18 +51,19 @@ a{color:var(--gold)}.small{font-size:13px}
 </main>
 <script>
 (()=>{
-const $=id=>document.getElementById(id);let recognition=null,objectUrl='',engineReady=false;
-$('create').disabled=true;
+const $=id=>document.getElementById(id);let recognition=null,objectUrl='',engineReady=false,planReady=false;
+$('create').disabled=true;$('plan').disabled=true;
 (async()=>{
  try{
   const r=await fetch('/api/neural-director/status',{cache:'no-store'});
   const s=await r.json();
   if(!r.ok)throw new Error();
-  if(s.ready){engineReady=true;$('create').disabled=false;$('status').textContent='Motorn är ansluten. Välj bild och beskriv din film.';}
-  else if(!s.moderationConfigured){$('status').textContent='Väntar på att BEGAVO:s automatiska säkerhetskontroll ansluts. Generering är låst tills dess.';}
-  else if(!s.videoEngineConfigured){$('status').textContent='Säkerhetskontrollen är ansluten. Gratis GPU-motor saknas ännu – ingen betald reservmotor används.';}
-  else{$('status').textContent='Motorn är inte redo ännu. Generering är låst.';}
- }catch{$('create').disabled=true;$('status').textContent='Kunde inte kontrollera motorstatus. Generering är låst tills servern har verifierats.';}
+  planReady=Boolean(s.moderationConfigured);$('plan').disabled=!planReady;
+  if(s.ready){engineReady=true;$('create').disabled=false;$('status').textContent='Filmregi och videogenerator är anslutna. Välj bild och beskriv din film.';}
+  else if(!s.moderationConfigured){$('status').textContent='Säkerhetskontrollen är inte ansluten. Filmplanering och videogenerering är låsta.';}
+  else if(!s.videoEngineConfigured){$('status').textContent='Filmregissören kan skapa en scenplan. Den riktiga videogeneratorn saknar ännu en ansluten GPU-motor.';}
+  else{$('status').textContent='GPU-motorn är inte redo ännu. Filmplanering kan fortfarande fungera.';}
+ }catch{$('create').disabled=true;$('plan').disabled=true;$('status').textContent='Kunde inte kontrollera motorstatus. AI-funktionerna är låsta tills servern har verifierats.';}
 })();
 const blocked=[/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,/\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,/\b(blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i];
 const isBlocked=s=>blocked.some(r=>r.test(s));
@@ -82,6 +85,34 @@ $('voice').addEventListener('click',()=>{
  $('voice').textContent='⏹ Stoppa';recognition.start();
 });
 $('clear').addEventListener('click',()=>{$('prompt').value='';$('image').value='';$('preview').hidden=true;$('preview').removeAttribute('src');if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl='';$('status').textContent='Rensat.';});
+$('plan').addEventListener('click',async()=>{
+ const file=$('image').files[0],prompt=$('prompt').value.trim(),button=$('plan'),status=$('status'),output=$('planOutput');
+ if(!planReady){status.textContent='Filmregissören är inte tillgänglig ännu.';return;}
+ if(!file&&!prompt){status.textContent='Ladda upp en bild eller beskriv din film först.';return;}
+ if(isBlocked(prompt)){status.textContent='BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.';return;}
+ button.disabled=true;output.hidden=true;output.replaceChildren();status.textContent='BEGAVO regisserar filmen och bygger scenerna…';
+ try{
+  let imageDataUrl='';
+  if(file) imageDataUrl=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=()=>reject(new Error('Bilden kunde inte läsas.'));r.readAsDataURL(file);});
+  const response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt,imageDataUrl}),cache:'no-store'});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data?.plan)throw new Error(data?.error||'Filmplanen kunde inte skapas.');
+  const plan=data.plan;
+  const heading=document.createElement('h2');heading.textContent=plan.title||'Filmplan';output.append(heading);
+  if(plan.logline){const intro=document.createElement('p');intro.textContent=plan.logline;output.append(intro);}
+  if(plan.style){const style=document.createElement('p');style.textContent='Filmstil: '+plan.style;output.append(style);}
+  (plan.scenes||[]).forEach((scene,index)=>{
+   const card=document.createElement('article');card.className='scene-card';
+   const title=document.createElement('h3');title.textContent='Scen '+(index+1)+': '+(scene.title||'');card.append(title);
+   for(const [label,value] of [['Handling',scene.action],['Kamera',scene.camera],['Ljud',scene.sound],['Effekter',scene.effects],['Övergång',scene.transition]]){
+    if(!value)continue;const p=document.createElement('p');const strong=document.createElement('strong');strong.textContent=label+': ';p.append(strong,document.createTextNode(value));card.append(p);
+   }
+   output.append(card);
+  });
+  output.hidden=false;status.textContent='Filmplanen är klar. Detta är regiarbetet – riktig AI-video kräver att GPU-motorn är ansluten.';
+ }catch(e){status.textContent=e.message||'Filmplanen kunde inte skapas.';}
+ finally{button.disabled=!planReady;}
+});
 $('create').addEventListener('click',async()=>{
  const file=$('image').files[0],prompt=$('prompt').value.trim(),button=$('create'),status=$('status'),video=$('output'),download=$('download');
  if(!engineReady){status.textContent='Videomotorn är inte ansluten ännu. Ingen video kan renderas och ingen betald reservtjänst används.';return;}
