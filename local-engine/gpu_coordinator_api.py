@@ -172,6 +172,7 @@ def make_handler(coordinator: DurableCoordinator, limiter=None, admin_token=None
                         zone=data.get("zone", "terrestrial"),
                         latency_ms=data.get("latencyMs", 100),
                         bandwidth_mbps=data.get("bandwidthMbps", 100),
+                        capabilities=data.get("capabilities"),
                     )
                     self._send(201, {**result, "workerToken": token})
                     return
