@@ -74,6 +74,21 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual({first["gpuIndex"], second["gpuIndex"]}, {0, 1})
         self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
 
+    def test_scheduler_skips_busy_gpu_and_uses_idle_device(self):
+        task_id = self.coordinator.enqueue(
+            job_id="mixed", task_type="video_shot", model="Wan2.1-T2V-1.3B",
+            input_ref="opaque_mixed", input_digest="3" * 64, required_vram_gib=6)
+        devices = [
+            {"gpuIndex": 0, "gpuUtilization": 97, "freeVramGiB": 20, "temperatureC": 65, "powerW": 150},
+            {"gpuIndex": 1, "gpuUtilization": 30, "freeVramGiB": 12, "temperatureC": 60, "powerW": 140},
+        ]
+        self.coordinator.heartbeat(self.worker["workerId"], self.token,
+            gpu_utilization=30, free_vram_gib=12, temperature_c=60, power_w=140,
+            telemetry_available=True, gpu_devices=devices)
+        lease = self.coordinator.lease(self.worker["workerId"], self.token)
+        self.assertEqual(lease["taskId"], task_id)
+        self.assertEqual(lease["gpuIndex"], 1)
+
     def test_missing_gpu_telemetry_fails_closed(self):
         task_id = self.coordinator.enqueue(
             job_id="no-telemetry", task_type="video_shot", model="Wan2.1-T2V-1.3B",
