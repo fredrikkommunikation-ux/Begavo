@@ -102,7 +102,7 @@ function drawSlots(){
   const file=selectedImages[Math.min(i,selectedImages.length-1)];
   const card=document.createElement('div');card.className='scene';
   const img=document.createElement('img');img.alt='Förhandsvisning scen '+(i+1);
-  if(file){const url=URL.createObjectURL(file);objectUrls.push(url);img.onload=()=>{if(i===0)status.textContent=selectedImages.length+' bild(er) inlästa och redo.';};img.onerror=()=>{status.textContent='Bilden '+file.name+' kunde inte visas. Prova att spara den som JPG eller PNG.';};img.src=url;}
+  if(file){img.alt='Laddar bild '+file.name;const reader=new FileReader();reader.onload=()=>{img.onload=()=>{if(i===0)status.textContent=selectedImages.length+' bild(er) visas i scenerna.';};img.onerror=()=>{status.textContent='Bilden '+file.name+' kunde inte avkodas. Prova JPG eller PNG.';};img.src=reader.result;};reader.onerror=()=>{status.textContent='Kunde inte läsa '+file.name+'. Välj bilden igen.';};reader.readAsDataURL(file);}
   else img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 320"%3E%3Crect width="240" height="320" fill="%23131a21"/%3E%3Ctext x="120" y="165" text-anchor="middle" fill="%23808b96" font-size="22"%3EScen '+(i+1)+'%3C/text%3E%3C/svg%3E';
   const caption=document.createElement('div');caption.textContent='SCEN '+(i+1)+(file&&i>=selectedImages.length?' · återanvänd':'');
   card.append(img,caption);grid.append(card);
