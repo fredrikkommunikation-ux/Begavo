@@ -62,7 +62,11 @@ class DurableCoordinator:
                     models_json TEXT NOT NULL, tasks_json TEXT NOT NULL,
                     zone TEXT NOT NULL, latency_ms REAL NOT NULL,
                     bandwidth_mbps REAL NOT NULL, last_seen REAL NOT NULL,
-                    enabled INTEGER NOT NULL DEFAULT 1
+                    enabled INTEGER NOT NULL DEFAULT 1,
+                    gpu_utilization REAL NOT NULL DEFAULT 0,
+                    free_vram_gib REAL NOT NULL DEFAULT 0,
+                    temperature_c REAL NOT NULL DEFAULT 0,
+                    power_w REAL NOT NULL DEFAULT 0
                 );
                 CREATE TABLE IF NOT EXISTS tasks (
                     task_id TEXT PRIMARY KEY, job_id TEXT NOT NULL,
@@ -80,6 +84,16 @@ class DurableCoordinator:
                 CREATE INDEX IF NOT EXISTS task_worker_idx
                     ON tasks(worker_id, status);
             """)
+            # Backward-compatible migration for existing volunteer registries.
+            columns = {row[1] for row in db.execute("PRAGMA table_info(workers)")}
+            for name, declaration in (
+                ("gpu_utilization", "REAL NOT NULL DEFAULT 0"),
+                ("free_vram_gib", "REAL NOT NULL DEFAULT 0"),
+                ("temperature_c", "REAL NOT NULL DEFAULT 0"),
+                ("power_w", "REAL NOT NULL DEFAULT 0"),
+            ):
+                if name not in columns:
+                    db.execute(f"ALTER TABLE workers ADD COLUMN {name} {declaration}")
 
     @staticmethod
     def _hash(value: str) -> str:
@@ -129,7 +143,9 @@ class DurableCoordinator:
         return row
 
     def heartbeat(self, worker_id: str, token: str, *,
-                  latency_ms: float | None = None, bandwidth_mbps: float | None = None):
+                  latency_ms: float | None = None, bandwidth_mbps: float | None = None,
+                  gpu_utilization: float | None = None, free_vram_gib: float | None = None,
+                  temperature_c: float | None = None, power_w: float | None = None):
         with self._connect() as db:
             worker = self._worker(db, worker_id, token)
             latency = worker["latency_ms"] if latency_ms is None else latency_ms
@@ -138,8 +154,24 @@ class DurableCoordinator:
                 raise ValueError("Invalid latency.")
             if not isinstance(bandwidth, (int, float)) or not 0 < bandwidth <= 10_000_000:
                 raise ValueError("Invalid bandwidth.")
-            db.execute("UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=? WHERE worker_id=?",
-                       (self._clock(), float(latency), float(bandwidth), worker_id))
+            telemetry = {
+                "gpu_utilization": (gpu_utilization, 0, 100),
+                "free_vram_gib": (free_vram_gib, 0, 4096),
+                "temperature_c": (temperature_c, 0, 120),
+                "power_w": (power_w, 0, 10000),
+            }
+            current = {}
+            for name, (value, minimum, maximum) in telemetry.items():
+                if value is None:
+                    current[name] = worker[name]
+                    continue
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not minimum <= value <= maximum:
+                    raise ValueError("Invalid GPU telemetry: " + name)
+                current[name] = float(value)
+            db.execute("""UPDATE workers SET last_seen=?,latency_ms=?,bandwidth_mbps=?,
+                gpu_utilization=?,free_vram_gib=?,temperature_c=?,power_w=? WHERE worker_id=?""",
+                (self._clock(), float(latency), float(bandwidth), current["gpu_utilization"],
+                 current["free_vram_gib"], current["temperature_c"], current["power_w"], worker_id))
         return True
 
     def enqueue(self, *, job_id: str, task_type: str, model: str,
@@ -177,6 +209,9 @@ class DurableCoordinator:
             self._reap_expired_leases(db, now)
             if now - worker["last_seen"] > 90:
                 return None
+            # Avoid starting another workload when the GPU is saturated or hot.
+            if worker["gpu_utilization"] >= 95 or worker["temperature_c"] >= 85:
+                return None
             active = db.execute("SELECT 1 FROM tasks WHERE worker_id=? AND status='leased' AND lease_until>? LIMIT 1",
                                 (worker_id, now)).fetchone()
             if active:
@@ -184,7 +219,8 @@ class DurableCoordinator:
             models, tasks = set(json.loads(worker["models_json"])), set(json.loads(worker["tasks_json"]))
             rows = db.execute("SELECT * FROM tasks WHERE status='queued' ORDER BY created_at LIMIT 100").fetchall()
             for task in rows:
-                if task["model"] not in models or task["task_type"] not in tasks or worker["vram_gib"] < task["required_vram"]:
+                available_vram = worker["free_vram_gib"] or worker["vram_gib"]
+                if task["model"] not in models or task["task_type"] not in tasks or available_vram < task["required_vram"]:
                     continue
                 if task["network_policy"] == "low_latency" and (
                         worker["zone"] == "orbital" or worker["latency_ms"] > 150):
