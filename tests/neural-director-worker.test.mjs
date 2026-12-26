@@ -332,6 +332,51 @@ test("image-to-storyboard plan moderates the image, prompt and generated scenes"
   assert.equal(calls.filter(call => call.model === "@cf/google/gemma-4-26b-a4b-it").length, 1);
 });
 
+test("image-to-storyboard retries a transient model failure and still returns exactly five scenes", async () => {
+  let directorCalls = 0;
+  const scenes = Array.from({ length: 5 }, (_, index) => ({
+    title: "Scen " + (index + 1),
+    durationSeconds: 4,
+    action: "En sammanhängande säker filmhändelse utvecklas.",
+    camera: "Kameran följer motivet.",
+    sound: "Naturligt filmljud.",
+    voiceover: "",
+    dialogue: "",
+    lyricLine: "",
+    events: [],
+    effects: "",
+    transition: "Mjuk klippning.",
+    renderPrompt: "A coherent cinematic scene with consistent subjects.",
+    negativePrompt: "No flicker or morphing."
+  }));
+  const plan = {
+    title: "Fem scener",
+    logline: "En sammanhängande kortfilm.",
+    style: "Filmisk realism.",
+    continuity: "Samma motiv genom hela filmen.",
+    language: "sv-SE",
+    totalDurationSeconds: 20,
+    scenes
+  };
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ prompt: "Skapa en kort film om ett flygplan som landar i regn." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model) {
+      if (model === "@cf/cloudflare/clef-2") return { answers: { unsafe: 0.0001 } };
+      directorCalls++;
+      if (directorCalls === 1) throw new Error("temporary model overload");
+      return { choices: [{ message: { content: JSON.stringify(plan) } }] };
+    } }
+  });
+  const body = await response.json();
+  assert.equal(response.status, 200, JSON.stringify(body));
+  assert.equal(body.plan.scenes.length, 5);
+  assert.equal(directorCalls, 2);
+});
+
 test("image-to-storyboard rejects any AI response that is not exactly five scenes", async () => {
   for (const sceneCount of [4, 6]) {
     const invalidPlan = {
