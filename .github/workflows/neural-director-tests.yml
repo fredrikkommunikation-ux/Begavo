@@ -79,6 +79,10 @@ jobs:
         run: node --check site/neural-motion-engine.js
       - name: Test BEGAVO free motion engine
         run: node --test tests/neural-motion-engine.test.cjs
+      - name: Parse-check free scene timeline engine
+        run: node --check site/neural-scene-engine.js
+      - name: Run free scene timeline tests
+        run: node --test tests/neural-scene-engine.test.cjs
       - name: Parse-check articulated character motion rig
         run: node --check site/neural-character-motion.js
       - name: Test articulated character motion rig
@@ -102,10 +106,3 @@ jobs:
           node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\
 '));"
           node --check /tmp/neural-director-inline.js
-
-# Re-run validation after unified multi-image and audio upload wiring.
-# Triggered validation run on 2026-12-26; production remains untouched.      - name: Parse-check free scene timeline engine
-        run: node --check site/neural-scene-engine.js
-      - name: Run free scene timeline tests
-        run: node --test tests/neural-scene-engine.test.cjs
-
