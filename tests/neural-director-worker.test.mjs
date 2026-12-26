@@ -429,6 +429,7 @@ test("AI director accepts a story-driven film with three sequences and no five-s
     dialogue: "",
     lyricLine: "",
     events: [{ subject: "Huvudpersonen", action: "går framåt", startSeconds: 0, durationSeconds: 3 }],
+    motionTracks: [{ subjectId: "hero-1", subject: "Huvudpersonen", action: "går och ler", startSeconds: 1, durationSeconds: 2, bodyLanguage: "avslappnade axlar", facialExpression: "litet leende", handAction: "vinkar", gaze: "mot kameran", intensity: 0.6 }],
     effects: "",
     transition: "Naturlig klippning.",
     renderPrompt: "A photorealistic continuous film sequence with consistent character and environment.",
@@ -441,6 +442,7 @@ test("AI director accepts a story-driven film with three sequences and no five-s
     continuity: "Samma huvudperson genom hela filmen.",
     language: "sv-SE",
     totalDurationSeconds: 16,
+    cast: [{ id: "hero-1", role: "Huvudperson", appearance: "Kort mörkt hår", wardrobe: "Mörk jacka", voiceProfile: "Lugn svensk röst", continuityAnchor: "Samma ansikte och kläder i alla sekvenser" }],
     scenes: sequences
   };
   const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/plan", {
@@ -460,6 +462,9 @@ test("AI director accepts a story-driven film with three sequences and no five-s
   assert.equal(body.plan.totalDurationSeconds, 16);
   assert.equal(body.plan.scenes[1].durationSeconds, 8);
   assert.equal(body.plan.scenes[0].events[0].subject, "Huvudpersonen");
+  assert.equal(body.plan.cast[0].id, "hero-1");
+  assert.equal(body.plan.scenes[0].motionTracks[0].subjectId, "hero-1");
+  assert.equal(body.plan.scenes[0].motionTracks[0].handAction, "vinkar");
 });
 
 test("image-to-storyboard blocks sexual prompts before calling AI", async () => {
