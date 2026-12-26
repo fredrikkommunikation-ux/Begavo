@@ -7,7 +7,7 @@
  const TIMEOUT_MS=1800;
  const blocked=/\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit|naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell handling|blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i;
  const clampText=value=>String(value||'').trim().slice(0,1600);
- const normalizeShots=shots=>Array.isArray(shots)?shots.slice(0,8).map((shot,index)=>({label:String(shot?.label||'Sekvens '+(index+1)).slice(0,80),prompt:clampText(shot?.prompt)})):null;
+ const normalizeShots=shots=>Array.isArray(shots)?shots.map((shot,index)=>({label:String(shot?.label||'Sekvens '+(index+1)).slice(0,80),prompt:clampText(shot?.prompt)})):null;
  async function request(path,options={}){
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),options.timeout||TIMEOUT_MS);
