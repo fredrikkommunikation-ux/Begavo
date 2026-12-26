@@ -81,6 +81,18 @@ jobs:
         run: node --check site/neural-film-compositor.js
       - name: Test local film compositor
         run: node --test tests/neural-film-compositor.test.cjs
+      - name: Parse-check local AI video engine bridge
+        run: node --check site/neural-local-video-engine.js
+      - name: Test local AI video engine bridge
+        run: node --test tests/neural-local-video-engine.test.cjs
+      - name: Set up Python for local video companion checks
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Parse-check local Wan video companion
+        run: python -m py_compile local-engine/server.py
+      - name: Test local Wan video companion safety gates
+        run: python -m unittest tests/test_local_video_server.py
       - name: Parse-check BEGAVO Video Studio editor
         run: node --check site/begavo-video.js
       - name: Extract and parse-check Neural Director browser script
