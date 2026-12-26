@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/neural-director-*"
+      - "feat/neural-*"
     paths:
       - "site/begavo-neural-director.js"
       - "site/neural-video-engine.js"
