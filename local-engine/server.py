@@ -131,6 +131,9 @@ class Handler(BaseHTTPRequestHandler):
   if not safe_prompt(prompt): return self.send_payload(422,{"error":"BEGAVO blockerar pornografiskt och sexuellt explicit innehåll före AI-generering."})
   status=runtime_status()
   if not status["canGenerate"]: return self.send_payload(503,{"error":status["reason"],"canGenerate":False})
+  with JOBS_LOCK:
+   active=any(job.get("status") in {"queued","generating","moderating"} for job in JOBS.values())
+  if active: return self.send_payload(429,{"error":"En lokal videogenerering pågår redan. Vänta tills den är klar."})
   seed=data.get("seed",-1)
   if not isinstance(seed,int) or seed< -1 or seed>2**31-1: return self.send_payload(400,{"error":"Invalid seed."})
   job_id=str(uuid.uuid4())
