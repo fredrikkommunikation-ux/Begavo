@@ -228,7 +228,7 @@ async function makePlan(){
   for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
   const fullPrompt=prompt;
   if(audioFiles.length)status.textContent='Ljudfilerna finns med i projektet. AI-regissören analyserar text och bilder; ljudanalys aktiveras först när den kan garanteras kostnadsfri.';
-  setCreationProgress(24,'Säkerhetskontroll','Kontrollerar instruktionen och uppladdade bilder före AI-anropet.');await requireModeration({kind:'director-input',prompt:fullPrompt,imageDataUrls});setCreationProgress(32,'AI-regissören planerar','Skapar berättelsen och de fem scenerna.');
+  setCreationProgress(30,'Säkerhetskontroll','Förbereder en säker förfrågan till BEGAVO:s AI-regissör.');setCreationProgress(34,'AI-regissören planerar','Servern säkerhetskontrollerar materialet före AI-anropet och skapar sedan fem scener.');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
   let response, payload;
