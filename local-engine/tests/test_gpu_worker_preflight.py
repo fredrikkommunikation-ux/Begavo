@@ -26,9 +26,10 @@ class GpuWorkerPreflightTests(unittest.TestCase):
         class Result:
             stdout = "not,a,gpu,row\n"
 
-        report = preflight.check_nvidia_smi(
-            runner=lambda *args, **kwargs: Result()
-        )
+        with patch.object(preflight.shutil, "which", return_value="/usr/bin/nvidia-smi"):
+            report = preflight.check_nvidia_smi(
+                runner=lambda *args, **kwargs: Result()
+            )
         self.assertFalse(report["ok"])
         self.assertEqual(report["devices"], [])
 
