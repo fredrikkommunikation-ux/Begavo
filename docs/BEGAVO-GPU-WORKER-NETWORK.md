@@ -54,3 +54,8 @@ Only BEGAVO-owned, explicitly volunteered, or donated GPU hosts may enroll. No s
 - Treat worker output as untrusted. Verify artifact digest, decode safely, scan every frame/audio track and fail closed on any scan error.
 - Keep prompt moderation before inference and final-output checks before publishing.
 - No manual review queue: failed automatic checks exclude the output.
+
+
+## GPU-free CPU motion fallback
+
+`local-engine/cpu_motion_renderer.py` adds a deterministic local editing path for a still image. It uses FFmpeg/libx264 to create a short 720p pan/zoom clip on CPU, without CUDA, NVIDIA, a remote API, or a generative model. The input is a local regular file, duration and motion presets are bounded, the command runs without a shell, and the finished MP4 must pass the injected full-frame safety scanner before it is moved into the output directory. This is a practical fallback/editing primitive, not AI-generated new scene content and not yet wired into Studio or the distributed job queue. If FFmpeg is unavailable or scanning fails, it fails closed.
