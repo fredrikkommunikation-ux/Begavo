@@ -326,7 +326,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   ctx.font='800 25px system-ui, sans-serif';ctx.fillStyle='#f2c56f';
   ctx.fillText(title.slice(0,54),42,boxY+17,canvas.width-84);
   ctx.font='500 17px system-ui, sans-serif';ctx.fillStyle='#ffffff';
-  const words=action.split(/\\s+/);let line='',lines=[],maxWidth=canvas.width-84;
+  const words=action.split(/\s+/);let line='',lines=[],maxWidth=canvas.width-84;
   for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;if(lines.length===2)break;}
   if(line&&lines.length<3)lines.push(line);
   lines.slice(0,3).forEach((value,index)=>ctx.fillText(value,42,boxY+55+index*22,maxWidth));
