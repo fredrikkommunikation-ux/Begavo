@@ -164,36 +164,46 @@ function parsePlan(raw) {
     throw new Error("AI must return between one and twenty-four story-driven sequences");
   }
   const clean = (value, max) => String(value ?? "").trim().slice(0, max);
-  return {
-    title: clean(parsed.title || "Din film", 120),
-    style: clean(parsed.style, 1000),
-    logline: clean(parsed.logline, 1000),
-    continuity: clean(parsed.continuity, 1600),
-    language: clean(parsed.language || "sv-SE", 24),
-    totalDurationSeconds: Math.max(3, Math.min(600, Number(parsed.totalDurationSeconds) || 30)),
-    scenes: parsed.scenes.map((scene, index) => ({
+  const scenes = parsed.scenes.map((scene, index) => {
+    const durationSeconds = Math.max(1, Math.min(60, Number(scene.durationSeconds) || 5));
+    const events = (Array.isArray(scene.events) ? scene.events : []).slice(0, 12).map((event, eventIndex) => {
+      const startSeconds = Math.max(0, Math.min(durationSeconds - 0.1, Number(event.startSeconds) || 0));
+      return {
+        id: clean(event.id || `event-${eventIndex + 1}`, 48),
+        subject: clean(event.subject, 100),
+        action: clean(event.action, 240),
+        startSeconds,
+        durationSeconds: Math.max(0.1, Math.min(durationSeconds - startSeconds, Number(event.durationSeconds) || (durationSeconds - startSeconds))),
+        interaction: clean(event.interaction, 180),
+        soundCue: clean(event.soundCue, 180)
+      };
+    }).filter(event => event.subject && event.action);
+    return {
       title: clean(scene.title || `Sekvens ${index + 1}`, 160),
-      durationSeconds: Math.max(1, Math.min(60, Number(scene.durationSeconds) || 5)),
+      durationSeconds,
       action: clean(scene.action, 1400),
       camera: clean(scene.camera, 700),
       sound: clean(scene.sound, 700),
       voiceover: clean(scene.voiceover, 900),
       dialogue: clean(scene.dialogue, 900),
       lyricLine: clean(scene.lyricLine, 180),
-      events: (Array.isArray(scene.events) ? scene.events : []).slice(0, 12).map((event, eventIndex) => ({
-        id: clean(event.id || `event-${eventIndex + 1}`, 48),
-        subject: clean(event.subject, 100),
-        action: clean(event.action, 240),
-        startSeconds: Math.max(0, Math.min(60, Number(event.startSeconds) || 0)),
-        durationSeconds: Math.max(0.1, Math.min(60, Number(event.durationSeconds) || 5)),
-        interaction: clean(event.interaction, 180),
-        soundCue: clean(event.soundCue, 180)
-      })).filter(event => event.subject && event.action),
+      events,
       effects: clean(scene.effects, 700),
       transition: clean(scene.transition, 500),
       renderPrompt: clean(scene.renderPrompt, 2400),
       negativePrompt: clean(scene.negativePrompt, 900)
-    }))
+    };
+  });
+  const totalDurationSeconds = scenes.reduce((sum, scene) => sum + scene.durationSeconds, 0);
+  if (totalDurationSeconds > 600) throw new Error("Film duration exceeds the ten-minute planning limit");
+  return {
+    title: clean(parsed.title || "Din film", 120),
+    style: clean(parsed.style, 1000),
+    logline: clean(parsed.logline, 1000),
+    continuity: clean(parsed.continuity, 1600),
+    language: clean(parsed.language || "sv-SE", 24),
+    totalDurationSeconds,
+    scenes
   };
 }
 
