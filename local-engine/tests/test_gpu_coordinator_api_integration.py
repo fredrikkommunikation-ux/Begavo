@@ -360,6 +360,82 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         self.assertEqual(reported_names, {"Test GPU", "Second GPU", "Third GPU"})
         self.assertNotIn("workerToken", raw.decode("utf-8"))
 
+    def test_three_independent_nodes_share_work_over_authenticated_http(self):
+        self.enroll()
+        workers = [self.worker_headers()]
+        for gpu_name in ("Second HTTP GPU", "Third HTTP GPU"):
+            status, raw = self.request("/v1/gpu/enroll", body={
+                "enrollmentSecret": "test-enrollment-secret-" + "x" * 24,
+                "operatorConsent": True,
+                "gpuName": gpu_name,
+                "vramGiB": 24,
+                "models": ["test-model"],
+                "tasks": ["video_shot"],
+            })
+            self.assertEqual(status, 201, raw)
+            enrolled = json.loads(raw)
+            workers.append({
+                "X-BEGAVO-Worker": enrolled["workerId"],
+                "Authorization": "Bearer " + enrolled["workerToken"],
+            })
+
+        telemetry = {
+            "gpuTelemetryAvailable": True, "gpuIndex": 0,
+            "gpuUtilization": 8, "freeVramGiB": 20,
+            "temperatureC": 54, "powerW": 88,
+        }
+        for headers in workers:
+            status, raw = self.request("/v1/gpu/heartbeat", body=telemetry, headers=headers)
+            self.assertEqual(status, 200, raw)
+
+        job = {
+            "jobId": "three-node-http-fanout",
+            "tasks": [
+                {"taskType": "video_shot", "model": "test-model",
+                 "inputRef": "shot_" + str(index), "inputDigest": str(index) * 64}
+                for index in (1, 2, 3)
+            ],
+        }
+        status, raw = self.request(
+            "/v1/admin/jobs", body=job,
+            headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
+        )
+        self.assertEqual(status, 202, raw)
+        created = json.loads(raw)
+        self.assertEqual(created["queued"], 3)
+
+        barrier = threading.Barrier(3)
+        results, failures = [], []
+
+        def claim(headers):
+            try:
+                barrier.wait(timeout=3)
+                code, response = self.request("/v1/gpu/lease", body=b"{}", headers=headers)
+                results.append((code, json.loads(response)))
+            except Exception as exc:
+                failures.append(exc)
+
+        threads = [threading.Thread(target=claim, args=(headers,)) for headers in workers]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(timeout=5)
+
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(failures, [])
+        self.assertEqual([code for code, _ in results], [200, 200, 200])
+        leases = [body["task"] for _, body in results]
+        self.assertTrue(all(task is not None for task in leases))
+        self.assertEqual(len({task["taskId"] for task in leases}), 3)
+        self.assertEqual(
+            {self.coordinator.task_status(task["taskId"])["status"] for task in leases},
+            {"leased"},
+        )
+        self.assertEqual(
+            {self.coordinator.task_status(task["taskId"])["job_id"] for task in leases},
+            {"three-node-http-fanout"},
+        )
+
     def test_invalid_worker_token_is_rejected(self):
         self.enroll()
         status, _ = self.request(
