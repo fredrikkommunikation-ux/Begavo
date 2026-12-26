@@ -252,6 +252,56 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(renewed, now[0] + 30)
         self.assertIsNone(coordinator.renew_lease(worker["workerId"], token, "0" * 36))
 
+    def test_stale_worker_heartbeat_cannot_receive_new_work(self):
+        now = [3000.0]
+        coordinator = DurableCoordinator(
+            self.root / "stale.sqlite3", enrollment_secret="s" * 40,
+            output_dir=self.root / "stale-output", clock=lambda: now[0],
+            lease_seconds=30,
+        )
+        worker, token = coordinator.enroll(
+            supplied_secret="s" * 40, operator_consent=True, gpu_name="GPU",
+            vram_gib=24, models=["m"], tasks=["video_shot"])
+        task_id = coordinator.enqueue(
+            job_id="stale", task_type="video_shot", model="m",
+            input_ref="opaque_stale", input_digest="c" * 64)
+        coordinator.heartbeat(worker["workerId"], token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        now[0] += 91
+        self.assertIsNone(coordinator.lease(worker["workerId"], token))
+        self.assertEqual(coordinator.task_status(task_id)["status"], "queued")
+
+    def test_task_fails_after_three_expired_worker_leases(self):
+        now = [4000.0]
+        coordinator = DurableCoordinator(
+            self.root / "retry-limit.sqlite3", enrollment_secret="r" * 40,
+            output_dir=self.root / "retry-limit-output", clock=lambda: now[0],
+            lease_seconds=30,
+        )
+        worker, token = coordinator.enroll(
+            supplied_secret="r" * 40, operator_consent=True, gpu_name="GPU",
+            vram_gib=24, models=["m"], tasks=["video_shot"])
+        task_id = coordinator.enqueue(
+            job_id="retry-limit", task_type="video_shot", model="m",
+            input_ref="opaque_retry", input_digest="d" * 64)
+        for expected_attempt in (1, 2, 3):
+            coordinator.heartbeat(worker["workerId"], token,
+                gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+                power_w=100, telemetry_available=True)
+            lease = coordinator.lease(worker["workerId"], token)
+            self.assertEqual(lease["taskId"], task_id)
+            self.assertEqual(lease["attempt"], expected_attempt)
+            now[0] += 31
+        coordinator.heartbeat(worker["workerId"], token,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60,
+            power_w=100, telemetry_available=True)
+        self.assertIsNone(coordinator.lease(worker["workerId"], token))
+        status = coordinator.task_status(task_id)
+        self.assertEqual(status["status"], "failed")
+        self.assertEqual(status["attempts"], 3)
+        self.assertEqual(status["error"], "Lease expired; retry limit reached")
+
     def test_revocation_prevents_future_leases(self):
         self.assertTrue(self.coordinator.revoke_worker(self.worker["workerId"]))
         with self.assertRaises(PermissionError):
