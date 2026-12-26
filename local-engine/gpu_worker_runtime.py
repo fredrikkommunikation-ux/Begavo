@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from typing import Callable
 
-from gpu_worker import WorkerError, _request
+from gpu_worker import NoRedirect, WorkerError, _request, validate_base_url
 from worker_model_adapter import AdapterError, LocalWanAdapter
 
 MAX_UPLOAD_BYTES = 512 * 1024 * 1024
@@ -27,6 +27,7 @@ def upload_result(base_url: str, credentials: dict[str, str], task_id: str,
     import urllib.error
     import urllib.request
 
+    base_url = validate_base_url(base_url)
     if not isinstance(task_id, str) or not re.fullmatch(r"[a-f0-9-]{36}", task_id):
         raise WorkerError("Task identifier is invalid.")
     file_path = Path(path)
@@ -52,7 +53,7 @@ def upload_result(base_url: str, credentials: dict[str, str], task_id: str,
         base_url.rstrip("/") + "/v1/gpu/tasks/" + task_id + "/result",
         data=body, headers=headers, method="POST",
     )
-    opener = opener or urllib.request.build_opener()
+    opener = opener or urllib.request.build_opener(NoRedirect)
     try:
         with opener.open(request, timeout=60) as response:
             value = json.loads(response.read(64 * 1024 + 1).decode("utf-8"))
