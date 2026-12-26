@@ -171,7 +171,11 @@ class DurableCoordinatorTests(unittest.TestCase):
         orbital, orbital_token = self.coordinator.enroll(
             supplied_secret="x" * 40, operator_consent=True, gpu_name="Orbital GPU",
             vram_gib=24, models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
-            zone="orbital", latency_ms=900)
+            zone="orbital", latency_ms=900,
+            capabilities={
+                "version": 1, "deviceKind": "gpu", "backend": "cuda",
+                "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+            })
         self.coordinator.enqueue(
             job_id="any-policy", task_type="video_shot", model="Wan2.1-T2V-1.3B",
             input_ref="opaque_orbital_any", input_digest="7" * 64,
