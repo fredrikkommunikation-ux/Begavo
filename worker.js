@@ -59,6 +59,18 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
       return { approved: probability <= MAX_UNSAFE_PROBABILITY, unavailable: false, provider: "cloudflare-workers-ai", model: model.selector, unsafeProbability: probability };
     } catch (error) {
       lastError = error;
+      const message = String(error?.message || "");
+      // Both moderation models consume the same account-wide daily quota.
+      // Do not make a second doomed request when Cloudflare reports exhaustion.
+      if (/4006|3036|daily free allocation|10,000 neurons|quota exhausted/i.test(message)) {
+        console.error("[BEGAVO moderation] Daily Workers AI allocation exhausted");
+        return {
+          approved: false,
+          unavailable: true,
+          reason: "daily_quota_exhausted",
+          detail: "Cloudflares kostnadsfria AI-kvot på 10 000 Neurons är förbrukad."
+        };
+      }
       console.error("[BEGAVO moderation] Model request failed", {
         model: model.selector,
         name: String(error?.name || "Error").slice(0, 80),
@@ -233,9 +245,11 @@ export default {
         const verdict = await moderateDirectorInput(prompt, imageDataUrl, env);
         if (!verdict.approved) {
           return json({
-            error: verdict.unavailable
-              ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
-              : "Materialet kunde inte godkännas av säkerhetskontrollen.",
+            error: verdict.reason === "daily_quota_exhausted"
+              ? "Dagens kostnadsfria AI-kvot är förbrukad. AI-regissören kan inte svara förrän Cloudflares kvot återställs. Inget material släpps igenom."
+              : verdict.unavailable
+                ? "Säkerhetskontrollen är inte ansluten eller svarade inte. Inget material släpps igenom."
+                : "Materialet kunde inte godkännas av säkerhetskontrollen.",
             diagnostic: verdict.reason || null,
             diagnosticDetail: verdict.detail || null,
             approved: false
