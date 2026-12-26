@@ -202,7 +202,7 @@ async function makePlan(){
  const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
  const imageFile=imageFiles[0]||null;
- if(!prompt&&!imageFiles.length&&!audioFiles.length){status.textContent='Börja med att ladda upp material eller skriv/prata in din idé.';return;}
+ if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
  if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
@@ -210,16 +210,8 @@ async function makePlan(){
  try{
   const imageDataUrls=[];
   for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
-  let audioTranscript='';
-  for(let i=0;i<audioFiles.length;i++){
-   status.textContent='AI-regissören lyssnar på ljud '+(i+1)+' av '+audioFiles.length+'…';
-   const form=new FormData();form.append('audio',audioFiles[i],audioFiles[i].name||'audio-upload');
-   const transcription=await fetch('/api/neural-director/transcribe',{method:'POST',body:form,cache:'no-store'});
-   const transcriptData=await transcription.json().catch(()=>null);
-   if(!transcription.ok||!transcriptData||!transcriptData.transcript)throw new Error((transcriptData&&transcriptData.error)||'Ljudet kunde inte transkriberas.');
-   audioTranscript+='\nLJUDTRANSKRIBERING '+(i+1)+': '+transcriptData.transcript;
-  }
-  const fullPrompt=[prompt,audioTranscript].filter(Boolean).join('\n\n');
+  const fullPrompt=prompt;
+  if(audioFiles.length)status.textContent='Ljudfilerna finns med i projektet. AI-regissören analyserar text och bilder; ljudanalys aktiveras först när den kan garanteras kostnadsfri.';
   await requireModeration({kind:'director-input',prompt:fullPrompt,imageDataUrls});
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
