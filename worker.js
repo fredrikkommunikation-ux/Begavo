@@ -334,7 +334,7 @@ export default {
     if (url.pathname === "/api/neural-director/transcribe") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
       if (!allowedOrigin(request)) return json({ error: "Origin not allowed" }, 403);
-      if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true" || typeof env.AI?.run !== "function") return json({ error: "Cloudflare Workers AI är inte tillgängligt inom gratisinställningen. Ljudet stoppades." }, 503);
+      if (env.NEURAL_AUDIO_FREE_CONFIRMED !== "true" || env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true" || typeof env.AI?.run !== "function") return json({ error: "Ljudtranskribering är avstängd tills en helt kostnadsfri kvot är verifierad. Ingen debitering tillåts." }, 503);
       if (!(request.headers.get("content-type") || "").toLowerCase().includes("multipart/form-data")) return json({ error: "Skicka en ljudfil." }, 400);
       let form;
       try { form = await request.formData(); } catch { return json({ error: "Ljudfilen kunde inte läsas." }, 400); }
