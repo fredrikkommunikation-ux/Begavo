@@ -1,0 +1,97 @@
+"""Tests for the opt-in GPU task execution loop."""
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from gpu_worker import WorkerError
+from gpu_worker_runtime import WorkerRuntime
+
+
+TASK_ID = "12345678-1234-4234-8234-123456789abc"
+
+
+class FakeAdapter:
+    def __init__(self, path):
+        self.path = Path(path)
+    def execute(self, task):
+        return {"outputPath": str(self.path), "outputSha256": "a" * 64}
+
+
+class WorkerRuntimeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.output = Path(self.temp.name) / "clip.mp4"
+        self.output.write_bytes(b"test mp4")
+        self.credentials = {"workerId": "worker", "workerToken": "secret"}
+        self.task = {
+            "taskId": TASK_ID, "type": "video_shot",
+            "model": "Wan2.1-T2V-1.3B",
+            "inputRef": "scene-001", "inputSha256": "b" * 64,
+        }
+        self.calls = []
+        def request(base, path, **kwargs):
+            self.calls.append((path, kwargs))
+            if path == "/v1/gpu/lease":
+                return {"task": self.task}
+            return {"ok": True}
+        self.request = request
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_leases_executes_and_uploads_only_verified_task_result(self):
+        uploaded = []
+        def uploader(base, credentials, task_id, path, *, expected_sha256):
+            uploaded.append((task_id, Path(path).read_bytes(), expected_sha256))
+            return {"status": "awaiting_moderation"}
+        runtime = WorkerRuntime(
+            coordinator="https://coordinator.example",
+            credentials=self.credentials, adapter=FakeAdapter(self.output),
+            request=self.request, uploader=uploader,
+        )
+        self.assertEqual(runtime.execute_one(), "uploaded")
+        self.assertEqual(uploaded[0][0], TASK_ID)
+        self.assertEqual(uploaded[0][1], b"test mp4")
+        self.assertEqual(self.calls[0][0], "/v1/gpu/heartbeat")
+        self.assertEqual(self.calls[1][0], "/v1/gpu/lease")
+
+    def test_idle_worker_does_not_invoke_adapter_or_uploader(self):
+        def idle_request(base, path, **kwargs):
+            self.calls.append(path)
+            return {"task": None} if path.endswith("/lease") else {"ok": True}
+        runtime = WorkerRuntime(
+            coordinator="https://coordinator.example",
+            credentials=self.credentials, adapter=FakeAdapter(self.output),
+            request=idle_request, uploader=lambda *a, **k: self.fail("unexpected upload"),
+        )
+        self.assertEqual(runtime.execute_one(), "idle")
+
+    def test_rejects_upload_not_accepted_for_moderation_and_reports_failure(self):
+        def uploader(*args, **kwargs):
+            return {"status": "rejected"}
+        runtime = WorkerRuntime(
+            coordinator="https://coordinator.example",
+            credentials=self.credentials, adapter=FakeAdapter(self.output),
+            request=self.request, uploader=uploader,
+        )
+        with self.assertRaises(WorkerError):
+            runtime.execute_one()
+        self.assertTrue(any(path.endswith("/fail") for path, _ in self.calls))
+
+    def test_refuses_missing_uploader_and_reports_failure(self):
+        runtime = WorkerRuntime(
+            coordinator="https://coordinator.example",
+            credentials=self.credentials, adapter=FakeAdapter(self.output),
+            request=self.request,
+        )
+        with self.assertRaises(WorkerError):
+            runtime.execute_one()
+        self.assertTrue(any(path.endswith("/fail") for path, _ in self.calls))
+
+
+if __name__ == "__main__":
+    unittest.main()
