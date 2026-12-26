@@ -299,7 +299,8 @@ export default {
               : "Materialet kunde inte godkännas av säkerhetskontrollen.",
             approved: false,
             quotaExceeded: Boolean(verdict.quotaExceeded),
-            diagnostic: verdict.diagnostic || null
+            diagnostic: verdict.diagnostic || null,
+            quotaExceeded: Boolean(verdict.quotaExceeded)
           }, verdict.unavailable ? 503 : 422);
         }
         return json({ approved: true, coverage: imageDataUrls.length ? (legacySingleImage ? "single_image" : "all_uploaded_images") : "text", scannedImages: imageDataUrls.length, scannedFrames: legacySingleImage ? 1 : 0 });
