@@ -88,9 +88,27 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </section>
 <footer>BEGAVO Neural Director · Separat teststudio · Säkerhetskontroll före AI-generering</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $ = id => document.getElementById(id);
+const SUPABASE_URL = "https://sgbtdwfiijfwfykolobn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
+let authClient = null;
+try {
+ if (window.supabase && typeof window.supabase.createClient === "function") {
+  authClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+  });
+ }
+} catch (error) { console.warn("[BEGAVO Neural Director] Supabase session unavailable", error); }
+async function getDirectorAccessToken() {
+ if (!authClient) return "";
+ try {
+  const result = await authClient.auth.getSession();
+  return result && result.data && result.data.session ? String(result.data.session.access_token || "") : "";
+ } catch (error) { return ""; }
+}
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
 let recognition = null, lastPlan = '', lastPlanData = null;
@@ -404,6 +422,52 @@ async function generateVideo(audioContext=null){
   const file=$('imageFile').files&&$('imageFile').files[0];
   const imageDataUrl=file?await imageFileToDataUrl(file):'';
   await requireModeration({kind:'director-input',prompt,imageDataUrl});
+  // Prefer BEGAVO's own remote GPU server when it is provisioned. The browser
+  // receives only the user's Supabase session; the server token stays in Worker secrets.
+  const accessToken=await getDirectorAccessToken();
+  if(accessToken){
+   const apiHeaders={authorization:'Bearer '+accessToken};
+   let remoteReady=null;
+   try{
+    const healthResponse=await fetch('/api/neural-director/remote-engine',{headers:apiHeaders,cache:'no-store'});
+    remoteReady=await healthResponse.json().catch(()=>null);
+   }catch(error){remoteReady=null;}
+   if(remoteReady&&remoteReady.available===true){
+    const scenes=Array.isArray(lastPlanData.scenes)?lastPlanData.scenes:[];
+    const continuity='Filmidé: '+String(prompt)+'; Regi: '+String(lastPlanData.logline||'')+'; Kontinuitet: '+String(lastPlanData.continuity||'')+'; Rollista: '+JSON.stringify(lastPlanData.cast||[]);
+    const shots=scenes.map((scene,index)=>({label:'Sekvens '+(index+1),prompt:(continuity+'; Bildhandling: '+String(scene.renderPrompt||scene.visualDescription||scene.action||scene.description||'')).slice(0,1600)}));
+    if(!shots.length)throw new Error('Filmplanen saknar sekvenser.');
+    statusEl.textContent='BEGAVO skickar '+shots.length+' sekvenser till den egna videomotorn…';
+    setCreationProgress(70,'Startar BEGAVO:s egen AI-motor','Filmen renderas på BEGAVO:s server. Ingen extern betald videotjänst används.');
+    const createResponse=await fetch('/api/neural-director/remote-engine/jobs',{method:'POST',headers:{...apiHeaders,'content-type':'application/json'},body:JSON.stringify({shots}),cache:'no-store'});
+    const created=await createResponse.json().catch(()=>null);
+    if(!createResponse.ok||!created||!created.jobId)throw new Error((created&&created.error)||'BEGAVO:s egen videomotor kunde inte starta jobbet.');
+    const startedAt=Date.now();let jobState=null;
+    while(Date.now()-startedAt<3*60*60*1000){
+     const poll=await fetch('/api/neural-director/remote-engine/jobs/'+encodeURIComponent(created.jobId),{headers:apiHeaders,cache:'no-store'});
+     jobState=await poll.json().catch(()=>null);
+     if(!poll.ok||!jobState)throw new Error((jobState&&jobState.error)||'Kunde inte läsa videomotorns status.');
+     if(jobState.status==='complete')break;
+     if(jobState.status==='failed')throw new Error(jobState.error||'BEGAVO:s AI-videogenerering misslyckades.');
+     const elapsed=Date.now()-startedAt;
+     const progress=Math.min(95,70+(Number(jobState.progress)||0)*0.25);
+     const shotLabel=jobState.currentShot&&jobState.totalShots?'Sekvens '+jobState.currentShot+' av '+jobState.totalShots:'Förbereder videon';
+     setCreationProgress(progress,jobState.status==='moderating'?'Säkerhetskontrollerar varje bildruta':shotLabel,jobState.detail||('BEGAVO:s server arbetar. Förfluten tid: '+Math.floor(elapsed/60000)+' min.'));
+     await new Promise(resolve=>setTimeout(resolve,4000));
+    }
+    if(!jobState||jobState.status!=='complete')throw new Error('Videogenereringen tog längre tid än tre timmar och avbröts.');
+    const videoResponse=await fetch('/api/neural-director/remote-engine/jobs/'+encodeURIComponent(created.jobId)+'/video',{headers:apiHeaders,cache:'no-store'});
+    if(!videoResponse.ok)throw new Error('Den godkända filmfilen kunde inte hämtas.');
+    const remoteBlob=await videoResponse.blob();
+    if(!remoteBlob.size)throw new Error('BEGAVO:s videomotor returnerade en tom filmfil.');
+    const remoteUrl=URL.createObjectURL(remoteBlob);
+    output.src=remoteUrl;output.hidden=false;download.href=remoteUrl;download.hidden=false;
+    statusEl.textContent='Riktig AI-film skapad av BEGAVO:s egen Wan2.1-server. Alla bildrutor har passerat säkerhetskontrollen.';
+    setCreationProgress(100,'100 % – AI-videon är klar','Filmen är färdigrenderad på BEGAVO:s server och godkänd bildruta för bildruta.');
+    output.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+   }
+  }
   const localEngine=window.BegavoLocalVideoEngine;
   if(localEngine){
    const localStatus=await localEngine.inspect();
