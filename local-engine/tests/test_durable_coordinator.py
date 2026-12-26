@@ -373,6 +373,33 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(status["error"], "Lease expired; retry limit reached")
 
 
+
+    def test_batch_enqueue_is_atomic_and_creates_parallel_shot_tasks(self):
+        tasks = [
+            {"taskType": "video_shot", "model": "Wan2.1-T2V-1.3B",
+             "inputRef": f"shot_{index}", "inputDigest": f"{index:064x}",
+             "requiredVramGiB": 4}
+            for index in range(1, 5)
+        ]
+        ids = self.coordinator.enqueue_batch(job_id="film-project-01", tasks=tasks)
+        self.assertEqual(len(ids), 4)
+        self.assertEqual(len(set(ids)), 4)
+        self.assertTrue(all(self.coordinator.task_status(task_id)["status"] == "queued" for task_id in ids))
+        self.assertTrue(all(self.coordinator.task_status(task_id)["jobId"] == "film-project-01" for task_id in ids))
+
+    def test_batch_enqueue_rejects_bad_task_without_partial_queueing(self):
+        tasks = [
+            {"taskType": "video_shot", "model": "Wan2.1-T2V-1.3B",
+             "inputRef": "shot_good", "inputDigest": "a" * 64},
+            {"taskType": "video_shot", "model": "Wan2.1-T2V-1.3B",
+             "inputRef": "https://not-allowed", "inputDigest": "b" * 64},
+        ]
+        with self.assertRaises(ValueError):
+            self.coordinator.enqueue_batch(job_id="atomic-film", tasks=tasks)
+        with self.coordinator._connect() as db:
+            count = db.execute("SELECT COUNT(*) FROM tasks WHERE job_id='atomic-film'").fetchone()[0]
+        self.assertEqual(count, 0)
+
     def test_wan_video_requires_exact_validated_worker_capability(self):
         task_id = self.coordinator.enqueue(
             job_id="wan-capability-gate", task_type="video_shot",
