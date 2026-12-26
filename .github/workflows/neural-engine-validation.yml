@@ -1,0 +1,63 @@
+name: BEGAVO Neural Engine static validation
+
+on:
+  push:
+    branches:
+      - feature/universal-neural-director-dec25
+    paths:
+      - site/neural-engine.html
+      - .github/workflows/neural-engine-validation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate embedded JavaScript syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Scripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.parts = []
+                  self.current = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script":
+                      self.active = True
+                      self.current = []
+              def handle_data(self, data):
+                  if self.active:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.active:
+                      self.parts.append("".join(self.current))
+                      self.active = False
+          parser = Scripts()
+          parser.feed(Path("site/neural-engine.html").read_text())
+          inline = [s for s in parser.parts if s.strip()]
+          assert inline, "No inline application script found"
+          Path("/tmp/neural-engine.js").write_text("\n".join(inline))
+          print(f"Extracted {len(inline)} inline script(s)")
+          PY
+          node --check /tmp/neural-engine.js
+      - name: Verify mobile editor safety and offline boundaries
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          page = Path("site/neural-engine.html").read_text()
+          required = ["captureStream", "MediaRecorder", "BEGAVO skapar inte", "createObjectURL"]
+          for token in required:
+              assert token in page, f"Missing required feature/safety marker: {token}"
+          assert "fetch(" not in page, "Local editor must not upload user media"
+          assert "XMLHttpRequest" not in page, "Local editor must not upload user media"
+          print("LOCAL_ONLY_MEDIA_AND_SAFETY_CHECK=PASS")
+          PY
