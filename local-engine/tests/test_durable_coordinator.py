@@ -364,6 +364,43 @@ class DurableCoordinatorTests(unittest.TestCase):
         self.assertEqual(status["attempts"], 3)
         self.assertEqual(status["error"], "Lease expired; retry limit reached")
 
+
+    def test_wan_video_requires_exact_validated_worker_capability(self):
+        task_id = self.coordinator.enqueue(
+            job_id="wan-capability-gate", task_type="video_shot",
+            model="Wan2.1-T2V-1.3B", input_ref="opaque_wan_capability",
+            input_digest="f" * 64, required_vram_gib=4)
+        self.coordinator.heartbeat(
+            self.worker["workerId"], self.token, telemetry_available=True,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60, power_w=100)
+        self.assertIsNone(self.coordinator.lease(self.worker["workerId"], self.token))
+        self.assertEqual(self.coordinator.task_status(task_id)["status"], "queued")
+
+        capable, capable_token = self.coordinator.enroll(
+            supplied_secret="test-enrollment-secret-" + "x" * 24,
+            operator_consent=True, gpu_name="Validated CUDA GPU", vram_gib=24,
+            models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
+            capabilities={
+                "version": 1, "deviceKind": "gpu", "backend": "cuda",
+                "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+            })
+        self.coordinator.heartbeat(
+            capable["workerId"], capable_token, telemetry_available=True,
+            gpu_utilization=20, free_vram_gib=20, temperature_c=60, power_w=100)
+        lease = self.coordinator.lease(capable["workerId"], capable_token)
+        self.assertEqual(lease["taskId"], task_id)
+
+    def test_invalid_capability_is_rejected_during_enrollment(self):
+        with self.assertRaises(ValueError):
+            self.coordinator.enroll(
+                supplied_secret="test-enrollment-secret-" + "x" * 24,
+                operator_consent=True, gpu_name="Fake Console", vram_gib=16,
+                models=["Wan2.1-T2V-1.3B"], tasks=["video_shot"],
+                capabilities={
+                    "version": 1, "deviceKind": "console", "backend": "xbox_gdk",
+                    "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+                })
+
     def test_revocation_prevents_future_leases(self):
         self.assertTrue(self.coordinator.revoke_worker(self.worker["workerId"]))
         with self.assertRaises(PermissionError):
