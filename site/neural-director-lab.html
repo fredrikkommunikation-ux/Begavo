@@ -410,7 +410,8 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   stream.getTracks().forEach(track=>track.stop());
   if(musicElement){musicElement.pause();musicElement.removeAttribute('src');musicElement.load();}
   if(musicUrl)URL.revokeObjectURL(musicUrl);
-  if(musicSource){try{musicSource.disconnect();}catch(error){}}\n  if(musicGain){try{musicGain.disconnect();}catch(error){}}
+  if(musicSource){try{musicSource.disconnect();}catch(error){}}
+  if(musicGain){try{musicGain.disconnect();}catch(error){}}
   if(musicDestination)musicDestination.stream.getTracks().forEach(track=>track.stop());
  }
 }
