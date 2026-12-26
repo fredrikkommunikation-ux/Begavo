@@ -72,6 +72,10 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
             "vramGiB": 24,
             "models": ["test-model"],
             "tasks": ["video_shot"],
+            "capabilities": {
+                "version": 1, "deviceKind": "gpu", "backend": "cuda",
+                "operations": ["video.shot.generate.wan21.t2v.1_3b"],
+            },
         })
         self.assertEqual(status, 201, raw)
         result = json.loads(raw)
