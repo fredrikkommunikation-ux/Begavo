@@ -150,8 +150,8 @@ function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;'
 async function imageFileToDataUrl(file){
  if(!file || !file.type || !file.type.startsWith('image/')) throw new Error('Välj en giltig bildfil.');
  if(file.size>4*1024*1024) throw new Error('Bilden får vara högst 4 MB.');
- // Decode and normalize the image before sending it. This avoids browser-specific
- // FileReader failures and strips unsupported metadata from the upload.
+ // Prefer createImageBitmap, but fall back to FileReader when a mobile browser
+ // cannot decode a supported image format through createImageBitmap.
  if(typeof createImageBitmap==='function'){
   let bitmap;
   try{
@@ -170,13 +170,16 @@ async function imageFileToDataUrl(file){
    for(let i=0;i<bytes.length;i+=chunk)binary+=String.fromCharCode(...bytes.subarray(i,i+chunk));
    return 'data:image/jpeg;base64,'+btoa(binary);
   }catch(error){
-   if(error && error.message) throw error;
+   // Continue to the FileReader fallback instead of failing the whole film plan.
   }finally{if(bitmap)bitmap.close();}
  }
  return await new Promise((resolve,reject)=>{
   const reader=new FileReader();
-  reader.onload=()=>typeof reader.result==='string'?resolve(reader.result):reject(new Error('Bilden kunde inte läsas.'));
-  reader.onerror=()=>reject(new Error('Webbläsaren kunde inte läsa bildfilen. Prova JPG eller PNG.'));
+  reader.onload=()=>{
+   if(typeof reader.result!=='string')return reject(new Error('Bilden kunde inte läsas. Prova att spara om den som JPG eller PNG.'));
+   resolve(reader.result);
+  };
+  reader.onerror=()=>reject(new Error('Webbläsaren kunde inte läsa bildfilen. Prova att spara om den som JPG eller PNG.'));
   reader.onabort=()=>reject(new Error('Bildläsningen avbröts.'));
   reader.readAsDataURL(file);
  });
