@@ -15,11 +15,13 @@
     run:{rate:3.4,arm:.78,leg:.8,bob:.07,hand:.18},
     wave:{rate:1.4,arm:.12,leg:.01,bob:.012,hand:.22},
     point:{rate:.7,arm:.06,leg:.01,bob:.008,hand:.04},
-    grip:{rate:1.1,arm:.025,leg:.01,bob:.008,hand:.7},\n    laugh:{rate:3.1,arm:.08,leg:.02,bob:.045,hand:.16}
+    grip:{rate:1.1,arm:.025,leg:.01,bob:.008,hand:.7},
+    laugh:{rate:3.1,arm:.08,leg:.02,bob:.045,hand:.16}
   });
   function modeFor(scene={}) {
     const text=String([scene.action,scene.description,scene.renderPrompt,scene.camera,...(scene.activeEvents||[]).flatMap(e=>[e.subject,e.action,e.interaction])].join(' ')).toLocaleLowerCase('sv-SE');
-    if(/skratt|skrattar|laugh|laughter|fniss/.test(text))return 'laugh';\n    if(/spring|springer|springa|rusar|run|running|jog/.test(text))return 'run';
+    if(/skratt|skrattar|laugh|laughter|fniss/.test(text))return 'laugh';
+    if(/spring|springer|springa|rusar|run|running|jog/.test(text))return 'run';
     if(/går |går$|promenad|walk|walking|stroll/.test(text))return 'walk';
     if(/vink|hälsar|wave|waving/.test(text))return 'wave';
     if(/pek|point|pointing/.test(text))return 'point';
