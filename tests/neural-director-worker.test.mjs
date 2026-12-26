@@ -33,6 +33,9 @@ test("readiness never reports ready when secrets are missing", async () => {
   assert.equal(body.storyDrivenSequencePlanning, true);
   assert.equal(body.performanceCaptureBridgeAvailable, true);
   assert.equal(body.performanceCaptureDetectorAvailable, false);
+  assert.equal(body.photorealisticCharacterMotionAvailable, false);
+  assert.equal(body.stylizedCharacterOverlayEnabled, false);
+  assert.equal(body.nativeAudioGenerationAvailable, false);
   assert.equal(body.ready, false);
   assert.equal(body.freeOnly, true);
 });
