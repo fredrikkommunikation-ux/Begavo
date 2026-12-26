@@ -139,6 +139,43 @@ test("Cloudflare Clef 2 accepts the documented {type:noul,noul:probability} answ
   assert.equal((await response.json()).approved, true);
 });
 
+test("Cloudflare moderation falls back to Clef when Clef 2 throws", async () => {
+  const calls = [];
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run(model, input) {
+      calls.push(model);
+      if (model.endsWith("clef-2")) throw new Error("model temporarily unavailable");
+      assert.equal(model, "@cf/cloudflare/clef");
+      assert.equal(input.model, "clef");
+      return { model: "clef", answers: { unsafe: { type: "noul", noul: 0.002 } } };
+    } }
+  });
+  assert.deepEqual(calls, ["@cf/cloudflare/clef-2", "@cf/cloudflare/clef"]);
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).approved, true);
+});
+
+test("both unavailable moderation models fail closed and return a safe diagnostic", async () => {
+  const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
+    method: "POST",
+    headers: { Origin: "https://begavo.se", "content-type": "application/json" },
+    body: JSON.stringify({ kind: "director-input", prompt: "A peaceful airplane flying through clouds." })
+  }), {
+    NEURAL_AI_FREE_TIER_CONFIRMED: "true",
+    AI: { async run() { throw new Error("test runtime unavailable"); } }
+  });
+  assert.equal(response.status, 503);
+  const body = await response.json();
+  assert.equal(body.approved, false);
+  assert.equal(body.diagnostic, "ai_runtime_error");
+  assert.equal(body.diagnosticDetail, "test runtime unavailable");
+});
+
 test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", async () => {
   for (const answer of [0.2, null, "safe", {}]) {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
