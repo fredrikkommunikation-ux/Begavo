@@ -52,9 +52,13 @@
     const j=rig.joints,parts=rig.parts,pose=rig.poseSegments||{};
     const root=j.root||{x:0,y:0};
     const draw=(name,pivot,angle)=>drawPart(ctx,parts[name],pivot,angle);
-    const measured=(name,fallback=0)=>(pose[name]&&Number.isFinite(pose[name].angle)?pose[name].angle:fallback);
-    draw('torso',root,measured('torso',p.torso.rotation)+p.torso.rotation);
-    draw('head',j.neck||root,measured('head',p.head.rotation)+p.head.rotation);
+    const measured=(name)=>{
+      const current=pose[name]&&pose[name].angle;
+      const base=rig.restPose&&rig.restPose[name];
+      return Number.isFinite(current)?current-(Number.isFinite(base)?base:current):0;
+    };
+    draw('torso',root,measured('torso')+p.torso.rotation);
+    draw('head',j.neck||root,measured('head')+p.head.rotation);
     draw('leftUpperArm',j.leftShoulder||root,measured('leftUpperArm')+p.leftArm.rotation);
     draw('leftForearm',j.leftElbow||root,measured('leftForearm')+p.leftArm.rotation*0.55);
     draw('leftHand',j.leftWrist||root,p.leftArm.rotation*0.3);
@@ -77,7 +81,9 @@
           const partName=side+digit[0].toUpperCase()+digit.slice(1)+names[index];
           const pivot=segment.from;
           const curl=(data.flexion&&Number.isFinite(data.flexion[index])?data.flexion[index]:0)*0.08;
-          draw(partName,pivot,segment.angle+(side==='left'?1:-1)*curl);
+          const base=rig.restPose?.hands?.[side]?.[digit]?.[index];
+          const relative=segment.angle-(Number.isFinite(base)?base:segment.angle);
+          draw(partName,pivot,relative+(side==='left'?1:-1)*curl);
         });
       }
     }
