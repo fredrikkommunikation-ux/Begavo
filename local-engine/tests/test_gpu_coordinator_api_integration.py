@@ -244,6 +244,33 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
                                  headers=self.worker_headers("invalid-token"))
         self.assertEqual(status, 403)
 
+
+    def test_admin_can_atomically_fan_out_a_bounded_shot_batch(self):
+        self.enroll()
+        payload = {
+            "jobId": "film-project-integration",
+            "tasks": [
+                {"taskType": "video_shot", "model": "test-model",
+                 "inputRef": "shot_a", "inputDigest": "a" * 64},
+                {"taskType": "video_shot", "model": "test-model",
+                 "inputRef": "shot_b", "inputDigest": "b" * 64},
+            ],
+        }
+        denied, _ = self.request("/v1/admin/jobs", body=payload)
+        self.assertEqual(denied, 403)
+        status, raw = self.request(
+            "/v1/admin/jobs", body=payload,
+            headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
+        )
+        self.assertEqual(status, 202, raw)
+        result = json.loads(raw)
+        self.assertEqual(result["queued"], 2)
+        self.assertEqual(len(result["taskIds"]), 2)
+        self.assertEqual(
+            [self.coordinator.task_status(task_id)["status"] for task_id in result["taskIds"]],
+            ["queued", "queued"],
+        )
+
     def test_admin_fleet_requires_admin_token_and_reports_gpu_readiness(self):
         self.enroll()
         denied, _ = self.get("/v1/admin/gpu/fleet")
