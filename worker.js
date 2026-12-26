@@ -160,8 +160,8 @@ function parsePlan(raw) {
   const end = cleaned.lastIndexOf("}");
   if (start < 0 || end <= start) throw new Error("AI returned no JSON object");
   const parsed = JSON.parse(cleaned.slice(start, end + 1));
-  if (!Array.isArray(parsed.scenes) || parsed.scenes.length !== 5) {
-    throw new Error("AI must return exactly five scenes");
+  if (!Array.isArray(parsed.scenes) || parsed.scenes.length < 1 || parsed.scenes.length > 24) {
+    throw new Error("AI must return between one and twenty-four story-driven sequences");
   }
   const clean = (value, max) => String(value ?? "").trim().slice(0, max);
   return {
@@ -170,10 +170,10 @@ function parsePlan(raw) {
     logline: clean(parsed.logline, 1000),
     continuity: clean(parsed.continuity, 1600),
     language: clean(parsed.language || "sv-SE", 24),
-    totalDurationSeconds: Math.max(3, Math.min(120, Number(parsed.totalDurationSeconds) || 30)),
+    totalDurationSeconds: Math.max(3, Math.min(600, Number(parsed.totalDurationSeconds) || 30)),
     scenes: parsed.scenes.map((scene, index) => ({
-      title: clean(scene.title || `Scen ${index + 1}`, 160),
-      durationSeconds: Math.max(1, Math.min(20, Number(scene.durationSeconds) || 5)),
+      title: clean(scene.title || `Sekvens ${index + 1}`, 160),
+      durationSeconds: Math.max(1, Math.min(60, Number(scene.durationSeconds) || 5)),
       action: clean(scene.action, 1400),
       camera: clean(scene.camera, 700),
       sound: clean(scene.sound, 700),
@@ -184,8 +184,8 @@ function parsePlan(raw) {
         id: clean(event.id || `event-${eventIndex + 1}`, 48),
         subject: clean(event.subject, 100),
         action: clean(event.action, 240),
-        startSeconds: Math.max(0, Math.min(20, Number(event.startSeconds) || 0)),
-        durationSeconds: Math.max(0.1, Math.min(20, Number(event.durationSeconds) || 5)),
+        startSeconds: Math.max(0, Math.min(60, Number(event.startSeconds) || 0)),
+        durationSeconds: Math.max(0.1, Math.min(60, Number(event.durationSeconds) || 5)),
         interaction: clean(event.interaction, 180),
         soundCue: clean(event.soundCue, 180)
       })).filter(event => event.subject && event.action),
@@ -342,18 +342,17 @@ export default {
         }, 503);
       }
       const scenes = Array.isArray(body?.scenes) ? body.scenes : [];
-      if (scenes.length !== 5) return json({ error: "Filmplanen måste innehålla exakt fem scener." }, 400);
+      if (scenes.length < 1 || scenes.length > 24) return json({ error: "Filmplanen måste innehålla mellan 1 och 24 berättelsestyrda sekvenser." }, 400);
       const cleanScenes = scenes.map((scene, index) => ({
         title: String(scene?.title || "Scen " + (index + 1)).slice(0, 120),
         renderPrompt: String(scene?.renderPrompt || "").trim().slice(0, 1800),
         negativePrompt: String(scene?.negativePrompt || "").trim().slice(0, 500)
       }));
-      if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Alla fem scener måste ha en renderingsprompt." }, 400);
+      if (cleanScenes.some(scene => !scene.renderPrompt)) return json({ error: "Varje sekvens måste ha en renderingsprompt." }, 400);
       if (cleanScenes.some(scene => blocked(scene.renderPrompt))) return json({ error: "En scen stoppades av BEGAVO:s innehållskontroll." }, 422);
 
-      // Generate five Cloudflare-hosted AI keyframes. Each input is checked before
-      // inference and each generated image is checked before it can leave the Worker.
-      // The browser then adds camera motion and encodes the five approved scenes locally.
+      // Generate story-driven Cloudflare AI keyframes. Each input and each output
+      // is checked before release. This is still image-keyframe generation, not native video AI.
       const approvedFrames = [];
       try {
         for (let index = 0; index < cleanScenes.length; index++) {
@@ -366,7 +365,7 @@ export default {
           }, sceneVerdict.unavailable ? 503 : 422);
 
           const promptText = [
-            "Create one cinematic film still for scene " + (index + 1) + " of 5.",
+            "Create one cinematic film keyframe for sequence " + (index + 1) + " of " + cleanScenes.length + ".",
             scene.renderPrompt,
             scene.negativePrompt ? "Avoid: " + scene.negativePrompt : "",
             "Photorealistic coherent film frame, no captions, no watermark."
@@ -386,20 +385,20 @@ export default {
               ? "Säkerhetskontrollen kunde inte kontrollera en genererad bildruta. Ingen film levererades."
               : "En genererad bildruta stoppades. Ingen film levererades."
           }, outputVerdict.unavailable ? 503 : 422);
-          approvedFrames.push({ sceneNumber: index + 1, title: scene.title, imageDataUrl: dataUrl });
+          approvedFrames.push({ sequenceNumber: index + 1, title: scene.title, durationSeconds: Math.max(1, Math.min(60, Number(scenes[index]?.durationSeconds) || 5)), imageDataUrl: dataUrl });
         }
         return json({
           frames: approvedFrames,
-          sceneCount: approvedFrames.length,
-          generation: "cloudflare-workers-ai-image-frames",
+          sequenceCount: approvedFrames.length,
+          generation: "cloudflare-workers-ai-image-keyframes",
           model: "@cf/black-forest-labs/flux-1-schnell",
-          safety: "all-five-generated-frames-approved",
+          safety: "all-generated-keyframes-approved",
           encodedLocally: true,
           freeOnly: true,
           nativeTextToVideo: false
         });
       } catch {
-        return json({ error: "Cloudflare kunde inte skapa alla fem scener. Ingen ofullständig film levererades." }, 502);
+        return json({ error: "Cloudflare kunde inte skapa alla sekvenser. Ingen ofullständig film levererades." }, 502);
       }
     }
 
@@ -530,11 +529,11 @@ export default {
       if (env.NEURAL_AI_FREE_TIER_CONFIRMED !== "true") return json({ error: "Cloudflare Free-planen är inte bekräftad. AI-anrop är avstängda för att förhindra kostnader." }, 503);
       if (typeof env.AI?.run !== "function") return json({ error: "AI-tjänsten är inte aktiverad på testmiljön ännu." }, 503);
 
-      const system = `Du är BEGAVO Neural Director: en självständig, prisbelönt filmregissör, manusförfattare, fotograf och storyboard-arkitekt. Du ska tolka användarens idé kreativt och göra de konstnärliga besluten själv. Användaren ska aldrig behöva välja scener, kameravinklar, miljöer eller effekter. Skapa alltid exakt fem unika scener, men behandla fem som filmens fasta struktur – aldrig som fem förvalda mallar.
+      const system = `Du är BEGAVO Neural Director: en självständig, prisbelönt filmregissör, manusförfattare, fotograf och storyboard-arkitekt. Du ska tolka användarens idé kreativt och göra de konstnärliga besluten själv. Användaren ska aldrig behöva välja scener, kameravinklar, miljöer eller effekter. Skapa en sammanhängande film med det antal sekvenser som berättelsen behöver. Det finns inget fast scenantal. Undvik onödiga klipp och dela bara när perspektiv, tid, plats eller dramatik motiverar det.
 
-BERÄTTELSE OCH DRAMATURGI: Hitta själv filmens starkaste möjliga berättelse utifrån instruktionen och materialet. Bygg en tydlig början, en utveckling med variation och en minnesvärd avslutning. Varje scen måste föra berättelsen framåt med en egen funktion, ny visuell information eller känslomässig förändring. Undvik generiska standardsekvenser och upprepade bilder. Anpassa genre, tempo, bildspråk, färgpalett, miljö, rekvisita och stämning efter just denna idé. Om instruktionen är kort eller vag ska du fylla i kreativa luckor med välmotiverade regibeslut, inte ställa följdfrågor.
+BERÄTTELSE OCH DRAMATURGI: Hitta själv filmens starkaste möjliga berättelse utifrån instruktionen och materialet. Bygg en tydlig början, en utveckling med variation och en minnesvärd avslutning. Varje sekvens måste föra berättelsen framåt med en egen funktion, ny visuell information eller känslomässig förändring. Undvik generiska standardsekvenser och upprepade bilder. Anpassa genre, tempo, bildspråk, färgpalett, miljö, rekvisita och stämning efter just denna idé. Om instruktionen är kort eller vag ska du fylla i kreativa luckor med välmotiverade regibeslut, inte ställa följdfrågor.
 
-SAMSPEL OCH TIDSLINJE: Tolka användarens text som en instruktion till en hel händelse där flera saker kan ske samtidigt. Identifiera alla viktiga substantiv och motiv (människor, fordon, djur, föremål, väder och miljö) och koppla varje motiv till en konkret handling, riktning, start, varaktighet och reaktion. Exempel: ett flygplan sjunker, fäller ut landningsstället och landar medan regn faller mot banan; vatten stänker från hjulen; passagerare skrattar och reagerar naturligt; ödesmättad musik byggs upp. Händelserna ska vara synkroniserade och orsak-verkan ska kännas trovärdig. Skriv ut vilka motiv som rör sig, vad som utlöser rörelsen, hur snabbt de rör sig och hur de påverkar omgivningen. Låt inte varje scen bli en isolerad stillbild: planera rörelse och ljud över tid, med tydliga övergångar mellan scener. Om ett motiv ska vara stilla, håll det stilla. Lägg inte till rörelser som motsäger användarens instruktion.
+SAMSPEL OCH TIDSLINJE: Tolka användarens text som en instruktion till en hel händelse där flera saker kan ske samtidigt. Identifiera alla viktiga substantiv och motiv (människor, fordon, djur, föremål, väder och miljö) och koppla varje motiv till en konkret handling, riktning, start, varaktighet och reaktion. Exempel: ett flygplan sjunker, fäller ut landningsstället och landar medan regn faller mot banan; vatten stänker från hjulen; passagerare skrattar och reagerar naturligt; ödesmättad musik byggs upp. Händelserna ska vara synkroniserade och orsak-verkan ska kännas trovärdig. Skriv ut vilka motiv som rör sig, vad som utlöser rörelsen, hur snabbt de rör sig och hur de påverkar omgivningen. Låt inte sekvenserna bli isolerade stillbilder: planera rörelse och ljud kontinuerligt över tid, med naturliga klipp och övergångar. Om ett motiv ska vara stilla, håll det stilla. Lägg inte till rörelser som motsäger användarens instruktion.
 
 VISUELL REGI: Skapa en stark visuell signatur och tydlig kontinuitet för motiv, kläder, fordon, miljö, färger och rekvisita. Variera bildstorlek och kameravinklar med avsikt: etableringsbild, närbild, rörelse, perspektiv och avslutande bild ska användas där berättelsen kräver det, inte enligt en fast mall. Varje scen ska beskriva en tydlig huvudhandling som går att gestalta visuellt. Kamerarörelser ska vara realistiska och möjliga att filma. Effekter ska stödja berättelsen och inte bara vara dekoration.
 
@@ -542,10 +541,10 @@ REFERENSER: Om bilder finns ska du identifiera synliga motiv och bevara deras k�
 
 LJUD OCH MUSIK: Ange ljuddesign för varje scen. Om användaren ber om musik, beskriv genre, tempo, instrument och stämning i sound. Skriv voiceover som exakt text som kan läsas upp och dialogue som exakt tal, men lämna fälten tomma om det inte passar. Hitta inte på tal bara för att fylla fält. Om användaren ber om låttext eller karaoke, skriv en kort, helt originell lyricLine per scen på svenska (eller användarens språk), med ord som passar berättelsen och kan visas som karaoke. Kopiera aldrig befintliga låttexter och efterlikna inte en specifik artists låttext. Lämna lyricLine tom när sångtext inte efterfrågas.
 
-FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje scen ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, events, effects, transition, renderPrompt och negativePrompt. events är en lista med upp till 12 samtidiga händelser. Varje event ska ha subject, action, startSeconds, durationSeconds, interaction och soundCue. Använd separata events för flygplan, regn, passagerare, skratt och musik när de förekommer. Starttider och längder ska ligga inom scenens längd. Samordna händelsernas orsak och verkan. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
+FÄLT: Lägg till continuity som beskriver beständiga visuella kännetecken. Ange language och totalDurationSeconds. Varje sekvens ska ha durationSeconds, action, camera, sound, voiceover, dialogue, lyricLine, events, effects, transition, renderPrompt och negativePrompt. events är en lista med upp till 12 samtidiga händelser. Varje event ska ha subject, action, startSeconds, durationSeconds, interaction och soundCue. Använd separata events för flygplan, regn, passagerare, skratt och musik när de förekommer. Starttider och längder ska ligga inom sekvensens längd. Samordna händelsernas orsak och verkan. renderPrompt ska vara en detaljerad, färdig prompt på engelska för en text-till-video- eller bild-till-video-motor: beskriv motivets låsta utseende, miljö, handling, huvudrörelse, kamerarörelse, objektivkänsla, ljus, material, atmosfär och realistisk fysik. negativePrompt ska motverka flimmer, morphing, extra objekt, felaktiga proportioner, text, vattenstämplar och kontinuitetsbrott.
 
 SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returnera ENDAST giltig JSON enligt detta schema: {"title":"...","logline":"...","style":"...","continuity":"...","language":"sv-SE","totalDurationSeconds":30,"scenes":[{"title":"...","durationSeconds":5,"action":"...","camera":"...","sound":"...","voiceover":"...","dialogue":"...","lyricLine":"...","events":[{"subject":"Flygplanet","action":"sjunker och landar","startSeconds":1,"durationSeconds":4,"interaction":"hjulen stänker vatten mot banan","soundCue":"motorljud och däck mot våt asfalt"},{"subject":"Regnet","action":"faller över landningsbanan","startSeconds":0,"durationSeconds":5,"interaction":"vatten samlas och stänker","soundCue":"kraftigt regn"}],"effects":"...","transition":"...","renderPrompt":"...","negativePrompt":"..."}]}. Skriv alla fält utom renderPrompt och negativePrompt på svenska.`;
-      const userText = `Regissera en originell, sammanhängande film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa exakt fem scener med tydlig dramaturgisk utveckling och ett genomtänkt slut.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
+      const userText = `Regissera en originell, sammanhängande TV- och biofilmslik film utifrån användarens idé och/eller visuella referenser. Ta själv alla kreativa beslut. Om flera bilder bifogas ska du väga samman dem till en enhetlig filmvärld, bevara synliga kännetecken och skapa variation mellan scenerna. Om instruktionen är kort ska du själv utveckla den till en stark berättelse. Gör inte fem varianter av samma bild och använd inte en förutbestämd scenmall. Skapa en sammanhängande film med det antal sekvenser berättelsen behöver, tydlig dramaturgisk utveckling och ett genomtänkt slut. Låt filmens längd styras av användarens idé och berättelsens behov.\n\nANVÄNDARENS IDÉ:\n${prompt}`;
       const user = imageDataUrls.length ? [
         { type: "text", text: userText },
         ...imageDataUrls.map(url => ({ type: "image_url", image_url: { url } }))
@@ -553,7 +552,7 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
 
       try {
         // Retry one transient inference/format failure. This does not bypass
-        // moderation, and parsePlan still enforces exactly five scenes.
+        // moderation, and parsePlan enforces a coherent story-driven sequence list.
         let plan;
         let lastPlanError;
         for (let attempt = 1; attempt <= 2; attempt++) {
@@ -580,7 +579,7 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
             if (attempt === 2) throw error;
           }
         }
-        if (!plan) throw lastPlanError || new Error("No valid five-scene plan returned");
+        if (!plan) throw lastPlanError || new Error("No valid story-driven film plan returned");
         // Negative prompts describe content to exclude, so they must not trigger
         // a false positive when they name prohibited elements as exclusions.
         const safetyText = [
@@ -602,7 +601,8 @@ SÄKERHET: Skapa aldrig pornografiskt eller sexuellt explicit innehåll. Returne
         return json({
           error: "AI-regissören kunde inte skapa en giltig filmplan efter två försök. Kontrollera anslutningen och försök igen.",
           code: "DIRECTOR_PLAN_FAILED",
-          requiredScenes: 5
+          requiredScenes: null,
+          sceneCountPolicy: "story-driven-no-fixed-count"
         }, 502);
       }
     }
