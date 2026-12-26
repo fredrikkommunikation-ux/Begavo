@@ -44,14 +44,37 @@ export async function createLocalFilmPlan(prompt, onProgress = () => {}) {
   if (!enginePromise) {
     enginePromise = (async () => {
       onProgress("Laddar den lokala AI-motorn", "Första gången hämtas modellfilerna. Därefter sparas de i webbläsarens cache.");
-      const { CreateMLCEngine } = await import("https://esm.run/@mlc-ai/web-llm");
-      return CreateMLCEngine(MODEL_ID, {
-        initProgressCallback: progress => {
-          const percent = Math.round((progress.progress || 0) * 100);
-          onProgress("Förbereder AI-modellen", progress.text || (percent + "%"));
-        },
-        logLevel: "WARN"
-      });
+      let CreateMLCEngine;
+      let importError;
+      for (const moduleUrl of [
+        "https://esm.run/@mlc-ai/web-llm",
+        "https://esm.sh/@mlc-ai/web-llm"
+      ]) {
+        try {
+          ({ CreateMLCEngine } = await import(moduleUrl));
+          break;
+        } catch (error) {
+          importError = error;
+          onProgress("Provar alternativ anslutning", "Den första CDN-adressen svarade inte. Försöker en annan kostnadsfri adress.");
+        }
+      }
+      if (!CreateMLCEngine) {
+        throw new Error("Kunde inte hämta AI-motorns programkod från någon av de två adresserna. Kontrollera internetanslutningen eller prova igen. Tekniskt fel: " + (importError?.message || "okänt nätverksfel"));
+      }
+      try {
+        return await CreateMLCEngine(MODEL_ID, {
+          initProgressCallback: progress => {
+            const percent = Math.round((progress.progress || 0) * 100);
+            onProgress("Förbereder AI-modellen", progress.text || (percent + "%"));
+          },
+          logLevel: "WARN"
+        });
+      } catch (error) {
+        if (/failed to fetch|network|load.*artifact|artifact.*fetch/i.test(error?.message || "")) {
+          throw new Error("AI-motorn startade, men modellfilerna kunde inte hämtas. Kontrollera nätverket och att webbläsaren tillåter nedladdningar från modellservern. Försök igen med stabil wifi-anslutning. Tekniskt fel: " + error.message);
+        }
+        throw error;
+      }
     })().catch(error => {
       enginePromise = null;
       throw error;
