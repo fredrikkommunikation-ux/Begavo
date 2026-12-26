@@ -49,14 +49,14 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
         except urllib.error.HTTPError as error:
             return error.code, error.read()
         return response.status, response.read()
-    def request(self, path, *, body=None, headers=None):
+    def request(self, path, *, body=None, headers=None, method="POST"):
         data = body
         request_headers = dict(headers or {})
         if isinstance(body, dict):
             data = json.dumps(body).encode("utf-8")
             request_headers["Content-Type"] = "application/json"
         request = urllib.request.Request(
-            self.base + path, data=data, headers=request_headers, method="POST"
+            self.base + path, data=data, headers=request_headers, method=method
         )
         try:
             response = urllib.request.urlopen(request, timeout=3)
@@ -260,10 +260,10 @@ class CoordinatorApiIntegrationTests(unittest.TestCase):
             headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
         )
         self.assertEqual(created, 202, raw)
-        denied, _ = self.request("/v1/admin/jobs/status-api-project")
+        denied, _ = self.request("/v1/admin/jobs/status-api-project", method="GET")
         self.assertEqual(denied, 403)
         status, raw = self.request(
-            "/v1/admin/jobs/status-api-project",
+            "/v1/admin/jobs/status-api-project", method="GET",
             headers={"Authorization": "Bearer " + "test-admin-token-" + "z" * 24},
         )
         self.assertEqual(status, 200, raw)
