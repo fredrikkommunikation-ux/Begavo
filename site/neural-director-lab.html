@@ -638,6 +638,7 @@ async function generateVideo(audioContext=null){
  const videoFile=selectedFiles.find(file=>file.type==='video/mp4')||null;
  const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(videoFile){
+  try{
   if(videoFile.size<1024||videoFile.size>40*1024*1024)throw new Error('MP4-videon måste vara mellan 1 KB och 40 MB.');
   if(selectedAudio&&!audioContext)throw new Error('Musikmixning stöds inte i den här webbläsaren.');
   statusEl.textContent='Säkerhetskontrollerar hela din MP4-video…';setCreationProgress(60,'Säkerhetskontroll','Videons samtliga bildrutor kontrolleras innan den används.');
@@ -648,6 +649,7 @@ async function generateVideo(audioContext=null){
   const url=URL.createObjectURL(blob);output.src=url;output.hidden=false;download.href=url;download.download='begavo-redigerad-video.webm';download.hidden=false;
   statusEl.textContent='Klart! Fem reklamsekvenser har skapats från din egen video. Originalfilen har inte ändrats.'+(selectedAudio?' Musikspår har lagts till.':'');
   setCreationProgress(100,'100 % – filmen är klar','Fem sekvenser är färdigrenderade och redo att spelas upp eller laddas ner.');output.scrollIntoView({behavior:'smooth',block:'center'});return;
+  }catch(error){const reason=error&&error.message?String(error.message):'Okänt videofel';statusEl.textContent='Videon kunde inte bearbetas: '+reason;setCreationProgress(58,'Videon kunde inte färdigställas',reason);return;}
  }
  if(!imageFiles.length){
   statusEl.textContent='Ingen bild behövs. Skapar fem animerade reklamscener från din text…';
