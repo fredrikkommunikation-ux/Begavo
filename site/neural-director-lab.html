@@ -528,7 +528,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   recorder.onerror=()=>{clearTimeout(watchdog);reject(new Error('Videon kunde inte kodas på enheten.'));};
   recorder.onstop=()=>{clearTimeout(watchdog);resolve(new Blob(chunks,{type:mime}));};
  });
- const sceneDuration=3500,totalDuration=sceneDuration*images.length,startTime=performance.now();
+ const sceneDuration=3500,totalDuration=sceneDuration*images.length;let startTime=0;
  function drawCover(img,progress,alpha=1,sceneIndex=0){
   // Five distinct virtual camera moves from one uploaded photograph.
   const motions=['push','pull','pan-left','pan-right','rise'];
@@ -626,6 +626,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    const audioTrack=musicDestination?.stream.getAudioTracks()[0];
    if(!audioTrack||audioTrack.readyState!=='live'||audioTrack.muted)throw new Error('Ljudspåret är inte aktivt i inspelningen. Försök igen.');
   }
+  startTime=performance.now();
   recorder.start(500);
  if(soundEffectsEnabled&&audioContext){
   const effectStart=audioContext.currentTime+.12;
