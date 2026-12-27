@@ -636,7 +636,7 @@ async function generateVideo(audioContext=null){
  const selectedFiles=Array.from($('unifiedFiles').files||[]);
  const imageFiles=selectedFiles.filter(isImageFile).slice(0,20);
  const videoFile=selectedFiles.find(file=>file.type==='video/mp4')||null;
- const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
+ let selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(videoFile){
   try{
    if(videoFile.size<1024||videoFile.size>80*1024*1024)throw new Error('MP4-videon måste vara mellan 1 KB och 80 MB.');
@@ -651,7 +651,7 @@ async function generateVideo(audioContext=null){
   }catch(error){const reason=error&&error.message?String(error.message):'Okänt videofel';statusEl.textContent='Videon kunde inte tas emot: '+reason;setCreationProgress(58,'Videon kunde inte godkännas',reason);return;}
  }
 
- if(selectedAudio&&!audioContext){statusEl.textContent='Musikmixern kunde inte starta. Välj Lyssna en gång och tryck sedan Skapa film igen, eller skapa filmen utan musik.';setCreationProgress(58,'Musikmixern kunde inte starta',statusEl.textContent);return;}
+ if(selectedAudio&&!audioContext){selectedAudio=null;statusEl.textContent='Musikmixern kunde inte starta på mobilen. Filmen fortsätter utan musik så att renderingen inte fastnar.';setCreationProgress(60,'Fortsätter utan musik','De fem scenerna renderas lokalt. Du kan lägga till musik i en senare export.');}
  button.disabled=true;
  try{
   let frames=[];
