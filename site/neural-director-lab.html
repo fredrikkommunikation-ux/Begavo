@@ -186,34 +186,42 @@ const approvedMusicTracks=[
  {id:'mesostic-synthpop-01',title:'Synth pop with 4 on the floor',composer:'Mesostic',performer:'Mesostic',genre:'Pop',duration:'3:18',url:'https://upload.wikimedia.org/wikipedia/commons/c/c2/Synth_pop_with_4_on_the_floor.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Synth_pop_with_4_on_the_floor.ogg'},
  {id:'bitpop-electronic-01',title:'Bitpop',composer:'Laurel Wreath of Victors',performer:'Laurel Wreath of Victors',genre:'Electronic',duration:'1:28',url:'https://upload.wikimedia.org/wikipedia/commons/5/5c/Bitpop.wav',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Bitpop.wav'}
 ];
+function activateMusicTrack(track,card){
+ selectedMusicTrack=track;
+ document.querySelectorAll('.music-track').forEach(item=>item.classList.remove('selected'));
+ if(card)card.classList.add('selected');
+ document.querySelectorAll('#musicTrackList button.primary').forEach(item=>item.textContent='Använd i filmen');
+ if(card){const choose=card.querySelector('button.primary');if(choose)choose.textContent='Vald till filmen';}
+ musicPreview.pause();
+ musicPreview.style.display='block';
+ if(musicPreview.src!==track.url){musicPreview.src=track.url;musicPreview.load();}
+ musicPreview.play().then(()=>{musicGenreStatus.textContent='Spelar nu: '+track.title+' · automatiskt vald till filmen.';})
+ .catch(()=>{musicGenreStatus.textContent=track.title+' är vald till filmen. Tryck på Lyssna om mobilen blockerade automatisk uppspelning.';});
+}
 function renderMusicTracks(genre){
  const list=$('musicTrackList');list.replaceChildren();
  const tracks=approvedMusicTracks.filter(track=>track.genre===genre);
- if(!tracks.length){musicGenreStatus.textContent=genre+' har inga publicerade spår ännu. Vi visar bara musik med verifierade rättigheter.';return;}
- musicGenreStatus.textContent=tracks.length+' godkänt spår i '+genre+'. Tryck på Lyssna eller välj musiken till filmen.';
+ if(!tracks.length){
+  musicPreview.pause();musicPreview.removeAttribute('src');musicPreview.load();
+  selectedMusicTrack=null;
+  musicGenreStatus.textContent=genre+' saknar ännu ett godkänt spår. Föregående genre stoppades så fel musik inte följer med.';
+  return;
+ }
+ musicGenreStatus.textContent=tracks.length+' spår i '+genre+'. Genrens första spår väljs automatiskt till filmen.';
  tracks.forEach(track=>{
   const card=document.createElement('article');card.className='music-track'+(selectedMusicTrack?.id===track.id?' selected':'');
   const title=document.createElement('div');title.className='music-track-title';title.textContent=track.title;card.appendChild(title);
   const meta=document.createElement('div');meta.className='music-track-meta';meta.textContent=track.composer+' · '+track.performer+' · '+track.duration+' · '+track.license;card.appendChild(meta);
   const actions=document.createElement('div');actions.className='actions';
-  const play=document.createElement('button');play.type='button';play.textContent='▶ Lyssna';play.addEventListener('click',async()=>{
-   musicPreview.style.display='block';
-   if(musicPreview.src!==track.url){musicPreview.src=track.url;musicPreview.load();}
-   try{await musicPreview.play();musicGenreStatus.textContent='Spelar: '+track.title;}catch(error){musicGenreStatus.textContent='Uppspelningen kunde inte starta. Kontrollera nätanslutningen och tryck igen på Lyssna.';}
-  });
+  const play=document.createElement('button');play.type='button';play.textContent='▶ Lyssna';play.addEventListener('click',()=>activateMusicTrack(track,card));
   const choose=document.createElement('button');choose.type='button';choose.className='primary';choose.textContent=selectedMusicTrack?.id===track.id?'Vald till filmen':'Använd i filmen';
-  choose.addEventListener('click',()=>{
-   selectedMusicTrack=track;
-   document.querySelectorAll('.music-track').forEach(item=>item.classList.remove('selected'));
-   card.classList.add('selected');
-   list.querySelectorAll('.music-track button.primary').forEach(item=>item.textContent='Använd i filmen');
-   choose.textContent='Vald till filmen';
-   musicGenreStatus.textContent=track.title+' är vald. Musiken läggs till när du skapar filmen.';
-  });
+  choose.addEventListener('click',()=>activateMusicTrack(track,card));
   actions.append(play,choose);card.appendChild(actions);
   const source=document.createElement('a');source.href=track.source;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Rättighetskälla och licens';source.style.cssText='display:inline-block;margin-top:8px;color:var(--gold);font-size:12px';card.appendChild(source);
   list.appendChild(card);
  });
+ const first=tracks[0];
+ activateMusicTrack(first,list.querySelector('.music-track'));
 }
 document.querySelectorAll('#musicGenreChoices [data-genre]').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('#musicGenreChoices [data-genre]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
