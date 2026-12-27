@@ -33,12 +33,12 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="lead">Skriv, prata eller lägg till bilder. Skapa filmen i BEGAVO med musik från vårt rättighetskontrollerade bibliotek.</p>
 <section class="panel" id="begavoMusicLibrary">
  <h2 style="margin-top:0">BEGAVO Music Library</h2>
- <p class="hint">Riktiga musikstycken för filmer och reklam – endast när både inspelning och komposition har godkända användningsrättigheter.</p>
+ <p class="hint">Musik utan inköpta licenser eller löpande abonnemang. Vi använder endast verifierad public domain-musik, CC0-material och originalmusik som BEGAVO själv skapar.</p>
  <div class="actions" aria-label="Musikgenrer">
   <span class="pill">Cinematic</span><span class="pill">Piano</span><span class="pill">Pop</span><span class="pill">Rock</span><span class="pill">Electronic</span><span class="pill">Jazz</span><span class="pill">Ambient</span><span class="pill">Acoustic</span>
  </div>
- <div class="status" id="musicLibraryStatus" role="status">Musikbiblioteket förbereds. Inga låtar visas eller används innan BEGAVO har verifierat licens för reklam, kommersiell användning och export.</div>
- <p class="hint">Artister och musikskapare är välkomna att ansöka. BEGAVO kontrollerar identitet, äganderätt, eventuell medupphovsrätt, masterinspelning och tillåtna användningsområden innan ett spår kan godkännas.</p>
+ <div class="status" id="musicLibraryStatus" role="status">Biblioteket fylls med musik vars både komposition och inspelning har verifierad public domain- eller CC0-status. Inga spår med oklar rättighetsstatus används.</div>
+ <p class="hint">Artister kan också erbjuda originalmusik kostnadsfritt och frivilligt. BEGAVO köper inte musik och tar inte emot spår för publicering utan uttryckligt godkännande och kontroll av alla rättigheter.</p>
  <details style="margin-top:14px">
   <summary style="cursor:pointer;font-weight:700;color:var(--gold)">Är du artist eller musikskapare? Ansök här</summary>
   <div style="margin-top:14px">
@@ -46,8 +46,8 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
    <label for="artistEmail" style="margin-top:10px">E-post</label><input id="artistEmail" type="email" maxlength="180" autocomplete="email" placeholder="namn@exempel.se">
    <label for="artistTrack" style="margin-top:10px">Låttitel eller kataloglänk</label><input id="artistTrack" type="text" maxlength="240" placeholder="Låttitel eller länk till musikprov">
    <label for="artistGenre" style="margin-top:10px">Genre</label><select id="artistGenre" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d"><option>Cinematic</option><option>Piano / klassiskt</option><option>Pop</option><option>Rock</option><option>Electronic</option><option>Jazz</option><option>Ambient</option><option>Acoustic</option><option>Annat</option></select>
-   <label for="artistRights" style="margin-top:10px">Rättigheter och tillstånd</label><textarea id="artistRights" maxlength="1200" style="min-height:90px" placeholder="Beskriv vem som äger kompositionen och masterinspelningen, eventuella medskapare/förlag/label samt vilka licenser du kan ge BEGAVO."></textarea>
-   <input id="artistWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px"><label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-weight:500"><input id="artistConfirm" type="checkbox" style="width:auto;margin-top:4px"> Jag bekräftar att jag har rätt att erbjuda materialet och kan styrka samtliga nödvändiga rättigheter. Jag förstår att detta är en intresseanmälan – inget spår publiceras automatiskt.</label>
+   <label for="artistRights" style="margin-top:10px">Rättigheter och tillstånd</label><textarea id="artistRights" maxlength="1200" style="min-height:90px" placeholder="Ange om musiken är egenproducerad, public domain eller CC0. Länka till källa och bevis för både komposition och inspelning. Beskriv eventuella medskapare och bekräfta att BEGAVO får använda den kostnadsfritt."></textarea>
+   <input id="artistWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px"><label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-weight:500"><input id="artistConfirm" type="checkbox" style="width:auto;margin-top:4px"> Jag bekräftar att jag har rätt att erbjuda materialet och ger BEGAVO kostnadsfri, icke-exklusiv rätt att använda det i filmer och reklam om ansökan godkänns. Jag förstår att inget spår publiceras automatiskt.</label>
    <div class="actions"><button id="copyArtistApplication" class="primary" type="button">Skicka artistansökan</button></div>
    <div id="artistApplicationStatus" class="status" aria-live="polite">Din ansökan skickas säkert till BEGAVO och hamnar som väntande tills rättigheterna har granskats.</div>
   </div>
