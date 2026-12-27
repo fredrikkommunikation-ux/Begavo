@@ -40,6 +40,15 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <input id="videoFile" type="file" accept="video/*" hidden>
 <img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:240px;object-fit:contain;border-radius:14px;margin-top:12px">
 <div class="status" id="imageStatus" aria-live="polite" hidden></div>
+<section class="panel" id="motionPanel">
+<label>Animera din uppladdade bild – gratis och utan inloggning</label>
+<p class="hint">Välj en bild i uppladdningsrutan ovan. BEGAVO säkerhetskontrollerar bilden och skapar sedan en tydlig lokal kamerarörelse med kraftig inzoomning, panorering, mjuk rotation och atmosfäriska effekter. Exportera som WebM direkt på mobilen. Ingen betald AI-tjänst och ingen uppladdning för själva renderingen. Detta är filmisk bildanimation, inte generativ AI-video där motivet får nya rörelser.</p>
+<canvas id="motionCanvas" width="960" height="540" style="display:block;width:100%;border-radius:14px;background:#080b0f;margin-top:12px"></canvas>
+<div class="actions"><button id="motionPreview" type="button">▶ Förhandsvisa tydlig rörelse</button><button id="motionRender" class="primary" type="button">✦ Skapa och ladda ner video</button></div>
+<div class="status" id="motionStatus" aria-live="polite">Ladda upp en bild ovan för att börja. Ingen inloggning krävs.</div>
+<a id="motionDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-bildanimation.webm">Ladda ner färdig video</a>
+</section>
+
 <label for="idea">Beskriv filmen – eller lämna tomt om bilden berättar allt</label>
 <textarea id="idea" maxlength="1600" placeholder="Berätta vad du vill se. Du kan också prata in din idé."></textarea>
 <div class="actions">
@@ -611,6 +620,73 @@ $('videoFile').addEventListener('change',e=>{
  if(!file){video.hidden=true;return;}
  const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.hidden=false;status.textContent='Videon visas lokalt. Välj filmlook och exportera när du är nöjd.';$('renderStatus').textContent='Video redo. Filmlooken och eventuell musik läggs på vid export.';
 });
+// Free local still-image animation. The image is safety-approved by BEGAVO first;
+// all animation frames and WebM encoding then stay on the user's device.
+let motionImage=null,motionImageUrl=null,motionFrame=0,motionExportUrl=null;
+const motionCanvas=$('motionCanvas'),motionCtx=motionCanvas.getContext('2d');
+const MOTION_SECONDS=7;
+function selectedMotionFile(){return Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('image/'))||$('imageFile').files?.[0]||null;}
+async function prepareMotionImage(){
+ const file=selectedMotionFile();
+ if(!file)throw new Error('Ladda upp en bild i rutan ovan först.');
+ $('motionStatus').textContent='Säkerhetskontrollerar bilden…';
+ const imageDataUrl=await imageFileToDataUrl(file);
+ await requireModeration({kind:'director-input',prompt:'Create a safe cinematic camera animation of this image. Do not add sexual or explicit content.',imageDataUrls:[imageDataUrl]});
+ if(motionImageUrl)URL.revokeObjectURL(motionImageUrl);
+ motionImageUrl=URL.createObjectURL(file);
+ const image=new Image();image.src=motionImageUrl;
+ await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Bilden kunde inte öppnas på enheten.'));});
+ motionImage=image;
+ return image;
+}
+function drawMotionFrame(seconds){
+ if(!motionImage)return;
+ const w=motionCanvas.width,h=motionCanvas.height,p=Math.max(0,Math.min(1,seconds/MOTION_SECONDS));
+ const ease=p*p*(3-2*p),base=Math.max(w/motionImage.width,h/motionImage.height);
+ const zoom=1+0.27*ease,scale=base*zoom,sw=motionImage.width*scale,sh=motionImage.height*scale;
+ const panX=(0.5-p)*w*0.17,panY=Math.sin(p*Math.PI)*h*0.055;
+ const angle=Math.sin(p*Math.PI*1.35)*0.012;
+ motionCtx.fillStyle='#080b0f';motionCtx.fillRect(0,0,w,h);
+ motionCtx.save();motionCtx.translate(w/2+panX,h/2+panY);motionCtx.rotate(angle);motionCtx.drawImage(motionImage,-sw/2,-sh/2,sw,sh);motionCtx.restore();
+ const glow=motionCtx.createRadialGradient(w*(0.78-p*0.34),h*(0.2+p*0.28),10,w*(0.78-p*0.34),h*(0.2+p*0.28),w*0.72);
+ glow.addColorStop(0,'rgba(255,218,158,0.12)');glow.addColorStop(1,'rgba(0,0,0,0)');motionCtx.fillStyle=glow;motionCtx.fillRect(0,0,w,h);
+ for(let i=0;i<34;i++){
+  const x=((i*137.5+seconds*(18+(i%5)*7))%(w+40))-20;
+  const y=(i*83+(Math.sin(seconds*0.7+i)*16)+seconds*(8+(i%4)*5))%(h+20);
+  motionCtx.beginPath();motionCtx.fillStyle='rgba(255,244,220,'+(0.10+(i%4)*0.035)+')';motionCtx.arc(x,y,1+(i%3)*0.65,0,Math.PI*2);motionCtx.fill();
+ }
+ const vignette=motionCtx.createRadialGradient(w/2,h/2,h*0.2,w/2,h/2,h*0.82);
+ vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,0.38)');motionCtx.fillStyle=vignette;motionCtx.fillRect(0,0,w,h);
+}
+function stopMotionPreview(){if(motionFrame)cancelAnimationFrame(motionFrame);motionFrame=0;}
+$('motionPreview').addEventListener('click',async()=>{
+ const button=$('motionPreview');button.disabled=true;stopMotionPreview();
+ try{
+  await prepareMotionImage();const started=performance.now();
+  const tick=now=>{const elapsed=(now-started)/1000;drawMotionFrame(Math.min(MOTION_SECONDS,elapsed));if(elapsed<MOTION_SECONDS)motionFrame=requestAnimationFrame(tick);else motionFrame=0;};
+  motionFrame=requestAnimationFrame(tick);$('motionStatus').textContent='Förhandsvisar 7 sekunders tydlig kamerarörelse. Bilden bearbetas lokalt.';
+ }catch(error){$('motionStatus').textContent='Kunde inte animera bilden: '+(error.message||'Okänt fel.');}
+ finally{button.disabled=false;}
+});
+$('motionRender').addEventListener('click',async()=>{
+ const button=$('motionRender'),previewButton=$('motionPreview'),link=$('motionDownload');
+ button.disabled=true;previewButton.disabled=true;stopMotionPreview();link.hidden=true;
+ let stream=null,recorder=null,chunks=[];
+ try{
+  await prepareMotionImage();
+  if(!window.MediaRecorder||!motionCanvas.captureStream)throw new Error('Den här webbläsaren stöder inte WebM-export. Använd Chrome på Android.');
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
+  if(!mime)throw new Error('WebM-formatet stöds inte av den här webbläsaren.');
+  stream=motionCanvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+  const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};recorder.onerror=()=>reject(new Error('Webbläsaren kunde inte skapa videofilen.'));recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/webm'}));});
+  recorder.start(200);const started=performance.now();$('motionStatus').textContent='Renderar 7 sekunders animation lokalt…';
+  await new Promise(resolve=>{const tick=now=>{const elapsed=(now-started)/1000;drawMotionFrame(Math.min(MOTION_SECONDS,elapsed));$('motionStatus').textContent='Renderar lokalt… '+Math.min(100,Math.round(elapsed/MOTION_SECONDS*100))+'%';if(elapsed<MOTION_SECONDS)requestAnimationFrame(tick);else resolve();};requestAnimationFrame(tick);});
+  recorder.stop();const blob=await finished;if(!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
+  if(motionExportUrl)URL.revokeObjectURL(motionExportUrl);motionExportUrl=URL.createObjectURL(blob);link.href=motionExportUrl;link.hidden=false;$('motionStatus').textContent='Klart! Din 7 sekunders WebM-video är skapad på mobilen. Tryck på Ladda ner färdig video.';
+ }catch(error){if(recorder&&recorder.state!=='inactive')try{recorder.stop();}catch(e){}$('motionStatus').textContent='Kunde inte skapa videon: '+(error.message||'Okänt fel.');}
+ finally{if(stream)stream.getTracks().forEach(track=>track.stop());button.disabled=false;previewButton.disabled=false;}
+});
+
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastPlan);status.textContent='Filmplanen kopierades.';}catch(e){status.textContent='Kopiering stöds inte här. Markera och kopiera texten manuellt.';}});
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();

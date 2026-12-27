@@ -1,0 +1,25 @@
+name: Keep Neural Director branch synchronized with main
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  branch-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Require latest main in the feature branch
+        run: |
+          git fetch origin main
+          if ! git merge-base --is-ancestor origin/main HEAD; then
+            echo "::error::This branch is behind main. Sync main into the feature branch before review."
+            exit 1
+          fi
+          echo "Branch contains the current main history."
