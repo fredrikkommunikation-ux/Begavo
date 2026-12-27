@@ -30,10 +30,32 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <main>
 <header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">KREATIV STUDIO</div></header>
 <h1>Din idé. Din film.</h1>
-<p class="lead">Skriv, prata eller lägg till bild, video eller ljud. AI-regissören tar hand om resten.</p>
+<p class="lead">Skriv, prata eller lägg till bilder. Skapa filmen i BEGAVO med musik från vårt rättighetskontrollerade bibliotek.</p>
+<section class="panel" id="begavoMusicLibrary">
+ <h2 style="margin-top:0">BEGAVO Music Library</h2>
+ <p class="hint">Riktiga musikstycken för filmer och reklam – endast när både inspelning och komposition har godkända användningsrättigheter.</p>
+ <div class="actions" aria-label="Musikgenrer">
+  <span class="pill">Cinematic</span><span class="pill">Piano</span><span class="pill">Pop</span><span class="pill">Rock</span><span class="pill">Electronic</span><span class="pill">Jazz</span><span class="pill">Ambient</span><span class="pill">Acoustic</span>
+ </div>
+ <div class="status" id="musicLibraryStatus" role="status">Musikbiblioteket förbereds. Inga låtar visas eller används innan BEGAVO har verifierat licens för reklam, kommersiell användning och export.</div>
+ <p class="hint">Artister och musikskapare är välkomna att ansöka. BEGAVO kontrollerar identitet, äganderätt, eventuell medupphovsrätt, masterinspelning och tillåtna användningsområden innan ett spår kan godkännas.</p>
+ <details style="margin-top:14px">
+  <summary style="cursor:pointer;font-weight:700;color:var(--gold)">Är du artist eller musikskapare? Ansök här</summary>
+  <div style="margin-top:14px">
+   <label for="artistName">Artistnamn / namn</label><input id="artistName" type="text" maxlength="120" autocomplete="name" placeholder="Ditt artistnamn">
+   <label for="artistEmail" style="margin-top:10px">E-post</label><input id="artistEmail" type="email" maxlength="180" autocomplete="email" placeholder="namn@exempel.se">
+   <label for="artistTrack" style="margin-top:10px">Låttitel eller kataloglänk</label><input id="artistTrack" type="text" maxlength="240" placeholder="Låttitel eller länk till musikprov">
+   <label for="artistGenre" style="margin-top:10px">Genre</label><select id="artistGenre" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d"><option>Cinematic</option><option>Piano / klassiskt</option><option>Pop</option><option>Rock</option><option>Electronic</option><option>Jazz</option><option>Ambient</option><option>Acoustic</option><option>Annat</option></select>
+   <label for="artistRights" style="margin-top:10px">Rättigheter och tillstånd</label><textarea id="artistRights" maxlength="1200" style="min-height:90px" placeholder="Beskriv vem som äger kompositionen och masterinspelningen, eventuella medskapare/förlag/label samt vilka licenser du kan ge BEGAVO."></textarea>
+   <label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-weight:500"><input id="artistConfirm" type="checkbox" style="width:auto;margin-top:4px"> Jag bekräftar att jag har rätt att erbjuda materialet och kan styrka samtliga nödvändiga rättigheter. Jag förstår att detta är en intresseanmälan – inget spår publiceras automatiskt.</label>
+   <div class="actions"><button id="copyArtistApplication" class="primary" type="button">Kopiera artistansökan</button></div>
+   <div id="artistApplicationStatus" class="status" aria-live="polite">Ansökan skickas inte automatiskt i denna första version. Kopiera texten och skicka den till BEGAVO via den officiella kontaktvägen.</div>
+  </div>
+ </details>
+</section>
 <section class="panel" id="directorPanel">
-<label for="unifiedFiles">Lägg till material (valfritt)</label>
-<input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
+<label for="unifiedFiles">Lägg till bilder (valfritt)</label>
+<input id="unifiedFiles" type="file" accept="image/*" multiple>
 <div class="status" id="unifiedFilesStatus" aria-live="polite">Du kan börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
@@ -127,13 +149,13 @@ function setHiddenFileInput(id, file){
 $('unifiedFiles').addEventListener('change',()=>{
  const files=Array.from($('unifiedFiles').files||[]);
  const images=files.filter(file=>file.type.startsWith('image/'));
- const video=files.find(file=>file.type.startsWith('video/'))||null;
- const audio=files.filter(file=>file.type.startsWith('audio/'));
+ const video=null;
+ const audio=[];
  setHiddenFileInput('imageFile',images[0]||null);
  setHiddenFileInput('engineImage',images[0]||null);
  setHiddenFileInput('videoFile',video);
  $('unifiedFilesStatus').textContent=files.length
-  ? files.length+' filer valda · '+images.length+' bilder · '+(video?1:0)+' video · '+audio.length+' ljudfiler. Bilder analyseras av AI-regissören; vald musik läggs in i den färdiga filmen och video visas som källmaterial.'
+  ? images.length+' bild(er) valda. Videofiler och egna ljudfiler tas inte emot – använd BEGAVOs godkända musikbibliotek.'
   : 'Inget material valt ännu.';
  if(images[0]){
   const preview=$('imagePreview');
@@ -148,6 +170,14 @@ $('unifiedFiles').addEventListener('change',()=>{
  }
 });
 
+$('copyArtistApplication')?.addEventListener('click',async()=>{
+ const name=$('artistName').value.trim(),email=$('artistEmail').value.trim(),track=$('artistTrack').value.trim(),rights=$('artistRights').value.trim();
+ const status=$('artistApplicationStatus');
+ if(!name||!email||!track||!rights||!$('artistConfirm').checked){status.textContent='Fyll i namn, e-post, låt, rättighetsbeskrivning och bekräfta rättigheterna först.';return;}
+ const body='BEGAVO ARTISTANSÖKAN\\nArtist: '+name+'\\nE-post: '+email+'\\nLåt/kataloglänk: '+track+'\\nGenre: '+$('artistGenre').value+'\\nRättigheter: '+rights+'\\n\\nJag önskar att BEGAVO granskar materialet för eventuell licensiering. Jag förstår att inget publiceras innan skriftligt avtal och rättighetskontroll.';
+ try{await navigator.clipboard.writeText(body);status.textContent='Ansökan kopierad. Skicka texten via BEGAVOs officiella kontaktväg. Inget har publicerats eller skickats automatiskt.';}
+ catch{status.textContent=body;}
+});
 const forbidden = [
   /pornografi|pornografisk|pornographic|hardcore porn|explicit sexual content|sexuellt explicit|explicit sex act|sexuellt våld mot barn|sexuell exploatering av barn|sexual exploitation of minors/i,
   /\b(blowjob|oral sex|masturbation|masturbat|sexual intercourse|samlag|explicit sexual act|sexuell handling)\b/i
@@ -238,7 +268,7 @@ async function makePlan(){
  setCreationProgress(3,'Startar','Skapar filmplanen lokalt på din enhet.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
  const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,1);
- const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
+ const audioFiles=[]; // Musik väljs endast ur BEGAVOs rättighetskontrollerade bibliotek.
  if(!prompt&&!imageFiles.length){status.textContent='Skriv en idé eller lägg till en bild för att börja.';return false;}
  if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Bilden får vara högst 4 MB.';return false;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return false;}
@@ -501,7 +531,7 @@ async function generateVideo(audioContext=null){
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  const imageFiles=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/')).slice(0,5);
- const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
+ const selectedAudio=null; // Egna ljudfiler är avstängda tills licensierade biblioteksspår finns.
  if(!imageFiles.length){
   statusEl.textContent='Ingen bild behövs. Skapar fem animerade reklamscener från din text…';
   setCreationProgress(62,'Skapar bildvärld','Bygger egna grafiska scener med rörelse, ljus, text och övergångar.');
