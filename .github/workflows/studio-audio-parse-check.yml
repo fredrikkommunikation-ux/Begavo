@@ -1,0 +1,35 @@
+name: BEGAVO Studio audio checks
+
+on:
+  push:
+    branches:
+      - fix/studio-music-and-sound-effects
+    paths:
+      - "site/neural-director-lab.html"
+      - ".github/workflows/studio-audio-parse-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  studio-audio-parse-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Parse-check Studio browser code
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline Studio script found'); fs.writeFileSync('/tmp/studio-inline.js',scripts.map(s=>s[1]).join('\\n'));"
+          node --check /tmp/studio-inline.js
+      - name: Verify audio controls and export wiring
+        run: |
+          node - <<'NODE'
+          const fs = require('fs');
+          const html = fs.readFileSync('site/neural-director-lab.html', 'utf8');
+          for (const token of ['soundEffectsEnabled', 'soundEffectsVolume', 'scheduleWhoosh', 'scheduleFinishChime', 'createMediaStreamDestination', 'stream.addTrack(track)']) {
+            if (!html.includes(token)) throw new Error('Missing Studio audio feature: ' + token);
+          }
+          console.log('Studio audio controls, sound effects and recording stream are present.');
+          NODE
