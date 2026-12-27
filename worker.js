@@ -231,8 +231,8 @@ export default {
       try {
         const form = await request.formData();
         const video = form.get("video");
-        if (!(video instanceof File) || video.size < 1024 || video.size > 40 * 1024 * 1024 || (video.type && video.type !== "video/mp4")) {
-          return json({ error: "Videon måste vara en MP4-fil på högst 40 MB.", approved: false }, 413);
+        if (!(video instanceof File) || video.size < 1024 || video.size > 80 * 1024 * 1024 || (video.type && video.type !== "video/mp4")) {
+          return json({ error: "Videon måste vara en MP4-fil på högst 80 MB.", approved: false }, 413);
         }
         const outgoing = new FormData();
         outgoing.append("video", video, video.name || "begavo-review.mp4");
