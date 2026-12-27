@@ -6,6 +6,7 @@ on:
       - feature/universal-neural-director-dec25
     paths:
       - "site/neural-engine.html"
+      - "site/neural-director-lab.html"
       - "worker.js"
       - "wrangler.jsonc"
       - ".github/workflows/deploy-neural-preview.yml"
@@ -80,8 +81,12 @@ jobs:
               echo "CURL_ERROR=$last_curl_error"
             fi
             if [ "$last_status" = "200" ] && grep -q "BEGAVO" /tmp/neural-preview.html; then
-              echo "Verified preview: $PREVIEW_BASE/neural-engine.html" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
+              lab_status="$(curl --silent --show-error --location --max-time 15 --output /tmp/neural-director-lab.html --write-out '%{http_code}' "$PREVIEW_BASE/neural-director-lab.html" 2>/dev/null || true)"
+              echo "LAB_HTTP_STATUS=$lab_status"
+              if [ "$lab_status" = "200" ] && grep -q "BEGAVO" /tmp/neural-director-lab.html; then
+                echo "Verified preview: $PREVIEW_BASE/neural-director-lab.html" >> "$GITHUB_STEP_SUMMARY"
+                exit 0
+              fi
             fi
             echo "BODY_PREVIEW_BEGIN"
             head -c 400 /tmp/neural-preview.html 2>/dev/null || true
