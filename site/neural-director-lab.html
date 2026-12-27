@@ -47,9 +47,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
    <label for="artistTrack" style="margin-top:10px">Låttitel eller kataloglänk</label><input id="artistTrack" type="text" maxlength="240" placeholder="Låttitel eller länk till musikprov">
    <label for="artistGenre" style="margin-top:10px">Genre</label><select id="artistGenre" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d"><option>Cinematic</option><option>Piano / klassiskt</option><option>Pop</option><option>Rock</option><option>Electronic</option><option>Jazz</option><option>Ambient</option><option>Acoustic</option><option>Annat</option></select>
    <label for="artistRights" style="margin-top:10px">Rättigheter och tillstånd</label><textarea id="artistRights" maxlength="1200" style="min-height:90px" placeholder="Beskriv vem som äger kompositionen och masterinspelningen, eventuella medskapare/förlag/label samt vilka licenser du kan ge BEGAVO."></textarea>
-   <label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-weight:500"><input id="artistConfirm" type="checkbox" style="width:auto;margin-top:4px"> Jag bekräftar att jag har rätt att erbjuda materialet och kan styrka samtliga nödvändiga rättigheter. Jag förstår att detta är en intresseanmälan – inget spår publiceras automatiskt.</label>
-   <div class="actions"><button id="copyArtistApplication" class="primary" type="button">Kopiera artistansökan</button></div>
-   <div id="artistApplicationStatus" class="status" aria-live="polite">Ansökan skickas inte automatiskt i denna första version. Kopiera texten och skicka den till BEGAVO via den officiella kontaktvägen.</div>
+   <input id="artistWebsite" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-10000px;width:1px;height:1px"><label style="display:flex;gap:9px;align-items:flex-start;margin-top:12px;font-weight:500"><input id="artistConfirm" type="checkbox" style="width:auto;margin-top:4px"> Jag bekräftar att jag har rätt att erbjuda materialet och kan styrka samtliga nödvändiga rättigheter. Jag förstår att detta är en intresseanmälan – inget spår publiceras automatiskt.</label>
+   <div class="actions"><button id="copyArtistApplication" class="primary" type="button">Skicka artistansökan</button></div>
+   <div id="artistApplicationStatus" class="status" aria-live="polite">Din ansökan skickas säkert till BEGAVO och hamnar som väntande tills rättigheterna har granskats.</div>
   </div>
  </details>
 </section>
@@ -172,11 +172,22 @@ $('unifiedFiles').addEventListener('change',()=>{
 
 $('copyArtistApplication')?.addEventListener('click',async()=>{
  const name=$('artistName').value.trim(),email=$('artistEmail').value.trim(),track=$('artistTrack').value.trim(),rights=$('artistRights').value.trim();
- const status=$('artistApplicationStatus');
+ const status=$('artistApplicationStatus'),button=$('copyArtistApplication');
  if(!name||!email||!track||!rights||!$('artistConfirm').checked){status.textContent='Fyll i namn, e-post, låt, rättighetsbeskrivning och bekräfta rättigheterna först.';return;}
- const body='BEGAVO ARTISTANSÖKAN\nArtist: '+name+'\nE-post: '+email+'\nLåt/kataloglänk: '+track+'\nGenre: '+$('artistGenre').value+'\nRättigheter: '+rights+'\n\nJag önskar att BEGAVO granskar materialet för eventuell licensiering. Jag förstår att inget publiceras innan skriftligt avtal och rättighetskontroll.';
- try{await navigator.clipboard.writeText(body);status.textContent='Ansökan kopierad. Skicka texten via BEGAVOs officiella kontaktväg. Inget har publicerats eller skickats automatiskt.';}
- catch{status.textContent=body;}
+ if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){status.textContent='Ange en giltig e-postadress.';return;}
+ button.disabled=true;button.textContent='Skickar ansökan…';status.textContent='Skickar säkert till BEGAVO…';
+ try{
+  const response=await fetch('https://sgbtdwfiijfwfykolobn.supabase.co/functions/v1/begavo-artist-apply',{
+   method:'POST',
+   headers:{'Content-Type':'application/json','apikey':'sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl'},
+   body:JSON.stringify({artistName:name,email,trackReference:track,genre:$('artistGenre').value,rightsDetails:rights,permissionConfirmed:$('artistConfirm').checked,website:$('artistWebsite').value})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Ansökan kunde inte skickas.');
+  status.textContent='Tack! Din artistansökan är mottagen och väntar på rättighetsgranskning. Inget musikspår publiceras automatiskt.';
+  $('artistName').value='';$('artistEmail').value='';$('artistTrack').value='';$('artistRights').value='';$('artistConfirm').checked=false;
+ }catch(error){status.textContent=error.message||'Nätverksfel. Försök igen.';}
+ finally{button.disabled=false;button.textContent='Skicka artistansökan';}
 });
 const forbidden = [
   /pornografi|pornografisk|pornographic|hardcore porn|explicit sexual content|sexuellt explicit|explicit sex act|sexuellt våld mot barn|sexuell exploatering av barn|sexual exploitation of minors/i,
