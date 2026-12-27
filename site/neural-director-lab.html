@@ -149,9 +149,8 @@ $('unifiedFiles').addEventListener('change',()=>{
 });
 
 const forbidden = [
-  /\b(porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit)\b/i,
-  /\b(naken|nakenhet|nude|nudity|erotisk|erotik|sexscen|sexuell[a]? handlingar)\b/i,
-  /\b(blowjob|oral sex|genital|genitals|penis|vagina|masturbat|orgasm|fetish|fetisch)\b/i
+  /pornografi|pornografisk|pornographic|hardcore porn|explicit sexual content|sexuellt explicit|explicit sex act|sexuellt våld mot barn|sexuell exploatering av barn|sexual exploitation of minors/i,
+  /\b(blowjob|oral sex|masturbation|masturbat|sexual intercourse|samlag|explicit sexual act|sexuell handling)\b/i
 ];
 function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
 function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
