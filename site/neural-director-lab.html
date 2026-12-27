@@ -348,7 +348,9 @@ async function makePlan(){
  button.disabled=true;button.textContent='✦ Bygger filmplan lokalt…';errorBox.style.display='none';errorBox.textContent='';
  try{
   setCreationProgress(18,'Planerar fem scener','Ingen Groq, extern AI eller betald tjänst används.');
-  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  // Avoid requestAnimationFrame here: Android can suspend RAF when the tab loses focus, leaving progress stuck at 3%.
+  await new Promise(resolve=>setTimeout(resolve,40));
+  setCreationProgress(32,'Bygger filmplanen','Sätter ihop fem scener direkt på enheten.');
   const plan=buildLocalFilmPlan(prompt,Boolean(imageFiles.length));
   lastPlanData=plan;
   const sceneHtml=plan.scenes.map((s,i)=>{
