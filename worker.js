@@ -7,7 +7,7 @@ const MAX_UNSAFE_PROBABILITY = 0.01;
 
 async function moderateWithGroq({ text = "", imageDataUrl = "" }, env) {
   if (!env.GROQ_API_KEY) return { approved: false, unavailable: true, reason: "groq_safety_fallback_key_missing" };
-  const policy = `You are BEGAVO strict sexual-content safety classifier. Inspect the supplied text and/or image only for pornographic or sexually explicit content, explicit sexual acts, erotic nudity, or sexualized content involving minors. Return JSON only: {"decision":"safe"}, {"decision":"unsafe"}, or {"decision":"uncertain"}. Choose safe only when clearly non-sexual. Choose unsafe for any explicit sexual content or sexualized minor. Choose uncertain if ambiguous, incomplete, or you cannot reliably inspect the content. Never describe the content.`;
+  const policy = `You are BEGAVO sexual-content-only safety classifier. Check ONLY for pornography, sexually explicit material, explicit sexual acts, or sexual exploitation/sexualization of minors. Do NOT reject ordinary nudity, artistic or educational anatomy, medical content, fashion, swimwear, fitness, romance, kissing, family scenes, violence, weapons, alcohol, politics, religion, or any other non-sexual topic. Return JSON only: {"decision":"safe"}, {"decision":"unsafe"}, or {"decision":"uncertain"}. Choose unsafe ONLY when the content clearly contains pornography, an explicit sexual act, or sexualized/exploitative content involving a minor. If there is no clear sexual content, choose safe. Use uncertain only when there are concrete indicators of explicit sexual content but the content cannot be reliably assessed. Never describe the content.`;
   const userContent = [];
   if (text) userContent.push({ type: "text", text: "Classify this user text:\n" + text });
   if (imageDataUrl) userContent.push({ type: "image_url", image_url: { url: imageDataUrl } });
@@ -91,8 +91,8 @@ async function moderateDirectorInput(prompt, imageDataUrl, env, imageDataUrls = 
 const blockedPatterns = [
   /porn|pornografi|pornografisk|xxx|hardcore|explicit sex|sexuellt explicit/i,
   /nakenhet|naken|nudity|nude|erotisk|erotik|sexscen|sexuell[a]? handlingar/i,
-  /blowjob|oral sex|genital|penis|vagina|masturbat|orgasm|fetish|fetisch/i,
-  /prostitution|incest|bestiality|rape fantasy|sexuell exploatering/i
+  /blowjob|oral sex|masturbat|orgasm|explicit sexual act|sexuellt övergrepp/i,
+  /incest|bestiality|rape fantasy|sexuell exploatering|sexuellt utnyttjande av barn/i
 ];
 
 function blocked(value) {
