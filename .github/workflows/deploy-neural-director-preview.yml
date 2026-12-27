@@ -1,0 +1,81 @@
+name: Deploy Neural Director isolated preview
+
+on:
+  push:
+    branches:
+      - feat/studio-text-only-video
+    paths:
+      - "site/neural-director-lab.html"
+      - "worker.js"
+      - "wrangler.jsonc"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-neural-director-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-neural-director-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    name: Build and deploy isolated preview Worker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: feat/studio-text-only-video
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Verify Cloudflare token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Missing CLOUDFLARE_API_TOKEN2 repository secret."
+            exit 1
+          fi
+
+      - name: Build and deploy separate preview Worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+          CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GROQ_API_KEY" ] || [ -z "$OPENAI_API_KEY" ]; then
+            echo "::error::Missing GROQ_API_KEY or OPENAI_API_KEY repository secrets."
+            exit 1
+          fi
+          npx wrangler deploy --name begavo-neural-director-preview
+          printf '%s' "$GROQ_API_KEY" | npx wrangler secret put GROQ_API_KEY --name begavo-neural-director-preview
+          printf '%s' "$OPENAI_API_KEY" | npx wrangler secret put OPENAI_API_KEY --name begavo-neural-director-preview
+
+      - name: Verify isolated preview
+        run: |
+          set -euo pipefail
+          base="https://begavo-neural-director-preview.workers.dev"
+          for path in /neural-director-lab.html /api/neural-director/status; do
+            status="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --output /tmp/preview-response --write-out "%{http_code}" "$base$path")"
+            if [ "$status" != "200" ]; then
+              echo "::error::$base$path returned HTTP $status"
+              cat /tmp/preview-response
+              exit 1
+            fi
+            echo "OK: $path (HTTP $status)"
+          done
+          grep -q '"moderationConfigured":true' /tmp/preview-response
+          grep -q '"directorConfigured":true' /tmp/preview-response
+          echo "Preview page and director credentials verified."
