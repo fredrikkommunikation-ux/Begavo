@@ -139,7 +139,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
-let recognition = null, lastPlan = '', lastPlanData = null;
+let recognition = null, lastPlan = '', lastPlanData = null, selectedSceneImageIndexes = [0,0,0,0,0];
 function setCreationProgress(percent,label,detail){
  const value=Math.max(0,Math.min(100,Math.round(percent)));
  $('creationProgressBar').style.width=value+'%';
@@ -406,16 +406,19 @@ async function makePlan(){
   setCreationProgress(32,'Bygger filmplanen','Sätter ihop fem scener direkt på enheten.');
   const plan=buildLocalFilmPlan(prompt,Boolean(imageFiles.length||videoFile));
   lastPlanData=plan;
+  selectedSceneImageIndexes=Array.from({length:5},(_,i)=>imageFiles.length?Math.min(i,imageFiles.length-1):0);
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]]
     .map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
-   return '<article class="shot'+(i===0?' active':'')+'" data-scene="'+i+'"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
+   const imagePicker=imageFiles.length?'<label for="sceneImage'+i+'">Bild som visas i scen '+(i+1)+'</label><select id="sceneImage'+i+'" data-scene-image="'+i+'" style="width:100%;padding:11px;margin:6px 0 12px;border-radius:10px;background:#0b1015;color:var(--text);border:1px solid #45515e">'+imageFiles.map((file,fileIndex)=>'<option value="'+fileIndex+'"'+(selectedSceneImageIndexes[i]===fileIndex?' selected':'')+'>'+safeText(file.name||('Bild '+(fileIndex+1)))+'</option>').join('')+'</select>':'<p class="hint">Ladda upp flera bilder om du vill välja olika motiv för varje scen.</p>';
+   return '<article class="shot'+(i===0?' active':'')+'" data-scene="'+i+'"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+imagePicker+details+'</article>';
   }).join('');
   $('summary').textContent=plan.logline;
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="scene-selector" role="group" aria-label="Välj scen">'+plan.scenes.map((s,i)=>'<button type="button" class="scene-choice" data-scene-choice="'+i+'" aria-pressed="'+(i===0?'true':'false')+'">Scen '+(i+1)+'</button>').join('')+'</div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>5 av 5 scener – välj en scen ovan för att visa dess innehåll.</p><span class="pill">Lokal regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+plan.logline+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition).join('\n\n');
   result.style.display='block';
   $('shots').querySelectorAll('[data-scene-choice]').forEach((choice)=>choice.addEventListener('click',()=>activateScene(Number(choice.dataset.sceneChoice))));
+  $('shots').querySelectorAll('[data-scene-image]').forEach((picker)=>picker.addEventListener('change',()=>{selectedSceneImageIndexes[Number(picker.dataset.sceneImage)]=Number(picker.value);}));
   activateScene(0);
   setCreationProgress(58,'Filmplan klar','Fem scener klara. Filmen renderas lokalt på mobilen.');
   status.textContent='Filmplan klar. Skapar filmen lokalt…';
@@ -655,10 +658,10 @@ async function generateVideo(audioContext=null){
    imageDataUrls.push(imageDataUrl);
    setCreationProgress(62+(i+1)/imageFiles.length*8,'Förbereder bild '+(i+1)+' av '+imageFiles.length,'Bilden konverteras och förbereds för filmen.');
   }
-  const sceneGroups=Array.from({length:5},()=>[]);
-  imageDataUrls.forEach((url,index)=>sceneGroups[index%5].push(url));
-  for(let i=0;i<5;i++)if(!sceneGroups[i].length)sceneGroups[i].push(sceneGroups[Math.max(0,i-1)][0]||imageDataUrls[0]);
-  const frames=sceneGroups.map(group=>({imageDataUrls:group}));
+  const frames=Array.from({length:5},(_,sceneIndex)=>{
+   const chosenIndex=Math.max(0,Math.min(imageDataUrls.length-1,Number(selectedSceneImageIndexes[sceneIndex])||0));
+   return {imageDataUrls:[imageDataUrls[chosenIndex]]};
+  });
   statusEl.textContent='Alla '+imageFiles.length+' bilder är förberedda. Renderar fem filmsekvenser lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
   const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
   const url=URL.createObjectURL(blob),extension=blob.type.includes('mp4')?'mp4':'webm';
