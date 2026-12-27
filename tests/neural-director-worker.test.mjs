@@ -422,21 +422,14 @@ test("video endpoint does not require login and remains safely unavailable witho
   } finally { globalThis.fetch = originalFetch; }
 });
 
-test("job status refuses unauthenticated callers before contacting GPU", async () => {
-  let contactedGpu = false;
+test("job status remains unavailable without a verified free video engine and never contacts external services", async () => {
+  let contactedExternal = false;
   const originalFetch = globalThis.fetch;
-  globalThis.fetch = async (url) => {
-    if (String(url).endsWith("/auth/v1/user")) return new Response(JSON.stringify({ message: "Invalid token" }), { status: 401 });
-    contactedGpu = true;
-    throw new Error("unexpected GPU network");
-  };
+  globalThis.fetch = async () => { contactedExternal = true; throw new Error("external service must not be contacted"); };
   try {
-    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/abc123"), {
-      NEURAL_VIDEO_API_URL: "https://gpu.example", NEURAL_VIDEO_API_KEY: "secret",
-      SUPABASE_URL: "https://example.supabase.co", SUPABASE_ANON_KEY: "public"
-    });
-    assert.equal(response.status, 401);
-    assert.equal(contactedGpu, false);
+    const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/jobs/abc123"), {});
+    assert.equal(response.status, 503);
+    assert.equal(contactedExternal, false);
   } finally { globalThis.fetch = originalFetch; }
 });
 
