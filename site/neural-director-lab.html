@@ -273,7 +273,7 @@ async function makePlan(){
  finally{button.disabled=false;button.textContent='✦ Skapa film';}
 }
 async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
- if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
+ if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen behöver fem interna scener. Du behöver inte ladda upp fem bilder.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=frame.imageDataUrl;
@@ -309,11 +309,19 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   recorder.onstop=()=>{clearTimeout(watchdog);resolve(new Blob(chunks,{type:mime}));};
  });
  const sceneDuration=3500,totalDuration=sceneDuration*images.length,startTime=performance.now();
- function drawCover(img,progress,alpha=1){
-  const scale=Math.max(canvas.width/img.width,canvas.height/img.height)*(1+0.07*progress);
-  const w=img.width*scale,h=img.height*scale;
-  const driftX=(progress-.5)*canvas.width*.045,driftY=(.5-progress)*canvas.height*.035;
-  ctx.globalAlpha=alpha;ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);ctx.globalAlpha=1;
+ function drawCover(img,progress,alpha=1,sceneIndex=0){
+  const motion=['push','pull','pan-left','pan-right','rise'][sceneIndex%5];
+  const base=Math.max(canvas.width/img.width,canvas.height/img.height);
+  let zoom=1+0.10*progress,driftX=0,driftY=0;
+  if(motion==='pull')zoom=1.10-0.10*progress;
+  if(motion==='pan-left'){zoom=1.10;driftX=(.5-progress)*canvas.width*.085;}
+  if(motion==='pan-right'){zoom=1.10;driftX=(progress-.5)*canvas.width*.085;}
+  if(motion==='rise'){zoom=1.08;driftY=(.5-progress)*canvas.height*.075;}
+  if(motion==='push')driftY=(.5-progress)*canvas.height*.025;
+  const scale=base*zoom,w=img.width*scale,h=img.height*scale;
+  ctx.globalAlpha=alpha;
+  ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);
+  ctx.globalAlpha=1;
  }
  function drawSceneCaption(scene){
   const title=String(scene?.title||'').trim();
@@ -372,11 +380,29 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
   const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);
   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
-  drawCover(images[sceneIndex],sceneTime);
-  const fade=.45;
-  if(sceneIndex<images.length-1&&sceneTime>1-fade){
-   const blend=(sceneTime-(1-fade))/fade;
-   drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
+  drawCover(images[sceneIndex],sceneTime,1,sceneIndex);
+  const transitionDuration=.55;
+  if(sceneIndex<images.length-1&&sceneTime>1-transitionDuration){
+   const blend=Math.max(0,Math.min(1,(sceneTime-(1-transitionDuration))/transitionDuration));
+   const nextIndex=sceneIndex+1;
+   const transition=sceneIndex%3;
+   if(transition===0){
+    drawCover(images[nextIndex],0,blend,nextIndex);
+   }else if(transition===1){
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(canvas.width*(1-blend),0,canvas.width*blend,canvas.height);
+    ctx.clip();
+    drawCover(images[nextIndex],0,1,nextIndex);
+    ctx.restore();
+   }else{
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,canvas.width*blend,canvas.height);
+    ctx.clip();
+    drawCover(images[nextIndex],0,1,nextIndex);
+    ctx.restore();
+   }
   }
   drawSceneCaption(scenes[sceneIndex]);
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
@@ -415,6 +441,22 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   if(musicDestination)musicDestination.stream.getTracks().forEach(track=>track.stop());
  }
 }
+function createTextSceneFrames(scenes,prompt){
+ const palette=[['#101b2b','#24506b'],['#21152f','#65406f'],['#142c29','#28745d'],['#302016','#8b542c'],['#111827','#3b4b68']];
+ const escapeSvg=value=>String(value||'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[char]));
+ return scenes.map((scene,index)=>{
+  const colors=palette[index%palette.length];
+  const title=escapeSvg(scene.title||('BEGAVO · '+(index+1)));
+  const copy=escapeSvg(scene.action||prompt||'Upptäck något nytt.');
+  const words=copy.split(/\s+/);let lines=[],line='';
+  for(const word of words){const test=line?line+' '+word:word;if(test.length> thirtyFive()&&line){lines.push(line);line=word;}else line=test;if(lines.length===3)break;}
+  if(line&&lines.length<3)lines.push(line);
+  const textLines=lines.map((value,i)=>'<text x="270" y="'+(545+i*42)+'" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="25">'+value+'</text>').join('');
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960" viewBox="0 0 540 960"><defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="'+colors[0]+'"/><stop offset="1" stop-color="'+colors[1]+'"/></linearGradient><radialGradient id="glow"><stop stop-color="#f2c56f" stop-opacity=".65"/><stop offset="1" stop-color="#f2c56f" stop-opacity="0"/></radialGradient></defs><rect width="540" height="960" fill="url(#bg)"/><circle cx="'+(100+index*85)+'" cy="300" r="290" fill="url(#glow)"/><circle cx="430" cy="760" r="220" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/><circle cx="430" cy="760" r="155" fill="none" stroke="#ffffff" stroke-opacity=".12" stroke-width="2"/><path d="M0 690 Q160 590 300 700 T540 660 V960 H0Z" fill="#000000" fill-opacity=".22"/><text x="270" y="420" text-anchor="middle" fill="#f2c56f" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="5">BEGAVO STUDIO</text><text x="270" y="490" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="39" font-weight="800">'+title.slice(0,42)+'</text>'+textLines+'<path d="M170 690H370" stroke="#f2c56f" stroke-width="4" stroke-linecap="round"/><text x="270" y="865" text-anchor="middle" fill="#ffffff" fill-opacity=".75" font-family="Arial,sans-serif" font-size="17" letter-spacing="3">DIN IDÉ · NYA MÖJLIGHETER</text></svg>';
+  return {imageDataUrl:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)};
+ });
+}
+function thirtyFive(){return 35;}
 async function generateVideo(audioContext=null){
  const statusEl=$('videoJobStatus'),button=$('make'),output=$('generatedVideo'),download=$('generatedVideoDownload');
  output.hidden=true;output.removeAttribute('src');download.hidden=true;
@@ -424,9 +466,15 @@ async function generateVideo(audioContext=null){
  const imageFiles=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/')).slice(0,5);
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  if(!imageFiles.length){
-  statusEl.textContent='Filmplanen är klar. Lägg till minst en bild för att skapa en lokal bildfilm med kamerarörelse och musik. Ingen GPU används.';
-  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att exportera en färdig WebM-film direkt på mobilen.');
-  $('localEditor').scrollIntoView({behavior:'smooth',block:'start'});
+  statusEl.textContent='Ingen bild behövs. Skapar fem animerade reklamscener från din text…';
+  setCreationProgress(62,'Skapar bildvärld','Bygger egna grafiska scener med rörelse, ljus, text och övergångar.');
+  const frames=createTextSceneFrames(lastPlanData.scenes,prompt);
+  const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar reklamfilmen','Animerar scener, kamerarörelser och övergångar'+(selectedAudio?' med ditt ljudspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
+  const url=URL.createObjectURL(blob);
+  output.src=url;output.hidden=false;download.href=url;download.download='begavo-reklamfilm.webm';download.hidden=false;
+  statusEl.textContent='Klart! Din reklamfilm är skapad från text utan uppladdade bilder'+(selectedAudio?' och med ditt ljudspår.':'.');
+  setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
+  output.scrollIntoView({behavior:'smooth',block:'center'});
   return;
  }
  if(selectedAudio&&!audioContext){statusEl.textContent='Den här webbläsaren kan inte mixa musikspåret. Du kan fortsätta utan musik.';return;}
