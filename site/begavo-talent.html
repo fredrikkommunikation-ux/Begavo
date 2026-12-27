@@ -79,6 +79,7 @@ footer{color:var(--muted);font-size:12px;padding:20px 2px}
   <div class="status" id="discoverStatus" role="status" aria-live="polite">Laddar godkända artistprofiler…</div>
   <div class="grid" id="artistGrid"></div>
  </section>
+ <section class="panel" id="inbox"><h2>✉️ Mina meddelanden</h2><p class="hint">Privata kontakter mellan artister och producenter. Din e-postadress visas inte.</p><div class="actions"><button id="refreshInbox">Uppdatera meddelanden</button></div><div class="status" id="inboxStatus"></div><div id="inboxList" class="grid"></div></section>
  <footer>BEGAVO TALENT · Säker kontakt mellan artister och producenter. Rapportera missbruk via varje artistprofil. Profiler och videor kan tas bort av artisten.</footer>
 </main>
 <script>
@@ -96,7 +97,7 @@ function refreshSession(session){
  $('signedOut').classList.toggle('hidden',!!currentUser);
  $('signedIn').classList.toggle('hidden',!currentUser);
  $('sessionLabel').textContent=currentUser?'Inloggad: '+(currentUser.email||'BEGAVO-konto'):'';
- if(currentUser) loadOwnProfile();
+ if(currentUser){loadOwnProfile();loadInbox();}
 }
 async function loadOwnProfile(){
  const {data,error}=await client.from('begavo_artist_profiles').select('artist_name,country_code,languages,genres,artist_role,bio,status,public_requested,contact_enabled').eq('user_id',currentUser.id).maybeSingle();
@@ -187,6 +188,7 @@ function openContact(card,p){
  if(currentUser.id===p.user_id){status('discoverStatus','Det här är din egen profil.');return;}
  const existing=card.querySelector('.contact-form');if(existing){existing.remove();return;}
  const form=document.createElement('div');form.className='contact-form';
+ const senderName=document.createElement('input');senderName.maxLength=100;senderName.placeholder='Ditt namn / producentnamn';senderName.value=currentUser.user_metadata?.full_name||'';
  const subject=document.createElement('input');subject.maxLength=120;subject.placeholder='Ämne, t.ex. Sångsamarbete';subject.value='Artistförfrågan';
  const message=document.createElement('textarea');message.maxLength=2500;message.placeholder='Presentera dig och berätta vad du vill samarbeta kring (minst 10 tecken).';
  const send=document.createElement('button');send.className='primary';send.textContent='Skicka meddelande';
@@ -194,10 +196,26 @@ function openContact(card,p){
  send.addEventListener('click',async()=>{
   if(message.value.trim().length<10){msgStatus.textContent='Skriv minst 10 tecken.';return;}
   send.disabled=true;
-  const {error}=await client.from('begavo_talent_messages').insert({sender_id:currentUser.id,recipient_id:p.user_id,subject:subject.value.trim()||'Artistförfrågan',message:message.value.trim()});
-  send.disabled=false;msgStatus.textContent=error?'Meddelandet kunde inte skickas: '+error.message:'Meddelandet har skickats privat via BEGAVO.';if(!error){message.value='';}
+  const {error}=await client.from('begavo_talent_messages').insert({sender_id:currentUser.id,recipient_id:p.user_id,sender_name:senderName.value.trim()||'BEGAVO-producent',subject:subject.value.trim()||'Artistförfrågan',message:message.value.trim()});
+  send.disabled=false;msgStatus.textContent=error?'Meddelandet kunde inte skickas: '+error.message:'Meddelandet har skickats privat via BEGAVO.';if(!error){message.value='';loadInbox();}
  });
- form.append(subject,message,send,msgStatus);card.appendChild(form);
+ form.append(senderName,subject,message,send,msgStatus);card.appendChild(form);
+}
+async function loadInbox(){
+ if(!currentUser){status('inboxStatus','Logga in för att se dina meddelanden.');$('inboxList').replaceChildren();return;}
+ status('inboxStatus','Hämtar meddelanden…');
+ const {data,error}=await client.from('begavo_talent_messages').select('id,sender_id,recipient_id,sender_name,subject,message,created_at').or('sender_id.eq.'+currentUser.id+',recipient_id.eq.'+currentUser.id).order('created_at',{ascending:false}).limit(50);
+ if(error){status('inboxStatus','Meddelandena kunde inte hämtas: '+error.message,'error');return;}
+ const list=$('inboxList');list.replaceChildren();
+ if(!data?.length){status('inboxStatus','Du har inga meddelanden ännu.');return;}
+ status('inboxStatus',data.length+' meddelanden.');
+ data.forEach(item=>{
+  const card=document.createElement('article');card.className='artist';
+  const heading=document.createElement('h3');heading.textContent=(item.sender_id===currentUser.id?'Skickat till artist':'Från '+item.sender_name);card.appendChild(heading);
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=item.subject+' · '+new Date(item.created_at).toLocaleString();card.appendChild(meta);
+  const body=document.createElement('p');body.textContent=item.message;card.appendChild(body);
+  list.appendChild(card);
+ });
 }
 async function reportArtist(p){
  if(!currentUser){status('discoverStatus','Logga in för att rapportera.','error');return;}
@@ -206,6 +224,7 @@ async function reportArtist(p){
  status('discoverStatus',error?'Rapporten kunde inte skickas.':'Tack. Rapporten har skickats till BEGAVO.',error?'error':'ok');
 }
 $('applyFilters').addEventListener('click',loadArtists);
+$('refreshInbox').addEventListener('click',loadInbox);
 $('clearFilters').addEventListener('click',()=>{$('filterGenre').value='';$('filterCountry').value='';loadArtists();});
 loadArtists();
 })();
