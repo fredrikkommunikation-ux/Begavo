@@ -639,18 +639,18 @@ async function generateVideo(audioContext=null){
  const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(videoFile){
   try{
-  if(videoFile.size<1024||videoFile.size>40*1024*1024)throw new Error('MP4-videon måste vara mellan 1 KB och 40 MB.');
-  if(selectedAudio&&!audioContext)throw new Error('Musikmixning stöds inte i den här webbläsaren.');
-  statusEl.textContent='Säkerhetskontrollerar hela din MP4-video…';setCreationProgress(60,'Säkerhetskontroll','Videons samtliga bildrutor kontrolleras innan den används.');
-  await moderateVideoFile(videoFile);
-  statusEl.textContent='Videon är godkänd. Hämtar fem representativa scener…';setCreationProgress(68,'Förbereder videon','Väljer fem ögonblick ur din egen video för reklamsekvenserna.');
-  const frames=await extractVideoFrames(videoFile,5);
-  const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Bearbetar din video','Bygger fem reklamsekvenser av dina egna videobilder'+(selectedAudio?' med valt musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
-  const url=URL.createObjectURL(blob);output.src=url;output.hidden=false;download.href=url;download.download='begavo-redigerad-video.webm';download.hidden=false;
-  statusEl.textContent='Klart! Fem reklamsekvenser har skapats från din egen video. Originalfilen har inte ändrats.'+(selectedAudio?' Musikspår har lagts till.':'');
-  setCreationProgress(100,'100 % – filmen är klar','Fem sekvenser är färdigrenderade och redo att spelas upp eller laddas ner.');output.scrollIntoView({behavior:'smooth',block:'center'});return;
-  }catch(error){const reason=error&&error.message?String(error.message):'Okänt videofel';statusEl.textContent='Videon kunde inte bearbetas: '+reason;setCreationProgress(58,'Videon kunde inte färdigställas',reason);return;}
+   if(videoFile.size<1024||videoFile.size>40*1024*1024)throw new Error('MP4-videon måste vara mellan 1 KB och 40 MB.');
+   statusEl.textContent='Säkerhetskontrollerar hela din video…';setCreationProgress(60,'Säkerhetskontroll','Videons samtliga bildrutor kontrolleras innan den publiceras eller används.');
+   await moderateVideoFile(videoFile);
+   const url=URL.createObjectURL(videoFile);
+   output.src=url;output.hidden=false;output.controls=true;
+   download.href=url;download.download=videoFile.name||'begavo-video.mp4';download.hidden=false;
+   statusEl.textContent='Klart! Din egen färdiga video är uppladdad och redo att spelas upp eller laddas ner. Den har inte klippts om, delats upp eller fått påhittade scener.';
+   setCreationProgress(100,'100 % – videon är klar','Originalvideon är bevarad. Du behöver inte skapa fem scener när du redan har en färdig video.');
+   output.scrollIntoView({behavior:'smooth',block:'center'});return;
+  }catch(error){const reason=error&&error.message?String(error.message):'Okänt videofel';statusEl.textContent='Videon kunde inte tas emot: '+reason;setCreationProgress(58,'Videon kunde inte godkännas',reason);return;}
  }
+
  if(!imageFiles.length){
   statusEl.textContent='Ingen bild behövs. Skapar fem animerade reklamscener från din text…';
   setCreationProgress(62,'Skapar bildvärld','Bygger egna grafiska scener med rörelse, ljus, text och övergångar.');
