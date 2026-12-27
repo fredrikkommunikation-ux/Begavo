@@ -652,28 +652,27 @@ async function generateVideo(audioContext=null){
   }catch(error){const reason=error&&error.message?String(error.message):'Okänt videofel';statusEl.textContent='Videon kunde inte tas emot: '+reason;setCreationProgress(58,'Videon kunde inte godkännas',reason);return;}
  }
 
- if(!imageFiles.length){
-  statusEl.textContent='Ingen bild har registrerats. Välj minst en riktig bild innan filmen kan skapas. BEGAVO ersätter inte bilder med text.';
-  setCreationProgress(0,'Bild saknas','Ladda upp en bild och kontrollera att den syns i förhandsvisningen.');
-  $('unifiedFilesStatus').textContent='Ingen bildfil kunde läsas. Tryck på Välj bilder eller MP4-video och välj en JPG, PNG, WEBP eller HEIC-bild.';
-  return;
- }
- if(selectedAudio&&!audioContext){statusEl.textContent='Den här webbläsaren kan inte mixa musikspåret. Du kan fortsätta utan musik.';return;}
+ if(selectedAudio&&!audioContext){statusEl.textContent='Musikmixern kunde inte starta. Välj Lyssna en gång och tryck sedan Skapa film igen, eller skapa filmen utan musik.';setCreationProgress(58,'Musikmixern kunde inte starta',statusEl.textContent);return;}
  button.disabled=true;
  try{
-  statusEl.textContent='Säkerhetskontrollerar bilderna före lokal filmrendering…';setCreationProgress(60,'Säkerhetskontroll','Varje bild kontrolleras innan den används i filmen.');
-  const imageDataUrls=[];
-  for(let i=0;i<imageFiles.length;i++){
-   const imageDataUrl=await imageFileToDataUrl(imageFiles[i]);
-   // Bilderna stannar på enheten; varje bild normaliseras före lokal rendering.
-   imageDataUrls.push(imageDataUrl);
-   setCreationProgress(62+(i+1)/imageFiles.length*8,'Förbereder bild '+(i+1)+' av '+imageFiles.length,'Bilden konverteras och förbereds för filmen.');
+  let frames=[];
+  if(imageFiles.length){
+   statusEl.textContent='Förbereder dina bilder för lokal filmrendering…';setCreationProgress(60,'Förbereder bilder','Bilderna stannar på din enhet.');
+   const imageDataUrls=[];
+   for(let i=0;i<imageFiles.length;i++){
+    const imageDataUrl=await imageFileToDataUrl(imageFiles[i]);
+    imageDataUrls.push(imageDataUrl);
+    setCreationProgress(62+(i+1)/imageFiles.length*8,'Förbereder bild '+(i+1)+' av '+imageFiles.length,'Bilden konverteras och förbereds för filmen.');
+   }
+   frames=Array.from({length:5},(_,sceneIndex)=>{
+    const chosenIndex=Math.max(0,Math.min(imageDataUrls.length-1,Number(selectedSceneImageIndexes[sceneIndex])||0));
+    return {imageDataUrls:[imageDataUrls[chosenIndex]]};
+   });
+  }else{
+   statusEl.textContent='Skapar fem visuella scener från din text…';setCreationProgress(65,'Skapar bildscener','Bygger fem grafiska scener direkt på mobilen – ingen uppladdad bild behövs.');
+   frames=createTextSceneFrames(lastPlanData.scenes,prompt);
   }
-  const frames=Array.from({length:5},(_,sceneIndex)=>{
-   const chosenIndex=Math.max(0,Math.min(imageDataUrls.length-1,Number(selectedSceneImageIndexes[sceneIndex])||0));
-   return {imageDataUrls:[imageDataUrls[chosenIndex]]};
-  });
-  statusEl.textContent='Alla '+imageFiles.length+' bilder är förberedda. Renderar fem filmsekvenser lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
+  statusEl.textContent='Alla fem scener är förberedda. Renderar filmen lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Sätter ihop fem scener med kamerarörelse, övergångar'+(selectedAudio?' och musik.':'.'));
   const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
   const url=URL.createObjectURL(blob),extension=blob.type.includes('mp4')?'mp4':'webm';
   output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.'+extension;download.textContent='Ladda ner filmen ('+extension.toUpperCase()+')';download.hidden=false;
