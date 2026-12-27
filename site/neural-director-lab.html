@@ -422,7 +422,7 @@ function createTextSceneFrames(scenes,prompt){
   const colors=palette[index%palette.length];
   const title=escapeSvg(scene.title||('BEGAVO · '+(index+1)));
   const copy=escapeSvg(scene.action||prompt||'Upptäck något nytt.');
-  const words=copy.split(/\\s+/);let lines=[],line='';
+  const words=copy.split(/\s+/);let lines=[],line='';
   for(const word of words){const test=line?line+' '+word:word;if(test.length> thirtyFive()&&line){lines.push(line);line=word;}else line=test;if(lines.length===3)break;}
   if(line&&lines.length<3)lines.push(line);
   const textLines=lines.map((value,i)=>'<text x="270" y="'+(545+i*42)+'" text-anchor="middle" fill="#ffffff" font-family="Arial,sans-serif" font-size="25">'+value+'</text>').join('');
