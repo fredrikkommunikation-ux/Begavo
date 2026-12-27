@@ -19,6 +19,7 @@ button{border:1px solid #46515d;border-radius:13px;padding:12px 16px;font:700 15
 button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}
 button:disabled{opacity:.5;cursor:not-allowed}
 .music-genre[aria-pressed="true"]{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border-color:transparent}.music-genre:focus-visible{outline:3px solid #f1d49b;outline-offset:3px}
+.music-track{border:1px solid #35414d;border-radius:14px;padding:12px;background:#0d1319}.music-track.selected{border-color:#e7bd70;box-shadow:0 0 0 1px #e7bd7044}.music-track-title{font-weight:750}.music-track-meta{font-size:12px;color:var(--muted);margin:3px 0 8px}.music-track .actions{margin-top:8px}.music-track .actions button{flex:1;padding:10px}
 .status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
 video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}#renderCanvas{display:none}.render-preview{position:relative;overflow:hidden;border-radius:14px;background:#050709;margin-top:12px}.render-preview video{display:block;margin:0}.render-preview:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #0008}.render-status{font-size:13px;color:var(--muted);margin-top:8px}
 #result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}
@@ -38,7 +39,10 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <div class="actions" id="musicGenreChoices" aria-label="Välj musikgenre">
   <button type="button" class="music-genre" data-genre="Cinematic" aria-pressed="true">Cinematic</button><button type="button" class="music-genre" data-genre="Piano" aria-pressed="false">Piano</button><button type="button" class="music-genre" data-genre="Pop" aria-pressed="false">Pop</button><button type="button" class="music-genre" data-genre="Rock" aria-pressed="false">Rock</button><button type="button" class="music-genre" data-genre="Electronic" aria-pressed="false">Electronic</button><button type="button" class="music-genre" data-genre="Jazz" aria-pressed="false">Jazz</button><button type="button" class="music-genre" data-genre="Ambient" aria-pressed="false">Ambient</button><button type="button" class="music-genre" data-genre="Acoustic" aria-pressed="false">Acoustic</button>
  </div>
- <div class="status" id="musicLibraryStatus" role="status" aria-live="polite">Välj en genre. Biblioteket har ännu inga publicerade spår – endast musik med verifierade rättigheter kommer att visas här.</div>
+ <div class="status" id="musicLibraryStatus" role="status" aria-live="polite">Välj genre och lyssna på ett godkänt musikspår.</div>
+ <div id="musicTrackList" aria-live="polite" style="display:grid;gap:10px;margin-top:12px"></div>
+ <audio id="musicPreview" controls preload="none" crossorigin="anonymous" style="display:none;width:100%;margin-top:12px"></audio>
+ <p class="hint" id="musicRightsNote">De första spåren är CC0-fria inspelningar. Varje spår länkar till sin dokumenterade rättighetskälla.</p>
  <p class="hint">Artister kan också erbjuda originalmusik kostnadsfritt och frivilligt. BEGAVO köper inte musik och tar inte emot spår för publicering utan uttryckligt godkännande och kontroll av alla rättigheter.</p>
  <details style="margin-top:14px">
   <summary style="cursor:pointer;font-weight:700;color:var(--gold)">Är du artist eller musikskapare? Ansök här</summary>
@@ -172,10 +176,46 @@ $('unifiedFiles').addEventListener('change',()=>{
 });
 
 const musicGenreStatus=$('musicLibraryStatus');
+const musicPreview=$('musicPreview');
+let selectedMusicTrack=null;
+const approvedMusicTracks=[
+ {id:'bach-piano-01',title:'Prelude i C-dur · BWV 846',composer:'Johann Sebastian Bach',performer:'Kimiko Ishizaka',genre:'Piano',duration:'2:43',url:'https://upload.wikimedia.org/wikipedia/commons/b/b6/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_01_Prelude_No._1_in_C_major%2C_BWV_846.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg'},
+ {id:'bach-cello-01',title:'Cellosvit nr 1 · Prelude',composer:'Johann Sebastian Bach',performer:'Fopseh (egen inspelning)',genre:'Cinematic',duration:'2:35',url:'https://upload.wikimedia.org/wikipedia/commons/a/a7/Bach_Cello_Suite_1_Prelude_%28BWV_1007%29_Played_by_Chris.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg'}
+];
+function renderMusicTracks(genre){
+ const list=$('musicTrackList');list.replaceChildren();
+ const tracks=approvedMusicTracks.filter(track=>track.genre===genre);
+ if(!tracks.length){musicGenreStatus.textContent=genre+' har inga publicerade spår ännu. Vi visar bara musik med verifierade rättigheter.';return;}
+ musicGenreStatus.textContent=tracks.length+' godkänt spår i '+genre+'. Tryck på Lyssna eller välj musiken till filmen.';
+ tracks.forEach(track=>{
+  const card=document.createElement('article');card.className='music-track'+(selectedMusicTrack?.id===track.id?' selected':'');
+  const title=document.createElement('div');title.className='music-track-title';title.textContent=track.title;card.appendChild(title);
+  const meta=document.createElement('div');meta.className='music-track-meta';meta.textContent=track.composer+' · '+track.performer+' · '+track.duration+' · '+track.license;card.appendChild(meta);
+  const actions=document.createElement('div');actions.className='actions';
+  const play=document.createElement('button');play.type='button';play.textContent='▶ Lyssna';play.addEventListener('click',async()=>{
+   musicPreview.style.display='block';
+   if(musicPreview.src!==track.url){musicPreview.src=track.url;musicPreview.load();}
+   try{await musicPreview.play();musicGenreStatus.textContent='Spelar: '+track.title;}catch(error){musicGenreStatus.textContent='Uppspelningen kunde inte starta. Kontrollera nätanslutningen och tryck igen på Lyssna.';}
+  });
+  const choose=document.createElement('button');choose.type='button';choose.className='primary';choose.textContent=selectedMusicTrack?.id===track.id?'Vald till filmen':'Använd i filmen';
+  choose.addEventListener('click',()=>{
+   selectedMusicTrack=track;
+   document.querySelectorAll('.music-track').forEach(item=>item.classList.remove('selected'));
+   card.classList.add('selected');
+   list.querySelectorAll('.music-track button.primary').forEach(item=>item.textContent='Använd i filmen');
+   choose.textContent='Vald till filmen';
+   musicGenreStatus.textContent=track.title+' är vald. Musiken läggs till när du skapar filmen.';
+  });
+  actions.append(play,choose);card.appendChild(actions);
+  const source=document.createElement('a');source.href=track.source;source.target='_blank';source.rel='noopener noreferrer';source.textContent='Rättighetskälla och licens';source.style.cssText='display:inline-block;margin-top:8px;color:var(--gold);font-size:12px';card.appendChild(source);
+  list.appendChild(card);
+ });
+}
 document.querySelectorAll('#musicGenreChoices [data-genre]').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('#musicGenreChoices [data-genre]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
- musicGenreStatus.textContent=button.dataset.genre+' är vald. Det finns ännu inga publicerade musikspår i biblioteket. Vi lägger bara till musik när både komposition och inspelning har verifierade rättigheter.';
+ renderMusicTracks(button.dataset.genre);
 }));
+renderMusicTracks('Cinematic');
 $('copyArtistApplication')?.addEventListener('click',async()=>{
  const name=$('artistName').value.trim(),email=$('artistEmail').value.trim(),track=$('artistTrack').value.trim(),rights=$('artistRights').value.trim();
  const status=$('artistApplicationStatus'),button=$('copyArtistApplication');
@@ -334,8 +374,8 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  if(musicFile){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova Chrome på Android.');
-  musicUrl=URL.createObjectURL(musicFile);
-  musicElement=new Audio();musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
+  musicUrl=(musicFile&&typeof musicFile==='object'&&musicFile.url)?musicFile.url:URL.createObjectURL(musicFile);
+  musicElement=new Audio();musicElement.crossOrigin='anonymous';musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
   musicDestination=audioContext.createMediaStreamDestination();
   musicSource=audioContext.createMediaElementSource(musicElement);
   musicGain=audioContext.createGain();
@@ -548,7 +588,7 @@ async function generateVideo(audioContext=null){
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  const imageFiles=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/')).slice(0,5);
- const selectedAudio=null; // Egna ljudfiler är avstängda tills licensierade biblioteksspår finns.
+ const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(!imageFiles.length){
   statusEl.textContent='Ingen bild behövs. Skapar fem animerade reklamscener från din text…';
   setCreationProgress(62,'Skapar bildvärld','Bygger egna grafiska scener med rörelse, ljus, text och övergångar.');
@@ -588,7 +628,7 @@ async function generateVideo(audioContext=null){
 }
 $('make').addEventListener('click',async()=>{
  let audioContext=null;
- const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
+ const selectedAudio=selectedMusicTrack;
  if(selectedAudio){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
   if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
