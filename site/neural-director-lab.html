@@ -315,6 +315,14 @@ async function imageFileToDataUrl(file){
    }),15000,'Mobilen svarade inte när bilden skulle öppnas. Prova att välja bilden igen eller använd en JPG.');
    return await normalize(img,img.naturalWidth,img.naturalHeight);
   }catch(nativeError){
+   // Android may decode a file with createImageBitmap even when Image() fails.
+   if(typeof createImageBitmap==='function'){
+    try{
+     const bitmap=await withTimeout(createImageBitmap(file),15000,'Mobilen kunde inte avkoda bilden i tid.');
+     try{return await normalize(bitmap,bitmap.width,bitmap.height);}
+     finally{if(bitmap&&typeof bitmap.close==='function')bitmap.close();}
+    }catch(bitmapError){}
+   }
    // Try a local HEIC/HEIF conversion when the browser cannot decode the original.
    if(typeof window.heic2any==='function'&&/heic|heif/i.test((file.name||'')+' '+(file.type||''))){
     const converted=await withTimeout(window.heic2any({blob:file,toType:'image/jpeg',quality:0.82}),20000,'HEIC-bilden tog för lång tid att konvertera.');
@@ -331,7 +339,7 @@ async function imageFileToDataUrl(file){
      return await normalize(img,img.naturalWidth,img.naturalHeight);
     }finally{URL.revokeObjectURL(convertedUrl);}
    }
-   throw nativeError;
+   throw new Error('Bilden kunde inte avkodas på mobilen. Välj JPG eller PNG, eller prova att spara bilden lokalt på telefonen först.');
   }
  }finally{URL.revokeObjectURL(objectUrl);}
 }
