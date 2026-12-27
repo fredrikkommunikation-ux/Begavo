@@ -43,6 +43,12 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <div class="status" id="musicLibraryStatus" role="status" aria-live="polite">Välj genre och lyssna på ett godkänt musikspår.</div>
  <div id="musicTrackList" aria-live="polite" style="display:grid;gap:10px;margin-top:12px"></div>
  <audio id="musicPreview" controls preload="none" crossorigin="anonymous" style="display:none;width:100%;margin-top:12px"></audio>
+ <div style="display:grid;gap:10px;margin-top:12px">
+  <label for="musicVolume">Musikvolym <span id="musicVolumeValue">65 %</span><input id="musicVolume" type="range" min="0" max="100" value="65" style="display:block;width:100%;margin-top:6px"></label>
+  <label style="display:flex;gap:10px;align-items:center"><input id="soundEffectsEnabled" type="checkbox" checked style="width:auto"> Ljudeffekter i filmen</label>
+  <label for="soundEffectsVolume">Effektvolym <span id="soundEffectsVolumeValue">45 %</span><input id="soundEffectsVolume" type="range" min="0" max="100" value="45" style="display:block;width:100%;margin-top:6px"></label>
+  <p class="hint" style="margin:0">Fyra mjuka övergångsljud och en avslutande glans byggs lokalt och följer med i videoexporten.</p>
+ </div>
  <p class="hint" id="musicRightsNote">De första spåren är CC0-fria inspelningar. Varje spår länkar till sin dokumenterade rättighetskälla.</p>
  <p class="hint">Artister kan också erbjuda originalmusik kostnadsfritt och frivilligt. BEGAVO köper inte musik och tar inte emot spår för publicering utan uttryckligt godkännande och kontroll av alla rättigheter.</p>
  <details style="margin-top:14px">
@@ -106,7 +112,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <select id="look" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d">
   <option value="cinema">Cinema</option><option value="warm">Varm film</option><option value="noir">Svartvit noir</option><option value="neon">Neon</option><option value="vintage">Vintage</option><option value="clean">Naturlig</option>
  </select>
- <label for="musicVolume" style="margin-top:12px">Musikvolym</label>
+ 
  <input id="musicVolume" type="range" min="0" max="100" value="65" style="width:100%">
  <div class="actions"><button id="applyLook" type="button">Förhandsvisa filmlook</button><button id="renderLocal" class="primary" type="button">Exportera färdig video</button></div>
  <div id="renderStatus" class="status" aria-live="polite">Lägg till en MP4-video ovan för att börja redigera.</div>
@@ -462,24 +468,51 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  const canvas=document.createElement('canvas');canvas.width=540;canvas.height=960;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Videorenderaren kunde inte starta.');
  const stream=canvas.captureStream(24);
- let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null,musicGain=null;
- if(musicFile){
+ let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null,musicGain=null,effectNoiseBuffer=null;
+ const soundEffectsEnabled=$('soundEffectsEnabled')?.checked!==false;
+ const soundEffectsVolume=Number($('soundEffectsVolume')?.value??45)/100;
+ const needsAudio=Boolean(musicFile||soundEffectsEnabled);
+ if(needsAudio){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova Chrome på Android.');
-  musicUrl=(musicFile&&typeof musicFile==='object'&&musicFile.url)?musicFile.url:URL.createObjectURL(musicFile);
-  musicElement=new Audio();musicElement.crossOrigin='anonymous';musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
+  if(!AudioContextClass||!audioContext)throw new Error('Ljudmotorn stöds inte i den här webbläsaren. Öppna Studio i Chrome på Android.');
+  if(audioContext.state!=='running')await audioContext.resume();
   musicDestination=audioContext.createMediaStreamDestination();
-  musicSource=audioContext.createMediaElementSource(musicElement);
-  musicGain=audioContext.createGain();
-  musicGain.gain.value=Number($('musicVolume')?.value||65)/100;
-  musicSource.connect(musicGain);
-  // Route the same decoded music to both the recording stream and device output.
-  // This keeps the audio graph active on mobile browsers while MediaRecorder captures it.
-  musicGain.connect(musicDestination);
-  musicGain.connect(audioContext.destination);
   const audioTracks=musicDestination.stream.getAudioTracks();
   if(!audioTracks.length)throw new Error('Ljudspåret kunde inte kopplas till filmexporten.');
   audioTracks.forEach(track=>{track.enabled=true;stream.addTrack(track);});
+ }
+ if(musicFile){
+  musicUrl=(musicFile&&typeof musicFile==='object'&&musicFile.url)?musicFile.url:URL.createObjectURL(musicFile);
+  musicElement=new Audio();musicElement.crossOrigin='anonymous';musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
+  musicSource=audioContext.createMediaElementSource(musicElement);
+  musicGain=audioContext.createGain();
+  musicGain.gain.value=Number($('musicVolume')?.value??65)/100;
+  musicSource.connect(musicGain);musicGain.connect(musicDestination);musicGain.connect(audioContext.destination);
+ }
+ if(soundEffectsEnabled){
+  const length=Math.max(1,Math.floor(audioContext.sampleRate*.9));
+  effectNoiseBuffer=audioContext.createBuffer(1,length,audioContext.sampleRate);
+  const noise=effectNoiseBuffer.getChannelData(0);
+  for(let i=0;i<length;i++)noise[i]=(Math.random()*2-1)*(1-i/length);
+ }
+ function scheduleWhoosh(when,intensity=1){
+  if(!soundEffectsEnabled||!musicDestination||!effectNoiseBuffer||soundEffectsVolume<=0)return;
+  const source=audioContext.createBufferSource();source.buffer=effectNoiseBuffer;
+  const filter=audioContext.createBiquadFilter();filter.type='bandpass';filter.Q.value=.7;
+  filter.frequency.setValueAtTime(220,when);filter.frequency.exponentialRampToValueAtTime(2600,when+.62);
+  const gain=audioContext.createGain();gain.gain.setValueAtTime(.0001,when);
+  gain.gain.exponentialRampToValueAtTime(Math.max(.0002,.12*soundEffectsVolume*intensity),when+.16);
+  gain.gain.exponentialRampToValueAtTime(.0001,when+.86);
+  source.connect(filter);filter.connect(gain);gain.connect(musicDestination);gain.connect(audioContext.destination);
+  source.start(when);source.stop(when+.9);
+ }
+ function scheduleFinishChime(when){
+  if(!soundEffectsEnabled||!musicDestination||soundEffectsVolume<=0)return;
+  const oscillator=audioContext.createOscillator(),gain=audioContext.createGain();
+  oscillator.type='sine';oscillator.frequency.setValueAtTime(880,when);oscillator.frequency.exponentialRampToValueAtTime(1320,when+.34);
+  gain.gain.setValueAtTime(.0001,when);gain.gain.exponentialRampToValueAtTime(.045*soundEffectsVolume,when+.035);gain.gain.exponentialRampToValueAtTime(.0001,when+.72);
+  oscillator.connect(gain);gain.connect(musicDestination);gain.connect(audioContext.destination);
+  oscillator.start(when);oscillator.stop(when+.75);
  }
  const mimeCandidates=musicFile?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']:['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];
  const mime=mimeCandidates.find(type=>MediaRecorder.isTypeSupported(type));
@@ -594,6 +627,11 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    if(!audioTrack||audioTrack.readyState!=='live'||audioTrack.muted)throw new Error('Ljudspåret är inte aktivt i inspelningen. Försök igen.');
   }
   recorder.start(500);
+ if(soundEffectsEnabled&&audioContext){
+  const effectStart=audioContext.currentTime+.12;
+  [0,1,2,3].forEach(index=>scheduleWhoosh(effectStart+(index*3.5),index===3?.85:1));
+  scheduleFinishChime(effectStart+16.65);
+ }
   await new Promise((resolve,reject)=>{
    drawTimer=setInterval(()=>{
     try{
@@ -703,10 +741,8 @@ $('make').addEventListener('click',async()=>{
   setCreationProgress(5,'Startar filmprocessen','Förbereder dina bilder och din filmidé.');
   await new Promise(resolve=>setTimeout(resolve,0));
   const selectedAudio=selectedMusicTrack;
-  if(selectedAudio){
-   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-   if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
-  }
+  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+  if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
   const created=await makePlan();
   if(created)await generateVideo(audioContext);
   else if(audioContext){try{await audioContext.close();}catch(error){}}
@@ -722,6 +758,8 @@ $('make').addEventListener('click',async()=>{
   button.textContent='✦ Skapa film';
  }
 });
+$('musicVolume')?.addEventListener('input',event=>{const label=$('musicVolumeValue');if(label)label.textContent=event.target.value+' %';});
+$('soundEffectsVolume')?.addEventListener('input',event=>{const label=$('soundEffectsVolumeValue');if(label)label.textContent=event.target.value+' %';});
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
