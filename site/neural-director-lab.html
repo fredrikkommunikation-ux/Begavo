@@ -264,10 +264,10 @@ async function makePlan(){
    const details=[
     ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['KARAOKE-LÅTTEXT',s.lyricLine],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
    ].filter(x=>x[1]).map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
-   return '<article class="shot"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
+   return '<article class="shot"><label style="display:flex;align-items:center;gap:10px;margin:0 0 10px"><input type="checkbox" class="scene-choice" data-scene-index="'+i+'" checked style="width:22px;height:22px;accent-color:#e7bd70"> <strong>Välj scen '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong></label>'+details+'</article>';
   }).join('');
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
-  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' av 5 scener – samma fasta filmstruktur varje gång.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
+  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="shot"><strong>Välj vilka scener som ska vara med</strong><p>Markera en eller flera scener. Du kan ändra valet innan du skapar videon.</p><div class="actions"><button type="button" id="selectAllScenes">Välj alla</button><button type="button" id="clearSceneSelection">Avmarkera alla</button></div></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' scener planerade. Endast dina markerade scener används i videon.</p><button type="button" class="primary" id="renderSelectedScenes">✦ Skapa film av valda scener</button></div><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nKARAOKE: '+(s.lyricLine||'')+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
   result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';setCreationProgress(58,'Filmplan färdig','Fem scener klara. Nästa steg är AI-bilder och videorendering.');
   result.scrollIntoView({behavior:'smooth',block:'start'});
@@ -282,7 +282,7 @@ async function makePlan(){
  finally{button.disabled=false;button.textContent='✦ Skapa film';}
 }
 async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
- if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
+ if(!Array.isArray(frames)||frames.length<1||frames.length>5)throw new Error('Välj minst en och högst fem scener för filmrendering.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=frame.imageDataUrl;
@@ -430,6 +430,8 @@ async function generateVideo(audioContext=null){
  if(!lastPlanData||!Array.isArray(lastPlanData.scenes)||lastPlanData.scenes.length!==5){statusEl.textContent='Skapa först en filmplan med exakt fem scener.';return;}
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
+ const selectedIndexes=Array.from(document.querySelectorAll('.scene-choice:checked')).map(input=>Number(input.dataset.sceneIndex)).filter(index=>Number.isInteger(index)&&index>=0&&index<5).sort((a,b)=>a-b);
+ if(!selectedIndexes.length){statusEl.textContent='Markera minst en scen ovan innan du skapar videon.';return;}
  const imageFiles=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/')).slice(0,5);
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  if(!imageFiles.length){
@@ -450,8 +452,10 @@ async function generateVideo(audioContext=null){
    setCreationProgress(62+(i+1)/imageFiles.length*8,'Kontrollerar bild '+(i+1)+' av '+imageFiles.length,'Bilden godkänns innan den får användas i filmen.');
   }
   while(frames.length<5)frames.push({imageDataUrl:frames[frames.length-1].imageDataUrl});
-  statusEl.textContent='Alla bilder är godkända. Renderar fem scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
-  const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
+  const chosenFrames=selectedIndexes.map(index=>frames[index]);
+  const chosenScenes=selectedIndexes.map(index=>lastPlanData.scenes[index]);
+  statusEl.textContent='Alla bilder är godkända. Renderar '+chosenScenes.length+' valda scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker och övergångar'+(selectedAudio?' samt musik.':'.'));
+  const blob=await renderGeneratedFilm(chosenFrames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop '+chosenScenes.length+' valda scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,chosenScenes);
   const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
   statusEl.textContent='Klart! Din film är skapad lokalt av dina bilder'+(selectedAudio?' med musikspår.':'.')+' Ingen GPU eller betald videogenerering användes.';
@@ -463,16 +467,17 @@ async function generateVideo(audioContext=null){
   setCreationProgress(58,'Filmplanen är sparad','Du kan fortsätta med filmplanen. '+reason);
  }finally{button.disabled=false;}
 }
-$('make').addEventListener('click',async()=>{
- let audioContext=null;
- const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
- if(selectedAudio){
-  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
+$('make').addEventListener('click',async()=>{await makePlan();});
+document.addEventListener('click',async event=>{
+ const target=event.target;
+ if(target&&target.id==='selectAllScenes'){document.querySelectorAll('.scene-choice').forEach(input=>input.checked=true);return;}
+ if(target&&target.id==='clearSceneSelection'){document.querySelectorAll('.scene-choice').forEach(input=>input.checked=false);return;}
+ if(target&&target.id==='renderSelectedScenes'){
+  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
+  let audioContext=null;
+  if(selectedAudio){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass){try{audioContext=new AudioContextClass();}catch(error){audioContext=null;}}}
+  await generateVideo(audioContext);
  }
- const created=await makePlan();
- if(created)await generateVideo(audioContext);
- else if(audioContext){try{await audioContext.close();}catch(error){}}
 });
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
