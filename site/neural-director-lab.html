@@ -310,20 +310,34 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  });
  const sceneDuration=3500,totalDuration=sceneDuration*images.length,startTime=performance.now();
  function drawCover(img,progress,alpha=1,sceneIndex=0){
-  const motion=['push','pull','pan-left','pan-right','rise'][sceneIndex%5];
+  // 10 motion families x 10 intensity profiles = 100 camera presets.
+  const preset=((sceneIndex%100)+100)%100, family=preset%10, level=Math.floor(preset/10);
+  const strength=.45+level*.12, p=Math.max(0,Math.min(1,progress));
   const base=Math.max(canvas.width/img.width,canvas.height/img.height);
-  let zoom=1+0.10*progress,driftX=0,driftY=0;
-  if(motion==='pull')zoom=1.10-0.10*progress;
-  if(motion==='pan-left'){zoom=1.10;driftX=(.5-progress)*canvas.width*.085;}
-  if(motion==='pan-right'){zoom=1.10;driftX=(progress-.5)*canvas.width*.085;}
-  if(motion==='rise'){zoom=1.08;driftY=(.5-progress)*canvas.height*.075;}
-  if(motion==='push')driftY=(.5-progress)*canvas.height*.025;
+  let zoom=1+(.025+level*.009)*p,driftX=0,driftY=0,rotation=0;
+  if(family===1)zoom=1+(.10*strength)-(.055*strength)*p;
+  if(family===2){zoom=1.04+level*.006;driftX=(.5-p)*canvas.width*.085*strength;}
+  if(family===3){zoom=1.04+level*.006;driftX=(p-.5)*canvas.width*.085*strength;}
+  if(family===4){zoom=1.04+level*.006;driftY=(.5-p)*canvas.height*.075*strength;}
+  if(family===5){zoom=1.04+level*.006;driftY=(p-.5)*canvas.height*.075*strength;}
+  if(family===6){zoom=1.08;driftX=Math.sin(p*Math.PI*2)*canvas.width*.035*strength;}
+  if(family===7){zoom=1.08;driftY=Math.sin(p*Math.PI*2)*canvas.height*.035*strength;}
+  if(family===8){zoom=1.02+Math.sin(p*Math.PI)*.12*strength;rotation=Math.sin(p*Math.PI)*.012*strength;}
+  if(family===9){zoom=1.05+level*.005;driftX=(p-.5)*canvas.width*.045*strength;driftY=(.5-p)*canvas.height*.035*strength;}
   const scale=base*zoom,w=img.width*scale,h=img.height*scale;
-  ctx.globalAlpha=alpha;
-  ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);
-  ctx.globalAlpha=1;
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(canvas.width/2+driftX,canvas.height/2+driftY);ctx.rotate(rotation);
+  ctx.drawImage(img,-w/2,-h/2,w,h);ctx.restore();
  }
- function drawSceneCaption(scene){
+ function drawSceneCaption(scene,sceneTime=0,sceneIndex=0){
+  // 10 text motion families x 10 intensity levels = 100 text animation presets.
+  const textPreset=((sceneIndex%100)+100)%100, textFamily=textPreset%10, textLevel=Math.floor(textPreset/10);
+  const t=Math.max(0,Math.min(1,sceneTime)), strength=.45+textLevel*.12;
+  const eased=t*t*(3-2*t);
+  const alpha=textFamily===0?Math.min(1,t*5):textFamily===1?Math.min(1,(1-t)*5):textFamily===2?.55+.45*Math.sin(t*Math.PI):1;
+  const offset=textFamily===3?(1-eased)*36*strength:textFamily===4?-(1-eased)*36*strength:textFamily===5?Math.sin(t*Math.PI*2)*8*strength:0;
+  const scale=textFamily===6?.88+.12*eased:textFamily===7?1+.08*Math.sin(t*Math.PI):1;
+  const tilt=textFamily===8?(1-eased)*-.06*strength:0;
+  ctx.save();ctx.globalAlpha=alpha;ctx.translate(canvas.width/2+offset,0);ctx.rotate(tilt);ctx.scale(scale,scale);ctx.translate(-canvas.width/2,0);
   const title=String(scene?.title||'').trim();
   const action=String(scene?.action||'').trim();
   if(!title&&!action)return;
@@ -339,6 +353,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;if(lines.length===2)break;}
   if(line&&lines.length<3)lines.push(line);
   lines.slice(0,3).forEach((value,index)=>ctx.fillText(value,42,boxY+55+index*22,maxWidth));
+  ctx.restore();
   ctx.restore();
  }
  function drawKaraokeLyric(scene,sceneTime){
@@ -395,17 +410,20 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   function orbit(w,h,p,t,seed){ctx.save();ctx.translate(w*.5,h*.43);for(let i=0;i<4;i++){const a=t*(.35+i*.09)+i*Math.PI/2;const x=Math.cos(a)*w*(.18+i*.035),y=Math.sin(a)*h*(.09+i*.025);ctx.globalAlpha=.55;ctx.fillStyle=i%2?'#f4d18e':'#9fe4f2';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(x,y,3+i%2*2,0,Math.PI*2);ctx.fill();}ctx.restore();},
   function speedLines(w,h,p,t,seed){ctx.save();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;for(let i=0;i<17;i++){const y=(i*61+seed*17+t*95)%h;ctx.globalAlpha=.08+(i%4)*.025;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w*(.12+(i%5)*.045),y-18);ctx.stroke();}ctx.restore();}
  ];
+ // 100 deterministic effect presets: each base effect gets parameter/seed variants.
+ const effectVariants=Array.from({length:100},(_,index)=>({
+  base:index%effectLibrary.length, variant:Math.floor(index/effectLibrary.length), seed:index*13+7
+ }));
  function drawDirectorEffects(scene,sceneIndex,sceneTime,elapsed){
   const w=canvas.width,h=canvas.height;
   const seed=(sceneIndex*17+String(scene?.title||'').length*7)%97;
   // Three layered procedural effects per scene; ordering creates distinct looks.
-  const count=effectLibrary.length;
-  const first=(seed+sceneIndex*3)%count;
-  const second=(first+5+(sceneIndex%4))%count;
-  const third=(second+7+(sceneIndex%3))%count;
-  effectLibrary[first](w,h,sceneTime,elapsed/1000,seed);
-  effectLibrary[second](w,h,sceneTime,elapsed/1000,seed+11);
-  effectLibrary[third](w,h,sceneTime,elapsed/1000,seed+23);
+  const count=effectVariants.length;
+  const chosen=[(seed+sceneIndex*3)%count,(seed+sceneIndex*3+37)%count,(seed+sceneIndex*3+71)%count];
+  chosen.forEach((id,layer)=>{
+   const preset=effectVariants[id];
+   effectLibrary[preset.base](w,h,sceneTime,elapsed/1000,seed+preset.seed+layer*11+preset.variant*5);
+  });
  }
  function drawFrame(){
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
@@ -416,27 +434,26 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   drawCover(images[sceneIndex],sceneTime,1,sceneIndex);
   const transitionDuration=.55;
   if(sceneIndex<images.length-1&&sceneTime>1-transitionDuration){
-   const blend=Math.max(0,Math.min(1,(sceneTime-(1-transitionDuration))/transitionDuration));
-   const nextIndex=sceneIndex+1;
-   const transition=sceneIndex%5;
-   if(transition===0){
-    drawCover(images[nextIndex],0,blend,nextIndex);
-   }else if(transition===1){
-    ctx.save();ctx.beginPath();
-    ctx.rect(canvas.width*(1-blend),0,canvas.width*blend,canvas.height);ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
-   }else if(transition===2){
-    ctx.save();ctx.beginPath();
-    ctx.rect(0,0,canvas.width*blend,canvas.height);ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
-   }else if(transition===3){
-    ctx.save();ctx.beginPath();
-    ctx.moveTo(0,0);ctx.lineTo(canvas.width*blend*1.5,0);
-    ctx.lineTo(0,canvas.height*blend*1.5);ctx.closePath();ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   const raw=Math.max(0,Math.min(1,(sceneTime-(1-transitionDuration))/transitionDuration));
+   const transition=sceneIndex%100, family=transition%10, variation=Math.floor(transition/10);
+   const blend=Math.pow(raw,.72+variation*.07), nextIndex=sceneIndex+1;
+   if(family===0){drawCover(images[nextIndex],0,blend,nextIndex);}
+   else if(family===1||family===2){
+    ctx.save();ctx.beginPath();const edge=canvas.width*blend;
+    ctx.rect(family===1?canvas.width-edge:0,0,edge,canvas.height);ctx.clip();drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(family===3||family===4){
+    ctx.save();ctx.beginPath();const edge=canvas.height*blend;
+    ctx.rect(0,family===3?canvas.height-edge:0,canvas.width,edge);ctx.clip();drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(family===5){
+    ctx.save();ctx.beginPath();ctx.arc(canvas.width/2,canvas.height/2,Math.max(canvas.width,canvas.height)*blend*.8,0,Math.PI*2);ctx.clip();drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(family===6){
+    ctx.save();ctx.beginPath();const step=Math.max(2,canvas.width/12);for(let x=0;x<canvas.width;x+=step){const width=step*.55;if(x/canvas.width<blend){ctx.rect(x,0,width,canvas.height);}}ctx.clip();drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(family===7){
+    ctx.save();ctx.translate(canvas.width*(1-blend),canvas.height*(1-blend)*.18);ctx.globalAlpha=blend;drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(family===8){
+    ctx.fillStyle='rgba(255,255,255,'+(Math.sin(raw*Math.PI)*(.12+variation*.018))+')';ctx.fillRect(0,0,canvas.width,canvas.height);drawCover(images[nextIndex],0,blend,nextIndex);
    }else{
-    ctx.fillStyle='rgba(0,0,0,'+(blend*.82)+')';ctx.fillRect(0,0,canvas.width,canvas.height);
-    drawCover(images[nextIndex],0,blend,nextIndex);
+    ctx.fillStyle='rgba(0,0,0,'+(Math.sin(raw*Math.PI)*(.25+variation*.055))+')';ctx.fillRect(0,0,canvas.width,canvas.height);drawCover(images[nextIndex],0,blend,nextIndex);
    }
   }
   // Subtle cinematic grade: edge vignette and a moving warm light sweep.
@@ -450,8 +467,12 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   light.addColorStop(.5,'rgba(255,220,160,.055)');
   light.addColorStop(1,'rgba(255,220,160,0)');
   ctx.fillStyle=light;ctx.fillRect(0,0,canvas.width,canvas.height);
+  // 10 color families x 10 saturation/brightness profiles = 100 cinematic grades.
+  const gradeIndex=(sceneIndex*17+String(scenes[sceneIndex]?.title||'').length*3)%100;
+  const hue=(gradeIndex%10)*36, saturation=22+Math.floor(gradeIndex/10)*5;
+  ctx.save();ctx.globalCompositeOperation='soft-light';ctx.fillStyle='hsla('+hue+','+saturation+'%,52%,.16)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
   drawDirectorEffects(scenes[sceneIndex],sceneIndex,sceneTime,elapsed);
-  drawSceneCaption(scenes[sceneIndex]);
+  drawSceneCaption(scenes[sceneIndex],sceneTime,sceneIndex);
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
  }
