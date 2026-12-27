@@ -61,7 +61,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Ladda upp eget material – bilder eller en sparad MP4-video</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/mp4" multiple>
-<div class="status" id="unifiedFilesStatus" aria-live="polite">Välj bilder eller en egen MP4-video (max 80 MB). Du kan också börja direkt med text.</div>
+<div class="status" id="unifiedFilesStatus" aria-live="polite">Välj upp till 20 bilder eller en egen MP4-video (max 80 MB). Du kan också börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="videoFile" type="file" accept="video/*" hidden>
@@ -153,7 +153,8 @@ function setHiddenFileInput(id, file){
 }
 $('unifiedFiles').addEventListener('change',()=>{
  const files=Array.from($('unifiedFiles').files||[]);
- const images=files.filter(file=>file.type.startsWith('image/')).slice(0,5);
+ const allImages=files.filter(file=>file.type.startsWith('image/'));
+ const images=allImages.slice(0,20);
  const videos=files.filter(file=>file.type==='video/mp4');
  const invalid=files.filter(file=>!file.type.startsWith('image/')&&file.type!=='video/mp4');
  const video=videos[0]||null;
@@ -169,7 +170,7 @@ $('unifiedFiles').addEventListener('change',()=>{
  }else if(images.length){
   const preview=$('imagePreview');if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
   preview.dataset.url=URL.createObjectURL(images[0]);preview.src=preview.dataset.url;preview.hidden=false;
-  $('unifiedFilesStatus').textContent=images.length+' bild(er) valda.';$('imageStatus').textContent=images.length+' bild(er) tillagda i projektet.';
+  $('unifiedFilesStatus').textContent=images.length+' bild(er) valda.'+(allImages.length>20?' De första 20 används (max 20).':'');$('imageStatus').textContent=images.length+' bild(er) tillagda i projektet.';
   $('preview').hidden=true;
  }else{$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('preview').hidden=true;$('unifiedFilesStatus').textContent='Inget material valt ännu.';}
 });
@@ -368,11 +369,11 @@ async function makePlan(){
  warning.style.display='none'; result.style.display='none';
  setCreationProgress(3,'Startar','Skapar filmplanen lokalt på din enhet.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,1);
+ const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,20);
  const videoFile=allFiles.find(file=>file.type==='video/mp4')||null;
  const audioFiles=[]; // Musik väljs endast ur BEGAVOs rättighetskontrollerade bibliotek.
  if(!prompt&&!imageFiles.length&&!videoFile){status.textContent='Skriv en idé eller ladda upp en bild eller video för att börja.';return false;}
- if(imageFiles.some(file=>file.size>20*1024*1024)){status.textContent='Bilden får vara högst 20 MB.';return false;}
+ if(imageFiles.some(file=>file.size>20*1024*1024)){status.textContent='Varje bild får vara högst 20 MB.';return false;}
  if(videoFile&&(videoFile.size<1024||videoFile.size>80*1024*1024)){status.textContent='MP4-videon måste vara mellan 1 KB och 80 MB.';return false;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return false;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.';return false;}
@@ -411,9 +412,9 @@ async function makePlan(){
 async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
  if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen behöver fem interna scener. Du behöver inte ladda upp fem bilder.');
  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
- const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
-  const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=frame.imageDataUrl;
- })));
+ const images=await Promise.all(frames.map(frame=>Promise.all((frame.imageDataUrls||[frame.imageDataUrl]).map(source=>new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=source;
+ }))));
  // Lägre upplösning och bitrate ger stabilare kodning på Android-mobiler.
  const canvas=document.createElement('canvas');canvas.width=540;canvas.height=960;
  const ctx=canvas.getContext('2d');if(!ctx)throw new Error('Videorenderaren kunde inte starta.');
@@ -475,13 +476,25 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   ctx.drawImage(img,-w/2,-h/2,w,h);
   ctx.restore();
  }
+ function drawScene(sceneIndex,progress,alpha=1){
+  const group=images[sceneIndex];
+  const segment=1/group.length;
+  const photoIndex=Math.min(group.length-1,Math.floor(progress/segment));
+  const photoProgress=Math.min(1,(progress-photoIndex*segment)/segment);
+  drawCover(group[photoIndex],photoProgress,alpha,sceneIndex);
+  const photoTransition=.24;
+  if(photoIndex<group.length-1&&photoProgress>1-photoTransition){
+   const blend=Math.max(0,Math.min(1,(photoProgress-(1-photoTransition))/photoTransition));
+   drawCover(group[photoIndex+1],0,blend*alpha,sceneIndex);
+  }
+ }
  function drawFrame(){
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
   const sceneIndex=Math.min(images.length-1,Math.floor(elapsed/sceneDuration));
   const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);
   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
-  drawCover(images[sceneIndex],sceneTime,1,sceneIndex);
+  drawScene(sceneIndex,sceneTime,1);
   // A soft cinematic fade at each shot boundary keeps the one-photo film flowing.
   const transitionDuration=.72;
   if(sceneIndex<images.length-1&&sceneTime>1-transitionDuration){
@@ -489,20 +502,20 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    const nextIndex=sceneIndex+1;
    const transition=sceneIndex%3;
    if(transition===0){
-    drawCover(images[nextIndex],0,blend,nextIndex);
+    drawScene(nextIndex,0,blend);
    }else if(transition===1){
     ctx.save();
     ctx.beginPath();
     ctx.rect(canvas.width*(1-blend),0,canvas.width*blend,canvas.height);
     ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);
+    drawScene(nextIndex,0,1);
     ctx.restore();
    }else{
     ctx.save();
     ctx.beginPath();
     ctx.rect(0,0,canvas.width*blend,canvas.height);
     ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);
+    drawScene(nextIndex,0,1);
     ctx.restore();
    }
   }
@@ -585,7 +598,7 @@ async function generateVideo(audioContext=null){
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  const selectedFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=selectedFiles.filter(file=>file.type.startsWith('image/')).slice(0,5);
+ const imageFiles=selectedFiles.filter(file=>file.type.startsWith('image/')).slice(0,20);
  const videoFile=selectedFiles.find(file=>file.type==='video/mp4')||null;
  const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(videoFile){
@@ -618,15 +631,18 @@ async function generateVideo(audioContext=null){
  button.disabled=true;
  try{
   statusEl.textContent='Säkerhetskontrollerar bilderna före lokal filmrendering…';setCreationProgress(60,'Säkerhetskontroll','Varje bild kontrolleras innan den används i filmen.');
-  const frames=[];
+  const imageDataUrls=[];
   for(let i=0;i<imageFiles.length;i++){
    const imageDataUrl=await imageFileToDataUrl(imageFiles[i]);
-   // The image stays on-device; no remote AI moderation or Groq quota is required for local editing.
-   frames.push({imageDataUrl});
-   setCreationProgress(62+(i+1)/imageFiles.length*8,'Kontrollerar bild '+(i+1)+' av '+imageFiles.length,'Bilden godkänns innan den får användas i filmen.');
+   // Bilderna stannar på enheten; varje bild normaliseras före lokal rendering.
+   imageDataUrls.push(imageDataUrl);
+   setCreationProgress(62+(i+1)/imageFiles.length*8,'Förbereder bild '+(i+1)+' av '+imageFiles.length,'Bilden konverteras och förbereds för filmen.');
   }
-  while(frames.length<5)frames.push({imageDataUrl:frames[frames.length-1].imageDataUrl});
-  statusEl.textContent='Alla bilder är godkända. Renderar fem scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
+  const sceneGroups=Array.from({length:5},()=>[]);
+  imageDataUrls.forEach((url,index)=>sceneGroups[index%5].push(url));
+  for(let i=0;i<5;i++)if(!sceneGroups[i].length)sceneGroups[i].push(sceneGroups[Math.max(0,i-1)][0]||imageDataUrls[0]);
+  const frames=sceneGroups.map(group=>({imageDataUrls:group}));
+  statusEl.textContent='Alla '+imageFiles.length+' bilder är förberedda. Renderar fem filmsekvenser lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
   const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
   const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
