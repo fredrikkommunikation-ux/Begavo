@@ -160,10 +160,12 @@ export default {
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({
-        moderationConfigured: Boolean(env.GROQ_API_KEY),
-        directorConfigured: Boolean(env.GROQ_API_KEY),
-        videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
-        ready: Boolean(env.GROQ_API_KEY),
+        moderationConfigured: false,
+        directorConfigured: true,
+        videoEngineConfigured: false,
+        localPlannerConfigured: true,
+        ready: true,
+        localOnly: true,
         freeOnly: true
       });
     }
