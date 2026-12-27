@@ -471,57 +471,6 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   ctx.drawImage(img,-w/2,-h/2,w,h);
   ctx.restore();
  }
- function drawSceneCaption(scene){
-  const title=String(scene?.title||'').trim();
-  const action=String(scene?.action||'').trim();
-  if(!title&&!action)return;
-  ctx.save();
-  const boxY=canvas.height-190;
-  ctx.fillStyle='rgba(0,0,0,.62)';
-  ctx.beginPath();ctx.roundRect(22,boxY,canvas.width-44,132,16);ctx.fill();
-  ctx.textAlign='left';ctx.textBaseline='top';
-  ctx.font='800 25px system-ui, sans-serif';ctx.fillStyle='#f2c56f';
-  ctx.fillText(title.slice(0,54),42,boxY+17,canvas.width-84);
-  ctx.font='500 17px system-ui, sans-serif';ctx.fillStyle='#ffffff';
-  const words=action.split(/\s+/);let line='',lines=[],maxWidth=canvas.width-84;
-  for(const word of words){const test=line?line+' '+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word;}else line=test;if(lines.length===2)break;}
-  if(line&&lines.length<3)lines.push(line);
-  lines.slice(0,3).forEach((value,index)=>ctx.fillText(value,42,boxY+55+index*22,maxWidth));
-  ctx.restore();
- }
- function drawKaraokeLyric(scene,sceneTime){
-  const line=String(scene?.lyricLine||'').trim();
-  if(!line)return;
-  const words=line.split(/\s+/).filter(Boolean);
-  if(!words.length)return;
-  const active=Math.min(words.length-1,Math.floor(sceneTime*words.length));
-  const fontSize=25;
-  ctx.save();ctx.font='800 '+fontSize+'px system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  const widths=words.map(word=>ctx.measureText(word).width);
-  const gap=9,maxWidth=canvas.width-48;
-  const lines=[];let current=[],currentWidth=0;
-  words.forEach((word,index)=>{
-   const w=widths[index]+(current.length?gap:0);
-   if(current.length&&currentWidth+w>maxWidth){lines.push(current);current=[];currentWidth=0;}
-   current.push({word,index,width:widths[index]});currentWidth+=widths[index]+(current.length>1?gap:0);
-  });
-  if(current.length)lines.push(current);
-  const lineHeight=32,boxHeight=lines.length*lineHeight+26;
-  const boxY=canvas.height-boxHeight-58;
-  ctx.fillStyle='rgba(0,0,0,.68)';ctx.beginPath();ctx.roundRect(18,boxY,canvas.width-36,boxHeight,14);ctx.fill();
-  lines.forEach((items,lineIndex)=>{
-   const total=items.reduce((sum,item)=>sum+item.width,0)+gap*(items.length-1);
-   let x=(canvas.width-total)/2;
-   const y=boxY+13+lineIndex*lineHeight+lineHeight/2;
-   items.forEach(item=>{
-    ctx.fillStyle=item.index===active?'#f2c56f':'#ffffff';
-    ctx.shadowColor='#000';ctx.shadowBlur=3;
-    ctx.fillText(item.word,x+item.width/2,y);
-    x+=item.width+gap;
-   });
-  });
-  ctx.restore();
- }
  function drawFrame(){
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
@@ -565,8 +514,6 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   vignette.addColorStop(1,'rgba(0,0,0,.42)');
   ctx.fillStyle=vignette;ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.restore();
-  drawSceneCaption(scenes[sceneIndex]);
-  drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
  }
  try{
