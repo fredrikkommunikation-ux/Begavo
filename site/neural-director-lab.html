@@ -374,6 +374,39 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   });
   ctx.restore();
  }
+ // Procedural effect library: native Canvas effects, no downloads or paid APIs.
+ const effectLibrary = [
+  function particles(w,h,p,t,seed){ctx.save();for(let i=0;i<34;i++){const q=(i*37+seed*19)%101/101;const x=((q*1.7+t*.055*(1+q))%1)*w;const y=((i*53/101+t*(.12+q*.22))%1)*h;const r=1+q*3;ctx.globalAlpha=(.12+q*.34)*(0.65+Math.sin(t*2+i)*.35);ctx.fillStyle=i%4===0?'#f7d38e':'#ffffff';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}ctx.restore();},
+  function bokeh(w,h,p,t,seed){ctx.save();for(let i=0;i<11;i++){const q=(i*29+seed*13)%97/97;const x=(q*w+Math.sin(t*.35+i)*35+w)%w;const y=((i*83/11+t*13)%h);const r=8+q*34;ctx.globalAlpha=.07+q*.12;ctx.strokeStyle=i%2?'#f4d39b':'#a9dfff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();}ctx.restore();},
+  function rings(w,h,p,t,seed){ctx.save();ctx.translate(w*.5,h*.48);for(let i=0;i<5;i++){const r=((t*34+i*82+seed*7)%(Math.max(w,h)*.8));ctx.globalAlpha=Math.max(0,.22-r/(Math.max(w,h)*.9));ctx.strokeStyle='#f6d79e';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(0,0,r,r*.42,0,0,Math.PI*2);ctx.stroke();}ctx.restore();},
+  function scanlines(w,h,p,t){ctx.save();ctx.globalAlpha=.09;ctx.fillStyle='#d9e8ff';for(let y=(t*20)%8;y<h;y+=8)ctx.fillRect(0,y,w,1);ctx.restore();},
+  function grid(w,h,p,t){ctx.save();ctx.globalAlpha=.12;ctx.strokeStyle='#9bdcff';ctx.lineWidth=1;const offset=(t*18)%48;for(let x=-48+offset;x<w+48;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=-48+offset;y<h+48;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}ctx.restore();},
+  function stars(w,h,p,t,seed){ctx.save();for(let i=0;i<58;i++){const x=((i*97+seed*31)%997)/997*w,y=((i*193+seed*17)%991)/991*h;const tw=.25+.75*(.5+.5*Math.sin(t*2.7+i));ctx.globalAlpha=tw*.65;ctx.fillStyle='#fff4d6';ctx.fillRect(x,y,1+tw*1.8,1+tw*1.8);}ctx.restore();},
+  function snowfall(w,h,p,t,seed){ctx.save();ctx.fillStyle='#ffffff';for(let i=0;i<42;i++){const q=(i*31+seed*11)%101/101;const x=((i*71/42+Math.sin(t*.7+i)*.08+1)%1)*w;const y=((q*h+t*(20+q*34))%h);ctx.globalAlpha=.2+q*.45;ctx.beginPath();ctx.arc(x,y,1+q*2.2,0,Math.PI*2);ctx.fill();}ctx.restore();},
+  function rain(w,h,p,t,seed){ctx.save();ctx.strokeStyle='#c9e7ff';ctx.lineWidth=1.2;ctx.globalAlpha=.28;for(let i=0;i<54;i++){const x=(i*47+seed*23)%w,y=(i*89+t*260)%h;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-7,y+20);ctx.stroke();}ctx.restore();},
+  function confetti(w,h,p,t,seed){ctx.save();const colors=['#f3c66e','#79d6d0','#f18b86','#d7a8ef'];for(let i=0;i<32;i++){const q=(i*43+seed*7)%101/101;const x=((i*71/32+t*(8+q*18))%w);const y=((q*h+t*(18+q*24))%h);ctx.save();ctx.translate(x,y);ctx.rotate(t*1.5+i);ctx.globalAlpha=.55;ctx.fillStyle=colors[i%colors.length];ctx.fillRect(-3,-6,6,12);ctx.restore();}ctx.restore();},
+  function rays(w,h,p,t){ctx.save();const g=ctx.createRadialGradient(w*.5,h*.28,4,w*.5,h*.28,h*.85);g.addColorStop(0,'rgba(255,230,174,.22)');g.addColorStop(1,'rgba(255,230,174,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.globalAlpha=.12;ctx.strokeStyle='#ffe7b7';for(let i=-5;i<=5;i++){ctx.beginPath();ctx.moveTo(w*.5,h*.25);ctx.lineTo(w*.5+i*w*.18,h);ctx.stroke();}ctx.restore();},
+  function pulse(w,h,p,t){ctx.save();const a=.08+.12*(.5+.5*Math.sin(t*5.2));ctx.globalAlpha=a;ctx.fillStyle='#f6d18b';ctx.fillRect(0,0,w,h);ctx.restore();},
+  function sweep(w,h,p,t){ctx.save();const x=((t%4)/4)*1.6-.3;const g=ctx.createLinearGradient(w*x-90,0,w*x+90,h);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.5,'rgba(255,238,199,.22)');g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();},
+  function spotlight(w,h,p,t,seed){ctx.save();const x=w*(.5+.28*Math.sin(t*.42+seed));const g=ctx.createRadialGradient(x,h*.36,2,x,h*.36,h*.62);g.addColorStop(0,'rgba(255,255,230,.18)');g.addColorStop(1,'rgba(255,255,230,0)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();},
+  function equalizer(w,h,p,t,seed){ctx.save();const base=h*.79;for(let i=0;i<24;i++){const v=.12+.88*Math.abs(Math.sin(t*3.1+i*.71+seed));const bw=w/34;ctx.globalAlpha=.12+v*.28;ctx.fillStyle=i%3?'#f2d49b':'#8ad9e7';ctx.fillRect(8+i*(w-16)/24,base-v*48,bw,v*48);}ctx.restore();},
+  function glitch(w,h,p,t,seed){ctx.save();if(Math.sin(t*9+seed)>0.88){ctx.globalAlpha=.12;ctx.fillStyle='#8feaff';ctx.fillRect(0,(seed*37+t*90)%h,w,3);ctx.fillStyle='#ff8da1';ctx.fillRect(0,(seed*71+t*120)%h,w,2);}ctx.restore();},
+  function vignette(w,h,p,t){ctx.save();const g=ctx.createRadialGradient(w*.5,h*.45,h*.15,w*.5,h*.5,h*.78);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.42)');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);ctx.restore();},
+  function orbit(w,h,p,t,seed){ctx.save();ctx.translate(w*.5,h*.43);for(let i=0;i<4;i++){const a=t*(.35+i*.09)+i*Math.PI/2;const x=Math.cos(a)*w*(.18+i*.035),y=Math.sin(a)*h*(.09+i*.025);ctx.globalAlpha=.55;ctx.fillStyle=i%2?'#f4d18e':'#9fe4f2';ctx.shadowColor=ctx.fillStyle;ctx.shadowBlur=12;ctx.beginPath();ctx.arc(x,y,3+i%2*2,0,Math.PI*2);ctx.fill();}ctx.restore();},
+  function speedLines(w,h,p,t,seed){ctx.save();ctx.strokeStyle='#ffffff';ctx.lineWidth=2;for(let i=0;i<17;i++){const y=(i*61+seed*17+t*95)%h;ctx.globalAlpha=.08+(i%4)*.025;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w*(.12+(i%5)*.045),y-18);ctx.stroke();}ctx.restore();}
+ ];
+ function drawDirectorEffects(scene,sceneIndex,sceneTime,elapsed){
+  const w=canvas.width,h=canvas.height;
+  const seed=(sceneIndex*17+String(scene?.title||'').length*7)%97;
+  // Three layered procedural effects per scene; ordering creates distinct looks.
+  const count=effectLibrary.length;
+  const first=(seed+sceneIndex*3)%count;
+  const second=(first+5+(sceneIndex%4))%count;
+  const third=(second+7+(sceneIndex%3))%count;
+  effectLibrary[first](w,h,sceneTime,elapsed/1000,seed);
+  effectLibrary[second](w,h,sceneTime,elapsed/1000,seed+11);
+  effectLibrary[third](w,h,sceneTime,elapsed/1000,seed+23);
+ }
  function drawFrame(){
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
@@ -417,6 +450,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   light.addColorStop(.5,'rgba(255,220,160,.055)');
   light.addColorStop(1,'rgba(255,220,160,0)');
   ctx.fillStyle=light;ctx.fillRect(0,0,canvas.width,canvas.height);
+  drawDirectorEffects(scenes[sceneIndex],sceneIndex,sceneTime,elapsed);
   drawSceneCaption(scenes[sceneIndex]);
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
