@@ -64,7 +64,7 @@ jobs:
       - name: Verify preview pages and API
         run: |
           set -euo pipefail
-          base="https://begavo-neural-director-preview.workers.dev"
+          base="https://begavo-neural-director-preview.fredrik-kommunikation.workers.dev"
           for path in /neural-director-lab.html /api/neural-director/status; do
             status="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --output /tmp/preview-response --write-out "%{http_code}" "$base$path")"
             if [ "$status" != "200" ]; then
