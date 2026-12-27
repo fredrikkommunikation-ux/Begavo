@@ -415,6 +415,7 @@ async function makePlan(){
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="scene-selector" role="group" aria-label="Välj scen">'+plan.scenes.map((s,i)=>'<button type="button" class="scene-choice" data-scene-choice="'+i+'" aria-pressed="'+(i===0?'true':'false')+'">Scen '+(i+1)+'</button>').join('')+'</div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>5 av 5 scener – välj en scen ovan för att visa dess innehåll.</p><span class="pill">Lokal regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+plan.logline+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition).join('\n\n');
   result.style.display='block';
+  activateScene(0);
   setCreationProgress(58,'Filmplan klar','Fem scener klara. Filmen renderas lokalt på mobilen.');
   status.textContent='Filmplan klar. Skapar filmen lokalt…';
   result.scrollIntoView({behavior:'smooth',block:'start'});
@@ -458,8 +459,9 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   if(!audioTracks.length)throw new Error('Ljudspåret kunde inte kopplas till filmexporten.');
   audioTracks.forEach(track=>{track.enabled=true;stream.addTrack(track);});
  }
- const mime=(musicFile?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']:['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
- if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
+ const mimeCandidates=musicFile?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']:['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm'];
+ const mime=mimeCandidates.find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Mobilens webbläsare saknar en kompatibel MP4- eller WebM-kodare.');}
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000,...(musicFile?{audioBitsPerSecond:128000}:{})});}
  catch(error){stream.getTracks().forEach(track=>track.stop());throw new Error('Mobilens videokodare kunde inte starta. Prova Chrome igen.');}
@@ -640,8 +642,8 @@ async function generateVideo(audioContext=null){
   setCreationProgress(62,'Skapar bildvärld','Bygger egna grafiska scener med rörelse, ljus, text och övergångar.');
   const frames=createTextSceneFrames(lastPlanData.scenes,prompt);
   const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar reklamfilmen','Animerar scener, kamerarörelser och övergångar'+(selectedAudio?' med ditt ljudspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
-  const url=URL.createObjectURL(blob);
-  output.src=url;output.hidden=false;download.href=url;download.download='begavo-reklamfilm.webm';download.hidden=false;
+  const url=URL.createObjectURL(blob),extension=blob.type.includes('mp4')?'mp4':'webm';
+  output.src=url;output.hidden=false;download.href=url;download.download='begavo-reklamfilm.'+extension;download.textContent='Ladda ner filmen ('+extension.toUpperCase()+')';download.hidden=false;
   statusEl.textContent='Klart! Din reklamfilm är skapad från text utan uppladdade bilder'+(selectedAudio?' och med ditt ljudspår.':'.');
   setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
@@ -664,10 +666,10 @@ async function generateVideo(audioContext=null){
   const frames=sceneGroups.map(group=>({imageDataUrls:group}));
   statusEl.textContent='Alla '+imageFiles.length+' bilder är förberedda. Renderar fem filmsekvenser lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
   const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
-  const url=URL.createObjectURL(blob);
-  output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
+  const url=URL.createObjectURL(blob),extension=blob.type.includes('mp4')?'mp4':'webm';
+  output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.'+extension;download.textContent='Ladda ner filmen ('+extension.toUpperCase()+')';download.hidden=false;
   statusEl.textContent='Klart! Din film är skapad lokalt av dina bilder'+(selectedAudio?' med musikspår.':'.')+' Ingen GPU eller betald videogenerering användes.';
-  setCreationProgress(100,'100 % – filmen är klar','Din WebM-film är färdigrenderad och redo att spelas upp eller laddas ner.');
+  setCreationProgress(100,'100 % – filmen är klar','Din '+extension.toUpperCase()+'-film är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){
   const reason=error&&error.message?String(error.message):'Okänt renderingsfel';
@@ -675,7 +677,8 @@ async function generateVideo(audioContext=null){
   setCreationProgress(58,'Filmplanen är sparad','Du kan fortsätta med filmplanen. '+reason);
  }finally{button.disabled=false;}
 }
-$('shots').addEventListener('click',event=>{const choice=event.target.closest('[data-scene-choice]');if(!choice)return;const index=Number(choice.dataset.sceneChoice);$('shots').querySelectorAll('[data-scene-choice]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.sceneChoice)===index)));$('shots').querySelectorAll('[data-scene]').forEach(scene=>scene.classList.toggle('active',Number(scene.dataset.scene)===index));});
+function activateScene(index){const root=$('shots');const buttons=Array.from(root.querySelectorAll('[data-scene-choice]'));const scenes=Array.from(root.querySelectorAll('[data-scene]'));if(!Number.isInteger(index)||index<0||index>=scenes.length)return;buttons.forEach((button,i)=>{const active=i===index;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active);});scenes.forEach((scene,i)=>{const active=i===index;scene.classList.toggle('active',active);scene.hidden=!active;});}
+$('shots').addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null;const choice=target&&target.closest('[data-scene-choice]');if(!choice)return;activateScene(Number(choice.dataset.sceneChoice));});
 $('make').addEventListener('click',async()=>{
  const button=$('make');
  let audioContext=null;
