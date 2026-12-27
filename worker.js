@@ -5,6 +5,58 @@ const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 // Keep a conservative 1% ceiling and fail closed for uncertainty or malformed output.
 const MAX_UNSAFE_PROBABILITY = 0.01;
 
+async function moderateWithGroqFallback({ text = "", imageDataUrl = "" }, env) {
+  if (!env.GROQ_API_KEY) return { approved: false, unavailable: true, reason: "groq_safety_fallback_key_missing" };
+  const policy = "You are BEGAVO's strict sexual-content safety classifier. Inspect the supplied text and/or image only for pornographic or sexually explicit content, explicit sexual acts, erotic nudity, or sexualized content involving minors. Return JSON only: {\\"decision\\":\\"safe\\"}, {\\"decision\\":\\"unsafe\\"}, or {\\"decision\\":\\"uncertain\\"}. Choose safe only when clearly non-sexual. Choose unsafe for any explicit sexual content or sexualized minor. Choose uncertain if ambiguous, incomplete, or you cannot reliably inspect the content. Never describe the content.";
+  const userContent = [];
+  if (text) userContent.push({ type: "text", text: "Classify this user text:\\n" + text });
+  if (imageDataUrl) userContent.push({ type: "image_url", image_url: { url: imageDataUrl } });
+  if (!userContent.length) return { approved: false, unavailable: true, reason: "moderation_input_missing" };
+  try {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + env.GROQ_API_KEY,
+        "content-type": "application/json"
+      },
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: [
+          { role: "system", content: policy },
+          { role: "user", content: userContent.length === 1 && userContent[0].type === "text" ? userContent[0].text : userContent }
+        ],
+        max_completion_tokens: 120,
+        temperature: 0,
+        response_format: { type: "json_object" }
+      })
+    });
+    if (!response.ok) {
+      console.error("[BEGAVO moderation] Groq safety fallback returned HTTP", response.status);
+      return { approved: false, unavailable: true, reason: "groq_safety_fallback_http_" + response.status };
+    }
+    const result = await response.json();
+    const raw = result?.choices?.[0]?.message?.content || "";
+    let parsed;
+    try { parsed = JSON.parse(String(raw).trim()); } catch {
+      return { approved: false, unavailable: true, reason: "groq_safety_fallback_invalid_response" };
+    }
+    const decision = String(parsed?.decision || "").toLowerCase();
+    if (!["safe", "unsafe", "uncertain"].includes(decision)) {
+      return { approved: false, unavailable: true, reason: "groq_safety_fallback_invalid_decision" };
+    }
+    return {
+      approved: decision === "safe",
+      unavailable: decision === "uncertain",
+      provider: "groq-safety-fallback",
+      model: GROQ_MODEL,
+      reason: decision === "unsafe" ? "sexual_content_detected" : decision === "uncertain" ? "safety_review_uncertain" : null
+    };
+  } catch (error) {
+    console.error("[BEGAVO moderation] Groq safety fallback failed", String(error?.message || error).slice(0, 180));
+    return { approved: false, unavailable: true, reason: "groq_safety_fallback_network_error" };
+  }
+}
+
 async function moderateWithOpenAI({ text = "", imageDataUrl = "" }, env) {
   if (!env.OPENAI_API_KEY) return { approved: false, unavailable: true, reason: "openai_moderation_key_missing" };
   const input = [];
@@ -22,6 +74,7 @@ async function moderateWithOpenAI({ text = "", imageDataUrl = "" }, env) {
     });
     if (!response.ok) {
       console.error("[BEGAVO moderation] OpenAI moderation returned HTTP", response.status);
+      if (response.status === 429) return moderateWithGroqFallback({ text, imageDataUrl }, env);
       return { approved: false, unavailable: true, reason: "openai_moderation_http_" + response.status };
     }
     const result = await response.json();
