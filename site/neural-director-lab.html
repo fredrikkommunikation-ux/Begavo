@@ -639,15 +639,9 @@ async function generateVideo(audioContext=null){
  }
 
  if(!imageFiles.length){
-  statusEl.textContent='Ingen bild behövs. Skapar fem animerade reklamscener från din text…';
-  setCreationProgress(62,'Skapar bildvärld','Bygger egna grafiska scener med rörelse, ljus, text och övergångar.');
-  const frames=createTextSceneFrames(lastPlanData.scenes,prompt);
-  const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar reklamfilmen','Animerar scener, kamerarörelser och övergångar'+(selectedAudio?' med ditt ljudspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
-  const url=URL.createObjectURL(blob),extension=blob.type.includes('mp4')?'mp4':'webm';
-  output.src=url;output.hidden=false;download.href=url;download.download='begavo-reklamfilm.'+extension;download.textContent='Ladda ner filmen ('+extension.toUpperCase()+')';download.hidden=false;
-  statusEl.textContent='Klart! Din reklamfilm är skapad från text utan uppladdade bilder'+(selectedAudio?' och med ditt ljudspår.':'.');
-  setCreationProgress(100,'100 % – filmen är klar','Videon är färdigrenderad och redo att spelas upp eller laddas ner.');
-  output.scrollIntoView({behavior:'smooth',block:'center'});
+  statusEl.textContent='Ingen bild har registrerats. Välj minst en riktig bild innan filmen kan skapas. BEGAVO ersätter inte bilder med text.';
+  setCreationProgress(0,'Bild saknas','Ladda upp en bild och kontrollera att den syns i förhandsvisningen.');
+  $('unifiedFilesStatus').textContent='Ingen bildfil kunde läsas. Tryck på Välj bilder eller MP4-video och välj en JPG, PNG, WEBP eller HEIC-bild.';
   return;
  }
  if(selectedAudio&&!audioContext){statusEl.textContent='Den här webbläsaren kan inte mixa musikspåret. Du kan fortsätta utan musik.';return;}
