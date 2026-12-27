@@ -61,7 +61,8 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </section>
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Ladda upp eget material – bilder eller en sparad MP4-video</label>
-<input id="unifiedFiles" type="file" accept="image/*,video/mp4" multiple>
+<button id="chooseMaterial" class="primary" type="button" style="width:100%;margin:8px 0">＋ Välj bilder eller MP4-video från mobilen</button>
+<input id="unifiedFiles" type="file" accept="image/*,.heic,.heif,.avif,video/mp4,.mp4" multiple>
 <div class="status" id="unifiedFilesStatus" aria-live="polite">Välj upp till 20 bilder eller en egen MP4-video (max 80 MB). Du kan också börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
@@ -148,11 +149,10 @@ function setCreationProgress(percent,label,detail){
  $('creationProgress').setAttribute('aria-label',value+' procent klart. '+(label||'Skapar filmen'));
 }
 function isImageFile(file){return Boolean(file&&((file.type||'').toLowerCase().startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.name||'')));}
-function setHiddenFileInput(id, file){
- const input=$(id); const transfer=new DataTransfer();
- if(file) transfer.items.add(file);
- input.files=transfer.files;
+function setHiddenFileInput(id,file){
+ try{const input=$(id);if(!input||typeof DataTransfer==='undefined')return;const transfer=new DataTransfer();if(file)transfer.items.add(file);input.files=transfer.files;}catch(error){/* Huvudflödet använder unifiedFiles direkt; dolda extrafält får inte stoppa mobiluppladdningen. */}
 }
+$('chooseMaterial').addEventListener('click',()=>{$('unifiedFiles').click();});
 $('unifiedFiles').addEventListener('change',()=>{
  const files=Array.from($('unifiedFiles').files||[]);
  const allImages=files.filter(isImageFile);
@@ -415,6 +415,7 @@ async function makePlan(){
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="scene-selector" role="group" aria-label="Välj scen">'+plan.scenes.map((s,i)=>'<button type="button" class="scene-choice" data-scene-choice="'+i+'" aria-pressed="'+(i===0?'true':'false')+'">Scen '+(i+1)+'</button>').join('')+'</div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>5 av 5 scener – välj en scen ovan för att visa dess innehåll.</p><span class="pill">Lokal regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+plan.logline+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition).join('\n\n');
   result.style.display='block';
+  $('shots').querySelectorAll('[data-scene-choice]').forEach((choice)=>choice.addEventListener('click',()=>activateScene(Number(choice.dataset.sceneChoice))));
   activateScene(0);
   setCreationProgress(58,'Filmplan klar','Fem scener klara. Filmen renderas lokalt på mobilen.');
   status.textContent='Filmplan klar. Skapar filmen lokalt…';
@@ -677,7 +678,7 @@ async function generateVideo(audioContext=null){
   setCreationProgress(58,'Filmplanen är sparad','Du kan fortsätta med filmplanen. '+reason);
  }finally{button.disabled=false;}
 }
-function activateScene(index){const root=$('shots');const buttons=Array.from(root.querySelectorAll('[data-scene-choice]'));const scenes=Array.from(root.querySelectorAll('[data-scene]'));if(!Number.isInteger(index)||index<0||index>=scenes.length)return;buttons.forEach((button,i)=>{const active=i===index;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active);});scenes.forEach((scene,i)=>{const active=i===index;scene.classList.toggle('active',active);scene.hidden=!active;});}
+function activateScene(index){const root=$('shots');const buttons=Array.from(root.querySelectorAll('[data-scene-choice]'));const scenes=Array.from(root.querySelectorAll('[data-scene]'));if(!Number.isInteger(index)||index<0||index>=scenes.length)return;buttons.forEach((button,i)=>{const active=i===index;button.setAttribute('aria-pressed',String(active));button.classList.toggle('active',active);button.disabled=active;});scenes.forEach((scene,i)=>{const active=i===index;scene.classList.toggle('active',active);scene.hidden=!active;});}
 $('shots').addEventListener('click',event=>{const target=event.target instanceof Element?event.target:null;const choice=target&&target.closest('[data-scene-choice]');if(!choice)return;activateScene(Number(choice.dataset.sceneChoice));});
 $('make').addEventListener('click',async()=>{
  const button=$('make');
