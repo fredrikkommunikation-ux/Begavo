@@ -320,9 +320,12 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   if(motion==='rise'){zoom=1.08;driftY=(.5-progress)*canvas.height*.075;}
   if(motion==='push')driftY=(.5-progress)*canvas.height*.025;
   const scale=base*zoom,w=img.width*scale,h=img.height*scale;
+  ctx.save();
+  const imageLook=looks[$('look')?.value]||looks.cinema;
+  ctx.filter=imageLook.filter||'contrast(1.12) saturate(1.18) brightness(1.02)';
   ctx.globalAlpha=alpha;
   ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);
-  ctx.globalAlpha=1;
+  ctx.restore();
  }
  function drawSceneCaption(scene){
   const title=String(scene?.title||'').trim();
@@ -405,6 +408,18 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
     ctx.restore();
    }
   }
+  // Subtle cinematic finish: warm highlight glow, cool shadows and soft vignette.
+  ctx.save();
+  const glow=ctx.createLinearGradient(0,0,canvas.width,canvas.height);
+  glow.addColorStop(0,'rgba(255,214,150,.10)');
+  glow.addColorStop(.48,'rgba(12,24,42,.02)');
+  glow.addColorStop(1,'rgba(5,9,18,.20)');
+  ctx.fillStyle=glow;ctx.fillRect(0,0,canvas.width,canvas.height);
+  const vignette=ctx.createRadialGradient(canvas.width*.5,canvas.height*.44,canvas.height*.16,canvas.width*.5,canvas.height*.5,canvas.height*.72);
+  vignette.addColorStop(0,'rgba(0,0,0,0)');
+  vignette.addColorStop(1,'rgba(0,0,0,.42)');
+  ctx.fillStyle=vignette;ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.restore();
   drawSceneCaption(scenes[sceneIndex]);
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
