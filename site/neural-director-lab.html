@@ -146,6 +146,7 @@ function setCreationProgress(percent,label,detail){
  $('creationProgressDetail').textContent=detail||'';
  $('creationProgress').setAttribute('aria-label',value+' procent klart. '+(label||'Skapar filmen'));
 }
+function isImageFile(file){return Boolean(file&&((file.type||'').toLowerCase().startsWith('image/')||/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(file.name||'')));}
 function setHiddenFileInput(id, file){
  const input=$(id); const transfer=new DataTransfer();
  if(file) transfer.items.add(file);
@@ -153,10 +154,10 @@ function setHiddenFileInput(id, file){
 }
 $('unifiedFiles').addEventListener('change',()=>{
  const files=Array.from($('unifiedFiles').files||[]);
- const allImages=files.filter(file=>file.type.startsWith('image/'));
+ const allImages=files.filter(isImageFile);
  const images=allImages.slice(0,20);
  const videos=files.filter(file=>file.type==='video/mp4');
- const invalid=files.filter(file=>!file.type.startsWith('image/')&&file.type!=='video/mp4');
+ const invalid=files.filter(file=>!isImageFile(file)&&file.type!=='video/mp4');
  const video=videos[0]||null;
  if(videos.length>1|| (video&&images.length)||invalid.length){$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Välj antingen bilder eller en MP4-video åt gången.';return;}
  setHiddenFileInput('imageFile',images[0]||null);
@@ -267,7 +268,7 @@ const forbidden = [
 function isBlocked(text){ return forbidden.some(pattern => pattern.test(text)); }
 function safeText(value){return String(value).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 async function imageFileToDataUrl(file){
- if(!file || !file.type || !file.type.startsWith('image/')) throw new Error('Välj en giltig bildfil.');
+ if(!isImageFile(file)) throw new Error('Välj en giltig bildfil.');
  if(file.size>20*1024*1024) throw new Error('Bilden får vara högst 20 MB.');
  const maxSide=2048;
  async function normalize(source,width,height){
@@ -369,7 +370,7 @@ async function makePlan(){
  warning.style.display='none'; result.style.display='none';
  setCreationProgress(3,'Startar','Skapar filmplanen lokalt på din enhet.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,20);
+ const imageFiles=allFiles.filter(isImageFile).slice(0,20);
  const videoFile=allFiles.find(file=>file.type==='video/mp4')||null;
  const audioFiles=[]; // Musik väljs endast ur BEGAVOs rättighetskontrollerade bibliotek.
  if(!prompt&&!imageFiles.length&&!videoFile){status.textContent='Skriv en idé eller ladda upp en bild eller video för att börja.';return false;}
@@ -598,7 +599,7 @@ async function generateVideo(audioContext=null){
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
  const selectedFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=selectedFiles.filter(file=>file.type.startsWith('image/')).slice(0,20);
+ const imageFiles=selectedFiles.filter(isImageFile).slice(0,20);
  const videoFile=selectedFiles.find(file=>file.type==='video/mp4')||null;
  const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(videoFile){
