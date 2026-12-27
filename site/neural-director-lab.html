@@ -293,13 +293,19 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   musicSource=audioContext.createMediaElementSource(musicElement);
   musicGain=audioContext.createGain();
   musicGain.gain.value=Number($('musicVolume')?.value||65)/100;
-  musicSource.connect(musicGain);musicGain.connect(musicDestination);
-  musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
+  musicSource.connect(musicGain);
+  // Route the same decoded music to both the recording stream and device output.
+  // This keeps the audio graph active on mobile browsers while MediaRecorder captures it.
+  musicGain.connect(musicDestination);
+  musicGain.connect(audioContext.destination);
+  const audioTracks=musicDestination.stream.getAudioTracks();
+  if(!audioTracks.length)throw new Error('Ljudspåret kunde inte kopplas till filmexporten.');
+  audioTracks.forEach(track=>{track.enabled=true;stream.addTrack(track);});
  }
- const mime=(musicFile?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
+ const mime=(musicFile?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']:['video/webm;codecs=vp8','video/webm;codecs=vp9','video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
  if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
  let recorder;
- try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});}
+ try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000,...(musicFile?{audioBitsPerSecond:128000}:{})});}
  catch(error){stream.getTracks().forEach(track=>track.stop());throw new Error('Mobilens videokodare kunde inte starta. Prova Chrome igen.');}
  const chunks=[];
  let stopTimer=0,drawTimer=0;
@@ -433,9 +439,18 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  try{
   drawFrame();
   if(musicElement){
-   if(audioContext.state==='suspended')await audioContext.resume();
+   if(audioContext.state!=='running')await audioContext.resume();
+   await new Promise((resolve,reject)=>{
+    if(musicElement.readyState>=2){resolve();return;}
+    const timer=setTimeout(()=>reject(new Error('Musikfilen hann inte laddas. Prova en MP3- eller WAV-fil.')),12000);
+    musicElement.addEventListener('canplay',()=>{clearTimeout(timer);resolve();},{once:true});
+    musicElement.addEventListener('error',()=>{clearTimeout(timer);reject(new Error('Musikfilen kunde inte avkodas i webbläsaren.'));},{once:true});
+    musicElement.load();
+   });
    musicElement.currentTime=0;
    await musicElement.play();
+   const audioTrack=musicDestination?.stream.getAudioTracks()[0];
+   if(!audioTrack||audioTrack.readyState!=='live'||audioTrack.muted)throw new Error('Ljudspåret är inte aktivt i inspelningen. Försök igen.');
   }
   recorder.start(500);
   await new Promise((resolve,reject)=>{
