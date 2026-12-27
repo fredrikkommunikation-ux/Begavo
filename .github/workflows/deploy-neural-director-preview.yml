@@ -66,6 +66,7 @@ jobs:
             fi
             echo "OK: $path (HTTP $status)"
           done
-          grep -q '"localPlannerConfigured":true' /tmp/preview-response
-          grep -q '"localOnly":true' /tmp/preview-response
+          echo "Status response:"
+          cat /tmp/preview-response
+          node -e 'const fs=require("fs"); const data=JSON.parse(fs.readFileSync("/tmp/preview-response","utf8")); if(data.localPlannerConfigured!==true || data.localOnly!==true) { console.error("Local planner status mismatch:", data); process.exit(1); }'
           echo "Preview page and local director verified."
