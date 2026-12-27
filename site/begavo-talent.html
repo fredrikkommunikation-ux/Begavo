@@ -49,7 +49,7 @@ footer{color:var(--muted);font-size:12px;padding:20px 2px}
   <form id="artistForm">
    <label for="artistName">Artistnamn</label><input id="artistName" maxlength="100" required placeholder="Namnet du vill visa">
    <div class="filters">
-    <div><label for="country">Land</label><select id="country" required><option value="">Välj land</option><option value="SE">Sverige</option><option value="NO">Norge</option><option value="DK">Danmark</option><option value="FI">Finland</option><option value="GB">Storbritannien</option><option value="US">USA</option><option value="CA">Kanada</option><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="ZA">Sydafrika</option><option value="BR">Brasilien</option><option value="MX">Mexiko</option><option value="IN">Indien</option><option value="JP">Japan</option><option value="KR">Sydkorea</option><option value="PH">Filippinerna</option><option value="AU">Australien</option><option value="OTHER">Annat land</option></select></div>
+    <div><label for="country">Land</label><select id="country" required><option value="">Välj land</option><option value="SE">Sverige</option><option value="NO">Norge</option><option value="DK">Danmark</option><option value="FI">Finland</option><option value="GB">Storbritannien</option><option value="US">USA</option><option value="CA">Kanada</option><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="ZA">Sydafrika</option><option value="BR">Brasilien</option><option value="MX">Mexiko</option><option value="IN">Indien</option><option value="JP">Japan</option><option value="KR">Sydkorea</option><option value="PH">Filippinerna</option><option value="AU">Australien</option><option value="OT">Annat land</option></select></div>
     <div><label for="role">Jag är</label><select id="role"><option>Vocalist</option><option>Singer-songwriter</option><option>Musician</option><option>Producer</option><option>Other</option></select></div>
    </div>
    <label for="languages">Språk du sjunger på</label><input id="languages" maxlength="160" placeholder="Exempel: svenska, engelska, spanska">
@@ -73,7 +73,7 @@ footer{color:var(--muted);font-size:12px;padding:20px 2px}
   <p class="hint">Här visas endast artister som själva har valt offentlig profil och blivit godkända av BEGAVO.</p>
   <div class="filters">
    <div><label for="filterGenre">Musikstil</label><select id="filterGenre"><option value="">Alla musikstilar</option><option>Pop</option><option>R&B</option><option>Soul</option><option>Rock</option><option>Jazz</option><option>Hip-hop</option><option>Afrobeats</option><option>Country</option><option>Classical</option><option>Electronic</option><option>Other</option></select></div>
-   <div><label for="filterCountry">Land</label><select id="filterCountry"><option value="">Hela världen</option><option value="SE">Sverige</option><option value="NO">Norge</option><option value="GB">Storbritannien</option><option value="US">USA</option><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="ZA">Sydafrika</option><option value="BR">Brasilien</option><option value="IN">Indien</option><option value="PH">Filippinerna</option><option value="OTHER">Övriga länder</option></select></div>
+   <div><label for="filterCountry">Land</label><select id="filterCountry"><option value="">Hela världen</option><option value="SE">Sverige</option><option value="NO">Norge</option><option value="GB">Storbritannien</option><option value="US">USA</option><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="ZA">Sydafrika</option><option value="BR">Brasilien</option><option value="IN">Indien</option><option value="PH">Filippinerna</option><option value="OT">Övriga länder</option></select></div>
   </div>
   <div class="actions" style="margin-top:10px"><button id="applyFilters">Sök artister</button><button id="clearFilters">Rensa</button></div>
   <div class="status" id="discoverStatus" role="status" aria-live="polite">Laddar godkända artistprofiler…</div>
@@ -99,7 +99,7 @@ function refreshSession(session){
  if(currentUser) loadOwnProfile();
 }
 async function loadOwnProfile(){
- const {data,error}=await client.from('begavo_artist_profiles').select('artist_name,country_code,languages,genres,artist_role,bio,status,public_profile,contact_enabled').eq('user_id',currentUser.id).maybeSingle();
+ const {data,error}=await client.from('begavo_artist_profiles').select('artist_name,country_code,languages,genres,artist_role,bio,status,public_requested,contact_enabled').eq('user_id',currentUser.id).maybeSingle();
  if(error){status('artistStatus','Kunde inte läsa din profil: '+error.message,'error');return;}
  if(!data)return;
  $('artistName').value=data.artist_name||'';
@@ -108,7 +108,7 @@ async function loadOwnProfile(){
  $('genres').value=(data.genres||[]).join(', ');
  $('role').value=data.artist_role||'Vocalist';
  $('bio').value=data.bio||'';
- $('publicConsent').checked=!!data.public_profile;
+ $('publicConsent').checked=!!data.public_requested;
  $('contactConsent').checked=!!data.contact_enabled;
  status('artistStatus','Din profil har status: '+data.status+'. Om du ändrar den skickas den på nytt för granskning.');
 }
@@ -143,7 +143,7 @@ $('artistForm').addEventListener('submit',async e=>{
   newPath=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
   const {error:uploadError}=await client.storage.from(BUCKET).upload(newPath,file,{contentType:file.type,upsert:false});
   if(uploadError)throw uploadError;
-  const payload={user_id:currentUser.id,artist_name:$('artistName').value.trim(),country_code:$('country').value,languages:$('languages').value.split(',').map(x=>x.trim()).filter(Boolean),genres:$('genres').value.split(',').map(x=>x.trim()).filter(Boolean),artist_role:$('role').value,bio:$('bio').value.trim(),video_path:newPath,duration_seconds:Math.round(videoDuration*10)/10,public_profile:$('publicConsent').checked,contact_enabled:$('contactConsent').checked,adult_confirmed:true,rights_confirmed:true,status:'pending'};
+  const payload={user_id:currentUser.id,artist_name:$('artistName').value.trim(),country_code:$('country').value,languages:$('languages').value.split(',').map(x=>x.trim()).filter(Boolean),genres:$('genres').value.split(',').map(x=>x.trim()).filter(Boolean),artist_role:$('role').value,bio:$('bio').value.trim(),video_path:newPath,duration_seconds:Math.round(videoDuration*10)/10,public_profile:false,public_requested:$('publicConsent').checked,contact_enabled:$('contactConsent').checked,adult_confirmed:true,rights_confirmed:true,status:'pending'};
   const {data:old}=await client.from('begavo_artist_profiles').select('video_path').eq('user_id',currentUser.id).maybeSingle();
   const {error:saveError}=await client.from('begavo_artist_profiles').upsert(payload,{onConflict:'user_id'});
   if(saveError)throw saveError;
@@ -155,7 +155,7 @@ $('artistForm').addEventListener('submit',async e=>{
   status('artistStatus','Uppladdningen kunde inte slutföras: '+(err.message||'försök igen senare.'),'error');
  }finally{btn.disabled=false;btn.textContent='Skicka artistprofil för granskning';}
 });
-const countryNames={SE:'Sverige',NO:'Norge',DK:'Danmark',FI:'Finland',GB:'Storbritannien',US:'USA',CA:'Kanada',NG:'Nigeria',GH:'Ghana',ZA:'Sydafrika',BR:'Brasilien',MX:'Mexiko',IN:'Indien',JP:'Japan',KR:'Sydkorea',PH:'Filippinerna',AU:'Australien',OTHER:'Annat land'};
+const countryNames={SE:'Sverige',NO:'Norge',DK:'Danmark',FI:'Finland',GB:'Storbritannien',US:'USA',CA:'Kanada',NG:'Nigeria',GH:'Ghana',ZA:'Sydafrika',BR:'Brasilien',MX:'Mexiko',IN:'Indien',JP:'Japan',KR:'Sydkorea',PH:'Filippinerna',AU:'Australien',OT:'Annat land'};
 async function loadArtists(){
  const genre=$('filterGenre').value.toLowerCase(),country=$('filterCountry').value;
  status('discoverStatus','Söker bland godkända offentliga profiler…');
