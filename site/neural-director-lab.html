@@ -18,6 +18,7 @@ textarea{min-height:130px;resize:vertical}
 button{border:1px solid #46515d;border-radius:13px;padding:12px 16px;font:700 15px system-ui;cursor:pointer;background:#202a34;color:var(--text)}
 button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}
 button:disabled{opacity:.5;cursor:not-allowed}
+.music-genre[aria-pressed="true"]{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border-color:transparent}.music-genre:focus-visible{outline:3px solid #f1d49b;outline-offset:3px}
 .status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
 video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}#renderCanvas{display:none}.render-preview{position:relative;overflow:hidden;border-radius:14px;background:#050709;margin-top:12px}.render-preview video{display:block;margin:0}.render-preview:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #0008}.render-status{font-size:13px;color:var(--muted);margin-top:8px}
 #result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}
@@ -34,10 +35,10 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <section class="panel" id="begavoMusicLibrary">
  <h2 style="margin-top:0">BEGAVO Music Library</h2>
  <p class="hint">Musik utan inköpta licenser eller löpande abonnemang. Vi använder endast verifierad public domain-musik, CC0-material och originalmusik som BEGAVO själv skapar.</p>
- <div class="actions" aria-label="Musikgenrer">
-  <span class="pill">Cinematic</span><span class="pill">Piano</span><span class="pill">Pop</span><span class="pill">Rock</span><span class="pill">Electronic</span><span class="pill">Jazz</span><span class="pill">Ambient</span><span class="pill">Acoustic</span>
+ <div class="actions" id="musicGenreChoices" aria-label="Välj musikgenre">
+  <button type="button" class="music-genre" data-genre="Cinematic" aria-pressed="true">Cinematic</button><button type="button" class="music-genre" data-genre="Piano" aria-pressed="false">Piano</button><button type="button" class="music-genre" data-genre="Pop" aria-pressed="false">Pop</button><button type="button" class="music-genre" data-genre="Rock" aria-pressed="false">Rock</button><button type="button" class="music-genre" data-genre="Electronic" aria-pressed="false">Electronic</button><button type="button" class="music-genre" data-genre="Jazz" aria-pressed="false">Jazz</button><button type="button" class="music-genre" data-genre="Ambient" aria-pressed="false">Ambient</button><button type="button" class="music-genre" data-genre="Acoustic" aria-pressed="false">Acoustic</button>
  </div>
- <div class="status" id="musicLibraryStatus" role="status">Biblioteket fylls med musik vars både komposition och inspelning har verifierad public domain- eller CC0-status. Inga spår med oklar rättighetsstatus används.</div>
+ <div class="status" id="musicLibraryStatus" role="status" aria-live="polite">Välj en genre. Biblioteket har ännu inga publicerade spår – endast musik med verifierade rättigheter kommer att visas här.</div>
  <p class="hint">Artister kan också erbjuda originalmusik kostnadsfritt och frivilligt. BEGAVO köper inte musik och tar inte emot spår för publicering utan uttryckligt godkännande och kontroll av alla rättigheter.</p>
  <details style="margin-top:14px">
   <summary style="cursor:pointer;font-weight:700;color:var(--gold)">Är du artist eller musikskapare? Ansök här</summary>
@@ -170,6 +171,11 @@ $('unifiedFiles').addEventListener('change',()=>{
  }
 });
 
+const musicGenreStatus=$('musicLibraryStatus');
+document.querySelectorAll('#musicGenreChoices [data-genre]').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('#musicGenreChoices [data-genre]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+ musicGenreStatus.textContent=button.dataset.genre+' är vald. Det finns ännu inga publicerade musikspår i biblioteket. Vi lägger bara till musik när både komposition och inspelning har verifierade rättigheter.';
+}));
 $('copyArtistApplication')?.addEventListener('click',async()=>{
  const name=$('artistName').value.trim(),email=$('artistEmail').value.trim(),track=$('artistTrack').value.trim(),rights=$('artistRights').value.trim();
  const status=$('artistApplicationStatus'),button=$('copyArtistApplication');
