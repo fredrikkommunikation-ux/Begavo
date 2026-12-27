@@ -174,7 +174,7 @@ $('copyArtistApplication')?.addEventListener('click',async()=>{
  const name=$('artistName').value.trim(),email=$('artistEmail').value.trim(),track=$('artistTrack').value.trim(),rights=$('artistRights').value.trim();
  const status=$('artistApplicationStatus');
  if(!name||!email||!track||!rights||!$('artistConfirm').checked){status.textContent='Fyll i namn, e-post, låt, rättighetsbeskrivning och bekräfta rättigheterna först.';return;}
- const body='BEGAVO ARTISTANSÖKAN\\nArtist: '+name+'\\nE-post: '+email+'\\nLåt/kataloglänk: '+track+'\\nGenre: '+$('artistGenre').value+'\\nRättigheter: '+rights+'\\n\\nJag önskar att BEGAVO granskar materialet för eventuell licensiering. Jag förstår att inget publiceras innan skriftligt avtal och rättighetskontroll.';
+ const body='BEGAVO ARTISTANSÖKAN\nArtist: '+name+'\nE-post: '+email+'\nLåt/kataloglänk: '+track+'\nGenre: '+$('artistGenre').value+'\nRättigheter: '+rights+'\n\nJag önskar att BEGAVO granskar materialet för eventuell licensiering. Jag förstår att inget publiceras innan skriftligt avtal och rättighetskontroll.';
  try{await navigator.clipboard.writeText(body);status.textContent='Ansökan kopierad. Skicka texten via BEGAVOs officiella kontaktväg. Inget har publicerats eller skickats automatiskt.';}
  catch{status.textContent=body;}
 });
