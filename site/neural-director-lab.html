@@ -178,8 +178,8 @@ $('unifiedFiles').addEventListener('change',()=>{
 const musicGenreStatus=$('musicLibraryStatus');
 const musicPreview=$('musicPreview');
 musicPreview.crossOrigin='anonymous';
-musicPreview.addEventListener('error',()=>{musicGenreStatus.textContent='Musikfilen kunde inte spelas upp. Välj ett annat spår eller försök igen senare.';});
 let selectedMusicTrack=null;
+let currentMusicGenre='Cinematic';
 const approvedMusicTracks=[
  {id:'bach-piano-01',title:'Prelude i C-dur · BWV 846',composer:'Johann Sebastian Bach',performer:'Kimiko Ishizaka',genre:'Piano',duration:'2:43',url:'https://upload.wikimedia.org/wikipedia/commons/b/b6/Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier%2C_Book_1_-_01_Prelude_No._1_in_C_major%2C_BWV_846.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Kimiko_Ishizaka_-_Bach_-_Well-Tempered_Clavier,_Book_1_-_01_Prelude_No._1_in_C_major,_BWV_846.ogg'},
  {id:'bach-cello-01',title:'Cellosvit nr 1 · Prelude',composer:'Johann Sebastian Bach',performer:'Fopseh (egen inspelning)',genre:'Cinematic',duration:'2:35',url:'https://upload.wikimedia.org/wikipedia/commons/a/a7/Bach_Cello_Suite_1_Prelude_%28BWV_1007%29_Played_by_Chris.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Bach_Cello_Suite_1_Prelude_(BWV_1007)_Played_by_Chris.ogg'},
@@ -188,6 +188,16 @@ const approvedMusicTracks=[
  {id:'jazz-park-01',title:'Jazz at the Park',composer:'Manwithmetalpig',performer:'Flute & tenor sax duo',genre:'Jazz',duration:'3:26',url:'https://upload.wikimedia.org/wikipedia/commons/0/03/Jazz_at_the_park.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Jazz_at_the_park.ogg'},
  {id:'ambient-palindromes-01',title:'Careful Palindromes',composer:'Mesostic',performer:'Original ambient synth composition',genre:'Ambient',duration:'9:20',url:'https://upload.wikimedia.org/wikipedia/commons/1/11/Careful_palindromes_%28disquiet0344%29.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Careful_palindromes_(disquiet0344).ogg'}
 ];
+musicPreview.addEventListener('error',()=>{
+ const failed=approvedMusicTracks.find(track=>musicPreview.currentSrc===track.url||musicPreview.src===track.url);
+ if(!failed)return;
+ const index=approvedMusicTracks.findIndex(track=>track.id===failed.id);
+ if(index>=0)approvedMusicTracks.splice(index,1);
+ if(selectedMusicTrack?.id===failed.id)selectedMusicTrack=null;
+ musicPreview.pause();musicPreview.removeAttribute('src');musicPreview.load();
+ renderMusicTracks(currentMusicGenre);
+ musicGenreStatus.textContent='Spåret '+failed.title+' kunde inte laddas och har tagits bort från musikbiblioteket.';
+});
 function activateMusicTrack(track,card){
  selectedMusicTrack=track;
  document.querySelectorAll('.music-track').forEach(item=>item.classList.remove('selected'));
@@ -201,6 +211,7 @@ function activateMusicTrack(track,card){
  .catch(()=>{musicGenreStatus.textContent=track.title+' är vald till filmen. Tryck på Lyssna om mobilen blockerade automatisk uppspelning.';});
 }
 function renderMusicTracks(genre){
+ currentMusicGenre=genre;
  const list=$('musicTrackList');list.replaceChildren();
  const tracks=approvedMusicTracks.filter(track=>track.genre===genre);
  if(!tracks.length){
