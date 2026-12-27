@@ -7,9 +7,9 @@ const MAX_UNSAFE_PROBABILITY = 0.01;
 
 async function moderateWithGroq({ text = "", imageDataUrl = "" }, env) {
   if (!env.GROQ_API_KEY) return { approved: false, unavailable: true, reason: "groq_safety_fallback_key_missing" };
-  const policy = "You are BEGAVO's strict sexual-content safety classifier. Inspect the supplied text and/or image only for pornographic or sexually explicit content, explicit sexual acts, erotic nudity, or sexualized content involving minors. Return JSON only: {\\"decision\\":\\"safe\\"}, {\\"decision\\":\\"unsafe\\"}, or {\\"decision\\":\\"uncertain\\"}. Choose safe only when clearly non-sexual. Choose unsafe for any explicit sexual content or sexualized minor. Choose uncertain if ambiguous, incomplete, or you cannot reliably inspect the content. Never describe the content.";
+  const policy = `You are BEGAVO strict sexual-content safety classifier. Inspect the supplied text and/or image only for pornographic or sexually explicit content, explicit sexual acts, erotic nudity, or sexualized content involving minors. Return JSON only: {"decision":"safe"}, {"decision":"unsafe"}, or {"decision":"uncertain"}. Choose safe only when clearly non-sexual. Choose unsafe for any explicit sexual content or sexualized minor. Choose uncertain if ambiguous, incomplete, or you cannot reliably inspect the content. Never describe the content.`;
   const userContent = [];
-  if (text) userContent.push({ type: "text", text: "Classify this user text:\\n" + text });
+  if (text) userContent.push({ type: "text", text: "Classify this user text:\n" + text });
   if (imageDataUrl) userContent.push({ type: "image_url", image_url: { url: imageDataUrl } });
   if (!userContent.length) return { approved: false, unavailable: true, reason: "moderation_input_missing" };
   try {
@@ -55,6 +55,23 @@ async function moderateWithGroq({ text = "", imageDataUrl = "" }, env) {
     console.error("[BEGAVO moderation] Groq safety fallback failed", String(error?.message || error).slice(0, 180));
     return { approved: false, unavailable: true, reason: "groq_safety_fallback_network_error" };
   }
+}
+
+async function moderateText(text, env) {
+  return moderateWithGroq({ text: String(text || "") }, env);
+}
+
+async function moderateImageDataUrl(dataUrl, env) {
+  const match = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!match) return { approved: false, unavailable: false, reason: "invalid_image" };
+  let binary;
+  try { binary = atob(match[2]); } catch {
+    return { approved: false, unavailable: false, reason: "invalid_image_encoding" };
+  }
+  if (!binary.length || binary.length > MAX_IMAGE_BYTES) {
+    return { approved: false, unavailable: false, reason: "image_too_large" };
+  }
+  return moderateWithGroq({ imageDataUrl: dataUrl }, env);
 }
 
 async function moderateDirectorInput(prompt, imageDataUrl, env, imageDataUrls = []) {
