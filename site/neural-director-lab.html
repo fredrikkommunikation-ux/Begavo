@@ -311,20 +311,25 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  });
  const sceneDuration=3500,totalDuration=sceneDuration*images.length,startTime=performance.now();
  function drawCover(img,progress,alpha=1,sceneIndex=0){
-  const motion=['push','pull','pan-left','pan-right','rise'][sceneIndex%5];
+  // Five distinct virtual camera moves from one uploaded photograph.
+  const motions=['push','pull','pan-left','pan-right','rise'];
+  const motion=motions[sceneIndex%motions.length];
+  const ease=progress*progress*(3-2*progress);
   const base=Math.max(canvas.width/img.width,canvas.height/img.height);
-  let zoom=1+0.10*progress,driftX=0,driftY=0;
-  if(motion==='pull')zoom=1.10-0.10*progress;
-  if(motion==='pan-left'){zoom=1.10;driftX=(.5-progress)*canvas.width*.085;}
-  if(motion==='pan-right'){zoom=1.10;driftX=(progress-.5)*canvas.width*.085;}
-  if(motion==='rise'){zoom=1.08;driftY=(.5-progress)*canvas.height*.075;}
-  if(motion==='push')driftY=(.5-progress)*canvas.height*.025;
+  let zoom=1.06+0.14*ease,driftX=0,driftY=0,tilt=0;
+  if(motion==='pull')zoom=1.20-0.14*ease;
+  if(motion==='pan-left'){zoom=1.16;driftX=(.5-ease)*canvas.width*.15;tilt=-.003;}
+  if(motion==='pan-right'){zoom=1.16;driftX=(ease-.5)*canvas.width*.15;tilt=.003;}
+  if(motion==='rise'){zoom=1.15;driftY=(.5-ease)*canvas.height*.12;driftX=Math.sin(ease*Math.PI)*canvas.width*.018;}
+  if(motion==='push'){driftY=(.5-ease)*canvas.height*.035;tilt=Math.sin(ease*Math.PI)*.002;}
   const scale=base*zoom,w=img.width*scale,h=img.height*scale;
   ctx.save();
   const imageLook=looks[$('look')?.value]||looks.cinema;
   ctx.filter=imageLook.filter||'contrast(1.12) saturate(1.18) brightness(1.02)';
   ctx.globalAlpha=alpha;
-  ctx.drawImage(img,(canvas.width-w)/2+driftX,(canvas.height-h)/2+driftY,w,h);
+  ctx.translate(canvas.width/2+driftX,canvas.height/2+driftY);
+  ctx.rotate(tilt);
+  ctx.drawImage(img,-w/2,-h/2,w,h);
   ctx.restore();
  }
  function drawSceneCaption(scene){
@@ -385,7 +390,8 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   const sceneTime=Math.min(1,(elapsed-sceneIndex*sceneDuration)/sceneDuration);
   ctx.fillStyle='#05070a';ctx.fillRect(0,0,canvas.width,canvas.height);
   drawCover(images[sceneIndex],sceneTime,1,sceneIndex);
-  const transitionDuration=.55;
+  // A soft cinematic fade at each shot boundary keeps the one-photo film flowing.
+  const transitionDuration=.72;
   if(sceneIndex<images.length-1&&sceneTime>1-transitionDuration){
    const blend=Math.max(0,Math.min(1,(sceneTime-(1-transitionDuration))/transitionDuration));
    const nextIndex=sceneIndex+1;
