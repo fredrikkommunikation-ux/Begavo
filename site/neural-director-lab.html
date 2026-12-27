@@ -22,7 +22,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .music-track{border:1px solid #35414d;border-radius:14px;padding:12px;background:#0d1319}.music-track.selected{border-color:#e7bd70;box-shadow:0 0 0 1px #e7bd7044}.music-track-title{font-weight:750}.music-track-meta{font-size:12px;color:var(--muted);margin:3px 0 8px}.music-track .actions{margin-top:8px}.music-track .actions button{flex:1;padding:10px}
 .status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
 video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}#renderCanvas{display:none}.render-preview{position:relative;overflow:hidden;border-radius:14px;background:#050709;margin-top:12px}.render-preview video{display:block;margin:0}.render-preview:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #0008}.render-status{font-size:13px;color:var(--muted);margin-top:8px}
-#result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}
+#result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}.scene-selector{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:14px 0}.scene-selector button{min-width:0;padding:11px 4px;font-size:13px;touch-action:manipulation}.scene-selector button[aria-pressed="true"]{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border-color:transparent}.shot[data-scene]{display:none;scroll-margin-top:16px}.shot[data-scene].active{display:block}.shot[data-scene] strong{display:block}.scene-selector button:focus-visible{outline:3px solid #f1d49b;outline-offset:3px}@media(max-width:420px){.scene-selector{gap:5px}.scene-selector button{font-size:12px;padding:10px 2px}}
 .warning{display:none;border:1px solid #a34a4a;background:#351919;color:#ffdada;border-radius:12px;padding:12px;margin-top:12px}
 footer{font-size:12px;color:var(--muted);padding:10px 2px}
 @media(max-width:520px){main{padding:16px 12px 34px}.panel{padding:14px}.actions button{flex:1}}
@@ -386,10 +386,10 @@ async function makePlan(){
   const sceneHtml=plan.scenes.map((s,i)=>{
    const details=[['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]]
     .map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
-   return '<article class="shot"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
+   return '<article class="shot'+(i===0?' active':'')+'" data-scene="'+i+'"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
   }).join('');
   $('summary').textContent=plan.logline;
-  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>5 av 5 scener – filmplanen skapas lokalt på din enhet.</p><span class="pill">Lokal regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">VFX</span>';
+  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="scene-selector" role="group" aria-label="Välj scen">'+plan.scenes.map((s,i)=>'<button type="button" class="scene-choice" data-scene-choice="'+i+'" aria-pressed="'+(i===0?'true':'false')+'">Scen '+(i+1)+'</button>').join('')+'</div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>5 av 5 scener – välj en scen ovan för att visa dess innehåll.</p><span class="pill">Lokal regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+plan.logline+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition).join('\n\n');
   result.style.display='block';
   setCreationProgress(58,'Filmplan klar','Fem scener klara. Filmen renderas lokalt på mobilen.');
@@ -637,6 +637,7 @@ async function generateVideo(audioContext=null){
   setCreationProgress(58,'Filmplanen är sparad','Du kan fortsätta med filmplanen. '+reason);
  }finally{button.disabled=false;}
 }
+$('shots').addEventListener('click',event=>{const choice=event.target.closest('[data-scene-choice]');if(!choice)return;const index=Number(choice.dataset.sceneChoice);$('shots').querySelectorAll('[data-scene-choice]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.sceneChoice)===index)));$('shots').querySelectorAll('[data-scene]').forEach(scene=>scene.classList.toggle('active',Number(scene.dataset.scene)===index));});
 $('make').addEventListener('click',async()=>{
  const button=$('make');
  let audioContext=null;
