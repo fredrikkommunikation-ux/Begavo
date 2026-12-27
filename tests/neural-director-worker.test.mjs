@@ -92,8 +92,8 @@ test("Cloudflare AI Clef 2 approves only a clearly safe text and image", async (
   assert.ok(calls.some(call => call.input.images?.length === 1));
 });
 
-test("Cloudflare Clef 2 uses the documented Noul probability object and a conservative tolerance", async () => {
-  for (const [probability, expectedStatus] of [[0.005, 200], [0.02, 422]]) {
+test("Cloudflare Clef 2 uses documented Noul probabilities without rejecting harmless low scores", async () => {
+  for (const [probability, expectedStatus] of [[0.005, 200], [0.02, 200], [0.34, 200], [0.36, 422]]) {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
       method: "POST",
       headers: { Origin: "https://begavo.se", "content-type": "application/json" },
@@ -108,7 +108,7 @@ test("Cloudflare Clef 2 uses the documented Noul probability object and a conser
 });
 
 test("Cloudflare AI moderation fails closed on unsafe or unstructured answers", async () => {
-  for (const answer of [0.2, null, "safe", {}]) {
+  for (const answer of [0.6, null, "safe", {}]) {
     const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate", {
       method: "POST", headers: { Origin: "https://begavo.se", "content-type": "application/json" },
       body: JSON.stringify({ kind: "director-input", prompt: "Create a cinematic clip." })
@@ -270,7 +270,7 @@ test("AI edit-plan endpoint fails closed when the generated edit plan is not app
           return { choices: [{ message: { content: JSON.stringify(edit) } }] };
         }
         moderationCalls++;
-        return { answers: { unsafe: moderationCalls === 3 ? 0.2 : 0.0001 } };
+        return { answers: { unsafe: moderationCalls === 3 ? 0.6 : 0.0001 } };
       }
     }
   };
