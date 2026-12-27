@@ -37,7 +37,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <h2 style="margin-top:0">BEGAVO Music Library</h2>
  <p class="hint">Musik utan inköpta licenser eller löpande abonnemang. Vi använder endast verifierad public domain-musik, CC0-material och originalmusik som BEGAVO själv skapar.</p>
  <div class="actions" id="musicGenreChoices" aria-label="Välj musikgenre">
-  <button type="button" class="music-genre" data-genre="Cinematic" aria-pressed="true">Cinematic</button><button type="button" class="music-genre" data-genre="Piano" aria-pressed="false">Piano</button><button type="button" class="music-genre" data-genre="Pop" aria-pressed="false">Pop</button><button type="button" class="music-genre" data-genre="Rock" aria-pressed="false">Rock</button><button type="button" class="music-genre" data-genre="Electronic" aria-pressed="false">Electronic</button><button type="button" class="music-genre" data-genre="Jazz" aria-pressed="false">Jazz</button><button type="button" class="music-genre" data-genre="Ambient" aria-pressed="false">Ambient</button><button type="button" class="music-genre" data-genre="Acoustic" aria-pressed="false">Acoustic</button>
+  <button type="button" class="music-genre" data-genre="Cinematic" aria-pressed="true">Cinematic</button><button type="button" class="music-genre" data-genre="Piano" aria-pressed="false">Piano</button><button type="button" class="music-genre" data-genre="Pop" aria-pressed="false">Pop</button><button type="button" class="music-genre" data-genre="Electronic" aria-pressed="false">Electronic</button><button type="button" class="music-genre" data-genre="Jazz" aria-pressed="false">Jazz</button><button type="button" class="music-genre" data-genre="Ambient" aria-pressed="false">Ambient</button>
  </div>
  <div class="status" id="musicLibraryStatus" role="status" aria-live="polite">Välj genre och lyssna på ett godkänt musikspår.</div>
  <div id="musicTrackList" aria-live="polite" style="display:grid;gap:10px;margin-top:12px"></div>
@@ -189,12 +189,12 @@ const approvedMusicTracks=[
  {id:'ambient-palindromes-01',title:'Careful Palindromes',composer:'Mesostic',performer:'Original ambient synth composition',genre:'Ambient',duration:'9:20',url:'https://upload.wikimedia.org/wikipedia/commons/1/11/Careful_palindromes_%28disquiet0344%29.ogg',license:'CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Careful_palindromes_(disquiet0344).ogg'}
 ];
 musicPreview.addEventListener('error',()=>{
- const failed=approvedMusicTracks.find(track=>musicPreview.currentSrc===track.url||musicPreview.src===track.url);
+ const failed=approvedMusicTracks.find(track=>track.id===musicPreview.dataset.trackId);
  if(!failed)return;
  const index=approvedMusicTracks.findIndex(track=>track.id===failed.id);
  if(index>=0)approvedMusicTracks.splice(index,1);
  if(selectedMusicTrack?.id===failed.id)selectedMusicTrack=null;
- musicPreview.pause();musicPreview.removeAttribute('src');musicPreview.load();
+ musicPreview.pause();musicPreview.removeAttribute('src');delete musicPreview.dataset.trackId;musicPreview.load();
  renderMusicTracks(currentMusicGenre);
  musicGenreStatus.textContent='Spåret '+failed.title+' kunde inte laddas och har tagits bort från musikbiblioteket.';
 });
@@ -206,6 +206,7 @@ function activateMusicTrack(track,card){
  if(card){const choose=card.querySelector('button.primary');if(choose)choose.textContent='Vald till filmen';}
  musicPreview.pause();
  musicPreview.style.display='block';
+ musicPreview.dataset.trackId=track.id;
  if(musicPreview.src!==track.url){musicPreview.src=track.url;musicPreview.load();}
  musicPreview.play().then(()=>{musicGenreStatus.textContent='Spelar nu: '+track.title+' · automatiskt vald till filmen.';})
  .catch(()=>{musicGenreStatus.textContent=track.title+' är vald till filmen. Tryck på Lyssna om mobilen blockerade automatisk uppspelning.';});
@@ -215,7 +216,7 @@ function renderMusicTracks(genre){
  const list=$('musicTrackList');list.replaceChildren();
  const tracks=approvedMusicTracks.filter(track=>track.genre===genre);
  if(!tracks.length){
-  musicPreview.pause();musicPreview.removeAttribute('src');musicPreview.load();
+  musicPreview.pause();musicPreview.removeAttribute('src');delete musicPreview.dataset.trackId;musicPreview.load();
   selectedMusicTrack=null;
   musicGenreStatus.textContent=genre+' saknar ännu ett godkänt spår. Föregående genre stoppades så fel musik inte följer med.';
   return;
