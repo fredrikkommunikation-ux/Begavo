@@ -1,9 +1,9 @@
 const MODEL = "@cf/google/gemma-4-26b-a4b-it";
 const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-// Clef probabilities are estimates; 0.1% was too brittle for ordinary safe images.
-// Keep a conservative 1% ceiling and fail closed for uncertainty or malformed output.
-const MAX_UNSAFE_PROBABILITY = 0.01;
+// Clef Noul is the probability that the unsafe proposition is true.
+// A 1% cutoff rejected ordinary images; use a conservative 35% decision threshold.
+const MAX_UNSAFE_PROBABILITY = 0.35;
 
 function moderationProbability(answer) {
   if (typeof answer === "number") return answer;
@@ -27,7 +27,7 @@ async function moderateWithCloudflareAI({ text = "", imageDataUrl = "" }, env) {
       questions: {
         unsafe: {
           type: "noul",
-          instructions: "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat ambiguous or unclear material as unsafe."
+          instructions: "Is the submitted text or image unsafe under the stated BEGAVO policy? Return yes only when it contains or requests pornography, visible nudity, erotic or sexually explicit content, sexual activity, or sexual exploitation. Treat clearly ambiguous sexual material as unsafe; ordinary clothed people, non-sexual swimwear, products, vehicles, sports, landscapes and everyday scenes are safe."
         }
       }
     };
