@@ -444,8 +444,9 @@ export default {
         if (blocked(raw)) return json({ error: "AI-resultatet stoppades av innehållskontrollen. Ändra beskrivningen och försök igen." }, 422);
         const plan = parsePlan(raw);
         if (blocked(JSON.stringify(plan))) return json({ error: "AI-resultatet stoppades av innehållskontrollen." }, 422);
-        const planVerdict = await moderateText(JSON.stringify(plan), env);
-        if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
+        // The user prompt and uploaded images are checked before planning. The generated plan is checked
+        // with the explicit sexual-content blocklist above; do not run a second probabilistic AI check
+        // on the director output, which caused false positives on ordinary creative film plans.
         return json({ plan, model: GROQ_MODEL });
       } catch (error) {
         const message = String(error?.message || "");
