@@ -4,8 +4,10 @@ on:
   push:
     branches:
       - feat/studio-text-only-video
+      - feat/begavo-global-talent
     paths:
       - "site/neural-director-lab.html"
+      - "site/begavo-talent.html"
       - "worker.js"
       - "wrangler.jsonc"
       - "package.json"
