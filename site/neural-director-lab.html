@@ -61,7 +61,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Ladda upp eget material – bilder eller en sparad MP4-video</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/mp4" multiple>
-<div class="status" id="unifiedFilesStatus" aria-live="polite">Välj bilder eller en egen MP4-video (max 40 MB). Du kan också börja direkt med text.</div>
+<div class="status" id="unifiedFilesStatus" aria-live="polite">Välj bilder eller en egen MP4-video (max 80 MB). Du kan också börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="videoFile" type="file" accept="video/*" hidden>
@@ -327,7 +327,7 @@ async function extractVideoFrames(file,count=5){
 
 async function moderateVideoFile(file){
  if(!file)throw new Error('Videofilen saknas.');
- if(file.type!=='video/mp4'||file.size<1024||file.size>40*1024*1024)throw new Error('Välj en MP4-video på mellan 1 KB och 40 MB.');
+ if(file.type!=='video/mp4'||file.size<1024||file.size>80*1024*1024)throw new Error('Välj en MP4-video på mellan 1 KB och 80 MB.');
  const form=new FormData();form.append('kind','video');form.append('video',file,file.name||'upload.webm');
  const response=await fetch('/api/neural-director/moderate-video',{method:'POST',body:form,cache:'no-store'});
  let result=null;try{result=await response.json();}catch(e){}
@@ -371,7 +371,7 @@ async function makePlan(){
  const audioFiles=[]; // Musik väljs endast ur BEGAVOs rättighetskontrollerade bibliotek.
  if(!prompt&&!imageFiles.length&&!videoFile){status.textContent='Skriv en idé eller ladda upp en bild eller video för att börja.';return false;}
  if(imageFiles.some(file=>file.size>20*1024*1024)){status.textContent='Bilden får vara högst 20 MB.';return false;}
- if(videoFile&&(videoFile.size<1024||videoFile.size>40*1024*1024)){status.textContent='MP4-videon måste vara mellan 1 KB och 40 MB.';return false;}
+ if(videoFile&&(videoFile.size<1024||videoFile.size>80*1024*1024)){status.textContent='MP4-videon måste vara mellan 1 KB och 80 MB.';return false;}
  if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return false;}
  if(isBlocked(prompt)){warning.style.display='block';status.textContent='BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.';return false;}
  const button=$('make'),errorBox=$('planError');
@@ -588,7 +588,7 @@ async function generateVideo(audioContext=null){
  const selectedAudio=selectedMusicTrack; // Endast valda, rättighetskontrollerade biblioteksspår används.
  if(videoFile){
   try{
-   if(videoFile.size<1024||videoFile.size>40*1024*1024)throw new Error('MP4-videon måste vara mellan 1 KB och 40 MB.');
+   if(videoFile.size<1024||videoFile.size>80*1024*1024)throw new Error('MP4-videon måste vara mellan 1 KB och 80 MB.');
    statusEl.textContent='Säkerhetskontrollerar hela din video…';setCreationProgress(60,'Säkerhetskontroll','Videons samtliga bildrutor kontrolleras innan den publiceras eller används.');
    await moderateVideoFile(videoFile);
    const url=URL.createObjectURL(videoFile);
