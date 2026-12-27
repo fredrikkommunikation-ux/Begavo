@@ -7,6 +7,9 @@
   "previews": {
     "ai": {
       "binding": "AI"
+    },
+    "vars": {
+      "NEURAL_AI_FREE_TIER_CONFIRMED": "true"
     }
   },
   "build": {
