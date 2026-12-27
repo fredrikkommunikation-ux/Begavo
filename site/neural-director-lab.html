@@ -638,15 +638,31 @@ async function generateVideo(audioContext=null){
  }finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{
+ const button=$('make');
  let audioContext=null;
- const selectedAudio=selectedMusicTrack;
- if(selectedAudio){
-  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
+ try{
+  button.disabled=true;
+  setCreationProgress(5,'Startar filmprocessen','Förbereder dina bilder och din filmidé.');
+  await new Promise(resolve=>setTimeout(resolve,0));
+  const selectedAudio=selectedMusicTrack;
+  if(selectedAudio){
+   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
+   if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
+  }
+  const created=await makePlan();
+  if(created)await generateVideo(audioContext);
+  else if(audioContext){try{await audioContext.close();}catch(error){}}
+ }catch(error){
+  const reason=error&&error.message?String(error.message):'Okänt fel vid filmstart.';
+  $('planError').textContent='BEGAVO kunde inte starta filmprocessen: '+reason;
+  $('planError').style.display='block';
+  $('micStatus').textContent='Filmstarten avbröts. Kontrollera felmeddelandet ovan och försök igen.';
+  setCreationProgress(0,'Filmstarten stoppades',reason);
+  if(audioContext){try{await audioContext.close();}catch(closeError){}}
+ }finally{
+  button.disabled=false;
+  button.textContent='✦ Skapa film';
  }
- const created=await makePlan();
- if(created)await generateVideo(audioContext);
- else if(audioContext){try{await audioContext.close();}catch(error){}}
 });
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
