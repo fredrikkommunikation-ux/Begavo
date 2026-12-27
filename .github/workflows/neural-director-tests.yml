@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "feature/universal-neural-director-dec25"
+      - "fix/neural-director-exact-five-scenes"
     paths:
       - "worker.js"
       - "wrangler.jsonc"
