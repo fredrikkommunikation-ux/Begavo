@@ -474,7 +474,21 @@ export default {
         if (!planVerdict.approved) return json({ error: "AI-filmplanen stoppades eftersom säkerhetskontrollen inte kunde godkänna resultatet." }, 422);
         return json({ plan, model: MODEL });
       } catch (error) {
-        return json({ error: "AI-regin kunde inte skapa filmplanen just nu. Försök igen om en stund." }, 502);
+        // Keep detailed diagnostics in Worker logs; expose only a safe error category to the client.
+        const errorName = typeof error?.name === "string" ? error.name.slice(0, 60) : "Error";
+        const errorMessage = typeof error?.message === "string" ? error.message.slice(0, 300) : "Unknown AI failure";
+        console.error("BEGAVO Neural Director plan generation failed", {
+          name: errorName,
+          message: errorMessage,
+          model: MODEL,
+          aiBindingAvailable: typeof env.AI?.run === "function",
+          freeTierConfirmed: env.NEURAL_AI_FREE_TIER_CONFIRMED === "true"
+        });
+        return json({
+          error: "AI-regin kunde inte skapa filmplanen just nu.",
+          diagnostic: errorName === "SyntaxError" ? "INVALID_MODEL_JSON" : "AI_MODEL_REQUEST_FAILED",
+          diagnosticDetail: "Kontrollera Worker-loggen för den tekniska orsaken."
+        }, 502);
       }
     }
 
