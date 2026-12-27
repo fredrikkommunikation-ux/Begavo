@@ -291,7 +291,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   musicDestination=audioContext.createMediaStreamDestination();
   musicSource=audioContext.createMediaElementSource(musicElement);
   musicGain=audioContext.createGain();
-  musicGain.gain.value=Number($('musicVolume')?.value||65)/100;
+  musicGain.gain.value=0;
   musicSource.connect(musicGain);musicGain.connect(musicDestination);
   musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }
@@ -385,25 +385,38 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   if(sceneIndex<images.length-1&&sceneTime>1-transitionDuration){
    const blend=Math.max(0,Math.min(1,(sceneTime-(1-transitionDuration))/transitionDuration));
    const nextIndex=sceneIndex+1;
-   const transition=sceneIndex%3;
+   const transition=sceneIndex%5;
    if(transition===0){
     drawCover(images[nextIndex],0,blend,nextIndex);
    }else if(transition===1){
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(canvas.width*(1-blend),0,canvas.width*blend,canvas.height);
-    ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);
-    ctx.restore();
+    ctx.save();ctx.beginPath();
+    ctx.rect(canvas.width*(1-blend),0,canvas.width*blend,canvas.height);ctx.clip();
+    drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(transition===2){
+    ctx.save();ctx.beginPath();
+    ctx.rect(0,0,canvas.width*blend,canvas.height);ctx.clip();
+    drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
+   }else if(transition===3){
+    ctx.save();ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(canvas.width*blend*1.5,0);
+    ctx.lineTo(0,canvas.height*blend*1.5);ctx.closePath();ctx.clip();
+    drawCover(images[nextIndex],0,1,nextIndex);ctx.restore();
    }else{
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0,0,canvas.width*blend,canvas.height);
-    ctx.clip();
-    drawCover(images[nextIndex],0,1,nextIndex);
-    ctx.restore();
+    ctx.fillStyle='rgba(0,0,0,'+(blend*.82)+')';ctx.fillRect(0,0,canvas.width,canvas.height);
+    drawCover(images[nextIndex],0,blend,nextIndex);
    }
   }
+  // Subtle cinematic grade: edge vignette and a moving warm light sweep.
+  const vignette=ctx.createRadialGradient(canvas.width*.5,canvas.height*.42,canvas.height*.12,canvas.width*.5,canvas.height*.5,canvas.height*.72);
+  vignette.addColorStop(0,'rgba(0,0,0,0)');
+  vignette.addColorStop(1,'rgba(0,0,0,.48)');
+  ctx.fillStyle=vignette;ctx.fillRect(0,0,canvas.width,canvas.height);
+  const sweep=((elapsed%5200)/5200)*1.8-.4;
+  const light=ctx.createLinearGradient(canvas.width*sweep-100,0,canvas.width*sweep+100,canvas.height);
+  light.addColorStop(0,'rgba(255,220,160,0)');
+  light.addColorStop(.5,'rgba(255,220,160,.055)');
+  light.addColorStop(1,'rgba(255,220,160,0)');
+  ctx.fillStyle=light;ctx.fillRect(0,0,canvas.width,canvas.height);
   drawSceneCaption(scenes[sceneIndex]);
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
@@ -414,6 +427,13 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    if(audioContext.state==='suspended')await audioContext.resume();
    musicElement.currentTime=0;
    await musicElement.play();
+   const musicLevel=Math.max(0,Math.min(1,Number($('musicVolume')?.value||65)/100));
+   const audioStart=audioContext.currentTime;
+   musicGain.gain.cancelScheduledValues(audioStart);
+   musicGain.gain.setValueAtTime(0,audioStart);
+   musicGain.gain.linearRampToValueAtTime(musicLevel,audioStart+0.8);
+   musicGain.gain.setValueAtTime(musicLevel,audioStart+Math.max(0,totalDuration/1000-1.25));
+   musicGain.gain.linearRampToValueAtTime(0,audioStart+totalDuration/1000);
   }
   recorder.start(500);
   await new Promise((resolve,reject)=>{
