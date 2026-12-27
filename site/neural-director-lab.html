@@ -211,19 +211,20 @@ async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none'; setCreationProgress(3,'Startar','Förbereder din idé och ditt material.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,1);
+ const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
  const imageFile=imageFiles[0]||null;
- if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
- if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
- if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
- if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
+ if(!prompt&&!imageFiles.length){status.textContent='Lägg till minst en bild eller skriv en filmidé. Ljudfiler ensamma kan ännu inte skapa en filmplan.';setCreationProgress(0,'Väntar på material','Lägg till en bild eller skriv en idé.');return;}
+ if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Ta bort stora bilder och försök igen.';setCreationProgress(0,'Bilderna är för stora','Varje bild måste vara högst 4 MB.');return;}
+ if(imageFiles.length>8){status.textContent='Du kan välja högst åtta bilder per film.';setCreationProgress(0,'För många bilder','Välj högst åtta bilder.');return;}
+ if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';setCreationProgress(0,'Ljudfilen är för stor','Varje ljudfil får vara högst 8 MB.');return;}
+ if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';setCreationProgress(0,'Instruktionen stoppades','Ändra texten och försök igen.');return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
   const imageDataUrls=[];
   for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
   const fullPrompt=prompt;
-  if(audioFiles.length)status.textContent='Musikfilen är vald och läggs in i den färdiga filmen. AI-regissören analyserar text och bilder.';
+  if(audioFiles.length)status.textContent='Ljudfilerna finns med i projektet. AI-regissören analyserar text och alla valda bilder.';
   setCreationProgress(30,'Säkerhetskontroll','Förbereder en säker förfrågan till BEGAVO:s AI-regissör.');setCreationProgress(34,'AI-regissören planerar','Servern säkerhetskontrollerar materialet före AI-anropet och skapar sedan fem scener.');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
@@ -241,7 +242,7 @@ async function makePlan(){
   },6500);
   let response, payload;
   try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrl:imageDataUrls[0]||''}),signal:controller.signal,cache:'no-store'});
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
    setCreationProgress(40,'Filmplanen bearbetas','AI-regissören har svarat. Hämtar och kontrollerar de fem scenerna.');
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
