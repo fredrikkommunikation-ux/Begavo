@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#090b0e">
+<meta name="description" content="BEGAVO TALENT – visa din röst för musikproducenter och upptäck artister från hela världen.">
+<title>BEGAVO TALENT – Global Artist Discovery</title>
+<style>
+:root{color-scheme:dark;--bg:#090b0e;--panel:#14191f;--line:#29323c;--gold:#e7bd70;--muted:#aab4bf;--text:#f4f6f8;--green:#9bd7b0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#26313b 0,transparent 55%),var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(980px,100%);margin:auto;padding:20px 15px 56px}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}.brand{font-weight:950;letter-spacing:.13em}.brand span{color:var(--gold)}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+.hero{padding:24px 0 20px}h1{font-size:clamp(34px,8vw,60px);line-height:1;margin:8px 0 14px;letter-spacing:-.04em}.gold{color:var(--gold)}.lead{color:var(--muted);max-width:680px;margin:0 0 20px}.actions{display:flex;gap:9px;flex-wrap:wrap}
+.panel{background:linear-gradient(145deg,#171e26,#10151a);border:1px solid var(--line);border-radius:20px;padding:18px;margin:15px 0;box-shadow:0 18px 50px #0005}
+h2{font-size:22px;margin:0 0 10px}h3{font-size:18px;margin:0 0 6px}
+button,.button{border:1px solid #495563;border-radius:12px;background:#1a222b;color:var(--text);padding:11px 15px;font-weight:750;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+button.primary,.button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}button:disabled{opacity:.55;cursor:wait}
+label{display:block;font-weight:700;font-size:13px;margin:12px 0 6px}input,select,textarea{width:100%;padding:12px;border-radius:11px;background:#0b1015;color:var(--text);border:1px solid #35414d;font:inherit}textarea{min-height:90px;resize:vertical}input[type=checkbox]{width:auto;min-height:auto;accent-color:var(--gold);margin-right:8px}
+.hint,.status{font-size:13px;color:var(--muted)}.status{margin-top:10px;min-height:22px}.status.ok{color:var(--green)}.status.error{color:#ffb1a8}.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:13px;margin-top:14px}.artist{border:1px solid var(--line);border-radius:16px;padding:13px;background:#0d1319;min-width:0}.artist video{width:100%;max-height:390px;aspect-ratio:9/16;object-fit:contain;background:#050709;border-radius:11px}.artist .meta{font-size:12px;color:var(--muted);margin:4px 0 10px}.artist p{font-size:14px;color:#d4dbe2;white-space:pre-wrap;overflow-wrap:anywhere}.artist .actions button{flex:1}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:520px){.filters{grid-template-columns:1fr}.panel{padding:15px}}
+hr{border:0;border-top:1px solid var(--line);margin:18px 0}.notice{border-left:3px solid var(--gold);padding:9px 12px;background:#e7bd7010;border-radius:0 10px 10px 0;font-size:13px;color:#d9e0e7}
+footer{color:var(--muted);font-size:12px;padding:20px 2px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+<main>
+ <header class="top"><div class="brand">BEGA<span>VO</span> <span style="color:var(--text);letter-spacing:.04em">TALENT</span></div><div class="tag">GLOBAL ARTIST DISCOVERY</div></header>
+ <section class="hero">
+  <div class="tag">ONE WORLD · MANY VOICES</div>
+  <h1>Din röst.<br><span class="gold">Hela världen.</span></h1>
+  <p class="lead">Låt musikproducenter upptäcka dig. Spela in en kort sångvideo, berätta vem du är och möt kreatörer från hela världen – på dina villkor.</p>
+  <div class="actions"><a class="button primary" href="#artist">Visa upp min röst</a><a class="button" href="#discover">Upptäck artister</a></div>
+ </section>
+
+ <section class="panel" id="account">
+  <h2>Logga in säkert</h2>
+  <p class="hint">Vi skickar en inloggningslänk till din e-post. Du behöver ett BEGAVO-konto för att publicera eller kontakta artister.</p>
+  <div id="signedOut"><label for="email">E-postadress</label><input id="email" type="email" autocomplete="email" placeholder="du@exempel.com"><div class="actions" style="margin-top:10px"><button class="primary" id="sendLink">Skicka inloggningslänk</button></div></div>
+  <div id="signedIn" class="hidden"><div class="status ok" id="sessionLabel">Du är inloggad.</div><div class="actions"><button id="signOut">Logga ut</button></div></div>
+  <div class="status" id="authStatus" role="status" aria-live="polite"></div>
+ </section>
+
+ <section class="panel" id="artist">
+  <h2>🎙️ Presentera din röst</h2>
+  <p class="hint">Ladda upp ett kort klipp där du sjunger eller spelar. Videon granskas innan den blir synlig i den globala talanglistan.</p>
+  <div class="notice">Första versionen är för personer som är 18 år eller äldre. Kontakt går via BEGAVO – din privata e-postadress visas aldrig för producenter.</div>
+  <form id="artistForm">
+   <label for="artistName">Artistnamn</label><input id="artistName" maxlength="100" required placeholder="Namnet du vill visa">
+   <div class="filters">
+    <div><label for="country">Land</label><select id="country" required><option value="">Välj land</option><option value="SE">Sverige</option><option value="NO">Norge</option><option value="DK">Danmark</option><option value="FI">Finland</option><option value="GB">Storbritannien</option><option value="US">USA</option><option value="CA">Kanada</option><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="ZA">Sydafrika</option><option value="BR">Brasilien</option><option value="MX">Mexiko</option><option value="IN">Indien</option><option value="JP">Japan</option><option value="KR">Sydkorea</option><option value="PH">Filippinerna</option><option value="AU">Australien</option><option value="OTHER">Annat land</option></select></div>
+    <div><label for="role">Jag är</label><select id="role"><option>Vocalist</option><option>Singer-songwriter</option><option>Musician</option><option>Producer</option><option>Other</option></select></div>
+   </div>
+   <label for="languages">Språk du sjunger på</label><input id="languages" maxlength="160" placeholder="Exempel: svenska, engelska, spanska">
+   <label for="genres">Musikstilar</label><input id="genres" maxlength="200" placeholder="Exempel: pop, soul, R&B, cinematic">
+   <label for="bio">Kort presentation</label><textarea id="bio" maxlength="700" placeholder="Berätta lite om din musik och vad du söker."></textarea>
+   <label for="audition">Sångvideo (MP4, WebM eller MOV · max 60 sekunder · 50 MB)</label><input id="audition" type="file" accept="video/mp4,video/webm,video/quicktime" required>
+   <video id="videoPreview" class="hidden" controls playsinline style="width:100%;max-height:340px;margin-top:10px;background:#050709;border-radius:12px"></video>
+   <p class="hint" id="videoInfo">Videon är privat medan ansökan väntar på granskning.</p>
+   <hr>
+   <label><input id="adultConsent" type="checkbox" required>Jag bekräftar att jag är 18 år eller äldre.</label>
+   <label><input id="rightsConsent" type="checkbox" required>Jag äger eller har tillstånd till videon, framförandet och allt ljud i klippet. Jag ger BEGAVO tillstånd att visa klippet för musikproducenter om min profil godkänns och jag väljer offentlig profil.</label>
+   <label><input id="publicConsent" type="checkbox">Jag vill ansöka om en offentlig artistprofil. Jag förstår att videon då kan ses av besökare och producenter när BEGAVO har godkänt den.</label>
+   <label><input id="contactConsent" type="checkbox" checked>Jag vill kunna få meddelanden från producenter via BEGAVO.</label>
+   <div class="actions" style="margin-top:14px"><button class="primary" id="submitArtist" type="submit">Skicka artistprofil för granskning</button></div>
+   <div class="status" id="artistStatus" role="status" aria-live="polite"></div>
+  </form>
+ </section>
+
+ <section class="panel" id="discover">
+  <h2>🌍 Upptäck röster</h2>
+  <p class="hint">Här visas endast artister som själva har valt offentlig profil och blivit godkända av BEGAVO.</p>
+  <div class="filters">
+   <div><label for="filterGenre">Musikstil</label><select id="filterGenre"><option value="">Alla musikstilar</option><option>Pop</option><option>R&B</option><option>Soul</option><option>Rock</option><option>Jazz</option><option>Hip-hop</option><option>Afrobeats</option><option>Country</option><option>Classical</option><option>Electronic</option><option>Other</option></select></div>
+   <div><label for="filterCountry">Land</label><select id="filterCountry"><option value="">Hela världen</option><option value="SE">Sverige</option><option value="NO">Norge</option><option value="GB">Storbritannien</option><option value="US">USA</option><option value="NG">Nigeria</option><option value="GH">Ghana</option><option value="ZA">Sydafrika</option><option value="BR">Brasilien</option><option value="IN">Indien</option><option value="PH">Filippinerna</option><option value="OTHER">Övriga länder</option></select></div>
+  </div>
+  <div class="actions" style="margin-top:10px"><button id="applyFilters">Sök artister</button><button id="clearFilters">Rensa</button></div>
+  <div class="status" id="discoverStatus" role="status" aria-live="polite">Laddar godkända artistprofiler…</div>
+  <div class="grid" id="artistGrid"></div>
+ </section>
+ <footer>BEGAVO TALENT · Säker kontakt mellan artister och producenter. Rapportera missbruk via varje artistprofil. Profiler och videor kan tas bort av artisten.</footer>
+</main>
+<script>
+(()=>{
+const SUPABASE_URL='https://sgbtdwfiijfwfykolobn.supabase.co';
+const SUPABASE_KEY='sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl';
+const BUCKET='begavo-artist-videos';
+const $=id=>document.getElementById(id);
+const status=(id,msg,kind='')=>{const el=$(id);el.textContent=msg;el.className='status '+kind;};
+if(!window.supabase?.createClient){status('authStatus','Inloggningen kunde inte laddas. Uppdatera sidan.','error');return;}
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let currentUser=null,previewUrl=null,videoDuration=0;
+function refreshSession(session){
+ currentUser=session?.user||null;
+ $('signedOut').classList.toggle('hidden',!!currentUser);
+ $('signedIn').classList.toggle('hidden',!currentUser);
+ $('sessionLabel').textContent=currentUser?'Inloggad: '+(currentUser.email||'BEGAVO-konto'):'';
+ if(currentUser) loadOwnProfile();
+}
+async function loadOwnProfile(){
+ const {data,error}=await client.from('begavo_artist_profiles').select('artist_name,country_code,languages,genres,artist_role,bio,status,public_profile,contact_enabled').eq('user_id',currentUser.id).maybeSingle();
+ if(error){status('artistStatus','Kunde inte läsa din profil: '+error.message,'error');return;}
+ if(!data)return;
+ $('artistName').value=data.artist_name||'';
+ $('country').value=data.country_code||'';
+ $('languages').value=(data.languages||[]).join(', ');
+ $('genres').value=(data.genres||[]).join(', ');
+ $('role').value=data.artist_role||'Vocalist';
+ $('bio').value=data.bio||'';
+ $('publicConsent').checked=!!data.public_profile;
+ $('contactConsent').checked=!!data.contact_enabled;
+ status('artistStatus','Din profil har status: '+data.status+'. Om du ändrar den skickas den på nytt för granskning.');
+}
+$('sendLink').addEventListener('click',async()=>{
+ const email=$('email').value.trim();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status('authStatus','Ange en giltig e-postadress.','error');return;}
+ $('sendLink').disabled=true;status('authStatus','Skickar säker inloggningslänk…');
+ const {error}=await client.auth.signInWithOtp({email,options:{emailRedirectTo:location.href}});
+ $('sendLink').disabled=false;
+ status('authStatus',error?error.message:'Klart! Öppna länken i din e-post för att logga in.',error?'error':'ok');
+});
+$('signOut').addEventListener('click',async()=>{await client.auth.signOut();refreshSession(null);status('authStatus','Du är utloggad.');});
+client.auth.onAuthStateChange((_event,session)=>refreshSession(session));
+client.auth.getSession().then(({data})=>refreshSession(data.session));
+$('audition').addEventListener('change',()=>{
+ const file=$('audition').files?.[0];$('videoPreview').classList.add('hidden');videoDuration=0;
+ if(previewUrl)URL.revokeObjectURL(previewUrl);previewUrl=null;
+ if(!file){$('videoInfo').textContent='Videon är privat medan ansökan väntar på granskning.';return;}
+ if(!['video/mp4','video/webm','video/quicktime'].includes(file.type)){status('artistStatus','Välj MP4, WebM eller MOV.','error');$('audition').value='';return;}
+ if(file.size>50*1024*1024){status('artistStatus','Videon får vara högst 50 MB.','error');$('audition').value='';return;}
+ previewUrl=URL.createObjectURL(file);const v=$('videoPreview');v.src=previewUrl;v.classList.remove('hidden');
+ v.onloadedmetadata=()=>{videoDuration=v.duration;if(!Number.isFinite(videoDuration)||videoDuration<=0||videoDuration>60){status('artistStatus','Videon måste vara högst 60 sekunder.','error');$('audition').value='';v.classList.add('hidden');return;}$('videoInfo').textContent='Videolängd: '+Math.ceil(videoDuration)+' sekunder · '+(file.size/1024/1024).toFixed(1)+' MB';};
+});
+$('artistForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ if(!currentUser){status('artistStatus','Logga in först via e-postlänken ovan.','error');$('account').scrollIntoView({behavior:'smooth'});return;}
+ const file=$('audition').files?.[0];if(!file||!videoDuration||videoDuration>60){status('artistStatus','Välj en giltig video på högst 60 sekunder.','error');return;}
+ if(!$('adultConsent').checked||!$('rightsConsent').checked){status('artistStatus','Bekräfta ålder och rättigheter innan du skickar.','error');return;}
+ const btn=$('submitArtist');btn.disabled=true;btn.textContent='Laddar upp säkert…';
+ let newPath=null;
+ try{
+  const ext=file.type==='video/webm'?'webm':file.type==='video/quicktime'?'mov':'mp4';
+  newPath=currentUser.id+'/'+crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await client.storage.from(BUCKET).upload(newPath,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const payload={user_id:currentUser.id,artist_name:$('artistName').value.trim(),country_code:$('country').value,languages:$('languages').value.split(',').map(x=>x.trim()).filter(Boolean),genres:$('genres').value.split(',').map(x=>x.trim()).filter(Boolean),artist_role:$('role').value,bio:$('bio').value.trim(),video_path:newPath,duration_seconds:Math.round(videoDuration*10)/10,public_profile:$('publicConsent').checked,contact_enabled:$('contactConsent').checked,adult_confirmed:true,rights_confirmed:true,status:'pending'};
+  const {data:old}=await client.from('begavo_artist_profiles').select('video_path').eq('user_id',currentUser.id).maybeSingle();
+  const {error:saveError}=await client.from('begavo_artist_profiles').upsert(payload,{onConflict:'user_id'});
+  if(saveError)throw saveError;
+  if(old?.video_path&&old.video_path!==newPath)await client.storage.from(BUCKET).remove([old.video_path]);
+  status('artistStatus','Tack! Din video är uppladdad privat och profilen väntar på granskning. Den blir inte synlig förrän BEGAVO har godkänt den.','ok');
+  $('audition').value='';$('videoPreview').classList.add('hidden');$('videoPreview').removeAttribute('src');videoDuration=0;
+ }catch(err){
+  if(newPath)await client.storage.from(BUCKET).remove([newPath]).catch(()=>{});
+  status('artistStatus','Uppladdningen kunde inte slutföras: '+(err.message||'försök igen senare.'),'error');
+ }finally{btn.disabled=false;btn.textContent='Skicka artistprofil för granskning';}
+});
+const countryNames={SE:'Sverige',NO:'Norge',DK:'Danmark',FI:'Finland',GB:'Storbritannien',US:'USA',CA:'Kanada',NG:'Nigeria',GH:'Ghana',ZA:'Sydafrika',BR:'Brasilien',MX:'Mexiko',IN:'Indien',JP:'Japan',KR:'Sydkorea',PH:'Filippinerna',AU:'Australien',OTHER:'Annat land'};
+async function loadArtists(){
+ const genre=$('filterGenre').value.toLowerCase(),country=$('filterCountry').value;
+ status('discoverStatus','Söker bland godkända offentliga profiler…');
+ let q=client.from('begavo_artist_profiles').select('user_id,artist_name,country_code,languages,genres,artist_role,bio,video_path,duration_seconds,contact_enabled,created_at').eq('status','approved').eq('public_profile',true).order('created_at',{ascending:false}).limit(48);
+ if(country)q=q.eq('country_code',country);
+ const {data,error}=await q;
+ if(error){status('discoverStatus','Kunde inte hämta artistprofiler: '+error.message,'error');return;}
+ const rows=(data||[]).filter(p=>!genre||(p.genres||[]).some(g=>g.toLowerCase().includes(genre)));
+ const grid=$('artistGrid');grid.replaceChildren();
+ if(!rows.length){status('discoverStatus','Inga godkända offentliga artister matchar sökningen ännu. Bjud gärna in en artist!');return;}
+ status('discoverStatus',rows.length+' godkända artistprofiler visas.');
+ for(const p of rows){
+  const {data:signed,error:signError}=await client.storage.from(BUCKET).createSignedUrl(p.video_path,1800);
+  if(signError)continue;
+  const card=document.createElement('article');card.className='artist';
+  const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='none';video.src=signed.signedUrl;card.appendChild(video);
+  const title=document.createElement('h3');title.textContent=p.artist_name;card.appendChild(title);
+  const meta=document.createElement('div');meta.className='meta';meta.textContent=(countryNames[p.country_code]||p.country_code)+' · '+p.artist_role+' · '+Math.round(p.duration_seconds)+' sek';card.appendChild(meta);
+  const genres=document.createElement('div');genres.className='meta';genres.textContent=(p.genres||[]).join(' · ');card.appendChild(genres);
+  const bio=document.createElement('p');bio.textContent=p.bio||'';card.appendChild(bio);
+  const actions=document.createElement('div');actions.className='actions';
+  if(p.contact_enabled){const contact=document.createElement('button');contact.className='primary';contact.textContent='Kontakta artisten';contact.addEventListener('click',()=>openContact(card,p));actions.appendChild(contact);}
+  const report=document.createElement('button');report.textContent='Rapportera';report.addEventListener('click',()=>reportArtist(p));actions.appendChild(report);card.appendChild(actions);
+  grid.appendChild(card);
+ }
+}
+function openContact(card,p){
+ if(!currentUser){status('discoverStatus','Logga in för att kontakta artister.','error');$('account').scrollIntoView({behavior:'smooth'});return;}
+ if(currentUser.id===p.user_id){status('discoverStatus','Det här är din egen profil.');return;}
+ const existing=card.querySelector('.contact-form');if(existing){existing.remove();return;}
+ const form=document.createElement('div');form.className='contact-form';
+ const subject=document.createElement('input');subject.maxLength=120;subject.placeholder='Ämne, t.ex. Sångsamarbete';subject.value='Artistförfrågan';
+ const message=document.createElement('textarea');message.maxLength=2500;message.placeholder='Presentera dig och berätta vad du vill samarbeta kring (minst 10 tecken).';
+ const send=document.createElement('button');send.className='primary';send.textContent='Skicka meddelande';
+ const msgStatus=document.createElement('div');msgStatus.className='status';
+ send.addEventListener('click',async()=>{
+  if(message.value.trim().length<10){msgStatus.textContent='Skriv minst 10 tecken.';return;}
+  send.disabled=true;
+  const {error}=await client.from('begavo_talent_messages').insert({sender_id:currentUser.id,recipient_id:p.user_id,subject:subject.value.trim()||'Artistförfrågan',message:message.value.trim()});
+  send.disabled=false;msgStatus.textContent=error?'Meddelandet kunde inte skickas: '+error.message:'Meddelandet har skickats privat via BEGAVO.';if(!error){message.value='';}
+ });
+ form.append(subject,message,send,msgStatus);card.appendChild(form);
+}
+async function reportArtist(p){
+ if(!currentUser){status('discoverStatus','Logga in för att rapportera.','error');return;}
+ const reason=prompt('Varför vill du rapportera profilen?');if(!reason||reason.trim().length<5)return;
+ const {error}=await client.from('begavo_talent_reports').insert({reporter_id:currentUser.id,target_user_id:p.user_id,reason:reason.trim()});
+ status('discoverStatus',error?'Rapporten kunde inte skickas.':'Tack. Rapporten har skickats till BEGAVO.',error?'error':'ok');
+}
+$('applyFilters').addEventListener('click',loadArtists);
+$('clearFilters').addEventListener('click',()=>{$('filterGenre').value='';$('filterCountry').value='';loadArtists();});
+loadArtists();
+})();
+</script>
+</body></html>
