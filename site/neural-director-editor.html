@@ -97,7 +97,7 @@ async function drawAt(time){
  const c=clips[index];if(selected!==index){selected=index;renderList()}
  if(c.type==='image'){const img=new Image();img.src=c.url;await new Promise(r=>{if(img.complete)r();else img.onload=r});drawImageFit(img,filterFor(c),t/duration(c),index)}
  else{try{await getVideo(c);videoEl.currentTime=Math.min(c.start+t,Math.max(0,(c.end??c.mediaDuration)-.05));await new Promise(r=>{const done=()=>{videoEl.removeEventListener('seeked',done);r()};videoEl.addEventListener('seeked',done);setTimeout(r,700)});drawImageFit(videoEl,filterFor(c),t/duration(c),index)}catch(e){drawPlaceholder()}}
- drawOverlay(c);
+ drawOverlay(c);const edge=Math.min(t,Math.max(0,duration(c)-t)),fade=Math.max(0,Math.min(.42,(.22-edge)/.22))*.42;if(fade>0){ctx.save();ctx.fillStyle='rgba(0,0,0,'+fade+')';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore()}
 }
 async function addFiles(files){for(const f of files){if(f.type.startsWith('image/')){if(f.size>15*1024*1024){say('En bild var för stor och hoppades över.');continue}const url=URL.createObjectURL(f);urls.push(url);clips.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),file:f,url,type:'image',name:f.name,duration:4,text:'',look:'none'})}
  else if(f.type.startsWith('video/')){const url=URL.createObjectURL(f);urls.push(url);const v=document.createElement('video');v.preload='metadata';v.src=url;await new Promise(r=>{v.onloadedmetadata=r;v.onerror=r});clips.push({id:crypto.randomUUID?.()||String(Date.now()+Math.random()),file:f,url,type:'video',name:f.name,mediaDuration:Number.isFinite(v.duration)?v.duration:5,start:0,end:Number.isFinite(v.duration)?v.duration:5,text:'',look:'none'})}}
