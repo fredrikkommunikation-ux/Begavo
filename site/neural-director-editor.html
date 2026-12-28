@@ -2,7 +2,7 @@
 <html lang="sv">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090b0e"><title>BEGAVO Studio – Videoredigerare</title>
+<meta name="theme-color" content="#090b0e"><title>BEGAVO Product Director – Produktstudio</title>
 <style>
 :root{color-scheme:dark;--bg:#090b0e;--panel:#141a21;--panel2:#1b242e;--line:#303b47;--gold:#e7bd70;--muted:#9eabb8;--text:#f4f6f8}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -20,33 +20,33 @@ input[type=text],input[type=number],textarea,select{width:100%;background:#0b101
 .ai-director{margin:0 0 16px;padding:16px;border:1px solid #80643b;border-radius:16px;background:linear-gradient(145deg,#211b12,#141a21 68%)}.ai-head{display:flex;align-items:center;gap:10px;margin-bottom:8px}.ai-orb{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f1d49b,#b47c35);color:#17120a;font-size:20px}.ai-director h2{margin:0;font-size:19px}.ai-director textarea{min-height:72px;font-size:16px;padding:14px 54px 14px 14px}.ai-compose{position:relative}.ai-compose button{position:absolute;right:8px;bottom:8px;width:40px;height:40px;padding:0;border-radius:50%;font-size:19px}.ai-chat{display:grid;gap:8px;max-height:230px;overflow:auto;margin:12px 0}.ai-message{padding:10px 12px;border-radius:12px;background:#0b1015;border:1px solid #35414d;white-space:pre-wrap}.ai-message.user{border-color:#80643b;background:#211c14}.ai-message strong{display:block;color:var(--gold);font-size:11px;margin-bottom:3px}.ai-compose-hint{padding-right:48px}.ai-director .ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.ai-director .ai-result{margin-top:12px;padding:12px;background:#0b1015;border:1px solid #35414d;border-radius:10px}.ai-director .ai-result h3{margin:0 0 6px;color:var(--gold)}.ai-director .ai-result p{margin:6px 0}.ai-director button:disabled{opacity:.55;cursor:wait}
 </style></head>
 <body>
-<header><div class="top"><div><div class="brand">BEGA<span>VO</span> / STUDIO</div><div class="sub">VIDEO EDITOR</div></div><a href="/neural-director-lab.html" style="color:var(--gold);text-decoration:none;font-size:13px">← Neural Director</a></div></header>
+<header><div class="top"><div><div class="brand">BEGA<span>VO</span> / STUDIO</div><div class="sub">PRODUCT DIRECTOR</div></div><a href="/neural-director-lab.html" style="color:var(--gold);text-decoration:none;font-size:13px">← Neural Director</a></div></header>
 <main>
-<div class="intro"><div><h1>Din film. Ditt tempo.</h1><p class="muted">Enkel videoredigering direkt i webbläsaren.</p></div><div class="small">Projektet bearbetas lokalt på din enhet.</div></div>
+<div class="intro"><div><h1>Gör din produkt redo att säljas.</h1><p class="muted">Ladda upp bilder eller video. Product Director bygger en säljfilm åt dig.</p></div><div class="small">Projektet bearbetas lokalt på din enhet.</div></div>
 <div class="toolbar">
-<label class="filebtn" for="mediaFiles">＋ Lägg till klipp</label><input id="mediaFiles" class="hidden" type="file" accept="video/*,image/*" multiple>
+<label class="filebtn" for="mediaFiles">＋ Lägg till produktbilder / video</label><input id="mediaFiles" class="hidden" type="file" accept="video/*,image/*" multiple>
 <label class="filebtn" for="audioFile">♫ Lägg till musik</label><input id="audioFile" class="hidden" type="file" accept="audio/*">
 <button id="addTitle">T Lägg till text</button><button id="clearAll" class="danger">Rensa projekt</button>
 </div>
 <section class="ai-director" aria-labelledby="aiTitle">
-<div class="ai-head"><div class="ai-orb">✦</div><div><h2 id="aiTitle">Prata med AI-regissören</h2><div class="small">Skriv eller prata i samma ruta. Be regissören ändra filmen när du vill.</div></div></div>
-<div id="aiChat" class="ai-chat" aria-live="polite"><div class="ai-message"><strong>AI-REGISSÖREN</strong>Hej! Berätta vilken film vi ska skapa. Du kan sedan säga exempelvis ”gör öppningen mer dramatisk” eller ”byt miljö”.</div></div>
-<div class="ai-compose"><textarea id="aiPrompt" maxlength="1600" placeholder="Skriv eller tryck på mikrofonen och prata…"></textarea><button id="aiMic" type="button" aria-label="Prata" title="Prata">🎙</button></div>
-<div class="ai-actions"><button id="aiCreate" class="primary" type="button">Skicka till regissören ↗</button><label class="filebtn" for="mediaFiles">＋ Lägg till bilder / video</label></div>
+<div class="ai-head"><div class="ai-orb">✦</div><div><h2 id="aiTitle">BEGAVO Product Director</h2><div class="small">Beskriv produkten – vi bygger en säljfilm med fem scener.</div></div></div>
+<div id="aiChat" class="ai-chat" aria-live="polite"><div class="ai-message"><strong>AI-REGISSÖREN</strong>Hej! Ladda upp produktbilder eller en video och berätta vad du säljer. Jag hjälper dig skapa en tydlig produktannons i fem scener.</div></div>
+<div class="ai-compose"><textarea id="aiPrompt" maxlength="1600" placeholder="Vad är det för produkt? Vad gör den speciell? Prata eller skriv…"></textarea><button id="aiMic" type="button" aria-label="Prata" title="Prata">🎙</button></div>
+<div class="ai-actions"><button id="aiCreate" class="primary" type="button">Skapa min produktfilm ↗</button><label class="filebtn" for="mediaFiles">＋ Lägg till bilder / video</label></div>
 <div class="small ai-compose-hint" id="aiStatus" role="status">Enklare filmkvalitet och lokal rendering – ingen egen GPU krävs. Du kan exportera en lättare video.</div>
 <div id="aiResult" class="ai-result hidden"></div>
 </section>
 <div class="workspace">
 <section class="panel">
 <div class="row"><h2>FÖRHANDSVISNING</h2><span class="small" id="projectDuration">0 sek</span></div>
-<div class="preview" style="margin-top:10px"><canvas id="screen" width="854" height="480"></canvas><div id="empty" class="placeholder">Lägg till ett videoklipp eller en bild för att börja.</div></div>
+<div class="preview" style="margin-top:10px"><canvas id="screen" width="854" height="480"></canvas><div id="empty" class="placeholder">Lägg till produktbilder eller en video för att börja.</div></div>
 <div class="controls"><button id="play" class="primary">▶ Spela upp</button><button id="pause">Ⅱ Pausa</button><button id="back">↶ Föregående</button><button id="forward">Nästa ↷</button></div>
 <div class="timeline"><div class="small" style="margin-bottom:6px">TIDSLINJE · dra inte – använd pilarna för att ändra ordning</div><div id="track" class="track"><span class="small">Dina klipp visas här</span></div></div>
 <div id="status" class="status" role="status">Redo. Lägg till dina första klipp.</div>
 <div class="exportbox"><div class="row"><strong>Exportera film</strong><span class="small">WebM · lokal export</span></div><p class="small">Spela upp projektet och spela in den färdiga sekvensen. Exporten innehåller klipp, text och eventuell musik.</p><button id="export" class="primary">⇩ Skapa färdig video</button><a id="download" class="hidden" style="display:inline-block;margin:10px 0;color:var(--gold)">Ladda ner videon</a><div id="exportStatus" class="status"></div></div>
 </section>
 <aside class="panel">
-<div class="row"><h2>SCENER / KLIPP</h2><span class="small" id="clipCount">0 klipp</span></div>
+<div class="row"><h2>DIN PRODUKTFILM</h2><span class="small" id="clipCount">0 klipp</span></div>
 <div id="clips" class="cliplist"><div class="placeholder">Dina klipp hamnar här.</div></div>
 <p class="small">Välj en scen nedan för att justera längd, text och bildstil. Fortsätt ge instruktioner i AI-regissörens ruta ovan.</p>
 <div id="editor" class="hidden">
@@ -120,8 +120,8 @@ async function directAi(){const prompt=$('aiPrompt').value.trim(),button=$('aiCr
  const file=[...$('mediaFiles').files].find(f=>f.type.startsWith('image/'));let imageDataUrl=null;if(file){if(file.size>4*1024*1024)throw Error('Bilden behöver vara högst 4 MB för AI-analysen.');imageDataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(Error('Bilden kunde inte läsas.'));reader.readAsDataURL(file)})}
  const fullPrompt=(lastPlan?'Tidigare filmplan (behåll kontinuitet och ändra enligt senaste instruktionen): '+JSON.stringify(lastPlan)+'\n\n':'')+'Senaste instruktion från användaren: '+prompt+'\nSvara med en uppdaterad sammanhängande filmplan. Om instruktionen gäller en ändring ska övriga scener behållas så långt det går.';
  const response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt,imageDataUrl}),cache:'no-store'});const payload=await response.json().catch(()=>null);if(!response.ok||!payload?.plan)throw Error(payload?.error||'AI-regissören kunde inte skapa filmplanen.');const plan=payload.plan;if(!Array.isArray(plan.scenes)||!plan.scenes.length)throw Error('AI:n returnerade inga scener.');lastPlan=plan;
- const scenes=plan.scenes.slice(0,12);const oldClips=clips.slice();scenes.forEach((scene,i)=>{const old=oldClips[i];const title=String(scene.title||('Scen '+(i+1)));const action=String(scene.action||scene.title||'').slice(0,60);if(old){old.name=title;old.text=action;old.look='cinema'}else{const svg='<svg xmlns="http://www.w3.org/2000/svg" width="854" height="480"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#111923"/><stop offset="1" stop-color="#382b19"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="710" cy="90" r="160" fill="#d2a35c" opacity=".12"/></svg>';const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));urls.push(url);clips.push({id:String(Date.now()+i),type:'image',name:title,url,duration:Math.max(3,Number(scene.duration)||4),text:action,look:'cinema',titleOnly:true})}});
- if(scenes.length<clips.length) clips.splice(scenes.length);
+ const scenes=plan.scenes.slice(0,5);const oldClips=clips.slice();scenes.forEach((scene,i)=>{const old=oldClips[i];const title=String(scene.title||('Scen '+(i+1)));const action=String(scene.action||scene.title||'').slice(0,60);if(old){old.name=title;old.text=action;old.look='cinema'}else{const svg='<svg xmlns="http://www.w3.org/2000/svg" width="854" height="480"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="#111923"/><stop offset="1" stop-color="#382b19"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/><circle cx="710" cy="90" r="160" fill="#d2a35c" opacity=".12"/></svg>';const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));urls.push(url);clips.push({id:String(Date.now()+i),type:'image',name:title,url,duration:Math.max(3,Number(scene.duration)||4),text:action,look:'cinema',titleOnly:true})}});
+ // Behåll alla uppladdade originalklipp. Regissören får aldrig radera eller kapa användarens material.
  selected=clips.length?0:-1;renderList();await drawAt(0);const reply=(plan.logline||plan.style||'Jag har uppdaterat filmplanen och lagt scenerna i tidslinjen.')+' Du kan fortsätta ge mig ändringar här.';addAiMessage('assistant',reply);result.innerHTML='<h3>'+aiSafe(plan.title||'Filmplan uppdaterad')+'</h3>'+scenes.map((scene,i)=>'<p><b>SCEN '+(i+1)+': '+aiSafe(scene.title)+'</b><br>'+aiSafe(scene.action)+'</p>').join('');result.classList.remove('hidden');status.textContent='Filmplanen är uppdaterad. Fortsätt prata eller skriv en ny ändring.';say('AI-regissören uppdaterade '+scenes.length+' scener.');
  }catch(error){addAiMessage('assistant','Jag kunde inte genomföra ändringen: '+(error.message||'Okänt fel'));status.textContent='Kunde inte uppdatera filmen: '+(error.message||'Okänt fel')}finally{button.disabled=false;button.textContent='Skicka till regissören ↗'}};
 $('aiCreate').onclick=directAi;
