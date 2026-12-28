@@ -3946,23 +3946,49 @@ async function updateSiteVisitorCounter(session) {
   if (!display || !supabaseClient) return;
   try {
     const isAdmin = session?.user?.app_metadata?.role === "admin";
-    if (!isAdmin) {
-      let visitorId = localStorage.getItem("begavo_site_visitor_id");
-      if (!visitorId) {
-        visitorId = (window.crypto && crypto.randomUUID)
-          ? crypto.randomUUID()
-          : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
-              const r = Math.random() * 16 | 0;
-              return (c === "x" ? r : (r & 3 | 8)).toString(16);
-            });
-        localStorage.setItem("begavo_site_visitor_id", visitorId);
-      }
-      const { error: recordError } = await supabaseClient.rpc("record_begavo_site_visitor", { p_visitor_id: visitorId });
-      if (recordError) throw recordError;
+    let visitorId = localStorage.getItem("begavo_site_visitor_id");
+    if (!visitorId) {
+      visitorId = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0;
+            return (c === "x" ? r : (r & 3 | 8)).toString(16);
+          });
+      localStorage.setItem("begavo_site_visitor_id", visitorId);
     }
-    const { data, error } = await supabaseClient.rpc("get_begavo_site_visitor_count");
-    if (error) throw error;
-    const count = Number(data || 0);
+
+    // One visit per browsing session; a session renews after 30 minutes idle.
+    const sessionKey = "begavo_site_visit_session";
+    const now = Date.now();
+    let visitSession = null;
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(sessionKey) || "null");
+      if (saved?.id && Number.isFinite(saved.lastActivity) && now - saved.lastActivity < 30 * 60 * 1000) {
+        visitSession = { id: saved.id, lastActivity: now };
+      }
+    } catch (_) {}
+    if (!visitSession) {
+      const id = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            const r = Math.random() * 16 | 0;
+            return (c === "x" ? r : (r & 3 | 8)).toString(16);
+          });
+      visitSession = { id, lastActivity: now };
+    }
+    try { sessionStorage.setItem(sessionKey, JSON.stringify(visitSession)); } catch (_) {}
+
+    if (!isAdmin) {
+      const { error: uniqueError } = await supabaseClient.rpc("record_begavo_site_visitor", { p_visitor_id: visitorId });
+      if (uniqueError) throw uniqueError;
+    }
+    const { data: visitCount, error: visitError } = await supabaseClient.rpc("record_begavo_site_visit", {
+      p_visit_id: visitSession.id,
+      p_visitor_id: visitorId
+    });
+    if (visitError) throw visitError;
+
+    const count = Number(visitCount || 0);
     display.textContent = (document.getElementById("begavoLanguage")?.value==="uk"?"Відвідувачі: ":"Besökare: ") + count.toLocaleString("sv-SE");
   } catch (error) {
     display.textContent = "Besökare";
