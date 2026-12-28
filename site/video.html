@@ -80,7 +80,7 @@ footer{text-align:center;color:#8291a5;font-size:12px;padding:22px 10px;border-t
  const SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
  const SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const bucket="begavo-videos",maxBytes=20*1024*1024,maxDuration=60;
+ const bucket="begavo-videos",maxBytes=50*1024*1024,maxDuration=60;
  const $=id=>document.getElementById(id);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const uploadPanel=$("upload"),uploadForm=$("uploadForm"),authBox=$("authBox"),status=$("uploadStatus");
@@ -128,7 +128,7 @@ footer{text-align:center;color:#8291a5;font-size:12px;padding:22px 10px;border-t
   if(!session){message("Logga in för att publicera.",true);await syncAuth();return;}
   const file=$("videoFile").files[0],title=$("title").value.trim(),caption=$("caption").value.trim();
   if(!file||!["video/mp4","video/webm"].includes(file.type)){message("Välj en MP4- eller WebM-video.",true);return;}
-  if(file.size>maxBytes){message("Videofilen får just nu vara högst 20 MB.",true);return;}
+  if(file.size>maxBytes){message("Videofilen får just nu vara högst 50 MB.",true);return;}
   if(!$("rights").checked){message("Bekräfta att du har rätt till videon och allt ljud.",true);return;}
   const probe=document.createElement("video");probe.preload="metadata";
   const duration=await new Promise(resolve=>{probe.onloadedmetadata=()=>{URL.revokeObjectURL(probe.src);resolve(probe.duration);};probe.onerror=()=>resolve(0);probe.src=URL.createObjectURL(file);});
