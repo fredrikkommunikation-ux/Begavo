@@ -2917,12 +2917,13 @@ async function fetchAllRestRows(table, query, label) {
   for (let offset = 0; ; offset += pageSize) {
     const pageQuery = new URLSearchParams(query);
     pageQuery.set("limit", String(pageSize));
+    pageQuery.set("offset", String(offset));
+    // Use query-parameter pagination. Combining a 1,000-row limit with
+    // Range: 1000-1999 intersects the ranges and causes PostgREST PGRST103.
     const response = await fetch(SUPABASE_URL + "/rest/v1/" + table + "?" + pageQuery.toString(), {
       headers: {
         "apikey": SUPABASE_KEY,
-        "Accept": "application/json",
-        "Range-Unit": "items",
-        "Range": offset + "-" + (offset + pageSize - 1)
+        "Accept": "application/json"
       }
     });
     if (!response.ok) throw new Error(label + " svarade " + response.status);
