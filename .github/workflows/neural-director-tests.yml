@@ -12,6 +12,7 @@ on:
       - "site/neural-video-engine.js"
       - "site/begavo-video.js"
       - "site/neural-director-lab.html"
+      - "site/neural-director-editor.html"
       - "tests/neural-director-worker.test.mjs"
       - "tests/begavo-neural-director.test.cjs"
       - ".github/workflows/neural-director-tests.yml"
@@ -53,3 +54,7 @@ jobs:
         run: |
           node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-lab.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline script found'); fs.writeFileSync('/tmp/neural-director-inline.js',scripts.map(s=>s[1]).join('\\n'));"
           node --check /tmp/neural-director-inline.js
+      - name: Extract and parse-check BEGAVO Studio editor script
+        run: |
+          node -e "const fs=require('fs'); const html=fs.readFileSync('site/neural-director-editor.html','utf8'); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error('No inline Studio script found'); fs.writeFileSync('/tmp/neural-director-studio-inline.js',scripts.map(s=>s[1]).join('\\n'));"
+          node --check /tmp/neural-director-studio-inline.js
