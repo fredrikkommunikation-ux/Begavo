@@ -64,6 +64,7 @@ input[type=text],input[type=number],textarea,select{width:100%;background:#0b101
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('screen'),ctx=canvas.getContext('2d');
 let clips=[],selected=-1,urls=[],musicUrl='',music=null,raf=0,recognition=null,playing=false,startedAt=0,playOffset=0,videoEl=null,videoUrl='',loadedVideoId=null,exportUrl='';
+const imageCache=new Map();
 const duration=c=>c.type==='image'?Math.max(1,Math.min(30,Number(c.duration)||4)):Math.max(1,Math.min(120,(c.end??c.mediaDuration??5)-(c.start??0)));
 const total=()=>clips.reduce((n,c)=>n+duration(c),0);
 function say(s){$('status').textContent=s}
@@ -89,9 +90,10 @@ function drawImageFit(img,filter='none',progress=0,motionIndex=0){ctx.save();ctx
 function drawOverlay(c){if(!c.text)return;ctx.save();ctx.fillStyle='#0009';ctx.fillRect(36,393,782,52);ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='bold 25px system-ui';ctx.shadowColor='#000';ctx.shadowBlur=5;ctx.fillText(c.text.slice(0,60),55,428);ctx.restore()}
 function filterFor(c){return c.look==='cinema'?'contrast(1.15) saturate(1.12)':c.look==='warm'?'sepia(.18) saturate(1.2)':c.look==='mono'?'grayscale(1) contrast(1.08)':'none'}
 async function getVideo(c){if(videoEl&&loadedVideoId===c.id&&videoEl.readyState>=2)return;if(videoUrl)URL.revokeObjectURL(videoUrl);videoUrl=URL.createObjectURL(c.file);videoEl=document.createElement('video');loadedVideoId=c.id;videoEl.src=videoUrl;videoEl.muted=true;videoEl.playsInline=true;videoEl.preload='auto';await new Promise((res,rej)=>{videoEl.onloadeddata=res;videoEl.onerror=()=>rej(Error('Videoklippet kunde inte öppnas.'))});}
+function getImage(c){if(!imageCache.has(c.url)){const pending=new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(Error('Bilden kunde inte öppnas.'));img.src=c.url;if(img.complete&&img.naturalWidth)resolve(img)}).catch(error=>{imageCache.delete(c.url);throw error});imageCache.set(c.url,pending)}return imageCache.get(c.url)}
 async function renderScene(index,localTime){
  const c=clips[index],d=duration(c);
- if(c.type==='image'){const img=new Image();img.src=c.url;await new Promise((resolve,reject)=>{if(img.complete)resolve();else{img.onload=resolve;img.onerror=()=>reject(Error('Bilden kunde inte öppnas.'))}});drawImageFit(img,filterFor(c),localTime/d,c.motionIndex||index)}
+ if(c.type==='image'){const img=await getImage(c);drawImageFit(img,filterFor(c),localTime/d,c.motionIndex||index)}
  else{try{await getVideo(c);videoEl.currentTime=Math.min((c.start||0)+localTime,Math.max(0,(c.end??c.mediaDuration)-.05));await new Promise(resolve=>{let settled=false;const done=()=>{if(settled)return;settled=true;videoEl.removeEventListener('seeked',done);resolve()};videoEl.addEventListener('seeked',done);setTimeout(done,700)});drawImageFit(videoEl,filterFor(c),localTime/d,c.motionIndex||index)}catch(e){drawPlaceholder()}}
  drawOverlay(c);
 }
@@ -122,7 +124,7 @@ $('play').onclick=play;$('pause').onclick=pause;$('back').onclick=()=>{pause();s
 $('clipName').onchange=()=>{const c=activeClip();if(c){c.name=$('clipName').value;renderList()}};$('clipDuration').onchange=()=>{const c=activeClip();if(c&&c.type==='image'){c.duration=Math.max(1,Math.min(30,Number($('clipDuration').value)||4));renderList()}};$('clipText').onchange=()=>{const c=activeClip();if(c){c.text=$('clipText').value;drawAt(0)}};$('clipLook').onchange=()=>{const c=activeClip();if(c){c.look=$('clipLook').value;drawAt(0)}};
 $('moveLeft').onclick=()=>move(selected,-1);$('moveRight').onclick=()=>move(selected,1);$('remove').onclick=()=>{if(selected<0)return;clips.splice(selected,1);selected=clips.length?Math.min(selected,clips.length-1):-1;renderList();drawAt(0);say('Klippet har tagits bort.')};
 $('audioFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(f);music=new Audio(musicUrl);music.loop=true;music.volume=Number($('musicVolume').value);$('musicName').textContent=f.name;say('Musik tillagd.');};$('musicVolume').oninput=()=>{if(music)music.volume=Number($('musicVolume').value)};
-$('clearAll').onclick=()=>{pause();clips=[];selected=-1;renderList();$('download').classList.add('hidden');say('Projektet är rensat.')};
+$('clearAll').onclick=()=>{pause();clips=[];selected=-1;imageCache.clear();renderList();$('download').classList.add('hidden');say('Projektet är rensat.')};
 $('export').onclick=async()=>{
  if(!clips.length){$('exportStatus').textContent='Lägg till klipp först.';return}
  if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Videoexport stöds inte i den här webbläsaren.';return}
