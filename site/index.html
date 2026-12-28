@@ -2909,60 +2909,77 @@ if((requestedMarket==="ALL"||/^[A-Z]{2}$/.test(requestedMarket))&&countryMarket.
 }
 updateCurrencyLabels();
 countryMarket.addEventListener("change",()=>{try{localStorage.setItem(COUNTRY_STORAGE_KEY,getMarketCountry());}catch(_){};updateCurrencyLabels();if(typeof updateExternalMarketLinks==="function")updateExternalMarketLinks();loadAds();statusEl.textContent="Hämtar annonser från "+countryMarket.selectedOptions[0].textContent.trim()+"…";window.dispatchEvent(new CustomEvent("begavo-country-market-changed",{detail:{country:getMarketCountry()}}));});
+// Hämta REST-resultat i databassidor. Supabase kan begränsa varje svar till
+// 1 000 rader; Range gör att även annonser efter rad 1 000 kommer med.
+async function fetchAllRestRows(table, query, label) {
+  const pageSize = 1000;
+  const rows = [];
+  for (let offset = 0; ; offset += pageSize) {
+    const pageQuery = new URLSearchParams(query);
+    pageQuery.set("limit", String(pageSize));
+    const response = await fetch(SUPABASE_URL + "/rest/v1/" + table + "?" + pageQuery.toString(), {
+      headers: {
+        "apikey": SUPABASE_KEY,
+        "Accept": "application/json",
+        "Range-Unit": "items",
+        "Range": offset + "-" + (offset + pageSize - 1)
+      }
+    });
+    if (!response.ok) throw new Error(label + " svarade " + response.status);
+    const page = await response.json();
+    if (!Array.isArray(page)) throw new Error(label + " returnerade ett ogiltigt svar");
+    if (offset > 0 && page.length && rows.length &&
+        page[0]?.id != null && rows[0]?.id != null &&
+        String(page[0].id) === String(rows[0].id)) {
+      throw new Error(label + " ignorerade sidintervallet; avbryter för att undvika dubbletter");
+    }
+    rows.push(...page);
+    if (page.length < pageSize) break;
+  }
+  return rows;
+}
+
 async function loadAds() {
   try {
     // Public annonser hämtas med publishable key som apikey.
     // Skicka INTE publishable key som Bearer-token: den är ingen användar-JWT.
     const marketCountry = getMarketCountry();
-    const adsQuery = new URLSearchParams({select:"*",order:"created_at.desc",limit:"1000"});
+    const adsQuery = new URLSearchParams({select:"*",order:"created_at.desc,id.desc"});
     // Hämta annonser från alla länder så startsidan kan sortera dem gemensamt efter publiceringstid.
     if (marketCountry !== "ALL") adsQuery.set("or", marketCountry === "SE" ? "(country_code.eq.SE,country_code.is.null)" : "(country_code.eq."+marketCountry+")");
-    const r = await fetch(SUPABASE_URL + "/rest/v1/annonser?" + adsQuery.toString(), {
-      headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
-    });
-    if(!r.ok) throw new Error("Databasen svarade "+r.status);
-    const begavoOwnedAds = await r.json();
+    const begavoOwnedPromise = fetchAllRestRows("annonser", adsQuery, "BEGAVO-annonser");
     // Visa partnerannonser som tidigare godkänts och har bekräftat publiceringstillstånd.
     // Databasens RLS kontrollerar status, tillstånd och giltighetstid.
-    let permittedExternalAds = [];
-    try {
-      const externalQuery = new URLSearchParams({
-        select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata,source_verification_status,source_verified_at,source_verified_url,source_verified_host,content_review_status,content_reviewed_at",
-        status: "eq.approved",
-        permission_confirmed: "eq.true",
-        source_verification_status: "eq.verified",
-        // Källverifieringens ålder ska inte dölja en fortfarande godkänd och giltig annons.
-
-        source_verified_url: "not.is.null",
-        source_verified_host: "not.is.null",
-        content_review_status: "eq.approved",
-        content_reviewed_at: "not.is.null",
-        order: "starts_at.desc",
-        limit: "1000"
+    const externalQuery = new URLSearchParams({
+      select: "id,source_key,source_name,source_url,company_name,title,description,price,currency,category,location,country_code,image_url,created_at,starts_at,source_metadata,source_verification_status,source_verified_at,source_verified_url,source_verified_host,content_review_status,content_reviewed_at",
+      status: "eq.approved",
+      permission_confirmed: "eq.true",
+      source_verification_status: "eq.verified",
+      source_verified_url: "not.is.null",
+      source_verified_host: "not.is.null",
+      content_review_status: "eq.approved",
+      content_reviewed_at: "not.is.null",
+      order: "starts_at.desc,id.desc"
+    });
+    const externalPromise = fetchAllRestRows("begavo_external_ads", externalQuery, "Godkända partnerannonser")
+      .then(rows => rows.map(item => ({
+        ...item,
+        created_at: item.starts_at || item.created_at,
+        id: "external:" + item.id,
+        is_external: true,
+        seller_type: "business",
+        rubrik: item.title,
+        kategori: item.category,
+        ort: item.location,
+        bild_url: item.image_url,
+        bilder: item.image_url ? [item.image_url] : [],
+        pris: item.price
+      })))
+      .catch(externalError => {
+        console.warn("BEGAVO:s partnerflöde är tillfälligt otillgängligt:", externalError);
+        return [];
       });
-      const externalResponse = await fetch(SUPABASE_URL + "/rest/v1/begavo_external_ads?" + externalQuery.toString(), {
-        headers: {"apikey":SUPABASE_KEY,"Accept":"application/json"}
-      });
-      if (externalResponse.ok) {
-        permittedExternalAds = (await externalResponse.json()).map(item => ({
-          ...item,
-          created_at: item.starts_at || item.created_at,
-          id: "external:" + item.id,
-          is_external: true,
-          seller_type: "business",
-          rubrik: item.title,
-          kategori: item.category,
-          ort: item.location,
-          bild_url: item.image_url,
-          bilder: item.image_url ? [item.image_url] : [],
-          pris: item.price
-        }));
-      } else {
-        console.warn("BEGAVO kunde inte hämta godkända partnerannonser:", externalResponse.status);
-      }
-    } catch (externalError) {
-      console.warn("BEGAVO:s partnerflöde är tillfälligt otillgängligt:", externalError);
-    }
+    const [begavoOwnedAds, permittedExternalAds] = await Promise.all([begavoOwnedPromise, externalPromise]);
     allAds = [...begavoOwnedAds, ...permittedExternalAds];
     updateExternalCompanyOptions();
     await Promise.all([loadImageLikes(),loadAdViews()]);
