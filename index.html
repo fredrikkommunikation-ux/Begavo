@@ -3978,15 +3978,15 @@ async function updateSiteVisitorCounter(session) {
     }
     try { sessionStorage.setItem(sessionKey, JSON.stringify(visitSession)); } catch (_) {}
 
-    if (!isAdmin) {
-      const { error: uniqueError } = await supabaseClient.rpc("record_begavo_site_visitor", { p_visitor_id: visitorId });
-      if (uniqueError) throw uniqueError;
-    }
     const { data: visitCount, error: visitError } = await supabaseClient.rpc("record_begavo_site_visit", {
       p_visit_id: visitSession.id,
       p_visitor_id: visitorId
     });
     if (visitError) throw visitError;
+    if (!isAdmin) {
+      const { error: uniqueError } = await supabaseClient.rpc("record_begavo_site_visitor", { p_visitor_id: visitorId });
+      if (uniqueError) throw uniqueError;
+    }
 
     const count = Number(visitCount || 0);
     display.textContent = (document.getElementById("begavoLanguage")?.value==="uk"?"Відвідувачі: ":"Besökare: ") + count.toLocaleString("sv-SE");
