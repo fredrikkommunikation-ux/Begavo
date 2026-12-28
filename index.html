@@ -2185,7 +2185,7 @@ function render() {
       const next = document.createElement("button");
       next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
       next.disabled = currentAdsPage === totalPages;
-      next.addEventListener("click", () => { currentAdsPage++; render(); listingPagination.scrollIntoView({behavior:"smooth",block:"nearest"}); });
+      next.addEventListener("click", () => { currentAdsPage++; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
       listingPagination.append(previous, summary, next);
     }
   }
