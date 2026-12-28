@@ -102,6 +102,8 @@ async function drawAt(time){
  const c=clips[index];if(selected!==index){selected=index;renderList()}
  const fadeSeconds=.7;
  if(index>0&&remaining<fadeSeconds&&typeof createImageBitmap==='function'){
+  const previousTime=Math.max(0,duration(clips[index-1])-fadeSeconds+remaining);
+  await renderScene(index-1,previousTime);
   const previous=await createImageBitmap(canvas);
   await renderScene(index,remaining);
   ctx.save();ctx.globalAlpha=1-Math.max(0,Math.min(1,remaining/fadeSeconds));ctx.drawImage(previous,0,0,canvas.width,canvas.height);ctx.restore();previous.close?.();
