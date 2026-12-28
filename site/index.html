@@ -2928,7 +2928,8 @@ async function loadAds() {
         status: "eq.approved",
         permission_confirmed: "eq.true",
         source_verification_status: "eq.verified",
-        source_verified_at: "gte." + new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+        // Källverifieringens ålder ska inte dölja en fortfarande godkänd och giltig annons.
+
         source_verified_url: "not.is.null",
         source_verified_host: "not.is.null",
         content_review_status: "eq.approved",
