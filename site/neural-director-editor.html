@@ -43,7 +43,7 @@ input[type=text],input[type=number],textarea,select{width:100%;background:#0b101
 <div class="controls"><button id="play" class="primary">▶ Spela upp</button><button id="pause">Ⅱ Pausa</button><button id="back">↶ Föregående</button><button id="forward">Nästa ↷</button></div>
 <div class="timeline"><div class="small" style="margin-bottom:6px">FEMSCENERS TIDSLINJE · använd pilarna för att ändra ordning</div><div id="track" class="track"><span class="small">Dina klipp visas här</span></div></div>
 <div id="status" class="status" role="status">Redo. Lägg till dina första klipp.</div>
-<div class="exportbox"><div class="row"><strong>Exportera film</strong><span class="small">WebM · lokal export</span></div><p class="small">Spela upp projektet och spela in den färdiga sekvensen. Exporten innehåller klipp, text och eventuell musik.</p><button id="export" class="primary">⇩ Skapa färdig video</button><a id="download" class="hidden" style="display:inline-block;margin:10px 0;color:var(--gold)">Ladda ner videon</a><div id="exportStatus" class="status"></div></div>
+<div class="exportbox"><div class="row"><strong>Exportera film</strong><span class="small">MP4 om möjligt · annars WebM</span></div><p class="small">Spela upp projektet och spela in den färdiga sekvensen. Exporten innehåller klipp, text och eventuell musik.</p><button id="export" class="primary">⇩ Skapa färdig video</button><a id="download" class="hidden" style="display:inline-block;margin:10px 0;color:var(--gold)">Ladda ner videon</a><div id="exportStatus" class="status"></div></div>
 </section>
 <aside class="panel">
 <div class="row"><h2>SCENER / KLIPP</h2><span class="small" id="clipCount">0 klipp</span></div>
@@ -123,7 +123,40 @@ $('clipName').onchange=()=>{const c=activeClip();if(c){c.name=$('clipName').valu
 $('moveLeft').onclick=()=>move(selected,-1);$('moveRight').onclick=()=>move(selected,1);$('remove').onclick=()=>{if(selected<0)return;clips.splice(selected,1);selected=clips.length?Math.min(selected,clips.length-1):-1;renderList();drawAt(0);say('Klippet har tagits bort.')};
 $('audioFile').onchange=e=>{const f=e.target.files[0];if(!f)return;if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(f);music=new Audio(musicUrl);music.loop=true;music.volume=Number($('musicVolume').value);$('musicName').textContent=f.name;say('Musik tillagd.');};$('musicVolume').oninput=()=>{if(music)music.volume=Number($('musicVolume').value)};
 $('clearAll').onclick=()=>{pause();clips=[];selected=-1;renderList();$('download').classList.add('hidden');say('Projektet är rensat.')};
-$('export').onclick=async()=>{if(!clips.length){$('exportStatus').textContent='Lägg till klipp först.';return}if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Videoexport stöds inte i den här webbläsaren.';return}pause();const button=$('export');button.disabled=true;$('exportStatus').textContent='Renderar projektet – låt fliken vara öppen…';const stream=canvas.captureStream(24);try{if(music){const audioStream=music.captureStream?music.captureStream():null;if(audioStream)audioStream.getAudioTracks().forEach(t=>stream.addTrack(t));music.currentTime=0;music.volume=Number($('musicVolume').value);await music.play()}}catch(e){}const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));if(!mime){button.disabled=false;$('exportStatus').textContent='WebM stöds inte på den här enheten.';return}const chunks=[],rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2800000});rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:mime});if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);const a=$('download');a.href=exportUrl;a.download='begavo-produktfilm.webm';a.classList.remove('hidden');$('exportStatus').textContent='Export klar! Ladda ner din video.';button.disabled=false;if(music)music.pause()};rec.start(250);const start=performance.now();const run=async now=>{const t=(now-start)/1000;if(t>=total()){rec.stop();return}await drawAt(t);requestAnimationFrame(run)};requestAnimationFrame(run)};
+$('export').onclick=async()=>{
+ if(!clips.length){$('exportStatus').textContent='Lägg till klipp först.';return}
+ if(!window.MediaRecorder||!canvas.captureStream){$('exportStatus').textContent='Videoexport stöds inte i den här webbläsaren.';return}
+ pause();const button=$('export');button.disabled=true;$('download').classList.add('hidden');$('exportStatus').textContent='Förbereder export – låt fliken vara öppen…';
+ const stream=canvas.captureStream(24);
+ try{
+  if(music){const audioStream=music.captureStream?music.captureStream():null;if(audioStream)audioStream.getAudioTracks().forEach(t=>stream.addTrack(t))}
+  const mime=['video/mp4;codecs="avc1.42E01E,mp4a.40.2"','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(x=>MediaRecorder.isTypeSupported(x));
+  if(!mime)throw Error('Den här webbläsaren stöder varken MP4- eller WebM-export.');
+  const chunks=[],rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2800000});let exportError='';
+  rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+  rec.onerror=()=>{exportError='Webbläsaren avbröt videoinspelningen.';try{if(rec.state!=='inactive')rec.stop()}catch(e){}};
+  rec.onstop=()=>{
+   stream.getTracks().forEach(t=>t.stop());if(music)music.pause();button.disabled=false;
+   if(exportError||!chunks.length){$('exportStatus').textContent=exportError||'Ingen videodata skapades. Försök igen.';return}
+   const blob=new Blob(chunks,{type:mime});if(!blob.size){$('exportStatus').textContent='Videofilen blev tom. Försök igen.';return}
+   if(exportUrl)URL.revokeObjectURL(exportUrl);exportUrl=URL.createObjectURL(blob);
+   const mp4=mime.startsWith('video/mp4'),a=$('download');a.href=exportUrl;a.download='begavo-produktfilm.'+(mp4?'mp4':'webm');a.textContent='Ladda ner '+(mp4?'MP4':'WebM')+'-filen';a.classList.remove('hidden');
+   $('exportStatus').textContent='Export klar · '+(mp4?'MP4':'WebM')+' · '+(blob.size/1024/1024).toFixed(1)+' MB';
+  };
+  rec.start(250);if(music){music.currentTime=0;music.volume=Number($('musicVolume').value);await music.play().catch(()=>{})}
+  $('exportStatus').textContent='Renderar filmen i 24 bilder per sekund…';
+  const start=performance.now();let rendering=false;
+  const run=async now=>{
+   if(rec.state==='inactive')return;
+   if(rendering){requestAnimationFrame(run);return}
+   const t=(now-start)/1000;if(t>=total()){try{rec.stop()}catch(e){}return}
+   rendering=true;
+   try{await drawAt(t);rendering=false;requestAnimationFrame(run)}
+   catch(error){rendering=false;exportError=error.message||'Ett fel uppstod under rendering.';try{if(rec.state!=='inactive')rec.stop()}catch(e){}}
+  };
+  requestAnimationFrame(run);
+ }catch(error){stream.getTracks().forEach(t=>t.stop());if(music)music.pause();button.disabled=false;$('exportStatus').textContent=error.message||'Exporten kunde inte starta.'}
+};
 
 let aiRecognition=null,aiHistory=[],lastPlan=null;
 function aiSafe(v){return String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
