@@ -1174,6 +1174,7 @@ html body header.site-header>.wrap>.begavo-wordmark>img{display:block!important;
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listing-pagination" id="listingPagination" aria-label="Sidnavigering för annonser" hidden></div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
+<div class="listing-pagination" id="listingPaginationBottom" aria-label="Sidnavigering för annonser, längst ned" hidden></div>
 
 <div class="business-intro">
   <h2>Driver du företag?</h2>
@@ -1405,7 +1406,7 @@ let favoriteIds = new Set();
 let showFavoritesOnly = false;
 const ADS_PER_PAGE = 20;
 let currentAdsPage = 1;
-const listingPagination = document.getElementById("listingPagination");
+const listingPagination = Array.from(document.querySelectorAll(".listing-pagination"));
 const inboxButton = document.getElementById("inboxButton");
 const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
@@ -2172,22 +2173,24 @@ function render() {
     card.appendChild(actions);
     list.appendChild(card);
   });
-  if (listingPagination) {
-    listingPagination.replaceChildren();
-    listingPagination.hidden = filtered.length <= ADS_PER_PAGE;
-    if (filtered.length > ADS_PER_PAGE) {
-      const previous = document.createElement("button");
-      previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
-      previous.disabled = currentAdsPage === 1;
-      previous.addEventListener("click", () => { currentAdsPage--; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
-      const summary = document.createElement("span"); summary.className = "listing-pagination-status";
-      summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
-      const next = document.createElement("button");
-      next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
-      next.disabled = currentAdsPage === totalPages;
-      next.addEventListener("click", () => { currentAdsPage++; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
-      listingPagination.append(previous, summary, next);
-    }
+  if (listingPagination.length) {
+    listingPagination.forEach(pagination => {
+      pagination.replaceChildren();
+      pagination.hidden = filtered.length <= ADS_PER_PAGE;
+      if (filtered.length > ADS_PER_PAGE) {
+        const previous = document.createElement("button");
+        previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
+        previous.disabled = currentAdsPage === 1;
+        previous.addEventListener("click", () => { currentAdsPage--; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
+        const summary = document.createElement("span"); summary.className = "listing-pagination-status";
+        summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
+        const next = document.createElement("button");
+        next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
+        next.disabled = currentAdsPage === totalPages;
+        next.addEventListener("click", () => { currentAdsPage++; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
+        pagination.append(previous, summary, next);
+      }
+    });
   }
 }
 async function loadFavorites() {
