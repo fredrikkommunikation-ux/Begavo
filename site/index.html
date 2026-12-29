@@ -1134,6 +1134,16 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   <h1 id="homeTitle">En värld som förenar.<br><span>Möjligheter som för oss närmare.</span></h1>
   <p>Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.</p>
   <p class="hero-tagline">Fordon och prylar. Ny ägare, nytt liv.</p>
+  <div class="begavo-video-hero-actions" aria-label="BEGAVO Video">
+    <button type="button" class="begavo-video-hero-button upload" id="begavoHeroUpload">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 11h42l7 10H15z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M13 21h39v31H13z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M29 29v15l13-7.5z" fill="currentColor"/><path d="M19 11l8 10M33 11l8 10" stroke="currentColor" stroke-width="3"/></svg>
+      <span>UPLOAD<br>VIDEO</span>
+    </button>
+    <button type="button" class="begavo-video-hero-button gallery" id="begavoHeroGallery">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="7" y="9" width="50" height="46" rx="3" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 9v8m10-8v8m10-8v8m10-8v8M17 47v8m10-8v8m10-8v8m10-8v8M7 22h8m-8 10h8m-8 10h8m34-20h8m-8 10h8m-8 10h8" stroke="currentColor" stroke-width="3"/><path d="M27 23v18l15-9z" fill="currentColor"/></svg>
+      <span>VIDEO<br>GALLERY</span>
+    </button>
+  </div>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
   <p class="all-markets-link"><a href="/markets/">Alla länder / All countries – browse every market</a></p>
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option><option value="pt">🇵🇹 Português</option><option value="it">🇮🇹 Italiano</option><option value="nl">🇳🇱 Nederlands</option></select></div>
@@ -5922,18 +5932,27 @@ html body main .listings>.ad .listing-price{
  #begavo-video-hub [data-video-feed]{margin-top:18px!important}
 }
 
-/* BEGAVO Video remains private during development. Re-enable only after explicit launch approval. */
-#begavo-video-hub,.nav-videos,.begavo-video-hero-link{display:none!important}
+/* BEGAVO Video – approved homepage launch buttons */
+.begavo-video-hero-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:760px;margin:22px 0 25px}
+.begavo-video-hero-button{display:flex;align-items:center;justify-content:center;gap:18px;min-width:0;min-height:112px;padding:17px 20px;border-radius:18px;font-size:clamp(17px,2.4vw,25px);font-weight:950;line-height:1.12;letter-spacing:.025em;color:#fff;text-align:left;cursor:pointer;transition:transform .18s ease,filter .18s ease}
+.begavo-video-hero-button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.begavo-video-hero-button svg{width:clamp(48px,6vw,68px);height:auto;flex:0 0 auto}
+.begavo-video-hero-button.upload{background:linear-gradient(145deg,#4b2100,#a84b00 48%,#381600);border:2px solid #ffbd42;box-shadow:inset 0 0 0 2px rgba(255,230,158,.28),0 0 22px rgba(255,139,0,.32),0 10px 24px rgba(0,0,0,.3);color:#fff1cf}
+.begavo-video-hero-button.gallery{background:linear-gradient(145deg,#09284b,#0759a7 52%,#071b36);border:2px solid #b8e3ff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),0 0 22px rgba(31,151,255,.3),0 10px 24px rgba(0,0,0,.3);color:#f2f8ff}
+.begavo-video-hero-button:focus-visible{outline:3px solid #fff;outline-offset:4px}
+#begavo-video-hub{display:block!important}
+@media(max-width:600px){.begavo-video-hero-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:17px 0 21px}.begavo-video-hero-button{min-height:88px;padding:10px 7px;gap:7px;border-radius:13px;font-size:clamp(12px,3.2vw,15px);text-align:center;flex-direction:column}.begavo-video-hero-button svg{width:36px}.begavo-video-hero-button span{display:block}}
 </style>
 <script src="/begavo-video.js"></script>
 <script>
-/* Private, unlisted BEGAVO Studio test access. Normal homepage remains unchanged. */
-if (new URLSearchParams(location.search).get("studio-test") === "1") {
-  const testStyle = document.createElement("style");
-  testStyle.textContent = "#begavo-video-hub,.nav-videos,.begavo-video-hero-link{display:revert!important}#begavo-video-hub{display:block!important}";
-  document.head.appendChild(testStyle);
-  requestAnimationFrame(() => document.getElementById("begavo-video-hub")?.scrollIntoView({block:"start"}));
-}
+document.getElementById("begavoHeroUpload")?.addEventListener("click",()=>{
+  const hub=document.getElementById("begavo-video-hub");
+  hub?.scrollIntoView({behavior:"smooth",block:"start"});
+  window.setTimeout(()=>hub?.querySelector("[data-open-editor]")?.click(),350);
+});
+document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
+  document.getElementById("begavo-video-hub")?.scrollIntoView({behavior:"smooth",block:"start"});
+});
 </script>
 </body>
 </html>
