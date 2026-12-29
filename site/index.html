@@ -5980,33 +5980,36 @@ html body #begavo-video-hub.is-open{display:block!important}
 </style>
 
 <style id="begavo-clean-no-image-listings">
-/* Bildlösa annonser får ett diskret textkort i samma flöde – utan tom bildruta. */
+/* Bildlösa annonser visas som små textkort i samma rutnät – utan tom bildruta. */
 html body main .listings>.ad.ad-no-image{
-  grid-column:1/-1!important;
+  grid-column:auto!important;
   display:flex!important;
-  flex-direction:row!important;
-  align-items:center!important;
-  flex-wrap:wrap!important;
-  gap:5px 12px!important;
+  flex-direction:column!important;
+  align-items:flex-start!important;
+  align-self:start!important;
+  gap:4px!important;
   min-height:0!important;
-  padding:10px 13px!important;
-  border:1px solid rgba(169,182,200,.22)!important;
-  border-radius:10px!important;
-  background:rgba(18,29,48,.58)!important;
+  height:auto!important;
+  padding:8px 10px!important;
+  border:1px solid rgba(169,182,200,.18)!important;
+  border-radius:9px!important;
+  background:rgba(18,29,48,.42)!important;
   box-shadow:none!important;
 }
 html body main .listings>.ad.ad-no-image .listing-short-title{
-  flex:1 1 180px!important;
+  flex:0 1 auto!important;
   min-width:0!important;
   margin:0!important;
   -webkit-line-clamp:2!important;
-  font-size:13px!important;
+  font-size:12px!important;
+  line-height:1.35!important;
 }
 html body main .listings>.ad.ad-no-image .listing-price,
 html body main .listings>.ad.ad-no-image .listing-city{
   flex:0 1 auto!important;
   margin:0!important;
   white-space:normal!important;
+  font-size:11px!important;
 }
 </style>
 </body>
