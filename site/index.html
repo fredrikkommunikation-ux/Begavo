@@ -1107,6 +1107,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 @media(max-width:600px){.nav-videos{order:0}.begavo-video-top-actions{width:100%}.begavo-video-top-actions button{flex:1}}
 </style>
 
+<style id="begavo-video-on-demand">#begavo-video-hub{display:none!important}#begavo-video-hub.is-open{display:block!important}</style>
 </head>
 <body>
 <header class="site-header">
@@ -5960,11 +5961,14 @@ html body #begavoHeroGallery{
 <script>
 document.getElementById("begavoHeroUpload")?.addEventListener("click",()=>{
   const hub=document.getElementById("begavo-video-hub");
+  hub?.classList.add("is-open");
   hub?.scrollIntoView({behavior:"smooth",block:"start"});
   window.setTimeout(()=>hub?.querySelector("[data-open-editor]")?.click(),350);
 });
 document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
-  document.getElementById("begavo-video-hub")?.scrollIntoView({behavior:"smooth",block:"start"});
+  const hub=document.getElementById("begavo-video-hub");
+  hub?.classList.add("is-open");
+  hub?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 </script>
 </body>
