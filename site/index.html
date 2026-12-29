@@ -1665,8 +1665,9 @@ const listingTabs = document.getElementById("listingTabs");
 const imageListingsTab = document.getElementById("imageListingsTab");
 const noImageListingsTab = document.getElementById("noImageListingsTab");
 let activeListingTab = "images";
+let noImageAdsAvailable = false;
 function updateListingTabs(){
-  const hasNoImageAds = !!noImageList?.children.length;
+  const hasNoImageAds = noImageAdsAvailable;
   if(listingTabs) listingTabs.hidden = !hasNoImageAds;
   if(list) list.hidden = activeListingTab !== "images";
   if(noImageSection) noImageSection.hidden = !hasNoImageAds || activeListingTab !== "no-images";
@@ -1675,8 +1676,8 @@ function updateListingTabs(){
   imageListingsTab?.classList.toggle("active",activeListingTab === "images");
   noImageListingsTab?.classList.toggle("active",activeListingTab === "no-images");
 }
-imageListingsTab?.addEventListener("click",()=>{activeListingTab="images";updateListingTabs();});
-noImageListingsTab?.addEventListener("click",()=>{activeListingTab="no-images";updateListingTabs();});
+imageListingsTab?.addEventListener("click",()=>{activeListingTab="images";currentAdsPage=1;render();});
+noImageListingsTab?.addEventListener("click",()=>{activeListingTab="no-images";currentAdsPage=1;render();});
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
 // ISO 3166-1 alpha-2 country to ISO 4217 currency (full country coverage).
@@ -2364,14 +2365,17 @@ function render() {
     : activeSort === "priceAsc" ? priceValue(a)-priceValue(b)
     : activeSort === "priceDesc" ? priceValue(b)-priceValue(a)
     : dateValue(b)-dateValue(a));
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ADS_PER_PAGE));
+  const imageAds = filtered.filter(a => adImageItems(a).length > 0);
+  const noImageAds = filtered.filter(a => adImageItems(a).length === 0);
+  noImageAdsAvailable = noImageAds.length > 0;
+  const tabAds = activeListingTab === "no-images" ? noImageAds : imageAds;
+  const totalPages = Math.max(1, Math.ceil(tabAds.length / ADS_PER_PAGE));
   currentAdsPage = Math.min(Math.max(1, currentAdsPage), totalPages);
   const pageStart = (currentAdsPage - 1) * ADS_PER_PAGE;
-  const pageAds = filtered.slice(pageStart, pageStart + ADS_PER_PAGE);
+  const pageAds = tabAds.slice(pageStart, pageStart + ADS_PER_PAGE);
   list.innerHTML = "";
   noImageList?.replaceChildren();
   if(noImageSection) noImageSection.hidden = true;
-  activeListingTab = "images";
   updateListingTabs();
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
@@ -2428,20 +2432,20 @@ function render() {
       card.appendChild(city);
     }
 
-    (hasImage ? list : noImageList).appendChild(card);
+    (activeListingTab === "images" ? list : noImageList).appendChild(card);
   });
   updateListingTabs();
   if (listingPagination.length) {
     listingPagination.forEach(pagination => {
       pagination.replaceChildren();
-      pagination.hidden = filtered.length <= ADS_PER_PAGE;
-      if (filtered.length > ADS_PER_PAGE) {
+      pagination.hidden = tabAds.length <= ADS_PER_PAGE;
+      if (tabAds.length > ADS_PER_PAGE) {
         const previous = document.createElement("button");
         previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
         previous.disabled = currentAdsPage === 1;
         previous.addEventListener("click", () => { currentAdsPage--; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
         const summary = document.createElement("span"); summary.className = "listing-pagination-status";
-        summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
+        summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + tabAds.length + (activeListingTab === "images" ? " bildannonser" : " annonser utan bild");
         const next = document.createElement("button");
         next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
         next.disabled = currentAdsPage === totalPages;
