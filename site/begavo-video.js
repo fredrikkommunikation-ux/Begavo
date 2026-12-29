@@ -715,6 +715,8 @@
   });
   form.addEventListener("submit",async event=>{
     event.preventDefault();
+    setStatus("Videouppladdning öppnas snart. Automatisk videogranskning måste kopplas in innan videor kan publiceras offentligt.",true);
+    return;
     const client=getClient();
     if(!client){setStatus("Publicering är tillfälligt otillgänglig. Försök igen lite senare.",true);return;}
     const {data:{session}}=await client.auth.getSession();
