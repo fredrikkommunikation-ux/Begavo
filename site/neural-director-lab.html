@@ -33,11 +33,11 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="lead">Skriv, prata eller lägg till bild, video eller ljud. AI-regissören tar hand om resten.</p>
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
-<input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
+<input id="unifiedFiles" type="file" accept="image/*,video/mp4,audio/*" multiple>
 <div class="status" id="unifiedFilesStatus" aria-live="polite">Du kan börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
-<input id="videoFile" type="file" accept="video/*" hidden>
+<input id="videoFile" type="file" accept="video/mp4" hidden>
 <img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:240px;object-fit:contain;border-radius:14px;margin-top:12px">
 <div class="status" id="imageStatus" aria-live="polite" hidden></div>
 <label for="idea">Beskriv filmen – eller lämna tomt om bilden berättar allt</label>
@@ -73,9 +73,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <h2 style="margin-top:0">Videoredigering – direkt på mobilen</h2>
  <p class="hint">Lägg till en MP4-video och valfri musik ovan. Förhandsvisa och välj filmlook. Bildfilmer med musik kan skapas lokalt utan GPU.</p>
  <video id="preview" controls playsinline hidden style="width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px"></video>
- <label for="look" style="margin-top:12px">Filmlook</label>
+ <label for="look" style="margin-top:12px">Effekter och filmlook</label>
  <select id="look" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d">
-  <option value="cinema">Cinema</option><option value="warm">Varm film</option><option value="noir">Svartvit noir</option><option value="neon">Neon</option><option value="vintage">Vintage</option><option value="clean">Naturlig</option>
+  <option value="cinema">Cinema – filmisk kontrast</option><option value="warm">Varm film – gyllene ton</option><option value="noir">Svartvit noir</option><option value="neon">Neon – starka färger</option><option value="vintage">Vintage – analog känsla</option><option value="clean">Naturlig – original</option><option value="vivid">Vivid – extra färg</option><option value="soft">Soft – mjukt ljus</option><option value="dramatic">Dramatic – djup kontrast</option><option value="cool">Cool – kall blå ton</option><option value="fade">Fade – matt filmlook</option>
  </select>
  <label for="musicVolume" style="margin-top:12px">Musikvolym</label>
  <input id="musicVolume" type="range" min="0" max="100" value="65" style="width:100%">
@@ -531,7 +531,12 @@ const looks={
  noir:{filter:'grayscale(1) contrast(1.45) brightness(.94)',bars:true},
  neon:{filter:'contrast(1.25) saturate(1.8) hue-rotate(12deg) brightness(1.03)',bars:false},
  vintage:{filter:'sepia(.32) contrast(.92) saturate(.82) brightness(1.04)',bars:false},
- clean:{filter:'none',bars:false}
+ clean:{filter:'none',bars:false},
+ vivid:{filter:'saturate(1.65) contrast(1.12)',bars:false},
+ soft:{filter:'brightness(1.08) saturate(.9) contrast(.92)',bars:false},
+ dramatic:{filter:'contrast(1.5) saturate(1.12) brightness(.88)',bars:true},
+ cool:{filter:'saturate(1.12) hue-rotate(12deg) contrast(1.08)',bars:false},
+ fade:{filter:'contrast(.88) saturate(.78) brightness(1.08)',bars:false}
 };
 function applyLook(){
  const video=$('preview'),look=looks[$('look').value]||looks.cinema;
@@ -609,8 +614,11 @@ $('renderLocal').addEventListener('click',async()=>{
 $('videoFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];const video=$('preview');
  if(video.dataset.url)URL.revokeObjectURL(video.dataset.url);
- if(!file){video.hidden=true;return;}
- const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.hidden=false;status.textContent='Videon visas lokalt. Välj filmlook och exportera när du är nöjd.';$('renderStatus').textContent='Video redo. Filmlooken och eventuell musik läggs på vid export.';
+ if(!file){video.pause();video.removeAttribute('src');video.load();video.hidden=true;$('renderStatus').textContent='Lägg till en MP4-video ovan för att börja redigera.';return;}
+ if(file.type!=='video/mp4'){video.hidden=true;$('renderStatus').textContent='Välj en MP4-video. Andra videoformat stöds inte av den automatiska videokontrollen ännu.';return;}
+ const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.preload='metadata';video.hidden=false;video.load();
+ video.onloadedmetadata=()=>{status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';$('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';};
+ video.onerror=()=>{$('renderStatus').textContent='Videon kunde inte visas. Prova att spara/exportera den som MP4 (H.264) och ladda upp igen.';};
 });
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastPlan);status.textContent='Filmplanen kopierades.';}catch(e){status.textContent='Kopiering stöds inte här. Markera och kopiera texten manuellt.';}});
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
