@@ -1254,6 +1254,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listing-pagination" id="listingPagination" aria-label="Sidnavigering för annonser" hidden></div>
 <div class="listings" id="listings"><div class="empty">Laddar annonser…</div></div>
+<div id="noImageListingsSection" class="no-image-listings-section" hidden><div class="section-title">Annonser utan bild</div><div class="listings no-image-listings" id="noImageListings"></div></div>
 <div class="listing-pagination" id="listingPaginationBottom" aria-label="Sidnavigering för annonser, längst ned" hidden></div>
 
 <style id="begavo-video-styles">
@@ -1657,6 +1658,8 @@ const listingPagination = Array.from(document.querySelectorAll(".listing-paginat
 const inboxButton = document.getElementById("inboxButton");
 const adminButton = document.getElementById("adminToolsButton");
 const list = document.getElementById("listings");
+const noImageSection = document.getElementById("noImageListingsSection");
+const noImageList = document.getElementById("noImageListings");
 const statusEl = document.getElementById("status");
 function first(obj, keys) { for (const k of keys) if (obj[k] !== undefined && obj[k] !== null && String(obj[k]).trim() !== "") return obj[k]; return ""; }
 // ISO 3166-1 alpha-2 country to ISO 4217 currency (full country coverage).
@@ -2065,6 +2068,10 @@ function addAdImage(card, ad) {
     gallery.remove();
     card.classList.remove("ad-has-image");
     card.classList.add("ad-no-image");
+    if(card.parentElement===list && noImageList){
+      noImageList.appendChild(card);
+      if(noImageSection) noImageSection.hidden=false;
+    }
   };
   gallery.appendChild(img);
   card.appendChild(gallery);
@@ -2345,6 +2352,8 @@ function render() {
   const pageStart = (currentAdsPage - 1) * ADS_PER_PAGE;
   const pageAds = filtered.slice(pageStart, pageStart + ADS_PER_PAGE);
   list.innerHTML = "";
+  noImageList?.replaceChildren();
+  if(noImageSection) noImageSection.hidden = true;
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
     ? 'Sökning på “' + q + '” – ' + filtered.length + (filtered.length === 1 ? ' träff.' : ' träffar.')
@@ -2379,8 +2388,9 @@ function render() {
         event.preventDefault();recordBegavoClick("ad_open",title);openCardDetails();
       }
     });
-    addAdImage(card, a);
-    // Kompakt listkort: bild, kort rubrik och stad. Övrig information visas i detaljvyn.
+    const hasImage = adImageItems(a).length > 0;
+    if(hasImage) addAdImage(card, a);
+    // Huvudflödet innehåller endast annonser med bild. Bildlösa annonser får ett eget flöde nedanför.
     const shortTitle = document.createElement("h3");
     shortTitle.className = "listing-short-title";
     shortTitle.textContent = String(title).trim();
@@ -2399,8 +2409,9 @@ function render() {
       card.appendChild(city);
     }
 
-    list.appendChild(card);
+    (hasImage ? list : noImageList).appendChild(card);
   });
+  if(noImageList?.children.length && noImageSection) noImageSection.hidden = false;
   if (listingPagination.length) {
     listingPagination.forEach(pagination => {
       pagination.replaceChildren();
@@ -5979,38 +5990,13 @@ html body #begavo-video-hub:not(.is-open){display:none!important}
 html body #begavo-video-hub.is-open{display:block!important}
 </style>
 
-<style id="begavo-clean-no-image-listings">
-/* Bildlösa annonser visas som små textkort i samma rutnät – utan tom bildruta. */
-html body main .listings>.ad.ad-no-image{
-  grid-column:auto!important;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:flex-start!important;
-  align-self:start!important;
-  gap:4px!important;
-  min-height:0!important;
-  height:auto!important;
-  padding:8px 10px!important;
-  border:1px solid rgba(169,182,200,.18)!important;
-  border-radius:9px!important;
-  background:rgba(18,29,48,.42)!important;
-  box-shadow:none!important;
-}
-html body main .listings>.ad.ad-no-image .listing-short-title{
-  flex:0 1 auto!important;
-  min-width:0!important;
-  margin:0!important;
-  -webkit-line-clamp:2!important;
-  font-size:12px!important;
-  line-height:1.35!important;
-}
-html body main .listings>.ad.ad-no-image .listing-price,
-html body main .listings>.ad.ad-no-image .listing-city{
-  flex:0 1 auto!important;
-  margin:0!important;
-  white-space:normal!important;
-  font-size:11px!important;
-}
+<style id="begavo-separated-no-image-listings">
+/* Bildlösa annonser hålls i ett separat, tydligt flöde under bildannonserna. */
+html body main .no-image-listings-section{margin:26px 0 12px;padding-top:14px;border-top:1px solid rgba(169,182,200,.22)}
+html body main .no-image-listings-section[hidden]{display:none!important}
+html body main .no-image-listings-section>.section-title{margin:0 0 12px;font-size:17px}
+html body main .no-image-listings{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:12px}
+html body main .no-image-listings>.ad.ad-no-image{min-width:0;min-height:0;padding:12px;align-self:start}
 </style>
 </body>
 </html>
