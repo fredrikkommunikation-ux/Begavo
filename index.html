@@ -183,6 +183,7 @@ footer{border-top:1px solid var(--line);padding:22px 16px;color:var(--muted);tex
 }
 
 
+.no-image-listing-switch{display:block;width:100%;max-width:100%;margin:16px 0 8px;padding:13px 18px;border-radius:999px;font-weight:700;text-align:center;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
 /* Blocket-inspirerad startsida: annonser tidigt, kompakta kontroller och annonskort */
 .site-header{padding:9px 16px}
 .site-header .brand{min-height:82px}
@@ -2006,6 +2007,7 @@ async function applyListingTranslation(ad,titleNode,descriptionNode,button){
   }
 }
 
+let showingNoImageAds = false;
 function render() {
   updateListingHeading();
   const q = document.getElementById("q").value.toLowerCase().trim();
@@ -2076,10 +2078,13 @@ function render() {
     : activeSort === "priceAsc" ? priceValue(a)-priceValue(b)
     : activeSort === "priceDesc" ? priceValue(b)-priceValue(a)
     : dateValue(b)-dateValue(a));
-  const totalPages = Math.max(1, Math.ceil(filtered.length / ADS_PER_PAGE));
+  const imageAds = filtered.filter(a => adImageItems(a).length > 0);
+  const noImageAds = filtered.filter(a => adImageItems(a).length === 0);
+  const activeAds = showingNoImageAds ? noImageAds : imageAds;
+  const totalPages = Math.max(1, Math.ceil(activeAds.length / ADS_PER_PAGE));
   currentAdsPage = Math.min(Math.max(1, currentAdsPage), totalPages);
   const pageStart = (currentAdsPage - 1) * ADS_PER_PAGE;
-  const pageAds = filtered.slice(pageStart, pageStart + ADS_PER_PAGE);
+  const pageAds = activeAds.slice(pageStart, pageStart + ADS_PER_PAGE);
   list.innerHTML = "";
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
@@ -2173,17 +2178,33 @@ function render() {
     card.appendChild(actions);
     list.appendChild(card);
   });
+  if (!showingNoImageAds && noImageAds.length) {
+    const switcher = document.createElement("button");
+    switcher.type = "button";
+    switcher.className = "secondary no-image-listing-switch";
+    switcher.textContent = "Annonser utan bilder · " + noImageAds.length;
+    switcher.setAttribute("aria-label", "Visa " + noImageAds.length + " annonser utan bilder");
+    switcher.addEventListener("click", () => { showingNoImageAds = true; currentAdsPage = 1; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
+    list.appendChild(switcher);
+  } else if (showingNoImageAds && imageAds.length) {
+    const switcher = document.createElement("button");
+    switcher.type = "button";
+    switcher.className = "secondary no-image-listing-switch";
+    switcher.textContent = "← Tillbaka till annonser med bilder";
+    switcher.addEventListener("click", () => { showingNoImageAds = false; currentAdsPage = 1; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
+    list.appendChild(switcher);
+  }
   if (listingPagination.length) {
     listingPagination.forEach(pagination => {
       pagination.replaceChildren();
-      pagination.hidden = filtered.length <= ADS_PER_PAGE;
-      if (filtered.length > ADS_PER_PAGE) {
+      pagination.hidden = activeAds.length <= ADS_PER_PAGE;
+      if (activeAds.length > ADS_PER_PAGE) {
         const previous = document.createElement("button");
         previous.type = "button"; previous.className = "secondary"; previous.textContent = "Föregående";
         previous.disabled = currentAdsPage === 1;
         previous.addEventListener("click", () => { currentAdsPage--; render(); document.getElementById("listingHeading")?.scrollIntoView({behavior:"smooth",block:"start"}); });
         const summary = document.createElement("span"); summary.className = "listing-pagination-status";
-        summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + filtered.length + " annonser";
+        summary.textContent = "Sida " + currentAdsPage + " av " + totalPages + " · " + activeAds.length + " annonser";
         const next = document.createElement("button");
         next.type = "button"; next.className = "secondary"; next.textContent = "Nästa";
         next.disabled = currentAdsPage === totalPages;
