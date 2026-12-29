@@ -5971,5 +5971,10 @@ document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
   hub?.scrollIntoView({behavior:"smooth",block:"start"});
 });
 </script>
+<style id="begavo-video-visibility-final">
+/* Keep the video hub out of the listings until a video action is selected. */
+html body #begavo-video-hub:not(.is-open){display:none!important}
+html body #begavo-video-hub.is-open{display:block!important}
+</style>
 </body>
 </html>
