@@ -103,10 +103,65 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  </div>
 </section>
 
+<section class="panel" id="studioAccount" aria-labelledby="studioAccountTitle">
+ <h2 id="studioAccountTitle" style="margin-top:0">BEGAVO-konto</h2>
+ <p class="hint">Logga in med ditt befintliga BEGAVO-konto för att ansluta studion.</p>
+ <form id="studioLoginForm" autocomplete="on">
+  <label for="studioEmail">E-post</label>
+  <input id="studioEmail" type="email" autocomplete="username" required style="width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px">
+  <label for="studioPassword" style="margin-top:10px">Lösenord</label>
+  <input id="studioPassword" type="password" autocomplete="current-password" required style="width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px">
+  <div class="actions"><button id="studioLoginButton" class="primary" type="submit">Logga in</button><button id="studioLogoutButton" type="button" hidden>Logga ut</button></div>
+ </form>
+ <div class="status" id="studioAuthStatus" aria-live="polite">Ansluter till BEGAVO:s konto…</div>
+</section>
 <footer>BEGAVO Neural Director · Kreativ studio · Lokal videoredigering</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
+
+const STUDIO_SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
+const STUDIO_SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
+const studioAuthClient=window.supabase?.createClient(STUDIO_SUPABASE_URL,STUDIO_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const studioLoginForm=document.getElementById("studioLoginForm");
+const studioLoginButton=document.getElementById("studioLoginButton");
+const studioLogoutButton=document.getElementById("studioLogoutButton");
+const studioAuthStatus=document.getElementById("studioAuthStatus");
+function updateStudioAuth(session){
+ const signedIn=!!session?.user;
+ studioAuthStatus.textContent=signedIn?"Inloggad med BEGAVO-kontot: "+(session.user.email||""):"Logga in med ditt befintliga BEGAVO-konto.";
+ document.getElementById("studioEmail").hidden=signedIn;
+ document.getElementById("studioPassword").hidden=signedIn;
+ studioLoginButton.hidden=signedIn;
+ studioLogoutButton.hidden=!signedIn;
+}
+if(!studioAuthClient){
+ studioAuthStatus.textContent="BEGAVO:s inloggning kunde inte laddas. Kontrollera internetanslutningen.";
+ studioLoginButton.disabled=true;
+}else{
+ studioAuthClient.auth.getSession().then(({data,error})=>{
+  if(error)studioAuthStatus.textContent="Kontostatus kunde inte läsas: "+error.message;
+  updateStudioAuth(data?.session||null);
+ }).catch(()=>{studioAuthStatus.textContent="Kontostatus kunde inte läsas just nu.";});
+ studioAuthClient.auth.onAuthStateChange((_event,session)=>updateStudioAuth(session));
+}
+studioLoginForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!studioAuthClient)return;
+ studioLoginButton.disabled=true;studioAuthStatus.textContent="Loggar in…";
+ const {error}=await studioAuthClient.auth.signInWithPassword({email:document.getElementById("studioEmail").value.trim(),password:document.getElementById("studioPassword").value});
+ if(error){studioAuthStatus.textContent=error.message;studioLoginButton.disabled=false;return;}
+ document.getElementById("studioPassword").value="";
+ studioLoginButton.disabled=false;
+});
+studioLogoutButton.addEventListener("click",async()=>{
+ if(!studioAuthClient)return;
+ studioLogoutButton.disabled=true;
+ const {error}=await studioAuthClient.auth.signOut();
+ studioLogoutButton.disabled=false;
+ if(error)studioAuthStatus.textContent="Utloggningen misslyckades: "+error.message;
+});
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
