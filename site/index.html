@@ -2048,23 +2048,25 @@ function createImageLikeControl(ad,item){
 }
 function addAdImage(card, ad) {
   const items = adImageItems(ad);
+  if (!items.length) {
+    card.classList.add("ad-no-image");
+    return;
+  }
+  card.classList.add("ad-has-image");
   const gallery = document.createElement("div");
   gallery.className = "ad-gallery";
-  if (items.length) {
-    const img = document.createElement("img");
-    img.className = "ad-image";
-    img.src = items[0].url;
-    img.alt = "Öppna annonsen";
-    img.loading = "lazy";
-    img.referrerPolicy = "no-referrer";
-    img.onerror = () => { img.remove(); };
-    gallery.appendChild(img);
-  } else {
-    const placeholder = document.createElement("div");
-    placeholder.className = "ad-image ad-image-placeholder";
-    placeholder.setAttribute("aria-label", "Annons utan bild");
-    gallery.appendChild(placeholder);
-  }
+  const img = document.createElement("img");
+  img.className = "ad-image";
+  img.src = items[0].url;
+  img.alt = "Öppna annonsen";
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.onerror = () => {
+    gallery.remove();
+    card.classList.remove("ad-has-image");
+    card.classList.add("ad-no-image");
+  };
+  gallery.appendChild(img);
   card.appendChild(gallery);
 }
 const authModal = document.getElementById("authModal");
@@ -5975,6 +5977,37 @@ document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
 /* Keep the video hub out of the listings until a video action is selected. */
 html body #begavo-video-hub:not(.is-open){display:none!important}
 html body #begavo-video-hub.is-open{display:block!important}
+</style>
+
+<style id="begavo-clean-no-image-listings">
+/* Bildlösa annonser får ett diskret textkort i samma flöde – utan tom bildruta. */
+html body main .listings>.ad.ad-no-image{
+  grid-column:1/-1!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  flex-wrap:wrap!important;
+  gap:5px 12px!important;
+  min-height:0!important;
+  padding:10px 13px!important;
+  border:1px solid rgba(169,182,200,.22)!important;
+  border-radius:10px!important;
+  background:rgba(18,29,48,.58)!important;
+  box-shadow:none!important;
+}
+html body main .listings>.ad.ad-no-image .listing-short-title{
+  flex:1 1 180px!important;
+  min-width:0!important;
+  margin:0!important;
+  -webkit-line-clamp:2!important;
+  font-size:13px!important;
+}
+html body main .listings>.ad.ad-no-image .listing-price,
+html body main .listings>.ad.ad-no-image .listing-city{
+  flex:0 1 auto!important;
+  margin:0!important;
+  white-space:normal!important;
+}
 </style>
 </body>
 </html>
