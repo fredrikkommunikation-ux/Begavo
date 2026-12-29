@@ -144,7 +144,18 @@ $('unifiedFiles').addEventListener('change',()=>{
  if(video){
   const preview=$('preview');
   if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.hidden=false;
+  if(video.type!=='video/mp4'){
+   setHiddenFileInput('videoFile',null);preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+   $('unifiedFilesStatus').textContent='Videon behöver vara MP4 (H.264) för att kunna förhandsvisas och granskas. Välj en MP4-fil.';
+   $('renderStatus').textContent='Välj en MP4-video (H.264).';
+  }else{
+   const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.preload='metadata';preview.hidden=false;preview.load();
+   preview.onloadedmetadata=()=>{$('renderStatus').textContent='Video redo ('+Math.round(preview.duration)+' sekunder). Välj effekt och förhandsvisa.';};
+   preview.onerror=()=>{$('renderStatus').textContent='Videon kunde inte avkodas i webbläsaren. Prova MP4 med H.264-video och AAC-ljud.';};
+  }
+ }else{
+  const preview=$('preview');preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+  if(preview.dataset.url){URL.revokeObjectURL(preview.dataset.url);delete preview.dataset.url;}
  }
 });
 
