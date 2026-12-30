@@ -257,6 +257,7 @@ def moderate_uploaded_video(
         if not capture.isOpened():
             raise HTTPException(422, "Video could not be decoded")
         scanned = 0
+        batch = []
         try:
             while True:
                 ok, frame = capture.read()
@@ -265,19 +266,32 @@ def moderate_uploaded_video(
                 rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
                 buffer = BytesIO()
                 Image.fromarray(rgb).save(buffer, format="JPEG", quality=82, optimize=True)
-                frame_data_url = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+                batch.append("data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii"))
+                if scanned + len(batch) > 1800:
+                    raise HTTPException(413, "Video exceeds the supported 60-second frame limit")
+                if len(batch) == 8:
+                    response = requests.post(
+                        MODERATION_URL,
+                        json={"kind": "image", "imageDataUrls": batch},
+                        timeout=120,
+                    )
+                    response.raise_for_status()
+                    verdict = response.json()
+                    if verdict.get("approved") is not True or verdict.get("coverage") != "all_images" or verdict.get("scannedFrames") != len(batch):
+                        raise HTTPException(422, f"Frames {scanned + 1}-{scanned + len(batch)} were not all approved")
+                    scanned += len(batch)
+                    batch = []
+            if batch:
                 response = requests.post(
                     MODERATION_URL,
-                    json={"kind": "image", "imageDataUrl": frame_data_url},
-                    timeout=45,
+                    json={"kind": "image", "imageDataUrls": batch},
+                    timeout=120,
                 )
                 response.raise_for_status()
                 verdict = response.json()
-                if verdict.get("approved") is not True or verdict.get("scannedFrames") != 1:
-                    raise HTTPException(422, f"Frame {scanned + 1} was not approved")
-                scanned += 1
-                if scanned > 1800:
-                    raise HTTPException(413, "Video exceeds the supported 60-second frame limit")
+                if verdict.get("approved") is not True or verdict.get("coverage") != "all_images" or verdict.get("scannedFrames") != len(batch):
+                    raise HTTPException(422, f"Frames {scanned + 1}-{scanned + len(batch)} were not all approved")
+                scanned += len(batch)
         finally:
             capture.release()
 
