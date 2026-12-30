@@ -563,7 +563,7 @@ $('renderLocal').addEventListener('click',async()=>{
  const video=$('preview'),canvas=$('renderCanvas'),button=$('renderLocal'),look=looks[$('look').value]||looks.cinema;
  const statusEl=$('renderStatus'),download=$('downloadRender');
  if(!video.src||!video.videoWidth){statusEl.textContent='Lägg till en MP4-video först.';return;}
- if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova Chrome på Android.';return;}
+ if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova en uppdaterad Safari eller Chrome.';return;}
  if(isBlocked(idea.value)){warning.style.display='block';statusEl.textContent='Renderingen stoppades av BEGAVO:s innehållskontroll.';return;}
  const selectedMusic=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  let audioContext=null,musicElement=null,musicUrl=null,musicSource=null,musicGain=null,musicDestination=null;
@@ -598,8 +598,8 @@ $('renderLocal').addEventListener('click',async()=>{
  try{sourceStream=video.captureStream?video.captureStream():null;}catch(e){}
  if(sourceStream){sourceStream.getAudioTracks().forEach(track=>stream.addTrack(track));}
  if(musicDestination){musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));}
- const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
- if(!mime){button.disabled=false;cleanupMusic();statusEl.textContent='Webbläsaren stöder inte WebM-export.';return;}
+ const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime){button.disabled=false;cleanupMusic();statusEl.textContent='Webbläsaren stöder varken MP4- eller WebM-export.';return;}
  const chunks=[];let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});}
  catch(e){button.disabled=false;cleanupMusic();statusEl.textContent='Kunde inte starta videorenderingen på den här enheten.';return;}
@@ -618,7 +618,7 @@ $('renderLocal').addEventListener('click',async()=>{
   cleanupMusic();
   const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob);
   if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
-  download.href=url;download.dataset.url=url;download.hidden=false;
+  download.href=url;download.dataset.url=url;download.download='begavo-video.'+(blob.type==='video/mp4'?'mp4':'webm');download.hidden=false;
   statusEl.textContent='Klart! Din video har renderats på mobilen'+(selectedMusic?' med musikspåret.':'.')+' Tryck på Ladda ner färdig video.';
   button.disabled=false;video.pause();video.currentTime=0;
  };
