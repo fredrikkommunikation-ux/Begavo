@@ -219,7 +219,7 @@ async function moderateVideoFile(file,onProgress=()=>{}){
    video.src=url;video.load();
   });
   if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error('Videons längd kunde inte läsas.');
-  if(video.duration>10)throw new Error('För den automatiska kostnadsfria bildrutekontrollen är maxlängden 10 sekunder.');
+  if(video.duration>30)throw new Error('Klippet får vara högst 30 sekunder. Korta ned videon och försök igen.');
   if(!video.videoWidth||!video.videoHeight)throw new Error('Videons bildstorlek kunde inte läsas.');
   if(typeof video.requestVideoFrameCallback!=='function'||typeof video.getVideoPlaybackQuality!=='function')
    throw new Error('Webbläsaren kan inte verifiera varje bildruta. Använd senaste Chrome på Android.');
@@ -250,7 +250,7 @@ async function moderateVideoFile(file,onProgress=()=>{}){
      lastPresented=metadata.presentedFrames;
      ctx.drawImage(video,0,0,canvas.width,canvas.height);
      batch.push(canvas.toDataURL('image/jpeg',0.58));frames++;
-     if(frames>300)throw new Error('Videon innehåller fler än 300 bildrutor. Korta ned videon och försök igen.');
+     if(frames>1200)throw new Error('Klippet innehåller fler än 1 200 bildrutor. Exporten stoppas för säkerhets skull.');
      if(batch.length===8){
       video.pause();await sendBatch();
       if(!video.ended){await video.play();video.requestVideoFrameCallback(onFrame);}
