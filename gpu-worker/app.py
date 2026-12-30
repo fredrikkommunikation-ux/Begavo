@@ -256,6 +256,10 @@ def moderate_uploaded_video(
         capture = cv2.VideoCapture(str(temp_path))
         if not capture.isOpened():
             raise HTTPException(422, "Video could not be decoded")
+        reported_frames = int(round(capture.get(cv2.CAP_PROP_FRAME_COUNT)))
+        if reported_frames > 1800:
+            capture.release()
+            raise HTTPException(413, "Video exceeds the supported 60-second frame limit")
         scanned = 0
         batch = []
         try:
@@ -297,6 +301,8 @@ def moderate_uploaded_video(
 
         if scanned < 1:
             raise HTTPException(422, "No video frames could be decoded")
+        if reported_frames > 0 and scanned != reported_frames:
+            raise HTTPException(422, f"Video decode incomplete: expected {reported_frames} frames, checked {scanned}")
         return {
             "status": "success",
             "summary": {"action": "accept"},
