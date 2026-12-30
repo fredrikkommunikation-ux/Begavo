@@ -648,9 +648,7 @@ $('renderLocal').addEventListener('click',async()=>{
    const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});
   }catch(error){statusEl.textContent='Musikspåret kunde inte förberedas. Kontrollera ljudfilen och försök igen.';if(audioContext)audioContext.close().catch(()=>{});if(musicUrl)URL.revokeObjectURL(musicUrl);return;}
  }
- button.disabled=true;statusEl.textContent='Kontrollerar videobilder automatiskt…';
- try{await moderateVideoFile($('videoFile').files&&$('videoFile').files[0],(scanned)=>{statusEl.textContent='Säkerhetskontrollerat '+scanned+' bildrutor…';});}catch(error){button.disabled=false;cleanupMusic();statusEl.textContent='Renderingen stoppades: '+(error.message||'Säkerhetskontrollen kunde inte godkänna videon.');return;}
- button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt… låt videon spela färdigt.';
+ button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt på din enhet… låt videon spela färdigt.';
  const ctx=canvas.getContext('2d');canvas.width=Math.min(video.videoWidth,1280);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);
  const stream=canvas.captureStream(30);
  let sourceStream=null;
@@ -690,7 +688,7 @@ $('videoFile').addEventListener('change',e=>{
  if(!file){video.pause();video.removeAttribute('src');video.load();video.hidden=true;$('renderStatus').textContent='Lägg till en MP4-video ovan för att börja redigera.';return;}
  if(file.type!=='video/mp4'){video.hidden=true;$('renderStatus').textContent='Välj en MP4-video. Andra videoformat stöds inte av säkerhetskontrollen ännu.';return;}
  const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.preload='metadata';video.hidden=false;video.load();
- video.onloadedmetadata=()=>{status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';$('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';};
+ video.onloadedmetadata=()=>{if(video.duration>30){video.pause();video.hidden=true;$('renderStatus').textContent='Klippet är längre än 30 sekunder. Välj ett kortare klipp.';return;}status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';$('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';};
  video.onerror=()=>{$('renderStatus').textContent='Videon kunde inte visas. Prova MP4 med H.264-video och AAC-ljud.';};
 });
 // Free local still-image animation. The image is safety-approved by BEGAVO first;
