@@ -11,6 +11,12 @@
   }
   const feed = section.querySelector("[data-video-feed]");
   const editor = section.querySelector("[data-video-editor]");
+  if(!document.getElementById("begavo-studio-modal-style")){
+    const modalStyle=document.createElement("style");modalStyle.id="begavo-studio-modal-style";
+    modalStyle.textContent=`body.begavo-studio-open{overflow:hidden!important}#begavo-video-editor.is-modal{display:block!important;position:fixed!important;inset:10px!important;z-index:10050!important;width:auto!important;max-width:760px!important;margin:0 auto!important;padding:18px!important;overflow-y:auto!important;overscroll-behavior:contain!important;background:linear-gradient(155deg,#17263b,#0b121d)!important;border:1px solid rgba(217,179,107,.65)!important;border-radius:18px!important;box-shadow:0 24px 90px rgba(0,0,0,.75)!important}#begavo-video-editor.is-modal[hidden]{display:none!important}@media(max-width:600px){#begavo-video-editor.is-modal{inset:6px!important;padding:14px!important;border-radius:14px!important}}`;
+    document.head.appendChild(modalStyle);
+  }
+
   const openBtn = section.querySelector("[data-open-editor]");
   const closeBtn = section.querySelector("[data-close-editor]");
   const form = section.querySelector("form");
@@ -78,7 +84,7 @@
     studioStages.forEach(stage=>{stage.hidden=stage.dataset.studioStage!==name;});
     if(typeof enableSaveVideo==="function")enableSaveVideo();
     if(saveOriginalButton){saveOriginalButton.hidden=!selectedFile||name!=="capture";saveOriginalButton.disabled=!selectedFile;}
-    editor.scrollIntoView({behavior:"smooth",block:"start"});
+
   }
   async function saveFinalDraft(){
     if(!selectedFile)return false;
@@ -184,12 +190,14 @@
   openBtn.addEventListener("click",async()=>{
     await updateAuth();
     editor.hidden=false;
+    editor.classList.add("is-modal");
+    document.body.classList.add("begavo-studio-open");
     const client=getClient();
     const {data:{session}}=client?await client.auth.getSession():{data:{session:null}};
     setStatus(session?"Välj en video från mobilen eller spela in direkt.":"Du kan öppna och redigera här. Logga in eller skapa konto när du vill publicera videon.",!session);
-    editor.scrollIntoView({behavior:"smooth",block:"start"});
+    editor.scrollTop=0;
   });
-  closeBtn.addEventListener("click",()=>{editor.hidden=true;stopBeat();preview.pause();closeCamera();});
+  closeBtn.addEventListener("click",()=>{editor.hidden=true;editor.classList.remove("is-modal");document.body.classList.remove("begavo-studio-open");stopBeat();preview.pause();closeCamera();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
