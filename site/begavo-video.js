@@ -730,7 +730,7 @@
     if(!session){
       setStatus("Förbereder kostnadsfri gästpublicering…");
       const guest=await client.auth.signInAnonymously();
-      if(guest.error||!guest.data?.session)throw new Error(guest.error?.message||"Gästpublicering kunde inte startas. Försök igen.");
+      if(guest.error||!guest.data?.session){const code=guest.error?.code||guest.error?.message||"";throw new Error(/anonymous.*disabled|anonymous_provider_disabled/i.test(code)?"Gästpublicering behöver aktiveras i BEGAVO:s Supabase Auth-inställningar. Besökaren ska inte behöva logga in.":(guest.error?.message||"Gästpublicering kunde inte startas. Försök igen."));}
       session=guest.data.session;
     }
     if(!selectedFile){setStatus("Välj en video först.",true);return;}
