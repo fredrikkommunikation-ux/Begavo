@@ -715,8 +715,6 @@
   });
   form.addEventListener("submit",async event=>{
     event.preventDefault();
-    setStatus("Videouppladdning öppnas snart. Automatisk videogranskning måste kopplas in innan videor kan publiceras offentligt.",true);
-    return;
     const client=getClient();
     if(!client){setStatus("Publicering är tillfälligt otillgänglig. Försök igen lite senare.",true);return;}
     const {data:{session}}=await client.auth.getSession();
@@ -725,6 +723,7 @@
     if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas. Välj filen igen.",true);return;}
     if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
     if(!form.querySelector("#begavoRights").checked){setStatus("Bekräfta att du har rätt att publicera videon och ljudet.",true);return;}
+    if(selectedFile.type!=="video/mp4"){setStatus("För publicering krävs MP4 så att hela videon kan säkerhetskontrolleras. Exportera som MP4 och försök igen.",true);return;}
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
@@ -733,7 +732,17 @@
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;setStatus("Laddar upp videon…");
-    const ext=selectedFile.type==="video/webm"?"webm":"mp4";
+    setStatus("Säkerhetskontrollerar hela videon bildruta för bildruta…");
+      const moderationForm=new FormData();
+      moderationForm.append("video",selectedFile,selectedFile.name||"begavo-video.mp4");
+      moderationForm.append("workflow","strict");
+      const moderationResponse=await fetch("/api/neural-director/moderate-video",{method:"POST",body:moderationForm,cache:"no-store"});
+      const moderationResult=await moderationResponse.json().catch(()=>null);
+      if(!moderationResponse.ok||moderationResult?.approved!==true||moderationResult?.coverage!=="all_frames"||!(Number(moderationResult?.scannedFrames)>0)){
+        throw new Error(moderationResult?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
+      }
+      setStatus("Videon är godkänd. Laddar upp och publicerar…");
+      const ext=selectedFile.type==="video/webm"?"webm":"mp4";
     const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
     try{
       const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
