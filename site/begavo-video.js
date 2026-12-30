@@ -19,6 +19,7 @@
 
   const openBtn = section.querySelector("[data-open-editor]");
   const closeBtn = section.querySelector("[data-close-editor]");
+  if(closeBtn){closeBtn.textContent="← Tillbaka";closeBtn.setAttribute("aria-label","Tillbaka till BEGAVO Video");}
   const form = section.querySelector("form");
   const fileInput = section.querySelector("#begavoVideoFile");
   const preview = section.querySelector("#begavoVideoPreview");
@@ -183,9 +184,9 @@
     const {data:{session}}=await client.auth.getSession();
     // Let visitors open the studio; authentication is required only when publishing.
     openBtn.disabled=false;
-    loginHint.hidden=!!session;
+    loginHint.hidden=true;
     const seller=document.querySelector(".seller-start");
-    if(seller) seller.hidden=!session;
+    if(seller) seller.hidden=!session||!!session.user?.is_anonymous;
   }
   openBtn.addEventListener("click",async()=>{
     await updateAuth();
@@ -194,10 +195,10 @@
     document.body.classList.add("begavo-studio-open");
     const client=getClient();
     const {data:{session}}=client?await client.auth.getSession():{data:{session:null}};
-    setStatus(session?"Välj en video från mobilen eller spela in direkt.":"Du kan öppna och redigera här. Logga in eller skapa konto när du vill publicera videon.",!session);
+    setStatus("Välj en video från mobilen eller spela in direkt. Du kan publicera utan att logga in.");
     editor.scrollTop=0;
   });
-  closeBtn.addEventListener("click",()=>{editor.hidden=true;editor.classList.remove("is-modal");document.body.classList.remove("begavo-studio-open");stopBeat();preview.pause();closeCamera();});
+  closeBtn.addEventListener("click",async()=>{await saveDraft();editor.hidden=true;editor.classList.remove("is-modal");document.body.classList.remove("begavo-studio-open");stopBeat();preview.pause();closeCamera();});
   fileInput.addEventListener("change",async()=>{
     selectedFile=fileInput.files?.[0]||null;
     if(saveOriginalButton){saveOriginalButton.hidden=true;saveOriginalButton.disabled=true;}
@@ -725,8 +726,13 @@
     event.preventDefault();
     const client=getClient();
     if(!client){setStatus("Publicering är tillfälligt otillgänglig. Försök igen lite senare.",true);return;}
-    const {data:{session}}=await client.auth.getSession();
-    if(!session){setStatus("Du behöver logga in först.",true);return;}
+    let {data:{session}}=await client.auth.getSession();
+    if(!session){
+      setStatus("Förbereder kostnadsfri gästpublicering…");
+      const guest=await client.auth.signInAnonymously();
+      if(guest.error||!guest.data?.session)throw new Error(guest.error?.message||"Gästpublicering kunde inte startas. Försök igen.");
+      session=guest.data.session;
+    }
     if(!selectedFile){setStatus("Välj en video först.",true);return;}
     if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas. Välj filen igen.",true);return;}
     if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
