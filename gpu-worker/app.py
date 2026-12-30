@@ -9,8 +9,11 @@ from pathlib import Path
 from typing import Any
 
 import requests
-import torch
-from fastapi import FastAPI, File, Header, HTTPException, UploadFile
+try:
+    import torch
+except ImportError:  # CPU-only video moderation hosts do not need the GPU runtime.
+    torch = None
+from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -77,7 +80,7 @@ def get_pipeline():
     global pipeline
     if pipeline is not None:
         return pipeline
-    if not torch.cuda.is_available():
+    if torch is None or not torch.cuda.is_available():
         raise RuntimeError("No CUDA GPU is available")
     from diffsynth.pipelines.wan_video import WanVideoPipeline, ModelConfig
     os.environ["MODELSCOPE_CACHE"] = MODEL_CACHE
@@ -208,8 +211,8 @@ def health():
     return {
         "ok": True,
         "engine": "Wan 2.2 TI2V-5B",
-        "gpu": torch.cuda.get_device_name(0) if torch.cuda.is_available() else None,
-        "cuda": torch.cuda.is_available(),
+        "gpu": torch.cuda.get_device_name(0) if torch is not None and torch.cuda.is_available() else None,
+        "cuda": bool(torch is not None and torch.cuda.is_available()),
         "modelLoaded": pipeline is not None,
         "moderationConfigured": bool(MODERATION_URL),
         "freeOnly": True,
@@ -218,7 +221,7 @@ def health():
 @app.post("/v1/video")
 def moderate_uploaded_video(
     video: UploadFile = File(...),
-    workflow: str = "strict",
+    workflow: str = Form(default="strict"),
     authorization: str | None = Header(default=None),
 ):
     """Moderate every decoded frame; fail closed on any gap or rejection."""
@@ -300,7 +303,7 @@ def moderate_uploaded_video(
 def create_job(body: JobRequest, authorization: str | None = Header(default=None)):
     auth(authorization)
     cleanup_jobs()
-    if not torch.cuda.is_available():
+    if torch is None or not torch.cuda.is_available():
         raise HTTPException(503, "No CUDA GPU is available")
     if not MODERATION_URL:
         raise HTTPException(503, "BEGAVO frame moderation is not configured")
