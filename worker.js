@@ -146,6 +146,7 @@ export default {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({
         moderationConfigured: Boolean(env.OPENAI_API_KEY),
+        videoModerationConfigured: Boolean(env.MODERATION_API_URL && env.MODERATION_API_KEY),
         directorConfigured: Boolean(env.GROQ_API_KEY),
         videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
         ready: Boolean(env.OPENAI_API_KEY && env.GROQ_API_KEY),
