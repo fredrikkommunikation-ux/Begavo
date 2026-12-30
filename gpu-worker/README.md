@@ -4,6 +4,7 @@ This API now runs the same DiffSynth-Studio Wan 2.2 TI2V-5B pipeline used by the
 
 ## What it does
 
+- `POST /v1/video`: accepts an authenticated MP4/WebM upload and checks every decoded frame through BEGAVO moderation; rejects the entire video if any frame is unchecked or rejected. This is the strict adapter expected by the Cloudflare Worker’s `/api/neural-director/moderate-video` route.
 - `POST /v1/jobs`: accepts an authenticated image-to-video job.
 - `GET /v1/jobs/{id}`: reports queued/loading/processing/completed/failed.
 - `GET /v1/jobs/{id}/video`: serves an MP4 only after BEGAVO frame-moderation endpoint has accepted the complete frame set.
@@ -41,9 +42,9 @@ PyTorch must already be installed with a CUDA build compatible with the host. Do
 
 ## Configuration
 
-Set these as environment variables or protected runtime secrets:
+Set these as environment variables or protected runtime secrets. The `/v1/video` moderation endpoint needs only a CPU-capable host, OpenCV, the BEGAVO moderation URL, and a bearer token; it does not need the Wan model or a CUDA GPU. The same app also retains its separate optional GPU generation routes:
 
-- `BEGAVO_GPU_TOKEN`: long random bearer token shared with Cloudflare Worker secret `NEURAL_VIDEO_API_KEY`.
+- `BEGAVO_GPU_TOKEN`: long random bearer token shared with Cloudflare Worker secret `MODERATION_API_KEY` for video moderation (and `NEURAL_VIDEO_API_KEY` only if this host also runs the generation API).
 - `PUBLIC_BASE_URL`: public HTTPS base URL for this worker; used to form the video URL.
 - `MODERATION_API_URL`: exact BEGAVO moderation endpoint URL (`https://begavo.se/api/neural-director/moderate`). `MODERATION_API_KEY` is not required for this route. The Cloudflare Worker also requires `NEURAL_AI_FREE_TIER_CONFIRMED=true` to invoke its AI binding.
 - Optional: `MODELSCOPE_CACHE`, `OUTPUT_DIR`, `MAX_UPLOAD_BYTES`, `JOB_TIMEOUT_SECONDS`, `PORT`.
