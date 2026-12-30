@@ -1,0 +1,28 @@
+name: Validate BEGAVO video moderation adapter
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "gpu-worker/**"
+      - ".github/workflows/validate-video-moderation.yml"
+  pull_request:
+    paths:
+      - "gpu-worker/**"
+      - ".github/workflows/validate-video-moderation.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU moderation dependencies
+        run: python -m pip install --no-cache-dir -r gpu-worker/requirements.txt
+      - name: Compile adapter
+        run: python -m py_compile gpu-worker/app.py
