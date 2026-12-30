@@ -278,7 +278,7 @@ async function makePlan(){
 }
 async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
  if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Prova en uppdaterad Safari eller Chrome.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=frame.imageDataUrl;
  })));
@@ -289,7 +289,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null,musicGain=null;
  if(musicFile){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova Chrome på Android.');
+  if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova en uppdaterad Safari eller Chrome.');
   musicUrl=URL.createObjectURL(musicFile);
   musicElement=new Audio();musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
   musicDestination=audioContext.createMediaStreamDestination();
@@ -299,8 +299,8 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   musicSource.connect(musicGain);musicGain.connect(musicDestination);
   musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }
- const mime=(musicFile?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
- if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
+ const mime=(musicFile?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder varken MP4- eller WebM-export.');}
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});}
  catch(error){stream.getTracks().forEach(track=>track.stop());throw new Error('Mobilens videokodare kunde inte starta. Prova Chrome igen.');}
@@ -429,7 +429,7 @@ async function generateVideo(audioContext=null){
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  if(!imageFiles.length){
   statusEl.textContent='Filmplanen är klar. Lägg till minst en bild för att skapa en lokal bildfilm med kamerarörelse och musik. Ingen GPU används.';
-  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att exportera en färdig WebM-film direkt på mobilen.');
+  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att exportera en färdig MP4- eller WebM-film direkt på mobilen.');
   $('localEditor').scrollIntoView({behavior:'smooth',block:'start'});
   return;
  }
@@ -448,9 +448,9 @@ async function generateVideo(audioContext=null){
   statusEl.textContent='Alla bilder är godkända. Renderar fem scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
   const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
   const url=URL.createObjectURL(blob);
-  output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
+  const extension=blob.type==='video/mp4'?'mp4':'webm';output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.'+extension;download.hidden=false;
   statusEl.textContent='Klart! Din film är skapad lokalt av dina bilder'+(selectedAudio?' med musikspår.':'.')+' Ingen GPU eller betald videogenerering användes.';
-  setCreationProgress(100,'100 % – filmen är klar','Din WebM-film är färdigrenderad och redo att spelas upp eller laddas ner.');
+  setCreationProgress(100,'100 % – filmen är klar','Din video är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){
   const reason=error&&error.message?String(error.message):'Okänt renderingsfel';
