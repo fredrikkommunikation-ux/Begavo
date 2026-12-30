@@ -723,7 +723,7 @@
     if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas. Välj filen igen.",true);return;}
     if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
     if(!form.querySelector("#begavoRights").checked){setStatus("Bekräfta att du har rätt att publicera videon och ljudet.",true);return;}
-    if(selectedFile.type!=="video/mp4"){setStatus("För publicering krävs MP4 så att hela videon kan säkerhetskontrolleras. Exportera som MP4 och försök igen.",true);return;}
+    if(!["video/mp4","video/webm"].includes(selectedFile.type)){setStatus("Videon måste vara MP4 eller WebM för säkerhetskontroll och publicering.",true);return;}
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
@@ -755,7 +755,7 @@
         throw new Error(moderationResult?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
       }
       setStatus("Videon är godkänd. Laddar upp och publicerar…");
-      const ext="mp4";
+      const ext=selectedFile.type==="video/webm"?"webm":"mp4";
       const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
       const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
       if(uploadError)throw uploadError;
