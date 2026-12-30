@@ -10,7 +10,7 @@ from typing import Any
 
 import requests
 import torch
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image
 from pydantic import BaseModel, Field
@@ -214,6 +214,87 @@ def health():
         "moderationConfigured": bool(MODERATION_URL),
         "freeOnly": True,
     }
+
+@app.post("/v1/video")
+def moderate_uploaded_video(
+    video: UploadFile = File(...),
+    workflow: str = "strict",
+    authorization: str | None = Header(default=None),
+):
+    """Moderate every decoded frame; fail closed on any gap or rejection."""
+    auth(authorization)
+    if workflow != "strict":
+        raise HTTPException(400, "Only strict all-frame moderation is supported")
+    if video.content_type not in {"video/mp4", "video/webm"}:
+        raise HTTPException(415, "Only MP4 and WebM are supported")
+    if not MODERATION_URL:
+        raise HTTPException(503, "BEGAVO frame moderation is not configured")
+
+    suffix = ".webm" if video.content_type == "video/webm" else ".mp4"
+    temp_path = None
+    try:
+        import cv2
+        from io import BytesIO
+
+        with tempfile.NamedTemporaryFile(prefix="begavo-review-", suffix=suffix, delete=False) as tmp:
+            temp_path = Path(tmp.name)
+            total = 0
+            while True:
+                chunk = video.file.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > 20 * 1024 * 1024:
+                    raise HTTPException(413, "Video exceeds the 20 MB limit")
+                tmp.write(chunk)
+        if total < 1024:
+            raise HTTPException(400, "Video file is empty or invalid")
+
+        capture = cv2.VideoCapture(str(temp_path))
+        if not capture.isOpened():
+            raise HTTPException(422, "Video could not be decoded")
+        scanned = 0
+        try:
+            while True:
+                ok, frame = capture.read()
+                if not ok:
+                    break
+                rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                buffer = BytesIO()
+                Image.fromarray(rgb).save(buffer, format="JPEG", quality=82, optimize=True)
+                frame_data_url = "data:image/jpeg;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+                response = requests.post(
+                    MODERATION_URL,
+                    json={"kind": "image", "imageDataUrl": frame_data_url},
+                    timeout=45,
+                )
+                response.raise_for_status()
+                verdict = response.json()
+                if verdict.get("approved") is not True or verdict.get("scannedFrames") != 1:
+                    raise HTTPException(422, f"Frame {scanned + 1} was not approved")
+                scanned += 1
+                if scanned > 1800:
+                    raise HTTPException(413, "Video exceeds the supported 60-second frame limit")
+        finally:
+            capture.release()
+
+        if scanned < 1:
+            raise HTTPException(422, "No video frames could be decoded")
+        return {
+            "status": "success",
+            "summary": {"action": "accept"},
+            "unchecked": [],
+            "scannedFrames": scanned,
+        }
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(503, f"Video moderation unavailable; video remains blocked: {str(exc)[:180]}")
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
+        video.file.close()
+
 
 @app.post("/v1/jobs", status_code=202)
 def create_job(body: JobRequest, authorization: str | None = Header(default=None)):
