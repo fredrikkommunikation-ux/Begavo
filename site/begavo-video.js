@@ -726,13 +726,6 @@
     event.preventDefault();
     const client=getClient();
     if(!client){setStatus("Publicering är tillfälligt otillgänglig. Försök igen lite senare.",true);return;}
-    let {data:{session}}=await client.auth.getSession();
-    if(!session){
-      setStatus("Förbereder kostnadsfri gästpublicering…");
-      const guest=await client.auth.signInAnonymously();
-      if(guest.error||!guest.data?.session){const code=guest.error?.code||guest.error?.message||"";throw new Error(/anonymous.*disabled|anonymous_provider_disabled/i.test(code)?"Gästpublicering behöver aktiveras i BEGAVO:s Supabase Auth-inställningar. Besökaren ska inte behöva logga in.":(guest.error?.message||"Gästpublicering kunde inte startas. Försök igen."));}
-      session=guest.data.session;
-    }
     if(!selectedFile){setStatus("Välj en video först.",true);return;}
     if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas. Välj filen igen.",true);return;}
     if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
@@ -747,6 +740,18 @@
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;
     try{
+      let {data:{session}}=await client.auth.getSession();
+      if(!session){
+        setStatus("Förbereder kostnadsfri gästpublicering…");
+        const guest=await client.auth.signInAnonymously();
+        if(guest.error||!guest.data?.session){
+          const code=guest.error?.code||guest.error?.message||"";
+          throw new Error(/anonymous.*disabled|anonymous_provider_disabled/i.test(code)
+            ?"Gästpublicering är inte aktiverad i BEGAVO:s kontoinställningar. Besökaren ska inte behöva logga in."
+            :(guest.error?.message||"Gästpublicering kunde inte startas. Försök igen."));
+        }
+        session=guest.data.session;
+      }
       setStatus("Säkerhetskontrollerar hela videon bildruta för bildruta…");
       const moderationForm=new FormData();
       moderationForm.append("video",selectedFile,selectedFile.name||"begavo-video.mp4");
