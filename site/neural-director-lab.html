@@ -144,7 +144,10 @@ $('unifiedFiles').addEventListener('change',()=>{
  if(video){
   const preview=$('preview');
   if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.hidden=false;
+  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.preload='metadata';preview.src=url;preview.hidden=false;preview.load();
+  $('renderStatus').textContent='Videon laddas in i förhandsvisningen…';
+  preview.addEventListener('loadedmetadata',()=>{$('renderStatus').textContent='Videon är öppnad. Tryck på play för att kontrollera den innan du skapar filmen.';},{once:true});
+  preview.addEventListener('error',()=>{$('renderStatus').textContent='Videon kunde inte öppnas. Prova MP4-format.';},{once:true});
  }
 });
 
@@ -626,7 +629,9 @@ $('videoFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];const video=$('preview');
  if(video.dataset.url)URL.revokeObjectURL(video.dataset.url);
  if(!file){video.hidden=true;return;}
- const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.hidden=false;status.textContent='Videon visas lokalt. Välj filmlook och exportera när du är nöjd.';$('renderStatus').textContent='Video redo. Filmlooken och eventuell musik läggs på vid export.';
+ const url=URL.createObjectURL(file);video.dataset.url=url;video.preload='metadata';video.src=url;video.hidden=false;video.load();status.textContent='Videon har valts och öppnas i förhandsvisningen.';$('renderStatus').textContent='Videon laddas in…';
+ video.addEventListener('loadedmetadata',()=>{$('renderStatus').textContent='Videon är öppnad. Tryck på play för att kontrollera den innan export.';},{once:true});
+ video.addEventListener('error',()=>{$('renderStatus').textContent='Videon kunde inte öppnas. Välj en MP4-video.';},{once:true});
 });
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastPlan);status.textContent='Filmplanen kopierades.';}catch(e){status.textContent='Kopiering stöds inte här. Markera och kopiera texten manuellt.';}});
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
