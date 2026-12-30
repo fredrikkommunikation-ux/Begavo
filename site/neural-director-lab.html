@@ -19,7 +19,7 @@ button{border:1px solid #46515d;border-radius:13px;padding:12px 16px;font:700 15
 button.primary{background:linear-gradient(110deg,#f1d49b,#c9974e);color:#17120a;border:0}
 button:disabled{opacity:.5;cursor:not-allowed}
 .status{min-height:22px;color:var(--muted);font-size:14px;margin-top:10px}
-video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}video[hidden],img[hidden],#generatedVideo[hidden],#preview[hidden]{display:none!important}#renderCanvas{display:none}.render-preview{position:relative;overflow:hidden;border-radius:14px;background:#050709;margin-top:12px}.render-preview video{display:block;margin:0}.render-preview:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #0008}.render-status{font-size:13px;color:var(--muted);margin-top:8px}
+video{width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px}#renderCanvas{display:none}.render-preview{position:relative;overflow:hidden;border-radius:14px;background:#050709;margin-top:12px}.render-preview video{display:block;margin:0}.render-preview:after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 70px #0008}.render-status{font-size:13px;color:var(--muted);margin-top:8px}
 #result{display:none}.shot{padding:13px 0;border-top:1px solid var(--line)}.shot:first-child{border-top:0}.shot strong{color:var(--gold)}.pill{display:inline-block;font-size:12px;border:1px solid #45515e;border-radius:99px;padding:3px 8px;margin:4px 5px 0 0;color:#dce4ec}
 .warning{display:none;border:1px solid #a34a4a;background:#351919;color:#ffdada;border-radius:12px;padding:12px;margin-top:12px}
 footer{font-size:12px;color:var(--muted);padding:10px 2px}
@@ -33,13 +33,22 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <p class="lead">Skriv, prata eller lägg till bild, video eller ljud. AI-regissören tar hand om resten.</p>
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
-<input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
+<input id="unifiedFiles" type="file" accept="image/*,video/mp4,audio/*" multiple>
 <div class="status" id="unifiedFilesStatus" aria-live="polite">Du kan börja direkt med text.</div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
-<input id="videoFile" type="file" accept="video/*" hidden>
+<input id="videoFile" type="file" accept="video/mp4" hidden>
 <img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:240px;object-fit:contain;border-radius:14px;margin-top:12px">
 <div class="status" id="imageStatus" aria-live="polite" hidden></div>
+<section class="panel" id="motionPanel">
+<label>Animera din uppladdade bild – gratis och utan inloggning</label>
+<p class="hint">Välj en bild i uppladdningsrutan ovan. BEGAVO säkerhetskontrollerar bilden och skapar sedan en tydlig lokal kamerarörelse med kraftig inzoomning, panorering, mjuk rotation och atmosfäriska effekter. Exportera som WebM direkt på mobilen. Ingen betald AI-tjänst och ingen uppladdning för själva renderingen. Detta är filmisk bildanimation, inte generativ AI-video där motivet får nya rörelser.</p>
+<canvas id="motionCanvas" width="960" height="540" style="display:block;width:100%;border-radius:14px;background:#080b0f;margin-top:12px"></canvas>
+<div class="actions"><button id="motionPreview" type="button">▶ Förhandsvisa tydlig rörelse</button><button id="motionRender" class="primary" type="button">✦ Skapa och ladda ner video</button></div>
+<div class="status" id="motionStatus" aria-live="polite">Ladda upp en bild ovan för att börja. Ingen inloggning krävs.</div>
+<a id="motionDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-bildanimation.webm">Ladda ner färdig video</a>
+</section>
+
 <label for="idea">Beskriv filmen – eller lämna tomt om bilden berättar allt</label>
 <textarea id="idea" maxlength="1600" placeholder="Berätta vad du vill se. Du kan också prata in din idé."></textarea>
 <div class="actions">
@@ -71,11 +80,11 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </div>
 <section class="panel" id="localEditor">
  <h2 style="margin-top:0">Videoredigering – direkt på mobilen</h2>
- <p class="hint">Lägg till en MP4- eller WebM-video och valfri musik ovan. Förhandsvisa och välj filmlook. Bildfilmer med musik kan skapas lokalt utan GPU.</p>
+ <p class="hint">Lägg till en MP4-video och valfri musik ovan. Förhandsvisa och välj filmlook. Bildfilmer med musik kan skapas lokalt utan GPU.</p>
  <video id="preview" controls playsinline hidden style="width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px"></video>
  <label for="look" style="margin-top:12px">Filmlook</label>
  <select id="look" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d">
-  <option value="cinema">Cinema</option><option value="warm">Varm film</option><option value="noir">Svartvit noir</option><option value="neon">Neon</option><option value="vintage">Vintage</option><option value="clean">Naturlig</option>
+  <option value="cinema">Cinema – filmisk kontrast</option><option value="warm">Varm film – gyllene ton</option><option value="noir">Svartvit noir</option><option value="neon">Neon – starka färger</option><option value="vintage">Vintage – analog känsla</option><option value="clean">Naturlig – original</option><option value="vivid">Vivid – extra färg</option><option value="soft">Soft – mjukt ljus</option><option value="dramatic">Dramatic – djup kontrast</option><option value="cool">Cool – kall blå ton</option><option value="fade">Fade – matt filmlook</option>
  </select>
  <label for="musicVolume" style="margin-top:12px">Musikvolym</label>
  <input id="musicVolume" type="range" min="0" max="100" value="65" style="width:100%">
@@ -144,10 +153,7 @@ $('unifiedFiles').addEventListener('change',()=>{
  if(video){
   const preview=$('preview');
   if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.preload='metadata';preview.src=url;preview.hidden=false;preview.load();
-  $('renderStatus').textContent='Videon laddas in i förhandsvisningen…';
-  preview.addEventListener('loadedmetadata',()=>{$('renderStatus').textContent='Videon är öppnad. Tryck på play för att kontrollera den innan du skapar filmen.';},{once:true});
-  preview.addEventListener('error',()=>{$('renderStatus').textContent='Videon kunde inte öppnas. Prova MP4-format.';},{once:true});
+  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.hidden=false;
  }
 });
 
@@ -200,34 +206,93 @@ async function requireModeration(payload){
  let result=null;try{result=await response.json();}catch(e){}
  if(!response.ok||!result||result.approved!==true)throw new Error(((result&&result.error)||'Säkerhetskontrollen är inte tillgänglig eller kunde inte godkänna materialet.')+(result&&result.diagnostic?' ('+result.diagnostic+(result.diagnosticDetail?': '+result.diagnosticDetail:'')+')':''));
 }
-async function moderateVideoFile(file){
+async function moderateVideoFile(file,onProgress=()=>{}){
  if(!file)throw new Error('Videofilen saknas.');
- if(!['video/mp4','video/webm'].includes(file.type)||file.size<1024||file.size>40*1024*1024)throw new Error('Välj en MP4- eller WebM-video på mellan 1 KB och 40 MB.');
- const form=new FormData();form.append('kind','video');form.append('video',file,file.name||(file.type==='video/webm'?'upload.webm':'upload.mp4'));
- const response=await fetch('/api/neural-director/moderate-video',{method:'POST',body:form,cache:'no-store'});
- let result=null;try{result=await response.json();}catch(e){}
- if(!response.ok||!result||result.approved!==true||result.coverage!=='all_frames'||!(result.scannedFrames>0))
-  throw new Error((result&&result.error)||'Hela videon kunde inte säkerhetskontrolleras bildruta för bildruta.');
+ if(file.type!=='video/mp4'||file.size<1024||file.size>40*1024*1024)throw new Error('Välj en MP4-video på mellan 1 KB och 40 MB.');
+ const video=document.createElement('video'),url=URL.createObjectURL(file);
+ video.muted=true;video.playsInline=true;video.preload='auto';
+ try{
+  await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error('Videon tog för lång tid att läsa.')),20000);
+   video.onloadedmetadata=()=>{clearTimeout(timer);resolve();};
+   video.onerror=()=>{clearTimeout(timer);reject(new Error('Videon kunde inte avkodas. Använd MP4 med H.264.'));};
+   video.src=url;video.load();
+  });
+  if(!Number.isFinite(video.duration)||video.duration<=0)throw new Error('Videons längd kunde inte läsas.');
+  if(video.duration>30)throw new Error('Klippet får vara högst 30 sekunder. Korta ned videon och försök igen.');
+  if(!video.videoWidth||!video.videoHeight)throw new Error('Videons bildstorlek kunde inte läsas.');
+  if(typeof video.requestVideoFrameCallback!=='function'||typeof video.getVideoPlaybackQuality!=='function')
+   throw new Error('Webbläsaren kan inte verifiera varje bildruta. Använd senaste Chrome på Android.');
+  const canvas=document.createElement('canvas'),scale=Math.min(1,480/Math.max(video.videoWidth,video.videoHeight));
+  canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
+  const ctx=canvas.getContext('2d',{willReadFrequently:false});if(!ctx)throw new Error('Säkerhetskontrollen kunde inte starta.');
+  await new Promise((resolve,reject)=>{
+   let frames=0,scanned=0,lastPresented=null,batch=[],settled=false;
+   const timeout=setTimeout(()=>finish(new Error('Säkerhetskontrollen tog för lång tid. Försök igen.')),300000);
+   function finish(error){if(settled)return;settled=true;clearTimeout(timeout);error?reject(error):resolve();}
+   async function sendBatch(){
+    const images=batch;batch=[];
+    const response=await fetch('/api/neural-director/moderate',{
+     method:'POST',headers:{'content-type':'application/json'},
+     body:JSON.stringify({kind:'image',imageDataUrls:images}),cache:'no-store'
+    });
+    const result=await response.json().catch(()=>null);
+    if(!response.ok||!result||result.approved!==true||result.scannedImages!==images.length)
+     throw new Error((result&&result.error)||'En eller flera bildrutor kunde inte godkännas.');
+    scanned+=images.length;onProgress(scanned,frames);
+   }
+   async function onFrame(now,metadata){
+    if(settled)return;
+    try{
+     if(!Number.isInteger(metadata.presentedFrames))throw new Error('Webbläsaren kunde inte verifiera bildruteordningen.');
+     if(lastPresented!==null&&metadata.presentedFrames!==lastPresented+1)
+      throw new Error('Webbläsaren tappade bildrutor. Exporten stoppas för att inte missa säkerhetskontrollen.');
+     lastPresented=metadata.presentedFrames;
+     ctx.drawImage(video,0,0,canvas.width,canvas.height);
+     batch.push(canvas.toDataURL('image/jpeg',0.58));frames++;
+     if(frames>1200)throw new Error('Klippet innehåller fler än 1 200 bildrutor. Exporten stoppas för säkerhets skull.');
+     if(batch.length===8){
+      video.pause();await sendBatch();
+      if(!video.ended){await video.play();video.requestVideoFrameCallback(onFrame);}
+     }else if(!video.ended){video.requestVideoFrameCallback(onFrame);}
+    }catch(error){finish(error);}
+   }
+   video.addEventListener('ended',async()=>{
+    try{
+     if(batch.length)await sendBatch();
+     const quality=video.getVideoPlaybackQuality();
+     if(!frames||scanned!==frames||quality.totalVideoFrames!==frames||quality.droppedVideoFrames!==0)
+      throw new Error('Alla videobildrutor kunde inte verifieras. Exporten är blockerad.');
+     finish();
+    }catch(error){finish(error);}
+   },{once:true});
+   video.addEventListener('error',()=>finish(new Error('Videon kunde inte avkodas under säkerhetskontrollen.')),{once:true});
+   video.requestVideoFrameCallback(onFrame);
+   video.play().catch(()=>finish(new Error('Videon kunde inte startas för säkerhetskontroll.')));
+  });
+  return {approved:true,scannedFrames:scanned};
+ }finally{
+  video.pause();video.removeAttribute('src');video.load();URL.revokeObjectURL(url);
+ }
 }
 
 async function makePlan(){
  const prompt=idea.value.trim();
  warning.style.display='none'; result.style.display='none'; setCreationProgress(3,'Startar','Förbereder din idé och ditt material.');
  const allFiles=Array.from($('unifiedFiles').files||[]);
- const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,8);
+ const imageFiles=allFiles.filter(file=>file.type.startsWith('image/')).slice(0,1);
  const audioFiles=allFiles.filter(file=>file.type.startsWith('audio/')).slice(0,3);
  const imageFile=imageFiles[0]||null;
- if(!prompt&&!imageFiles.length){status.textContent='Lägg till minst en bild eller skriv en filmidé. Ljudfiler ensamma kan ännu inte skapa en filmplan.';setCreationProgress(0,'Väntar på material','Lägg till en bild eller skriv en idé.');return;}
- if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Ta bort stora bilder och försök igen.';setCreationProgress(0,'Bilderna är för stora','Varje bild måste vara högst 4 MB.');return;}
- if(imageFiles.length>8){status.textContent='Du kan välja högst åtta bilder per film.';setCreationProgress(0,'För många bilder','Välj högst åtta bilder.');return;}
- if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';setCreationProgress(0,'Ljudfilen är för stor','Varje ljudfil får vara högst 8 MB.');return;}
- if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';setCreationProgress(0,'Instruktionen stoppades','Ändra texten och försök igen.');return;}
+ if(!prompt&&!imageFiles.length){status.textContent='Ljudfilen är tillagd, men skriv eller prata också in vad AI-regissören ska skapa. Ljudanalys väntar tills en helt kostnadsfri ljudmodell är verifierad.';return;}
+ if(imageFiles.some(file=>file.size>4*1024*1024)){status.textContent='Varje bild får vara högst 4 MB. Välj högst åtta bilder.';return;}
+ if(audioFiles.some(file=>file.size>8*1024*1024)){status.textContent='Varje ljudfil får vara högst 8 MB. Välj högst tre ljudfiler.';return;}
+ if(isBlocked(prompt)){warning.style.display='block';status.textContent='Säkerhetskontrollen stoppade instruktionen före AI-anropet.';return;}
  const button=$('make'), errorBox=$('planError');button.disabled=true;button.textContent='✦ AI-regissören arbetar…';errorBox.style.display='none';errorBox.textContent='';status.textContent='Ansluter till AI-regissören…';setCreationProgress(12,'Förbereder material','Läser in och kontrollerar text och bilder.');
  try{
   const imageDataUrls=[];
   for(const file of imageFiles)imageDataUrls.push(await imageFileToDataUrl(file));
   const fullPrompt=prompt;
-  if(audioFiles.length)status.textContent='Ljudfilerna finns med i projektet. AI-regissören analyserar text och alla valda bilder.';
+  if(audioFiles.length)status.textContent='Musikfilen är vald och läggs in i den färdiga filmen. AI-regissören analyserar text och bilder.';
   setCreationProgress(30,'Säkerhetskontroll','Förbereder en säker förfrågan till BEGAVO:s AI-regissör.');setCreationProgress(34,'AI-regissören planerar','Servern säkerhetskontrollerar materialet före AI-anropet och skapar sedan fem scener.');
   const controller=new AbortController();
   const timeout=setTimeout(()=>controller.abort(),90000);
@@ -245,7 +310,7 @@ async function makePlan(){
   },6500);
   let response, payload;
   try {
-   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrls}),signal:controller.signal,cache:'no-store'});
+   response=await fetch('/api/neural-director/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({prompt:fullPrompt||'Analysera det uppladdade materialet och föreslå en kreativ, filmisk berättelse och scenplan som passar motivet.',imageDataUrl:imageDataUrls[0]||''}),signal:controller.signal,cache:'no-store'});
    setCreationProgress(40,'Filmplanen bearbetas','AI-regissören har svarat. Hämtar och kontrollerar de fem scenerna.');
    const raw=await response.text();
    try { payload=JSON.parse(raw); } catch { throw new Error('Servern svarade inte med giltig data (HTTP '+response.status+').'); }
@@ -259,10 +324,10 @@ async function makePlan(){
    const details=[
     ['LÄNGD',s.durationSeconds+' sekunder'],['HANDLING',s.action],['KAMERA',s.camera],['LJUDDESIGN',s.sound],['BERÄTTARRÖST',s.voiceover],['DIALOG',s.dialogue],['KARAOKE-LÅTTEXT',s.lyricLine],['EFFEKTER',s.effects],['ÖVERGÅNG',s.transition],['RENDERINGSPROMPT',s.renderPrompt],['NEGATIV PROMPT',s.negativePrompt]
    ].filter(x=>x[1]).map(x=>'<p><b>'+safeText(x[0])+'</b><br>'+safeText(x[1])+'</p>').join('');
-   return '<article class="shot"><strong>SCEN '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong>'+details+'</article>';
+   return '<article class="shot"><label style="display:flex;align-items:center;gap:10px;margin:0 0 10px"><input type="checkbox" class="scene-choice" data-scene-index="'+i+'" checked style="width:22px;height:22px;accent-color:#e7bd70"> <strong>Välj scen '+String(i+1).padStart(2,'0')+' · '+safeText(s.title)+'</strong></label>'+details+'</article>';
   }).join('');
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
-  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' av 5 scener – samma fasta filmstruktur varje gång.</p><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
+  $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="shot"><strong>Välj vilka scener som ska vara med</strong><p>Markera en eller flera scener. Du kan ändra valet innan du skapar videon.</p><div class="actions"><button type="button" id="selectAllScenes">Välj alla</button><button type="button" id="clearSceneSelection">Avmarkera alla</button></div></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' scener planerade. Endast dina markerade scener används i videon.</p><button type="button" class="primary" id="renderSelectedScenes">✦ Skapa film av valda scener</button></div><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
   lastPlan='BEGAVO NEURAL DIRECTOR\n'+plan.title+'\n'+(plan.logline||'')+'\n\n'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'\n'+s.action+'\nKAMERA: '+s.camera+'\nLJUD: '+s.sound+'\nKARAOKE: '+(s.lyricLine||'')+'\nEFFEKTER: '+s.effects+'\nÖVERGÅNG: '+s.transition+'\nRENDERINGSPROMPT: '+(s.renderPrompt||'')+'\nNEGATIV PROMPT: '+(s.negativePrompt||'')).join('\n\n')+'\n\nSTIL: '+plan.style;
   result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';setCreationProgress(58,'Filmplan färdig','Fem scener klara. Nästa steg är AI-bilder och videorendering.');
   result.scrollIntoView({behavior:'smooth',block:'start'});
@@ -277,8 +342,8 @@ async function makePlan(){
  finally{button.disabled=false;button.textContent='✦ Skapa film';}
 }
 async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audioContext=null,scenes=[]){
- if(!Array.isArray(frames)||frames.length!==5)throw new Error('Filmrenderingen kräver exakt fem godkända AI-scener.');
- if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Prova en uppdaterad Safari eller Chrome.');
+ if(!Array.isArray(frames)||frames.length<1||frames.length>5)throw new Error('Välj minst en och högst fem scener för filmrendering.');
+ if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw new Error('Webbläsaren saknar stöd för lokal videoexport. Använd Chrome på Android.');
  const images=await Promise.all(frames.map(frame=>new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error('En bildscen kunde inte laddas.'));img.src=frame.imageDataUrl;
  })));
@@ -289,7 +354,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
  let musicElement=null,musicUrl=null,musicDestination=null,musicSource=null,musicGain=null;
  if(musicFile){
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova en uppdaterad Safari eller Chrome.');
+  if(!AudioContextClass||!audioContext)throw new Error('Ljudexport stöds inte i den här webbläsaren. Prova Chrome på Android.');
   musicUrl=URL.createObjectURL(musicFile);
   musicElement=new Audio();musicElement.src=musicUrl;musicElement.loop=true;musicElement.preload='auto';
   musicDestination=audioContext.createMediaStreamDestination();
@@ -299,8 +364,8 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   musicSource.connect(musicGain);musicGain.connect(musicDestination);
   musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));
  }
- const mime=(musicFile?['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/mp4;codecs=avc1.42E01E','video/mp4','video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
- if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder varken MP4- eller WebM-export.');}
+ const mime=(musicFile?['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus']:['video/webm;codecs=vp8','video/webm;codecs=vp9']).concat(['video/webm']).find(type=>MediaRecorder.isTypeSupported(type));
+ if(!mime){stream.getTracks().forEach(track=>track.stop());throw new Error('Webbläsaren stöder inte WebM-export.');}
  let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:2200000});}
  catch(error){stream.getTracks().forEach(track=>track.stop());throw new Error('Mobilens videokodare kunde inte starta. Prova Chrome igen.');}
@@ -425,11 +490,13 @@ async function generateVideo(audioContext=null){
  if(!lastPlanData||!Array.isArray(lastPlanData.scenes)||lastPlanData.scenes.length!==5){statusEl.textContent='Skapa först en filmplan med exakt fem scener.';return;}
  const prompt=idea.value.trim()||lastPlanData.logline||lastPlanData.title||'En sammanhängande film i fem scener.';
  if(isBlocked(prompt)){warning.style.display='block';statusEl.textContent='Instruktionen stoppades av innehållskontrollen.';return;}
+ const selectedIndexes=Array.from(document.querySelectorAll('.scene-choice:checked')).map(input=>Number(input.dataset.sceneIndex)).filter(index=>Number.isInteger(index)&&index>=0&&index<5).sort((a,b)=>a-b);
+ if(!selectedIndexes.length){statusEl.textContent='Markera minst en scen ovan innan du skapar videon.';return;}
  const imageFiles=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/')).slice(0,5);
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  if(!imageFiles.length){
   statusEl.textContent='Filmplanen är klar. Lägg till minst en bild för att skapa en lokal bildfilm med kamerarörelse och musik. Ingen GPU används.';
-  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att exportera en färdig MP4- eller WebM-film direkt på mobilen.');
+  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att exportera en färdig WebM-film direkt på mobilen.');
   $('localEditor').scrollIntoView({behavior:'smooth',block:'start'});
   return;
  }
@@ -445,12 +512,14 @@ async function generateVideo(audioContext=null){
    setCreationProgress(62+(i+1)/imageFiles.length*8,'Kontrollerar bild '+(i+1)+' av '+imageFiles.length,'Bilden godkänns innan den får användas i filmen.');
   }
   while(frames.length<5)frames.push({imageDataUrl:frames[frames.length-1].imageDataUrl});
-  statusEl.textContent='Alla bilder är godkända. Renderar fem scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker, övergångar'+(selectedAudio?' och musik.':'.'));
-  const blob=await renderGeneratedFilm(frames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop fem scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,lastPlanData.scenes);
+  const chosenFrames=selectedIndexes.map(index=>frames[index]);
+  const chosenScenes=selectedIndexes.map(index=>lastPlanData.scenes[index]);
+  statusEl.textContent='Alla bilder är godkända. Renderar '+chosenScenes.length+' valda scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker och övergångar'+(selectedAudio?' samt musik.':'.'));
+  const blob=await renderGeneratedFilm(chosenFrames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop '+chosenScenes.length+' valda scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,chosenScenes);
   const url=URL.createObjectURL(blob);
-  const extension=blob.type==='video/mp4'?'mp4':'webm';output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.'+extension;download.hidden=false;
+  output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
   statusEl.textContent='Klart! Din film är skapad lokalt av dina bilder'+(selectedAudio?' med musikspår.':'.')+' Ingen GPU eller betald videogenerering användes.';
-  setCreationProgress(100,'100 % – filmen är klar','Din video är färdigrenderad och redo att spelas upp eller laddas ner.');
+  setCreationProgress(100,'100 % – filmen är klar','Din WebM-film är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){
   const reason=error&&error.message?String(error.message):'Okänt renderingsfel';
@@ -458,32 +527,17 @@ async function generateVideo(audioContext=null){
   setCreationProgress(58,'Filmplanen är sparad','Du kan fortsätta med filmplanen. '+reason);
  }finally{button.disabled=false;}
 }
-$('make').addEventListener('click',async()=>{
- const selectedVideo=$('videoFile').files&&$('videoFile').files[0];
- const selectedImages=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/'));
- if(selectedVideo&&!selectedImages.length){
-  const preview=$('preview');
-  $('localEditor').scrollIntoView({behavior:'smooth',block:'start'});
-  $('renderStatus').textContent='Videon är inläst. Förbereder automatisk export…';
-  try{
-   if(preview.readyState<2)await new Promise((resolve,reject)=>{
-    const done=()=>{preview.removeEventListener('loadeddata',done);preview.removeEventListener('error',failed);resolve();};
-    const failed=()=>{preview.removeEventListener('loadeddata',done);preview.removeEventListener('error',failed);reject(new Error('Videon kunde inte läsas i mobilen.'));};
-    preview.addEventListener('loadeddata',done,{once:true});preview.addEventListener('error',failed,{once:true});
-   });
-   $('renderLocal').click();
-  }catch(error){$('renderStatus').textContent=error.message||'Videon kunde inte läsas.';}
-  return;
+$('make').addEventListener('click',async()=>{await makePlan();});
+document.addEventListener('click',async event=>{
+ const target=event.target;
+ if(target&&target.id==='selectAllScenes'){document.querySelectorAll('.scene-choice').forEach(input=>input.checked=true);return;}
+ if(target&&target.id==='clearSceneSelection'){document.querySelectorAll('.scene-choice').forEach(input=>input.checked=false);return;}
+ if(target&&target.id==='renderSelectedScenes'){
+  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
+  let audioContext=null;
+  if(selectedAudio){const AudioContextClass=window.AudioContext||window.webkitAudioContext;if(AudioContextClass){try{audioContext=new AudioContextClass();}catch(error){audioContext=null;}}}
+  await generateVideo(audioContext);
  }
- let audioContext=null;
- const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
- if(selectedAudio){
-  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(AudioContextClass){try{audioContext=new AudioContextClass();const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});}catch(error){audioContext=null;}}
- }
- const created=await makePlan();
- if(created)await generateVideo(audioContext);
- else if(audioContext){try{await audioContext.close();}catch(error){}}
 });
 $('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
@@ -550,7 +604,12 @@ const looks={
  noir:{filter:'grayscale(1) contrast(1.45) brightness(.94)',bars:true},
  neon:{filter:'contrast(1.25) saturate(1.8) hue-rotate(12deg) brightness(1.03)',bars:false},
  vintage:{filter:'sepia(.32) contrast(.92) saturate(.82) brightness(1.04)',bars:false},
- clean:{filter:'none',bars:false}
+ clean:{filter:'none',bars:false},
+ vivid:{filter:'saturate(1.65) contrast(1.12)',bars:false},
+ soft:{filter:'brightness(1.08) saturate(.9) contrast(.92)',bars:false},
+ dramatic:{filter:'contrast(1.5) saturate(1.12) brightness(.88)',bars:true},
+ cool:{filter:'saturate(1.12) hue-rotate(12deg) contrast(1.08)',bars:false},
+ fade:{filter:'contrast(.88) saturate(.78) brightness(1.08)',bars:false}
 };
 function applyLook(){
  const video=$('preview'),look=looks[$('look').value]||looks.cinema;
@@ -563,7 +622,7 @@ $('renderLocal').addEventListener('click',async()=>{
  const video=$('preview'),canvas=$('renderCanvas'),button=$('renderLocal'),look=looks[$('look').value]||looks.cinema;
  const statusEl=$('renderStatus'),download=$('downloadRender');
  if(!video.src||!video.videoWidth){statusEl.textContent='Lägg till en MP4-video först.';return;}
- if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova en uppdaterad Safari eller Chrome.';return;}
+ if(!window.MediaRecorder||!canvas.captureStream){statusEl.textContent='Den här webbläsaren saknar stöd för lokal videoexport. Prova Chrome på Android.';return;}
  if(isBlocked(idea.value)){warning.style.display='block';statusEl.textContent='Renderingen stoppades av BEGAVO:s innehållskontroll.';return;}
  const selectedMusic=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  let audioContext=null,musicElement=null,musicUrl=null,musicSource=null,musicGain=null,musicDestination=null;
@@ -589,17 +648,15 @@ $('renderLocal').addEventListener('click',async()=>{
    const unlock=audioContext.resume();if(unlock&&unlock.catch)unlock.catch(()=>{});
   }catch(error){statusEl.textContent='Musikspåret kunde inte förberedas. Kontrollera ljudfilen och försök igen.';if(audioContext)audioContext.close().catch(()=>{});if(musicUrl)URL.revokeObjectURL(musicUrl);return;}
  }
- button.disabled=true;statusEl.textContent='Kontrollerar videobilder automatiskt…';
- try{await moderateVideoFile($('videoFile').files&&$('videoFile').files[0]);}catch(error){button.disabled=false;cleanupMusic();statusEl.textContent='Renderingen stoppades: '+(error.message||'Säkerhetskontrollen kunde inte godkänna videon.');return;}
- button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt… låt videon spela färdigt.';
+ button.disabled=true;download.hidden=true;statusEl.textContent='Renderar lokalt på din enhet… låt videon spela färdigt.';
  const ctx=canvas.getContext('2d');canvas.width=Math.min(video.videoWidth,1280);canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth);
  const stream=canvas.captureStream(30);
  let sourceStream=null;
  try{sourceStream=video.captureStream?video.captureStream():null;}catch(e){}
  if(sourceStream){sourceStream.getAudioTracks().forEach(track=>stream.addTrack(track));}
  if(musicDestination){musicDestination.stream.getAudioTracks().forEach(track=>stream.addTrack(track));}
- const mime=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
- if(!mime){button.disabled=false;cleanupMusic();statusEl.textContent='Webbläsaren stöder varken MP4- eller WebM-export.';return;}
+ const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
+ if(!mime){button.disabled=false;cleanupMusic();statusEl.textContent='Webbläsaren stöder inte WebM-export.';return;}
  const chunks=[];let recorder;
  try{recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:6000000});}
  catch(e){button.disabled=false;cleanupMusic();statusEl.textContent='Kunde inte starta videorenderingen på den här enheten.';return;}
@@ -618,7 +675,7 @@ $('renderLocal').addEventListener('click',async()=>{
   cleanupMusic();
   const blob=new Blob(chunks,{type:mime}),url=URL.createObjectURL(blob);
   if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
-  download.href=url;download.dataset.url=url;download.download='begavo-video.'+(blob.type==='video/mp4'?'mp4':'webm');download.hidden=false;
+  download.href=url;download.dataset.url=url;download.hidden=false;
   statusEl.textContent='Klart! Din video har renderats på mobilen'+(selectedMusic?' med musikspåret.':'.')+' Tryck på Ladda ner färdig video.';
   button.disabled=false;video.pause();video.currentTime=0;
  };
@@ -628,11 +685,79 @@ $('renderLocal').addEventListener('click',async()=>{
 $('videoFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];const video=$('preview');
  if(video.dataset.url)URL.revokeObjectURL(video.dataset.url);
- if(!file){video.hidden=true;return;}
- const url=URL.createObjectURL(file);video.dataset.url=url;video.preload='metadata';video.src=url;video.hidden=false;video.load();status.textContent='Videon har valts och öppnas i förhandsvisningen.';$('renderStatus').textContent='Videon laddas in…';
- video.addEventListener('loadedmetadata',()=>{$('renderStatus').textContent='Videon är öppnad. Tryck på play för att kontrollera den innan export.';},{once:true});
- video.addEventListener('error',()=>{$('renderStatus').textContent='Videon kunde inte öppnas. Välj en MP4-video.';},{once:true});
+ if(!file){video.pause();video.removeAttribute('src');video.load();video.hidden=true;$('renderStatus').textContent='Lägg till en MP4-video ovan för att börja redigera.';return;}
+ if(file.type!=='video/mp4'){video.hidden=true;$('renderStatus').textContent='Välj en MP4-video. Andra videoformat stöds inte av säkerhetskontrollen ännu.';return;}
+ const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.preload='metadata';video.hidden=false;video.load();
+ video.onloadedmetadata=()=>{if(video.duration>30){video.pause();video.hidden=true;$('renderStatus').textContent='Klippet är längre än 30 sekunder. Välj ett kortare klipp.';return;}status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';$('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';};
+ video.onerror=()=>{$('renderStatus').textContent='Videon kunde inte visas. Prova MP4 med H.264-video och AAC-ljud.';};
 });
+// Free local still-image animation. The image is safety-approved by BEGAVO first;
+// all animation frames and WebM encoding then stay on the user's device.
+let motionImage=null,motionImageUrl=null,motionFrame=0,motionExportUrl=null;
+const motionCanvas=$('motionCanvas'),motionCtx=motionCanvas.getContext('2d');
+const MOTION_SECONDS=7;
+function selectedMotionFile(){return Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('image/'))||$('imageFile').files?.[0]||null;}
+async function prepareMotionImage(){
+ const file=selectedMotionFile();
+ if(!file)throw new Error('Ladda upp en bild i rutan ovan först.');
+ $('motionStatus').textContent='Säkerhetskontrollerar bilden…';
+ const imageDataUrl=await imageFileToDataUrl(file);
+ await requireModeration({kind:'director-input',prompt:'Create a safe cinematic camera animation of this image. Do not add sexual or explicit content.',imageDataUrls:[imageDataUrl]});
+ if(motionImageUrl)URL.revokeObjectURL(motionImageUrl);
+ motionImageUrl=URL.createObjectURL(file);
+ const image=new Image();image.src=motionImageUrl;
+ await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Bilden kunde inte öppnas på enheten.'));});
+ motionImage=image;
+ return image;
+}
+function drawMotionFrame(seconds){
+ if(!motionImage)return;
+ const w=motionCanvas.width,h=motionCanvas.height,p=Math.max(0,Math.min(1,seconds/MOTION_SECONDS));
+ const ease=p*p*(3-2*p),base=Math.max(w/motionImage.width,h/motionImage.height);
+ const zoom=1+0.27*ease,scale=base*zoom,sw=motionImage.width*scale,sh=motionImage.height*scale;
+ const panX=(0.5-p)*w*0.17,panY=Math.sin(p*Math.PI)*h*0.055;
+ const angle=Math.sin(p*Math.PI*1.35)*0.012;
+ motionCtx.fillStyle='#080b0f';motionCtx.fillRect(0,0,w,h);
+ motionCtx.save();motionCtx.translate(w/2+panX,h/2+panY);motionCtx.rotate(angle);motionCtx.drawImage(motionImage,-sw/2,-sh/2,sw,sh);motionCtx.restore();
+ const glow=motionCtx.createRadialGradient(w*(0.78-p*0.34),h*(0.2+p*0.28),10,w*(0.78-p*0.34),h*(0.2+p*0.28),w*0.72);
+ glow.addColorStop(0,'rgba(255,218,158,0.12)');glow.addColorStop(1,'rgba(0,0,0,0)');motionCtx.fillStyle=glow;motionCtx.fillRect(0,0,w,h);
+ for(let i=0;i<34;i++){
+  const x=((i*137.5+seconds*(18+(i%5)*7))%(w+40))-20;
+  const y=(i*83+(Math.sin(seconds*0.7+i)*16)+seconds*(8+(i%4)*5))%(h+20);
+  motionCtx.beginPath();motionCtx.fillStyle='rgba(255,244,220,'+(0.10+(i%4)*0.035)+')';motionCtx.arc(x,y,1+(i%3)*0.65,0,Math.PI*2);motionCtx.fill();
+ }
+ const vignette=motionCtx.createRadialGradient(w/2,h/2,h*0.2,w/2,h/2,h*0.82);
+ vignette.addColorStop(0,'rgba(0,0,0,0)');vignette.addColorStop(1,'rgba(0,0,0,0.38)');motionCtx.fillStyle=vignette;motionCtx.fillRect(0,0,w,h);
+}
+function stopMotionPreview(){if(motionFrame)cancelAnimationFrame(motionFrame);motionFrame=0;}
+$('motionPreview').addEventListener('click',async()=>{
+ const button=$('motionPreview');button.disabled=true;stopMotionPreview();
+ try{
+  await prepareMotionImage();const started=performance.now();
+  const tick=now=>{const elapsed=(now-started)/1000;drawMotionFrame(Math.min(MOTION_SECONDS,elapsed));if(elapsed<MOTION_SECONDS)motionFrame=requestAnimationFrame(tick);else motionFrame=0;};
+  motionFrame=requestAnimationFrame(tick);$('motionStatus').textContent='Förhandsvisar 7 sekunders tydlig kamerarörelse. Bilden bearbetas lokalt.';
+ }catch(error){$('motionStatus').textContent='Kunde inte animera bilden: '+(error.message||'Okänt fel.');}
+ finally{button.disabled=false;}
+});
+$('motionRender').addEventListener('click',async()=>{
+ const button=$('motionRender'),previewButton=$('motionPreview'),link=$('motionDownload');
+ button.disabled=true;previewButton.disabled=true;stopMotionPreview();link.hidden=true;
+ let stream=null,recorder=null,chunks=[];
+ try{
+  await prepareMotionImage();
+  if(!window.MediaRecorder||!motionCanvas.captureStream)throw new Error('Den här webbläsaren stöder inte WebM-export. Använd Chrome på Android.');
+  const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
+  if(!mime)throw new Error('WebM-formatet stöds inte av den här webbläsaren.');
+  stream=motionCanvas.captureStream(30);recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:5000000});
+  const finished=new Promise((resolve,reject)=>{recorder.ondataavailable=event=>{if(event.data?.size)chunks.push(event.data);};recorder.onerror=()=>reject(new Error('Webbläsaren kunde inte skapa videofilen.'));recorder.onstop=()=>resolve(new Blob(chunks,{type:'video/webm'}));});
+  recorder.start(200);const started=performance.now();$('motionStatus').textContent='Renderar 7 sekunders animation lokalt…';
+  await new Promise(resolve=>{const tick=now=>{const elapsed=(now-started)/1000;drawMotionFrame(Math.min(MOTION_SECONDS,elapsed));$('motionStatus').textContent='Renderar lokalt… '+Math.min(100,Math.round(elapsed/MOTION_SECONDS*100))+'%';if(elapsed<MOTION_SECONDS)requestAnimationFrame(tick);else resolve();};requestAnimationFrame(tick);});
+  recorder.stop();const blob=await finished;if(!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
+  if(motionExportUrl)URL.revokeObjectURL(motionExportUrl);motionExportUrl=URL.createObjectURL(blob);link.href=motionExportUrl;link.hidden=false;$('motionStatus').textContent='Klart! Din 7 sekunders WebM-video är skapad på mobilen. Tryck på Ladda ner färdig video.';
+ }catch(error){if(recorder&&recorder.state!=='inactive')try{recorder.stop();}catch(e){}$('motionStatus').textContent='Kunde inte skapa videon: '+(error.message||'Okänt fel.');}
+ finally{if(stream)stream.getTracks().forEach(track=>track.stop());button.disabled=false;previewButton.disabled=false;}
+});
+
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(lastPlan);status.textContent='Filmplanen kopierades.';}catch(e){status.textContent='Kopiering stöds inte här. Markera och kopiera texten manuellt.';}});
 window.addEventListener('beforeunload',()=>{const v=$('preview');if(v.dataset.url)URL.revokeObjectURL(v.dataset.url);if(recognition)recognition.stop();});
 })();
