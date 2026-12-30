@@ -456,6 +456,22 @@ async function generateVideo(audioContext=null){
  }finally{button.disabled=false;}
 }
 $('make').addEventListener('click',async()=>{
+ const selectedVideo=$('videoFile').files&&$('videoFile').files[0];
+ const selectedImages=Array.from($('unifiedFiles').files||[]).filter(file=>file.type.startsWith('image/'));
+ if(selectedVideo&&!selectedImages.length){
+  const preview=$('preview');
+  $('localEditor').scrollIntoView({behavior:'smooth',block:'start'});
+  $('renderStatus').textContent='Videon är inläst. Förbereder automatisk export…';
+  try{
+   if(preview.readyState<2)await new Promise((resolve,reject)=>{
+    const done=()=>{preview.removeEventListener('loadeddata',done);preview.removeEventListener('error',failed);resolve();};
+    const failed=()=>{preview.removeEventListener('loadeddata',done);preview.removeEventListener('error',failed);reject(new Error('Videon kunde inte läsas i mobilen.'));};
+    preview.addEventListener('loadeddata',done,{once:true});preview.addEventListener('error',failed,{once:true});
+   });
+   $('renderLocal').click();
+  }catch(error){$('renderStatus').textContent=error.message||'Videon kunde inte läsas.';}
+  return;
+ }
  let audioContext=null;
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  if(selectedAudio){
