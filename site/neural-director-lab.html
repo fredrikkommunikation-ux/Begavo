@@ -71,7 +71,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 </div>
 <section class="panel" id="localEditor">
  <h2 style="margin-top:0">Videoredigering – direkt på mobilen</h2>
- <p class="hint">Lägg till en MP4-video och valfri musik ovan. Förhandsvisa och välj filmlook. Bildfilmer med musik kan skapas lokalt utan GPU.</p>
+ <p class="hint">Lägg till en MP4- eller WebM-video och valfri musik ovan. Förhandsvisa och välj filmlook. Bildfilmer med musik kan skapas lokalt utan GPU.</p>
  <video id="preview" controls playsinline hidden style="width:100%;max-height:420px;background:#050709;border-radius:14px;margin-top:12px"></video>
  <label for="look" style="margin-top:12px">Filmlook</label>
  <select id="look" style="width:100%;padding:12px;border-radius:12px;background:#0b1015;color:var(--text);border:1px solid #35414d">
@@ -202,8 +202,8 @@ async function requireModeration(payload){
 }
 async function moderateVideoFile(file){
  if(!file)throw new Error('Videofilen saknas.');
- if(file.type!=='video/mp4'||file.size<1024||file.size>40*1024*1024)throw new Error('Välj en MP4-video på mellan 1 KB och 40 MB.');
- const form=new FormData();form.append('kind','video');form.append('video',file,file.name||'upload.webm');
+ if(!['video/mp4','video/webm'].includes(file.type)||file.size<1024||file.size>40*1024*1024)throw new Error('Välj en MP4- eller WebM-video på mellan 1 KB och 40 MB.');
+ const form=new FormData();form.append('kind','video');form.append('video',file,file.name||(file.type==='video/webm'?'upload.webm':'upload.mp4'));
  const response=await fetch('/api/neural-director/moderate-video',{method:'POST',body:form,cache:'no-store'});
  let result=null;try{result=await response.json();}catch(e){}
  if(!response.ok||!result||result.approved!==true||result.coverage!=='all_frames'||!(result.scannedFrames>0))
