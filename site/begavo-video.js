@@ -341,7 +341,7 @@
   });
   recordStart.addEventListener("click",()=>{
     if(!cameraStream)return;
-    const types=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
+    const types=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"];
     const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type))||"";
     try{
       cameraChunks=[];
@@ -350,11 +350,12 @@
       cameraRecorder.ondataavailable=event=>{if(event.data?.size)cameraChunks.push(event.data);};
       cameraRecorder.onerror=()=>setStatus("Inspelningen avbröts. Försök igen.",true);
       cameraRecorder.onstop=()=>{
-        const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||"video/webm"});
+        const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||cameraChunks.find(chunk=>chunk.type)?.type||"video/webm"});
         closeCamera();
         if(blob.size>maxBytes){setStatus("Inspelningen blev större än 20 MB. Spela in ett kortare klipp.",true);return;}
         if(!blob.size){setStatus("Ingen video spelades in. Försök igen.",true);return;}
-        selectedFile=new File([blob],"begavo-camera.webm",{type:blob.type});
+        const cameraExtension=blob.type==="video/mp4"?"mp4":"webm";
+        selectedFile=new File([blob],"begavo-camera."+cameraExtension,{type:blob.type||"video/webm"});
         if(typeof enableSaveVideo==="function")enableSaveVideo();
         selectedDuration=0;studioRendered=false;preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
         showStudioStage("capture");
