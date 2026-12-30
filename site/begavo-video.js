@@ -64,7 +64,7 @@
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
       ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
         const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
-        const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=(id==="begavoAIEffect"&&["portraitGlow","soft"].includes(values[key]))?"none":values[key];
+        const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=values[key];
       });
       preview.onloadedmetadata=()=>{
         selectedDuration=preview.duration;
@@ -484,8 +484,14 @@
         recorder.onerror=()=>reject(new Error("Videon kunde inte exporteras."));
         recorder.onstop=()=>resolve(new Blob(chunks,{type:mimeType.split(";")[0]}));
       });
-      let lastFaceDetection=0,lastFaceLandmarks=null;
+      let lastFaceDetection=0,lastFaceLandmarks=null,lastProgressAt=0;
       const draw=()=>{
+        const progressNow=performance.now();
+        if(progressNow-lastProgressAt>250){
+          const percent=Math.max(0,Math.min(100,Math.round(((preview.currentTime-trimStart)/(trimEnd-trimStart))*100)));
+          setStatus("Skapar färdig video… "+percent+" %");
+          lastProgressAt=progressNow;
+        }
         ctx2d.fillStyle="#05080d";ctx2d.fillRect(0,0,canvas.width,canvas.height);
         ctx2d.imageSmoothingEnabled=true;ctx2d.imageSmoothingQuality="high";
         const elapsed=Math.max(0,preview.currentTime-trimStart);
