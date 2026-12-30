@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: begavo-video-moderation
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerfilePath: ./gpu-worker/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: BEGAVO_GPU_TOKEN
+        generateValue: true
+      - key: MODERATION_API_URL
+        value: https://begavo.se/api/neural-director/moderate
