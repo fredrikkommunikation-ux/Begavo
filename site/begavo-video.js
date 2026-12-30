@@ -731,8 +731,9 @@
     if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
     if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
     const submit=form.querySelector("[type=submit]");
-    submit.disabled=true;setStatus("Laddar upp videon…");
-    setStatus("Säkerhetskontrollerar hela videon bildruta för bildruta…");
+    submit.disabled=true;
+    try{
+      setStatus("Säkerhetskontrollerar hela videon bildruta för bildruta…");
       const moderationForm=new FormData();
       moderationForm.append("video",selectedFile,selectedFile.name||"begavo-video.mp4");
       moderationForm.append("workflow","strict");
@@ -742,9 +743,8 @@
         throw new Error(moderationResult?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
       }
       setStatus("Videon är godkänd. Laddar upp och publicerar…");
-      const ext=selectedFile.type==="video/webm"?"webm":"mp4";
-    const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
-    try{
+      const ext="mp4";
+      const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
       const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
       if(uploadError)throw uploadError;
       const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
