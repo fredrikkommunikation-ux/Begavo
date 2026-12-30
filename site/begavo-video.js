@@ -724,7 +724,7 @@
     if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas. Välj filen igen.",true);return;}
     if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
     if(!form.querySelector("#begavoRights").checked){setStatus("Bekräfta att du har rätt att publicera videon och ljudet.",true);return;}
-    if(!["video/mp4","video/webm"].includes(selectedFile.type)){setStatus("Videon måste vara MP4 eller WebM för säkerhetskontroll och publicering.",true);return;}
+    if(!["video/mp4","video/webm","video/quicktime","video/x-m4v"].includes(selectedFile.type)){setStatus("Välj en MP4-, WebM- eller iPhone-video (MOV/M4V).",true);return;}
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
