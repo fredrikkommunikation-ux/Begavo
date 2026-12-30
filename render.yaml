@@ -5,6 +5,7 @@ services:
     plan: free
     region: frankfurt
     branch: main
+    autoDeployTrigger: off
     dockerfilePath: ./gpu-worker/Dockerfile
     dockerContext: .
     healthCheckPath: /health
