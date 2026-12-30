@@ -411,24 +411,11 @@
     setStatus(saved?"Originalvideon har sparats. Nu kan du redigera den – originalet finns kvar.":"Nedladdningen har startat. Nu kan du redigera; kontrollera att mobilen sparade filen.");
   });
   enableSaveVideo();
+  // "Spara video" publicerar direkt i BEGAVO Video – ingen lokal nedladdning.
   saveVideoButton.addEventListener("click",()=>{
     if(!selectedFile){setStatus("Spela in eller välj en video först.",true);return;}
-    // Start the device download immediately in the user's tap handler.
-    // IndexedDB is only a convenience backup and must never block saving.
-    const url=URL.createObjectURL(selectedFile);
-    const link=document.createElement("a");
-    link.href=url;
-    link.download=selectedFile.name||"begavo-video.webm";
-    link.style.display="none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(url),120000);
-    saveFinalDraft().then(saved=>{
-      setStatus(saved
-        ?"Nedladdningen har startat. Videon finns även som utkast på den här enheten."
-        :"Nedladdningen har startat. Den lokala reservkopian kunde inte skapas, men den blockerar inte nedladdningen.");
-    });
+    if(typeof form.requestSubmit==="function") form.requestSubmit();
+    else form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
   });
   const exportButton=section.querySelector("[data-export-video]");
 
