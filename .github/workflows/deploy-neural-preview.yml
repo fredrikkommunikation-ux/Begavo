@@ -1,0 +1,82 @@
+name: Deploy BEGAVO Neural Director isolated preview
+
+on:
+  push:
+    branches:
+      - fix/neural-director-mobile-upload-30s-ai-free
+    paths:
+      - "site/neural-director-lab.html"
+      - "worker.js"
+      - "wrangler.jsonc"
+      - ".github/workflows/deploy-neural-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: begavo-neural-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out isolated test branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Verify Cloudflare token
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN" || {
+            echo "::error::Missing CLOUDFLARE_API_TOKEN2 secret."
+            exit 1
+          }
+      - name: Build site assets
+        run: |
+          cp global-marketplace.html site/global-marketplace.html
+          cp begavo-indexnow-key.txt site/begavo-indexnow-key.txt
+          node .github/scripts/generate-international-category-pages.mjs
+          cd site && node ../.github/scripts/generate-ad-seo-pages.mjs
+      - name: Deploy separate preview Worker (never production)
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
+          CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --name begavo-neural-preview --compatibility-date 2026-12-04 2>&1 | tee /tmp/deploy.log
+          url="$(grep -Eo 'https://[A-Za-z0-9.-]+\.workers\.dev' /tmp/deploy.log | tail -1)"
+          test -n "$url" || { echo "::error::Wrangler did not report a workers.dev URL."; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Verify isolated preview URL
+        env:
+          PREVIEW_BASE: ${{ steps.deploy.outputs.url }}
+        run: |
+          set -euo pipefail
+          echo "Preview base: $PREVIEW_BASE"
+          last_status="not-requested"
+          for attempt in 1 2 3 4 5 6; do
+            echo "Verification attempt $attempt/6"
+            last_status="$(curl --silent --show-error --location --max-time 15 \
+              --output /tmp/neural-director-lab.html \
+              --write-out '%{http_code}' \
+              "$PREVIEW_BASE/neural-director-lab.html" 2>/tmp/neural-preview-curl-error.txt)" || true
+            body_bytes="$(wc -c < /tmp/neural-director-lab.html 2>/dev/null || echo 0)"
+            echo "HTTP_STATUS=$last_status"
+            echo "BODY_BYTES=$body_bytes"
+            if [ "$last_status" = "200" ] \
+              && grep -q 'id="renderLocal"' /tmp/neural-director-lab.html \
+              && grep -q 'id="motionRender"' /tmp/neural-director-lab.html; then
+              echo "Verified BEGAVO video editor and motion export: $PREVIEW_BASE/neural-director-lab.html" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Neural Director preview verification failed. Last HTTP status: $last_status"
+          exit 1
