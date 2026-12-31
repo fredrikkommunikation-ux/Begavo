@@ -63,19 +63,38 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   const next=playlist[playlistIndex+step];
   if(next) location.href="/video.html?id="+encodeURIComponent(next.id);
  }
+ let swipeInstalled=false;
  function installSwipe(){
+  if(swipeInstalled)return;
+  swipeInstalled=true;
   const area=el("player").closest(".player-wrap");
-  let startX=0,startY=0;
-  area.addEventListener("touchstart",e=>{const t=e.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
-  area.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;
-   if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.25)goToVideo(dx<0?1:-1);
-  },{passive:true});
-  document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")goToVideo(1);if(e.key==="ArrowLeft")goToVideo(-1);});
+  let start=null;
+  // Capture touch pointers at document level so Android's native video controls
+  // do not swallow the gesture before it reaches the player wrapper.
+  document.addEventListener("pointerdown",e=>{
+   if(e.pointerType!=="touch"||!area.contains(e.target))return;
+   start={x:e.clientX,y:e.clientY,id:e.pointerId};
+  },{capture:true,passive:true});
+  document.addEventListener("pointerup",e=>{
+   if(!start||e.pointerId!==start.id)return;
+   const dx=e.clientX-start.x,dy=e.clientY-start.y;
+   start=null;
+   if(Math.abs(dx)>=55&&Math.abs(dx)>Math.abs(dy)*1.2)goToVideo(dx<0?1:-1);
+  },{capture:true,passive:true});
+  document.addEventListener("pointercancel",()=>{start=null;},{capture:true,passive:true});
+  document.addEventListener("keydown",e=>{
+   if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
+   if(e.key==="ArrowRight")goToVideo(1);
+   if(e.key==="ArrowLeft")goToVideo(-1);
+  });
  }
  async function loadPlaylist(){
-  const {data}=await client.from("begavo_videos").select("id,title").eq("published",true).order("created_at",{ascending:false}).limit(50);
-  playlist=data||[];playlistIndex=playlist.findIndex(v=>String(v.id)===String(id));
+  const {data,error}=await client.from("begavo_videos").select("id,title").eq("published",true).order("created_at",{ascending:false}).limit(50);
+  playlist=data||[];
+  playlistIndex=playlist.findIndex(v=>String(v.id)===String(id));
   installSwipe();
+  if(error)status("Videolistan kunde inte laddas. Prova att uppdatera sidan.");
+  else if(playlistIndex<0)status("Svepnavigeringen kunde inte hitta videon i listan.");
  }
  const status=m=>el("status").textContent=m;
  async function load(){
