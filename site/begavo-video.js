@@ -62,10 +62,11 @@
       if(typeof enableSaveVideo==="function")enableSaveVideo();
       studioRendered=values.kind==="final";
       preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText","begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
-        const key={begavoVideoTitle:"title",begavoVideoCaption:"caption",begavoOverlayText:"overlay",begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
+      ["begavoVideoFilter","begavoAIEffect","begavoSoundtrack","begavoTransition","begavoTrimStart","begavoTrimEnd","begavoAspectRatio","begavoPlaybackSpeed","begavoTextPosition","begavoOriginalVolume","begavoMusicVolume","begavoFaceFilter","begavoExportQuality"].forEach((id)=>{
+        const key={begavoVideoFilter:"filter",begavoAIEffect:"effect",begavoSoundtrack:"soundtrack",begavoTransition:"transition",begavoTrimStart:"trimStart",begavoTrimEnd:"trimEnd",begavoAspectRatio:"aspectRatio",begavoPlaybackSpeed:"playbackSpeed",begavoTextPosition:"textPosition",begavoOriginalVolume:"originalVolume",begavoMusicVolume:"musicVolume",begavoFaceFilter:"faceFilter",begavoExportQuality:"exportQuality"}[id];
         const control=section.querySelector("#"+id);if(control&&values[key]!==undefined)control.value=values[key];
       });
+      ["begavoVideoTitle","begavoVideoCaption","begavoOverlayText"].forEach(id=>{const control=section.querySelector("#"+id);if(control)control.value="";});
       preview.onloadedmetadata=()=>{
         selectedDuration=preview.duration;
         updateVisualPreview();
@@ -211,8 +212,9 @@
     // Direktflöde: välj video och kom direkt till publicering. Redigering är valfri.
     const titleField=form.querySelector("#begavoVideoTitle");
     if(titleField&&!titleField.value.trim()){
-      const baseName=(selectedFile.name||"Video från BEGAVO").replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
-      titleField.value=(baseName||"Video från BEGAVO").slice(0,80);
+      setStatus("Skriv en egen rubrik innan du fortsätter.",true);
+      titleField.focus();
+      return;
     }
     showStudioStage("finish");
     saveDraft();
