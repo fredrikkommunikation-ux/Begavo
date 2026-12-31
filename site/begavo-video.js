@@ -180,22 +180,26 @@
   });
   async function updateAuth(){
     const client=getClient();
-    if(!client){loginHint.hidden=false;openBtn.disabled=false;return;}
-    const {data:{session}}=await client.auth.getSession();
-    // Let visitors open the studio; authentication is required only when publishing.
+    const {data:{session}}=client?await client.auth.getSession():{data:{session:null}};
+    const authenticated=!!session&&!session.user?.is_anonymous;
+    loginHint.hidden=authenticated;
     openBtn.disabled=false;
-    loginHint.hidden=true;
     const seller=document.querySelector(".seller-start");
-    if(seller) seller.hidden=!session||!!session.user?.is_anonymous;
+    if(seller) seller.hidden=!authenticated;
+    return authenticated;
   }
   openBtn.addEventListener("click",async()=>{
-    await updateAuth();
+    const authenticated=await updateAuth();
+    if(!authenticated){
+      setStatus("Du behöver logga in för att ladda upp och publicera en video.",true);
+      loginHint.hidden=false;
+      document.getElementById("login")?.click();
+      return;
+    }
     editor.hidden=false;
     editor.classList.add("is-modal");
     document.body.classList.add("begavo-studio-open");
-    const client=getClient();
-    const {data:{session}}=client?await client.auth.getSession():{data:{session:null}};
-    setStatus("Välj en video från mobilen eller spela in direkt. Du kan publicera utan att logga in.");
+    setStatus("Välj en video från mobilen. Du måste vara inloggad för att publicera.");
     editor.scrollTop=0;
   });
   closeBtn.addEventListener("click",async()=>{await saveDraft();editor.hidden=true;editor.classList.remove("is-modal");document.body.classList.remove("begavo-studio-open");stopBeat();preview.pause();closeCamera();});
@@ -747,28 +751,43 @@
     // inte ett krav i det separata uppladdningsflödet (inklusive MOV/M4V).
     const safeTitle=title.length>=2?title:(selectedFile.name||"Video från BEGAVO").replace(/\.[^.]+$/,"").trim()||"Video från BEGAVO";
     try{
-      let {data:{session}}=await client.auth.getSession();
-      if(!session){
-        setStatus("Förbereder kostnadsfri gästpublicering…");
-        const guest=await client.auth.signInAnonymously();
-        if(guest.error||!guest.data?.session){
-          const code=guest.error?.code||guest.error?.message||"";
-          throw new Error(/anonymous.*disabled|anonymous_provider_disabled/i.test(code)
-            ?"Gästpublicering är inte aktiverad i BEGAVO:s kontoinställningar. Besökaren ska inte behöva logga in."
-            :(guest.error?.message||"Gästpublicering kunde inte startas. Försök igen."));
-        }
-        session=guest.data.session;
+      const {data:{session}}=await client.auth.getSession();
+      if(!session||session.user?.is_anonymous){
+        setStatus("Logga in på BEGAVO innan du publicerar videon.",true);
+        loginHint.hidden=false;
+        document.getElementById("login")?.click();
+        return;
       }
-      setStatus("Laddar upp och publicerar videon…");
       const ext=selectedFile.type==="video/webm"?"webm":selectedFile.type==="video/quicktime"?"mov":selectedFile.type==="video/x-m4v"?"m4v":"mp4";
       const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
-      const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
-      if(uploadError)throw uploadError;
+      const uploadUrl=client.supabaseUrl.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");
+      setStatus("Laddar upp video… 0 %");
+      await new Promise((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open("POST",uploadUrl,true);
+        xhr.setRequestHeader("apikey",client.supabaseKey);
+        xhr.setRequestHeader("Authorization","Bearer "+session.access_token);
+        xhr.setRequestHeader("Content-Type",selectedFile.type||"application/octet-stream");
+        xhr.setRequestHeader("x-upsert","false");
+        xhr.upload.onprogress=event=>{
+          if(event.lengthComputable){
+            const percent=Math.max(0,Math.min(100,Math.round(event.loaded/event.total*100)));
+            setStatus("Laddar upp video… "+percent+" %");
+          }
+        };
+        xhr.onload=()=>{
+          if(xhr.status>=200&&xhr.status<300){setStatus("Uppladdningen är klar… 100 %");resolve();}
+          else reject(new Error("Videon kunde inte laddas upp ("+xhr.status+"). "+(xhr.responseText||"Försök igen.")));
+        };
+        xhr.onerror=()=>reject(new Error("Nätverksfel under uppladdningen. Försök igen."));
+        xhr.onabort=()=>reject(new Error("Uppladdningen avbröts."));
+        xhr.send(selectedFile);
+      });
       const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title:safeTitle.slice(0,80),caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
       if(insertError){await client.storage.from(bucket).remove([path]);throw insertError;}
       form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.style.filter="none";preview.hidden=true;selectedFile=null;selectedDuration=0;studioRendered=false;editor.hidden=true;stopBeat();
       try{const db=await openDraftDb();await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete("original");tx.objectStore("drafts").delete("final");tx.objectStore("drafts").delete("current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(_){} 
-      setStatus("Videon är publicerad i BEGAVO Video.");
+      setStatus("Videon är publicerad i BEGAVO Video. Uppladdning 100 %.");
       await loadFeed();
     }catch(error){console.error("BEGAVO video upload:",error);setStatus(error.message||"Videon kunde inte publiceras.",true);}
     finally{publishButton.disabled=false;publishing=false;}
