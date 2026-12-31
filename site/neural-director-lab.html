@@ -152,8 +152,32 @@ $('unifiedFiles').addEventListener('change',()=>{
  }else{$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');}
  if(video){
   const preview=$('preview');
-  if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
-  const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.hidden=false;
+  if(preview.dataset.url){URL.revokeObjectURL(preview.dataset.url);delete preview.dataset.url;}
+  if(video.type!=='video/mp4'){
+   setHiddenFileInput('videoFile',null);
+   preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+   $('unifiedFilesStatus').textContent='Välj en MP4-video (H.264). Andra videoformat stöds inte.';
+   $('renderStatus').textContent='Välj en MP4-video på högst 30 sekunder.';
+  }else{
+   const url=URL.createObjectURL(video);preview.dataset.url=url;preview.src=url;preview.preload='metadata';preview.hidden=false;preview.load();
+   preview.onloadedmetadata=()=>{
+    if(!Number.isFinite(preview.duration)||preview.duration<=0||preview.duration>30){
+     setHiddenFileInput('videoFile',null);
+     preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+     if(preview.dataset.url){URL.revokeObjectURL(preview.dataset.url);delete preview.dataset.url;}
+     $('unifiedFilesStatus').textContent='Videon måste vara högst 30 sekunder. Välj ett kortare MP4-klipp.';
+     $('renderStatus').textContent='Välj en MP4-video på högst 30 sekunder.';
+     return;
+    }
+    $('renderStatus').textContent='Video redo ('+Math.round(preview.duration)+' sekunder). Välj effekt och förhandsvisa.';
+   };
+   preview.onerror=()=>{
+    setHiddenFileInput('videoFile',null);
+    preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+    if(preview.dataset.url){URL.revokeObjectURL(preview.dataset.url);delete preview.dataset.url;}
+    $('renderStatus').textContent='Videon kunde inte avkodas. Prova MP4 med H.264-video och AAC-ljud.';
+   };
+  }
  }
 });
 
@@ -688,12 +712,25 @@ $('renderLocal').addEventListener('click',async()=>{
 });
 $('videoFile').addEventListener('change',e=>{
  const file=e.target.files&&e.target.files[0];const video=$('preview');
- if(video.dataset.url)URL.revokeObjectURL(video.dataset.url);
+ if(video.dataset.url){URL.revokeObjectURL(video.dataset.url);delete video.dataset.url;}
  if(!file){video.pause();video.removeAttribute('src');video.load();video.hidden=true;$('renderStatus').textContent='Lägg till en MP4-video ovan för att börja redigera.';return;}
- if(file.type!=='video/mp4'){video.hidden=true;$('renderStatus').textContent='Välj en MP4-video. Andra videoformat stöds inte av säkerhetskontrollen ännu.';return;}
+ if(file.type!=='video/mp4'){setHiddenFileInput('videoFile',null);video.pause();video.removeAttribute('src');video.load();video.hidden=true;$('renderStatus').textContent='Välj en MP4-video med H.264. Andra videoformat stöds inte.';return;}
  const url=URL.createObjectURL(file);video.dataset.url=url;video.src=url;video.preload='metadata';video.hidden=false;video.load();
- video.onloadedmetadata=()=>{if(video.duration>30){video.pause();video.hidden=true;$('renderStatus').textContent='Klippet är längre än 30 sekunder. Välj ett kortare klipp.';return;}status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';$('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';};
- video.onerror=()=>{$('renderStatus').textContent='Videon kunde inte visas. Prova MP4 med H.264-video och AAC-ljud.';};
+ video.onloadedmetadata=()=>{
+  if(!Number.isFinite(video.duration)||video.duration<=0||video.duration>30){
+   setHiddenFileInput('videoFile',null);video.pause();video.removeAttribute('src');video.load();video.hidden=true;
+   if(video.dataset.url){URL.revokeObjectURL(video.dataset.url);delete video.dataset.url;}
+   $('renderStatus').textContent='Klippet måste vara högst 30 sekunder. Välj ett kortare MP4-klipp.';
+   return;
+  }
+  status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';
+  $('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';
+ };
+ video.onerror=()=>{
+  setHiddenFileInput('videoFile',null);video.pause();video.removeAttribute('src');video.load();video.hidden=true;
+  if(video.dataset.url){URL.revokeObjectURL(video.dataset.url);delete video.dataset.url;}
+  $('renderStatus').textContent='Videon kunde inte visas. Prova MP4 med H.264-video och AAC-ljud.';
+ };
 });
 // Free local still-image animation. The image is safety-approved by BEGAVO first;
 // all animation frames and WebM encoding then stay on the user's device.
