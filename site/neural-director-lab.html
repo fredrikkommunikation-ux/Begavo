@@ -38,7 +38,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="videoFile" type="file" accept="video/mp4" hidden>
-<img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="display:block;max-width:100%;max-height:240px;object-fit:contain;border-radius:14px;margin-top:12px">
+<img id="imagePreview" alt="Förhandsvisning av uppladdad bild" hidden style="max-width:100%;max-height:240px;object-fit:contain;border-radius:14px;margin-top:12px">
 <div class="status" id="imageStatus" aria-live="polite" hidden></div>
 <section class="panel" id="motionPanel">
 <label>Animera din uppladdade bild – gratis och utan inloggning</label>
@@ -171,7 +171,7 @@ $('publishVideoForm').addEventListener("submit",async event=>{
   if(!session){
    statusEl.textContent="Förbereder kostnadsfri gästpublicering…";
    const guest=await publishSupabase.auth.signInAnonymously();
-   if(guest.error||!guest.data?.session)throw new Error(guest.error?.message||"Gästpublicering kunde inte startas.");
+   if(guest.error||!guest.data?.session){const message=guest.error?.message||"Gästpublicering kunde inte startas.";if(/anonymous sign.?ins.*disabled|anonymous.*disabled/i.test(message))throw new Error("Gästpublicering är inte aktiverad i Supabase ännu. Aktivera Anonymous Sign-Ins under Authentication → Sign In / Providers och försök igen.");throw new Error(message);}
    session=guest.data.session;
   }
   statusEl.textContent="Säkerhetskontrollerar hela videon bildruta för bildruta…";
