@@ -34,7 +34,9 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/*,audio/*" multiple>
-<div class="status" id="unifiedFilesStatus" aria-live="polite">Du kan börja direkt med text.</div>
+<div class="actions"><button id="addMoreFiles" type="button">＋ Lägg till fler bilder/produkter</button></div>
+<div class="status" id="unifiedFilesStatus" aria-live="polite">Välj flera bilder samtidigt eller lägg till fler i efterhand.</div>
+<div id="imageGallery" aria-label="Valda produktbilder" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin-top:10px"></div>
 <input id="imageFile" type="file" accept="image/*" hidden>
 <input id="engineImage" type="file" accept="image/png,image/webp,image/jpeg" hidden>
 <input id="videoFile" type="file" accept="video/*" hidden>
@@ -111,6 +113,10 @@ const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
 let recognition = null, lastPlan = '', lastPlanData = null;
+let retainedMediaFiles = [];
+let appendNextMediaSelection = false;
+let galleryObjectUrls = [];
+$('addMoreFiles').addEventListener('click',()=>{appendNextMediaSelection=true;$('unifiedFiles').click();});
 function setCreationProgress(percent,label,detail){
  const value=Math.max(0,Math.min(100,Math.round(percent)));
  $('creationProgressBar').style.width=value+'%';
@@ -125,7 +131,12 @@ function setHiddenFileInput(id, file){
  input.files=transfer.files;
 }
 $('unifiedFiles').addEventListener('change',()=>{
- const files=Array.from($('unifiedFiles').files||[]);
+ const newlyChosen=Array.from($('unifiedFiles').files||[]);
+ const files=appendNextMediaSelection
+  ? [...retainedMediaFiles,...newlyChosen.filter(file=>!retainedMediaFiles.some(old=>old.name===file.name&&old.size===file.size&&old.lastModified===file.lastModified))]
+  : newlyChosen;
+ appendNextMediaSelection=false;retainedMediaFiles=files;
+ const transfer=new DataTransfer();files.forEach(file=>transfer.items.add(file));$('unifiedFiles').files=transfer.files;
  const images=files.filter(file=>file.type.startsWith('image/'));
  const video=files.find(file=>file.type.startsWith('video/'))||null;
  const audio=files.filter(file=>file.type.startsWith('audio/'));
@@ -135,6 +146,15 @@ $('unifiedFiles').addEventListener('change',()=>{
  $('unifiedFilesStatus').textContent=files.length
   ? files.length+' filer valda · '+images.length+' bilder · '+(video?1:0)+' video · '+audio.length+' ljudfiler. Bilder analyseras av AI-regissören; vald musik läggs in i den färdiga filmen och video visas som källmaterial.'
   : 'Inget material valt ännu.';
+ galleryObjectUrls.forEach(url=>URL.revokeObjectURL(url));galleryObjectUrls=[];
+ const gallery=$('imageGallery');gallery.replaceChildren();
+ images.forEach((file,index)=>{
+  const url=URL.createObjectURL(file);galleryObjectUrls.push(url);
+  const tile=document.createElement('div');tile.style.cssText='background:#0b1015;border:1px solid #35414d;border-radius:10px;padding:5px;min-width:0';
+  const thumb=document.createElement('img');thumb.src=url;thumb.alt='Produktbild '+(index+1);thumb.style.cssText='width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:7px;display:block';
+  const caption=document.createElement('div');caption.textContent='Produkt '+(index+1);caption.style.cssText='font-size:11px;color:var(--muted);padding:3px 1px 0';
+  tile.append(thumb,caption);gallery.append(tile);
+ });
  if(images[0]){
   const preview=$('imagePreview');
   if(preview.dataset.url)URL.revokeObjectURL(preview.dataset.url);
@@ -485,7 +505,7 @@ $('make').addEventListener('click',async()=>{
  if(created)await generateVideo(audioContext);
  else if(audioContext){try{await audioContext.close();}catch(error){}}
 });
-$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
+$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';retainedMediaFiles=[];appendNextMediaSelection=false;galleryObjectUrls.forEach(url=>URL.revokeObjectURL(url));galleryObjectUrls=[];$('imageGallery').replaceChildren();$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
