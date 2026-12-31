@@ -745,7 +745,7 @@ function logoEscape(value){
 }
 function buildLogoSvg(description){
  const prompt=String(description||'').trim();
- const named=prompt.match(/(?:namn|text|ordmärke)\s*[:=]\s*["“]?([^"”
+ const named=prompt.match(/(?:namn|text|ordmärke)\s*[:=]\s*["“]?([^"”\r\n,.;]{1,32})/i);
 ,.;]{1,32})/i);
  const brand=(named&&named[1]?named[1]:'BEGAVO').trim().slice(0,28);
  const lower=prompt.toLowerCase();
