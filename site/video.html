@@ -13,7 +13,10 @@
 header{height:68px;border-bottom:1px solid #263241;background:#0d141d;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1180px)/2));gap:16px}
 .brand img{width:150px;height:auto;display:block}.back{color:#d8e0e8;text-decoration:none;font-size:14px}
 main{max-width:1180px;margin:26px auto;padding:0 18px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px}
-.player-wrap{overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
+.player-wrap{position:relative;overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
+.swipe-surface{display:none}
+@media (pointer:coarse){.player-wrap.is-playing .swipe-surface{display:block;position:absolute;z-index:2;inset:0 0 64px 0;background:transparent;touch-action:pan-y;}}
+
 video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;touch-action:pan-y}.player-wrap{touch-action:pan-y}
 h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6f7}
 .caption{white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cad4;line-height:1.6;margin:0 0 16px}
@@ -38,7 +41,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 <header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/#begavo-video-hub">← Tillbaka till BEGAVO Video</a></header>
 <main>
 <section>
-<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video></div>
+<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" id="swipeSurface" aria-hidden="true"></div></div>
 <h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
 <p class="caption" id="caption"></p>
 <div class="actions" id="actions"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="share" type="button">Dela video</button><button id="report" type="button">Anmäl</button></div>
@@ -60,41 +63,38 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let video=null,session=null,likes=0,liked=false,playlist=[],playlistIndex=-1;
  function goToVideo(step){
+  if(playlistIndex<0){status("Videolistan är inte tillgänglig ännu.");return;}
   const next=playlist[playlistIndex+step];
   if(next) location.href="/video.html?id="+encodeURIComponent(next.id);
+  else status(step>0?"Du är på den senaste videon.":"Du är på den första videon.");
  }
  let swipeInstalled=false;
  function installSwipe(){
   if(swipeInstalled)return;
   swipeInstalled=true;
-  const area=el("player").closest(".player-wrap");
-  let start=null;
-  // Capture touch pointers at document level so Android's native video controls
-  // do not swallow the gesture before it reaches the player wrapper.
-  document.addEventListener("pointerdown",e=>{
-   if(e.pointerType!=="touch"||!area.contains(e.target))return;
-   start={x:e.clientX,y:e.clientY,id:e.pointerId};
-  },{capture:true,passive:true});
-  document.addEventListener("pointerup",e=>{
-   if(!start||e.pointerId!==start.id)return;
-   const dx=e.clientX-start.x,dy=e.clientY-start.y;
-   start=null;
-   if(Math.abs(dx)>=55&&Math.abs(dx)>Math.abs(dy)*1.2)goToVideo(dx<0?1:-1);
-  },{capture:true,passive:true});
-  document.addEventListener("pointercancel",()=>{start=null;},{capture:true,passive:true});
-  // Fallback for Android browsers/video surfaces that do not expose pointer events.
+  const surface=el("swipeSurface");
+  const player=el("player");
+  const area=player.closest(".player-wrap");
+  player.addEventListener("play",()=>area.classList.add("is-playing"));
+  player.addEventListener("pause",()=>area.classList.remove("is-playing"));
+  player.addEventListener("ended",()=>area.classList.remove("is-playing"));
   let touchStart=null;
-  document.addEventListener("touchstart",e=>{
-   if(!area.contains(e.target)||e.touches.length!==1)return;
-   const t=e.touches[0];touchStart={x:t.clientX,y:t.clientY};
-  },{capture:true,passive:true});
-  document.addEventListener("touchend",e=>{
+  // A dedicated transparent gesture layer sits above the video picture but
+  // leaves the native control strip at the bottom completely accessible.
+  // This avoids relying on touch events from Android's native media surface.
+  surface.addEventListener("touchstart",e=>{
+   if(e.touches.length!==1)return;
+   const t=e.touches[0];
+   touchStart={x:t.clientX,y:t.clientY};
+  },{passive:true});
+  surface.addEventListener("touchend",e=>{
    if(!touchStart)return;
-   const t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
+   const t=e.changedTouches[0];
+   const dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
    touchStart=null;
-   if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.15)goToVideo(dx<0?1:-1);
-  },{capture:true,passive:true});
-  document.addEventListener("touchcancel",()=>{touchStart=null;},{capture:true,passive:true});
+   if(Math.abs(dx)>=40&&Math.abs(dx)>Math.abs(dy)*1.15)goToVideo(dx<0?1:-1);
+  },{passive:true});
+  surface.addEventListener("touchcancel",()=>{touchStart=null;},{passive:true});
   document.addEventListener("keydown",e=>{
    if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
    if(e.key==="ArrowRight")goToVideo(1);
