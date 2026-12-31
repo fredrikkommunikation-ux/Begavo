@@ -210,16 +210,16 @@ export default {
       }
       const contentType = request.headers.get("content-type") || "";
       if (!contentType.toLowerCase().includes("multipart/form-data")) {
-        return json({ error: "Skicka en MP4- eller WebM-video för granskning.", approved: false }, 400);
+        return json({ error: "Skicka en MP4-, WebM- eller iPhone-video (MOV/M4V) för granskning.", approved: false }, 400);
       }
       try {
         const form = await request.formData();
         const video = form.get("video");
-        if (!(video instanceof File) || video.size < 1024 || video.size > 40 * 1024 * 1024 || (video.type && !["video/mp4", "video/webm"].includes(video.type))) {
-          return json({ error: "Videon måste vara MP4 eller WebM och högst 40 MB.", approved: false }, 413);
+        if (!(video instanceof File) || video.size < 1024 || video.size > 40 * 1024 * 1024 || (video.type && !["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"].includes(video.type))) {
+          return json({ error: "Videon måste vara MP4, WebM, MOV eller M4V och högst 40 MB.", approved: false }, 413);
         }
         const outgoing = new FormData();
-        const extension = video.type === "video/webm" ? "webm" : "mp4";
+        const extension = video.type === "video/webm" ? "webm" : video.type === "video/quicktime" ? "mov" : video.type === "video/x-m4v" ? "m4v" : "mp4";
         outgoing.append("video", video, video.name || ("begavo-review." + extension));
         outgoing.append("workflow", "strict");
   const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
