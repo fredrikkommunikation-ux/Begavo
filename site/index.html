@@ -6063,6 +6063,12 @@ document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
   hub?.classList.add("is-open");
   hub?.scrollIntoView({behavior:"smooth",block:"start"});
 });
+const requestedBegavoVideo=new URLSearchParams(location.search).get("video");
+if(requestedBegavoVideo){
+  const hub=document.getElementById("begavo-video-hub");
+  hub?.classList.add("is-open");
+  window.setTimeout(()=>hub?.scrollIntoView({behavior:"smooth",block:"start"}),120);
+}
 </script>
 <style id="begavo-video-visibility-final">
 /* Keep the video hub out of the listings until a video action is selected. */
