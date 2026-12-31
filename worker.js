@@ -146,7 +146,6 @@ export default {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({
         moderationConfigured: Boolean(env.OPENAI_API_KEY),
-        videoModerationConfigured: Boolean(env.MODERATION_API_URL && env.MODERATION_API_KEY),
         directorConfigured: Boolean(env.GROQ_API_KEY),
         videoEngineConfigured: Boolean(env.NEURAL_VIDEO_API_URL && env.NEURAL_VIDEO_API_KEY),
         ready: Boolean(env.OPENAI_API_KEY && env.GROQ_API_KEY),
@@ -202,46 +201,7 @@ export default {
       }
     }
 
-    if (url.pathname === "/api/neural-director/moderate-video") {
-      if (request.method !== "POST") return json({ error: "Method not allowed", approved: false }, 405);
-      if (!allowedOrigin(request)) return json({ error: "Origin not allowed", approved: false }, 403);
-      if (!env.MODERATION_API_URL || !env.MODERATION_API_KEY) {
-        return json({ error: "Videogranskningen är inte konfigurerad. Förhandsvisning och nedladdning stoppas.", approved: false }, 503);
-      }
-      const contentType = request.headers.get("content-type") || "";
-      if (!contentType.toLowerCase().includes("multipart/form-data")) {
-        return json({ error: "Skicka en MP4-, WebM- eller iPhone-video (MOV/M4V) för granskning.", approved: false }, 400);
-      }
-      try {
-        const form = await request.formData();
-        const video = form.get("video");
-        if (!(video instanceof File) || video.size < 1024 || video.size > 40 * 1024 * 1024 || (video.type && !["video/mp4", "video/webm", "video/quicktime", "video/x-m4v"].includes(video.type))) {
-          return json({ error: "Videon måste vara MP4, WebM, MOV eller M4V och högst 40 MB.", approved: false }, 413);
-        }
-        const outgoing = new FormData();
-        const extension = video.type === "video/webm" ? "webm" : video.type === "video/quicktime" ? "mov" : video.type === "video/x-m4v" ? "m4v" : "mp4";
-        outgoing.append("video", video, video.name || ("begavo-review." + extension));
-        outgoing.append("workflow", "strict");
-  const base = String(env.MODERATION_API_URL).replace(/\/+$/, "");
-        const response = await fetch(base + "/v1/video", {
-          method: "POST",
-          headers: { "authorization": "Bearer " + env.MODERATION_API_KEY },
-          body: outgoing
-        });
-        if (!response.ok) return json({ error: "Videogranskningen kunde inte slutföras.", approved: false }, 503);
-        const result = await response.json().catch(() => null);
-        const scannedFrames = result?.scannedFrames;
-        const unchecked = result?.unchecked;
-        const approved = result?.status === "success" &&
-          result?.summary?.action === "accept" &&
-          Array.isArray(unchecked) && unchecked.length === 0 &&
-          Number.isInteger(scannedFrames) && scannedFrames > 0;
-        if (!approved) return json({ error: "Videon godkändes inte eller alla bildrutor kunde inte kontrolleras.", approved: false }, 422);
-        return json({ approved: true, coverage: "all_frames", scannedFrames });
-      } catch {
-        return json({ error: "Videogranskningen misslyckades. Videon hålls blockerad.", approved: false }, 503);
-      }
-    }
+    // Uploaded user videos publish directly; no external moderation service is required.
 
     if (url.pathname === "/api/neural-director/generate") {
       if (request.method !== "POST") return json({ error: "Method not allowed" }, 405);
