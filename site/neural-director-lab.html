@@ -746,7 +746,7 @@ function logoEscape(value){
 function buildLogoSvg(description){
  const prompt=String(description||'').trim();
  const named=prompt.match(/(?:namn|text|ordmärke)\s*[:=]\s*["“]?([^"”\r\n,.;]{1,32})/i);
-,.;]{1,32})/i);
+
  const brand=(named&&named[1]?named[1]:'BEGAVO').trim().slice(0,28);
  const lower=prompt.toLowerCase();
  const color=/silver|silverfärgad|silvergrå/.test(lower)?'#c7d0d9':/blå|blue|navy/.test(lower)?'#78aee8':/röd|red/.test(lower)?'#e56e68':/grön|green/.test(lower)?'#80c7a2':'#e7bd70';
