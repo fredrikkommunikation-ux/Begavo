@@ -6042,7 +6042,19 @@ html body #begavoHeroGallery{
 <script src="/begavo-video-categories.js"></script>
 <script src="/begavo-video.js"></script>
 <script>
-document.getElementById("begavoHeroUpload")?.addEventListener("click",()=>{
+document.getElementById("begavoHeroUpload")?.addEventListener("click",async()=>{
+  let session=null;
+  try{
+    const client=typeof supabaseClient!=="undefined"?supabaseClient:null;
+    if(client?.auth){const result=await client.auth.getSession();session=result?.data?.session||null;}
+  }catch(error){console.warn("BEGAVO video login check:",error);}
+  if(!session||session.user?.is_anonymous){
+    window.alert("Du behöver vara inloggad på BEGAVO för att ladda upp och publicera videor. Logga in eller skapa ett konto och tryck sedan på UPLOAD VIDEO igen.");
+    const loginTarget=document.querySelector('[data-open-login],#loginBtn,.login-btn,a[href*="login"],a[href*="logga-in"],#login');
+    loginTarget?.scrollIntoView({behavior:"smooth",block:"center"});
+    loginTarget?.focus?.({preventScroll:true});
+    return;
+  }
   const hub=document.getElementById("begavo-video-hub");
   hub?.classList.add("is-open");
   hub?.scrollIntoView({behavior:"smooth",block:"start"});
