@@ -150,7 +150,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
   <input id="publishVideoTitle" maxlength="80" required minlength="2" value="Film från BEGAVO" hidden>
   <label for="publishVideoCaption" hidden>Beskrivning (valfritt)</label>
   <textarea id="publishVideoCaption" maxlength="400" rows="3" hidden></textarea>
-  <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0">
+  <label hidden style="display:flex;gap:10px;align-items:flex-start;margin:16px 0">
    <input id="publishVideoRights" type="checkbox" required style="width:auto;margin-top:3px">
    <span>Jag har rätt att publicera filmen och allt ljud som ingår.</span>
   </label>
@@ -177,7 +177,7 @@ function openPublishDialog(){
  if(!readyVideoBlob?.size){$('publishVideoStatus').textContent="Skapa en färdig film först.";return;}
  $('publishVideoTitle').value=(idea.value.trim()||lastPlanData?.title||"Film från BEGAVO Studio").slice(0,80);
  $('publishVideoCaption').value=lastPlanData?.logline||"";
- $('publishVideoRights').checked=false;
+ $('publishVideoRights').checked=$('simpleRights')?.checked===true;
  $('publishVideoStatus').textContent="Redo. Filmen säkerhetskontrolleras automatiskt före publicering.";
  $('publishVideoDialog').showModal();
 }
