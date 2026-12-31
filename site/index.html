@@ -6061,18 +6061,20 @@ document.getElementById("begavoHeroUpload")?.addEventListener("click",async()=>{
   window.setTimeout(()=>hub?.querySelector("[data-open-editor]")?.click(),350);
 });
 document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
+  // Open the dedicated gallery view. Do not scroll the visitor down the homepage.
+  window.location.href="/?video-gallery=1";
+});
+const begavoVideoParams=new URLSearchParams(location.search);
+const requestedBegavoVideo=begavoVideoParams.get("video");
+if(begavoVideoParams.get("video-gallery")==="1"){
+  document.body.classList.add("begavo-video-gallery-page");
   const hub=document.getElementById("begavo-video-hub");
-  if(!hub)return;
-  hub.classList.add("is-open");
-  // Gallery must always open the published video feed, never the upload/editor flow.
-  const editor=hub.querySelector("[data-video-editor]");
+  hub?.classList.add("is-open");
+  const editor=hub?.querySelector("[data-video-editor]");
   if(editor){editor.hidden=true;editor.classList.remove("is-modal");}
   document.body.classList.remove("begavo-studio-open");
-  hub.querySelector("[data-refresh-feed]")?.click();
-  const feed=hub.querySelector("[data-video-feed]");
-  (feed||hub).scrollIntoView({behavior:"smooth",block:"start"});
-});
-const requestedBegavoVideo=new URLSearchParams(location.search).get("video");
+  window.setTimeout(()=>hub?.querySelector("[data-refresh-feed]")?.click(),80);
+}
 if(requestedBegavoVideo){
   const hub=document.getElementById("begavo-video-hub");
   hub?.classList.add("is-open");
@@ -6083,6 +6085,14 @@ if(requestedBegavoVideo){
 /* Keep the video hub out of the listings until a video action is selected. */
 html body #begavo-video-hub:not(.is-open){display:none!important}
 html body #begavo-video-hub.is-open{display:block!important}
+</style>
+<style id="begavo-video-gallery-page-style">
+/* Dedicated gallery view: keep the existing feed and upload logic, hide the marketplace homepage. */
+body.begavo-video-gallery-page main > :not(#begavo-video-hub){display:none!important}
+body.begavo-video-gallery-page main{max-width:1280px!important;width:100%!important;margin:0 auto!important;padding:18px 14px 40px!important}
+body.begavo-video-gallery-page #begavo-video-hub{display:block!important;margin:0 auto!important;max-width:1180px!important}
+body.begavo-video-gallery-page #begavo-video-hub .begavo-video-head{position:relative}
+body.begavo-video-gallery-page #begavo-video-hub h2{font-size:clamp(26px,4vw,38px)!important}
 </style>
 <!-- Removed conflicting rule that kept the video upload hub hidden after opening. -->
 
