@@ -6042,6 +6042,8 @@ html body #begavoHeroGallery{
 <script src="/begavo-video-categories.js"></script>
 <script src="/begavo-video.js"></script>
 <script>
+// Keep BEGAVO Video directly after the welcome section, not at the bottom of the listings page.
+(()=>{const hub=document.getElementById("begavo-video-hub");const hero=document.querySelector("main > .hero");if(hub&&hero&&hub.previousElementSibling!==hero)hero.insertAdjacentElement("afterend",hub);})();
 document.getElementById("begavoHeroUpload")?.addEventListener("click",async()=>{
   let session=null;
   try{
