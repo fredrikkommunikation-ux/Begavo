@@ -753,16 +753,7 @@
         }
         session=guest.data.session;
       }
-      setStatus("Säkerhetskontrollerar hela videon bildruta för bildruta…");
-      const moderationForm=new FormData();
-      moderationForm.append("video",selectedFile,selectedFile.name||"begavo-video.mp4");
-      moderationForm.append("workflow","strict");
-      const moderationResponse=await fetch("/api/neural-director/moderate-video",{method:"POST",body:moderationForm,cache:"no-store"});
-      const moderationResult=await moderationResponse.json().catch(()=>null);
-      if(!moderationResponse.ok||moderationResult?.approved!==true||moderationResult?.coverage!=="all_frames"||!(Number(moderationResult?.scannedFrames)>0)){
-        throw new Error(moderationResult?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
-      }
-      setStatus("Videon är godkänd. Laddar upp och publicerar…");
+      setStatus("Laddar upp och publicerar videon…");
       const ext=selectedFile.type==="video/webm"?"webm":selectedFile.type==="video/quicktime"?"mov":selectedFile.type==="video/x-m4v"?"m4v":"mp4";
       const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
       const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
