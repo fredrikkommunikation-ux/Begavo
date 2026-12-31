@@ -1360,14 +1360,14 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <p class="begavo-video-sub"><strong>Din video är vald.</strong> Kontrollera uppgifterna och skicka den till VIDEO GALLERY.</p>
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Rubrik (behövs bara vid publicering)"></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Beskrivning (valfri)"></textarea></label>
-   <label style="display:flex;grid-template-columns:auto 1fr;align-items:start"><input id="begavoRights" type="checkbox" style="width:auto;margin-top:3px">Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</label>
+   <label style="display:flex;grid-template-columns:24px 1fr;align-items:start;gap:12px;line-height:1.55"><input id="begavoRights" type="checkbox" required style="width:22px;height:22px;min-width:22px;margin:2px 0 0;accent-color:#e8c477;flex:0 0 22px"> <span>Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</span></label>
    <div class="begavo-video-editor-actions"><button type="button" data-share-studio>Dela video</button><button type="submit">Publicera i VIDEO GALLERY</button></div>
    </div>
    <div class="begavo-video-editor-actions"><button type="button" data-save-video disabled hidden>Spara färdig video på mobilen</button></div>
    <p class="begavo-video-sub">Dina videor visas i VIDEO GALLERY efter att de har godkänts automatiskt.</p>
   </form>
+  <p data-video-status role="status" aria-live="polite" style="min-height:24px;margin:12px 0;color:#ffe0a0;font-weight:800;overflow-wrap:anywhere"></p>
  </div>
- <p data-video-status role="status" aria-live="polite"></p>
  <div data-video-feed aria-live="polite"><div class="begavo-video-empty">Laddar videor…</div></div>
 <style id="begavo-video-editor-extra">
 #begavo-video-editor .begavo-studio-promise{font-size:18px;font-weight:800;line-height:1.4;color:#fff;margin:12px 0 16px}
