@@ -208,8 +208,15 @@
     if(!selectedFile.type.startsWith("video/")){setStatus("Välj en videofil från mobilen eller datorn.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
     preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
-    showStudioStage("capture");
-    saveDraft().then(saved=>setStatus(saved?"Videon är säkrad som utkast. Spara originalet på mobilen för att fortsätta.":"Videon är vald. Spara originalet på mobilen för att fortsätta."));
+    // Direktflöde: välj video och kom direkt till publicering. Redigering är valfri.
+    const titleField=form.querySelector("#begavoVideoTitle");
+    if(titleField&&!titleField.value.trim()){
+      const baseName=(selectedFile.name||"Video från BEGAVO").replace(/\.[^.]+$/,"").replace(/[_-]+/g," ").trim();
+      titleField.value=(baseName||"Video från BEGAVO").slice(0,80);
+    }
+    showStudioStage("finish");
+    saveDraft();
+    setStatus("Videon är vald. Kontrollera rubriken och tryck Publicera video.");
     preview.onloadedmetadata=()=>{
       selectedDuration=preview.duration;
       if(preview.duration>maxDuration){setStatus("Videon får vara högst 60 sekunder.",true);selectedFile=null;selectedDuration=0;fileInput.value="";preview.hidden=true;enableSaveVideo();showStudioStage("capture");return;}
@@ -730,7 +737,7 @@
     const preset=form.querySelector("#begavoSoundtrack").value;
     const needsRender=!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoFaceFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
     if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
-    if(title.length<2){setStatus("Skriv en kort rubrik.",true);return;}
+    const safeTitle=title.length>=2?title:(selectedFile.name||"Video från BEGAVO").replace(/\.[^.]+$/,"").trim()||"Video från BEGAVO";
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;
     try{
@@ -760,7 +767,7 @@
       const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
       const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
       if(uploadError)throw uploadError;
-      const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
+      const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title:safeTitle.slice(0,80),caption,video_path:path,duration_seconds:Number(selectedDuration.toFixed(2)),soundtrack_preset:preset,rights_confirmed:true,published:true});
       if(insertError){await client.storage.from(bucket).remove([path]);throw insertError;}
       form.reset();preview.pause();preview.removeAttribute("src");preview.load();preview.style.filter="none";preview.hidden=true;selectedFile=null;selectedDuration=0;studioRendered=false;editor.hidden=true;stopBeat();
       try{const db=await openDraftDb();await new Promise((resolve,reject)=>{const tx=db.transaction("drafts","readwrite");tx.objectStore("drafts").delete("original");tx.objectStore("drafts").delete("final");tx.objectStore("drafts").delete("current");tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);});db.close();}catch(_){} 
