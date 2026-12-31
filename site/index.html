@@ -1359,6 +1359,8 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    <div data-studio-stage="finish" hidden>
    <p class="begavo-video-sub"><strong>Din video är vald.</strong> Kontrollera uppgifterna och skicka den till VIDEO GALLERY.</p>
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Rubrik (behövs bara vid publicering)"></label>
+   <label>Videokategori<select id="begavoVideoCategory" required><option value="">Välj kategori</option></select></label>
+   <label>Underkategori<select id="begavoVideoSubcategory" disabled><option value="">Välj underkategori</option></select></label>
    <label>Beskrivning<textarea id="begavoVideoCaption" maxlength="400" rows="2" placeholder="Beskrivning (valfri)"></textarea></label>
    <label style="display:flex;grid-template-columns:24px 1fr;align-items:start;gap:12px;line-height:1.55"><input id="begavoRights" type="checkbox" required style="width:22px;height:22px;min-width:22px;margin:2px 0 0;accent-color:#e8c477;flex:0 0 22px"> <span>Jag äger eller har tillstånd att publicera videon och allt originalljud. Jag förstår att BEGAVO:s syntetiska musik är skapad för användning i tjänsten.</span></label>
    <div class="begavo-video-editor-actions"><button type="button" data-share-studio>Dela video</button><button type="submit">Publicera i VIDEO GALLERY</button></div>
@@ -1368,6 +1370,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   </form>
   <p data-video-status role="status" aria-live="polite" style="min-height:24px;margin:12px 0;color:#ffe0a0;font-weight:800;overflow-wrap:anywhere"></p>
  </div>
+ <div class="begavo-video-category-filters" aria-label="Filtrera videor"><label>Kategori<select id="begavoVideoFilterCategory"><option value="">Alla kategorier</option></select></label><label>Underkategori<select id="begavoVideoFilterSubcategory" disabled><option value="">Alla underkategorier</option></select></label></div>
  <div data-video-feed aria-live="polite"><div class="begavo-video-empty">Laddar videor…</div></div>
 <style id="begavo-video-editor-extra">
 #begavo-video-editor .begavo-studio-promise{font-size:18px;font-weight:800;line-height:1.4;color:#fff;margin:12px 0 16px}
@@ -6036,6 +6039,7 @@ html body #begavoHeroGallery{
 @media(max-width:600px){.begavo-video-eyebrow{font-size:9px;letter-spacing:.16em;margin-top:12px}.begavo-video-hero-actions{gap:9px;margin:14px 0 20px!important}.begavo-video-hero-button{min-height:132px!important;padding:13px 8px!important;border-radius:17px!important;gap:9px!important}.begavo-video-hero-button svg{width:43px!important;height:43px!important}.begavo-video-manifesto{margin-bottom:12px!important}.begavo-video-top-actions{display:grid!important;grid-template-columns:1fr 1fr;width:100%}.begavo-video-top-actions button{padding:10px!important;font-size:12px!important}}
 @media(prefers-reduced-motion:reduce){.begavo-live-dot,.begavo-video-hero-button,.begavo-video-hero-button:before{animation:none!important;transition:none!important}}
 </style>
+<script src="/begavo-video-categories.js"></script>
 <script src="/begavo-video.js"></script>
 <script>
 document.getElementById("begavoHeroUpload")?.addEventListener("click",()=>{
