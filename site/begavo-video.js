@@ -763,7 +763,7 @@
         throw new Error(moderationResult?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
       }
       setStatus("Videon är godkänd. Laddar upp och publicerar…");
-      const ext=selectedFile.type==="video/webm"?"webm":"mp4";
+      const ext=selectedFile.type==="video/webm"?"webm":selectedFile.type==="video/quicktime"?"mov":selectedFile.type==="video/x-m4v"?"m4v":"mp4";
       const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
       const {error:uploadError}=await client.storage.from(bucket).upload(path,selectedFile,{contentType:selectedFile.type,upsert:false,cacheControl:"3600"});
       if(uploadError)throw uploadError;
