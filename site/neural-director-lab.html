@@ -31,7 +31,34 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <header class="top"><div class="brand">BEGA<span>VO</span> <small style="font-weight:500;letter-spacing:0">/ NEURAL DIRECTOR</small></div><div class="tag">KREATIV STUDIO</div></header>
 <h1>Din idé. Din film.</h1>
 <p class="lead">Skriv, prata eller lägg till bild, video eller ljud. AI-regissören tar hand om resten.</p>
-<section class="panel" id="directorPanel">
+<section class="panel" id="simpleVideoStudio">
+ <h1>Publicera din video</h1>
+ <p class="lead">Välj en färdig video. När den är klar kan du titta på den och publicera den på BEGAVO.</p>
+ <label for="simpleVideoFile">1. Välj video</label>
+ <input id="simpleVideoFile" type="file" accept="video/mp4">
+ <div id="simpleLoadStatus" class="status" role="status" aria-live="polite">Välj en MP4-video från mobilen.</div>
+ <div style="height:12px;background:#080c10;border:1px solid #35414d;border-radius:99px;overflow:hidden;margin-top:10px">
+  <div id="simpleLoadBar" style="height:100%;width:0;background:linear-gradient(90deg,#c9974e,#f1d49b);transition:width .2s"></div>
+ </div>
+ <strong id="simpleLoadPercent" style="display:block;text-align:right;color:var(--gold)">0%</strong>
+ <video id="simpleVideoPreview" controls playsinline hidden></video>
+ <div id="simplePublishArea" hidden>
+  <p>2. Titta på videon. När du är nöjd kan du publicera den.</p>
+  <label style="display:flex;gap:10px;align-items:flex-start"><input id="simpleRights" type="checkbox" style="width:auto;margin-top:4px"><span>Jag har rätt att publicera videon och ljudet.</span></label>
+  <button id="simplePublishButton" class="primary" type="button" disabled style="width:100%;margin-top:14px">Publicera på BEGAVO</button>
+ </div>
+ <div id="simpleSuccess" hidden style="text-align:center;padding:18px;margin-top:14px;border:1px solid #c9974e;border-radius:16px">
+  <div style="font-size:42px">✨</div><strong>Videon är publicerad på BEGAVO!</strong>
+  <p><a href="https://begavo.se/#begavo-video-hub" style="color:var(--gold)">Visa videon på hemsidan</a></p>
+ </div>
+ <a href="https://begavo.se/" style="display:block;text-align:center;margin-top:22px;color:var(--gold);font-weight:700">← Lämna videostudion och gå tillbaka till BEGAVO</a>
+</section>
+<style>
+#directorPanel,#logoStudio{display:none!important}
+#simpleVideoStudio video{display:block;width:100%;max-height:520px;object-fit:contain;background:#050709;border-radius:14px;margin-top:16px}
+#simpleVideoStudio input[type=file]{margin-top:8px}
+</style>
+\n<section class="panel" id="directorPanel">
 <label for="unifiedFiles">Lägg till material (valfritt)</label>
 <input id="unifiedFiles" type="file" accept="image/*,video/mp4,audio/*" multiple>
 <div class="status" id="unifiedFilesStatus" aria-live="polite">Du kan börja direkt med text.</div>
@@ -119,15 +146,15 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <form id="publishVideoForm">
   <h2 style="margin:0 0 8px">Publicera din film</h2>
   <p class="hint">Filmen publiceras i BEGAVO Video och kan ses av alla. Den säkerhetskontrolleras automatiskt innan publicering.</p>
-  <label for="publishVideoTitle">Rubrik</label>
-  <input id="publishVideoTitle" maxlength="80" required minlength="2" placeholder="Skriv en kort rubrik" style="width:100%;padding:12px;border-radius:10px">
-  <label for="publishVideoCaption" style="margin-top:12px">Beskrivning (valfritt)</label>
-  <textarea id="publishVideoCaption" maxlength="400" rows="3" placeholder="Berätta kort om filmen" style="width:100%;padding:12px;border-radius:10px"></textarea>
+  <label for="publishVideoTitle" hidden>Rubrik</label>
+  <input id="publishVideoTitle" maxlength="80" required minlength="2" value="Film från BEGAVO" hidden>
+  <label for="publishVideoCaption" hidden>Beskrivning (valfritt)</label>
+  <textarea id="publishVideoCaption" maxlength="400" rows="3" hidden></textarea>
   <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0">
    <input id="publishVideoRights" type="checkbox" required style="width:auto;margin-top:3px">
    <span>Jag har rätt att publicera filmen och allt ljud som ingår.</span>
   </label>
-  <div id="publishVideoStatus" class="status" role="status" aria-live="polite">Redo att publicera.</div>
+  <div id="publishVideoStatus" class="status" role="status" aria-live="polite">Redo att publicera.</div><div style="height:12px;background:#080c10;border:1px solid #35414d;border-radius:99px;overflow:hidden;margin-top:10px"><div id="publishProgressBar" style="height:100%;width:0;background:linear-gradient(90deg,#c9974e,#f1d49b);transition:width .2s"></div></div><strong id="publishProgressPercent" style="display:block;text-align:right;color:#e7bd70">0%</strong>
   <div class="actions"><button id="confirmPublishVideo" class="primary" type="submit">Publicera filmen</button><button id="cancelPublishVideo" type="button">Avbryt</button></div>
  </form>
 </dialog>
@@ -183,11 +210,21 @@ $('publishVideoForm').addEventListener("submit",async event=>{
   if(!checked.ok||result?.approved!==true||result?.coverage!=="all_frames"||!(Number(result?.scannedFrames)>0))throw new Error(result?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
   statusEl.textContent="Godkänd. Laddar upp och publicerar…";
   const ext=normalizedMime==="video/mp4"?"mp4":"webm",path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
-  const {error:uploadError}=await publishSupabase.storage.from("begavo-videos").upload(path,publishFile,{contentType:normalizedMime,upsert:false,cacheControl:"3600"});
-  if(uploadError)throw uploadError;
+  await new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open("POST","https://sgbtdwfiijfwfykolobn.supabase.co/storage/v1/object/begavo-videos/"+path.split("/").map(encodeURIComponent).join("/"));
+    xhr.setRequestHeader("apikey","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
+    xhr.setRequestHeader("Authorization","Bearer "+session.access_token);
+    xhr.setRequestHeader("Content-Type",normalizedMime);
+    xhr.setRequestHeader("x-upsert","false");
+    xhr.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.min(99,Math.round(e.loaded/e.total*100));$("publishProgressBar").style.width=p+"%";$("publishProgressPercent").textContent=p+"%";statusEl.textContent="Laddar upp videon… "+p+"%";}};
+    xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300){$("publishProgressBar").style.width="100%";$("publishProgressPercent").textContent="100%";resolve();}else reject(new Error("Videon kunde inte laddas upp ("+xhr.status+")."));};
+    xhr.onerror=()=>reject(new Error("Nätverksfel under uppladdningen. Försök igen."));
+    xhr.send(publishFile);
+   });
   const {error:insertError}=await publishSupabase.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(readyVideoDuration.toFixed(2)),soundtrack_preset:"none",rights_confirmed:true,published:true});
   if(insertError){await publishSupabase.storage.from("begavo-videos").remove([path]);throw insertError;}
-  statusEl.textContent="Publicerad! Filmen finns nu i BEGAVO Video.";
+  statusEl.textContent="100 % – videon är publicerad på BEGAVO!";$("simpleSuccess").hidden=false;$("simplePublishArea").hidden=true;
   const link=document.createElement("a");link.href="https://begavo.se/#begavo-video-hub";link.textContent="Öppna BEGAVO Video";link.style.cssText="display:inline-block;margin-top:8px;color:#f2c56f";
   statusEl.append(document.createElement("br"),link);
   submit.textContent="Publicerad";
@@ -196,7 +233,29 @@ $('publishVideoForm').addEventListener("submit",async event=>{
  finally{if(submit.textContent!=="Publicerad")submit.disabled=false;}
 });
 
-let recognition = null, lastPlan = '', lastPlanData = null;
+$('simpleVideoFile').addEventListener('change',async e=>{
+ const file=e.target.files?.[0],video=$('simpleVideoPreview'),status=$('simpleLoadStatus'),bar=$('simpleLoadBar'),pct=$('simpleLoadPercent');
+ $('simplePublishArea').hidden=true;$('simpleSuccess').hidden=true;$('simpleRights').checked=false;$('simplePublishButton').disabled=true;
+ video.hidden=true;video.pause();video.removeAttribute('src');video.load();bar.style.width='0%';pct.textContent='0%';
+ if(!file)return;
+ if(file.type!=='video/mp4'){status.textContent='Välj en MP4-video.';return;}
+ if(file.size>20*1024*1024){status.textContent='Videon får vara högst 20 MB.';return;}
+ status.textContent='Läser in videon… 0%';
+ const reader=new FileReader();
+ reader.onprogress=ev=>{if(ev.lengthComputable){const p=Math.round(ev.loaded/ev.total*100);bar.style.width=p+'%';pct.textContent=p+'%';status.textContent='Läser in videon… '+p+'%';}};
+ reader.onerror=()=>{status.textContent='Det gick inte att läsa videon. Försök igen.';};
+ reader.onload=()=>{
+  const url=URL.createObjectURL(file);video.src=url;video.hidden=false;video.onloadedmetadata=()=>{
+   if(!Number.isFinite(video.duration)||video.duration<=0||video.duration>60){video.hidden=true;status.textContent='Videon måste vara högst 60 sekunder.';return;}
+   bar.style.width='100%';pct.textContent='100%';status.textContent='Videon är klar. Nu kan du titta på den.';
+   setReadyVideoForPublishing(file,video.duration,'publishRenderedVideo');$('simplePublishArea').hidden=false;
+  };video.onerror=()=>{status.textContent='Videon kunde inte öppnas. Prova en MP4-video.';};
+ };
+ reader.readAsArrayBuffer(file);
+});
+$('simpleRights').addEventListener('change',e=>{$('simplePublishButton').disabled=!e.target.checked;});
+$('simplePublishButton').addEventListener('click',()=>{openPublishDialog();});
+\n let recognition = null, lastPlan = '', lastPlanData = null;
 function setCreationProgress(percent,label,detail){
  const value=Math.max(0,Math.min(100,Math.round(percent)));
  $('creationProgressBar').style.width=value+'%';
