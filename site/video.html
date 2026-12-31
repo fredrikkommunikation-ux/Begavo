@@ -15,7 +15,7 @@ header{height:68px;border-bottom:1px solid #263241;background:#0d141d;display:fl
 main{max-width:1180px;margin:26px auto;padding:0 18px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px}
 .player-wrap{position:relative;overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
 .swipe-surface{display:none}
-@media (pointer:coarse){.player-wrap.is-playing .swipe-surface{display:block;position:absolute;z-index:2;inset:0 0 64px 0;background:transparent;touch-action:pan-y;}}
+@media (pointer:coarse){.player-wrap.is-playing .swipe-surface{display:block;position:absolute;z-index:2;inset:0 0 64px 0;background:transparent;touch-action:none;}}
 
 video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;touch-action:pan-y}.player-wrap{touch-action:pan-y}
 h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6f7}
@@ -79,9 +79,8 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   player.addEventListener("pause",()=>area.classList.remove("is-playing"));
   player.addEventListener("ended",()=>area.classList.remove("is-playing"));
   let touchStart=null;
-  // A dedicated transparent gesture layer sits above the video picture but
-  // leaves the native control strip at the bottom completely accessible.
-  // This avoids relying on touch events from Android's native media surface.
+  // A dedicated gesture layer covers the video picture, while the bottom
+  // native-control strip remains accessible. Vertical gestures navigate videos.
   surface.addEventListener("touchstart",e=>{
    if(e.touches.length!==1)return;
    const t=e.touches[0];
@@ -92,13 +91,13 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
    const t=e.changedTouches[0];
    const dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
    touchStart=null;
-   if(Math.abs(dx)>=40&&Math.abs(dx)>Math.abs(dy)*1.15)goToVideo(dx<0?1:-1);
+   if(Math.abs(dy)>=45&&Math.abs(dy)>Math.abs(dx)*1.15)goToVideo(dy<0?1:-1);
   },{passive:true});
   surface.addEventListener("touchcancel",()=>{touchStart=null;},{passive:true});
   document.addEventListener("keydown",e=>{
    if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
-   if(e.key==="ArrowRight")goToVideo(1);
-   if(e.key==="ArrowLeft")goToVideo(-1);
+   if(e.key==="ArrowDown")goToVideo(1);
+   if(e.key==="ArrowUp")goToVideo(-1);
   });
  }
  async function loadPlaylist(){
