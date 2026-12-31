@@ -58,7 +58,25 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  const id=new URLSearchParams(location.search).get("id");
  const el=s=>document.getElementById(s);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- let video=null,session=null,likes=0,liked=false;
+ let video=null,session=null,likes=0,liked=false,playlist=[],playlistIndex=-1;
+ function goToVideo(step){
+  const next=playlist[playlistIndex+step];
+  if(next) location.href="/video.html?id="+encodeURIComponent(next.id);
+ }
+ function installSwipe(){
+  const area=el("player").closest(".player-wrap");
+  let startX=0,startY=0;
+  area.addEventListener("touchstart",e=>{const t=e.changedTouches[0];startX=t.clientX;startY=t.clientY;},{passive:true});
+  area.addEventListener("touchend",e=>{const t=e.changedTouches[0],dx=t.clientX-startX,dy=t.clientY-startY;
+   if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.25)goToVideo(dx<0?1:-1);
+  },{passive:true});
+  document.addEventListener("keydown",e=>{if(e.key==="ArrowRight")goToVideo(1);if(e.key==="ArrowLeft")goToVideo(-1);});
+ }
+ async function loadPlaylist(){
+  const {data}=await client.from("begavo_videos").select("id,title").eq("published",true).order("created_at",{ascending:false}).limit(50);
+  playlist=data||[];playlistIndex=playlist.findIndex(v=>String(v.id)===String(id));
+  installSwipe();
+ }
  const status=m=>el("status").textContent=m;
  async function load(){
   if(!id){
@@ -95,7 +113,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   el("title").textContent=video.title||"Video från BEGAVO";
   el("caption").textContent=video.caption||"";
   el("meta").textContent="BEGAVO Video · "+new Date(video.created_at).toLocaleDateString("sv-SE");
-  await Promise.all([loadLikes(),loadComments(),loadRelated()]);
+  await Promise.all([loadLikes(),loadComments(),loadRelated(),loadPlaylist()]);
  }
  async function loadLikes(){
   const {data}=await client.from("begavo_video_likes").select("user_id").eq("video_id",id);
