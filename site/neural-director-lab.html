@@ -495,23 +495,25 @@ async function makePlan(){
   }).join('');
   $('summary').textContent=plan.logline||'AI-regissörens sammanfattning av din filmidé.';
   $('shots').innerHTML='<div class="shot"><strong>'+safeText(plan.title)+'</strong><p>'+safeText(plan.style)+'</p></div><div class="shot"><strong>Välj vilka scener som ska vara med</strong><p>Markera en eller flera scener. Du kan ändra valet innan du skapar videon.</p><div class="actions"><button type="button" id="selectAllScenes">Välj alla</button><button type="button" id="clearSceneSelection">Avmarkera alla</button></div></div>'+sceneHtml+'<div class="shot"><strong>SCENER</strong><p>'+plan.scenes.length+' scener planerade. Endast dina markerade scener används i videon.</p><button type="button" class="primary" id="renderSelectedScenes">✦ Skapa film av valda scener</button></div><span class="pill">AI-regi</span><span class="pill">Kamera</span><span class="pill">Ljuddesign</span><span class="pill">Kontinuitet</span><span class="pill">VFX</span>';
-  lastPlan='BEGAVO NEURAL DIRECTOR
-'+plan.title+'
-'+(plan.logline||'')+'
-
-'+plan.scenes.map((s,i)=>'SCEN '+(i+1)+' · '+s.title+'
-'+s.action+'
-KAMERA: '+s.camera+'
-LJUD: '+s.sound+'
-KARAOKE: '+(s.lyricLine||'')+'
-EFFEKTER: '+s.effects+'
-ÖVERGÅNG: '+s.transition+'
-RENDERINGSPROMPT: '+(s.renderPrompt||'')+'
-NEGATIV PROMPT: '+(s.negativePrompt||'')).join('
-
-')+'
-
-STIL: '+plan.style;
+  lastPlan = [
+    'BEGAVO NEURAL DIRECTOR',
+    plan.title,
+    plan.logline || '',
+    '',
+    ...plan.scenes.map((s, i) => [
+      'SCEN ' + (i + 1) + ' · ' + s.title,
+      s.action,
+      'KAMERA: ' + s.camera,
+      'LJUD: ' + s.sound,
+      'KARAOKE: ' + (s.lyricLine || ''),
+      'EFFEKTER: ' + s.effects,
+      'ÖVERGÅNG: ' + s.transition,
+      'RENDERINGSPROMPT: ' + (s.renderPrompt || ''),
+      'NEGATIV PROMPT: ' + (s.negativePrompt || '')
+    ].join('\\n')),
+    '',
+    'STIL: ' + plan.style
+  ].join('\\n');
   result.style.display='block';status.textContent='Filmplan klar. Skapar filmen…';setCreationProgress(58,'Filmplan färdig','Fem scener klara. Nästa steg är AI-bilder och videorendering.');
   result.scrollIntoView({behavior:'smooth',block:'start'});
   return true;
@@ -743,8 +745,8 @@ function logoEscape(value){
 }
 function buildLogoSvg(description){
  const prompt=String(description||'').trim();
- const named=prompt.match(/(?:namn|text|ordmärke)\s*[:=]\s*["“]?([^"”
-,.;]{1,32})/i);
+ const named=prompt.match(/(?:namn|text|ordmärke)\s*[:=]\s*["“]?([^"”\r\n,.;]{1,32})/i);
+
  const brand=(named&&named[1]?named[1]:'BEGAVO').trim().slice(0,28);
  const lower=prompt.toLowerCase();
  const color=/silver|silverfärgad|silvergrå/.test(lower)?'#c7d0d9':/blå|blue|navy/.test(lower)?'#78aee8':/röd|red/.test(lower)?'#e56e68':/grön|green/.test(lower)?'#80c7a2':'#e7bd70';
