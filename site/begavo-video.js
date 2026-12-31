@@ -210,13 +210,14 @@
     if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);fileInput.value="";selectedFile=null;showStudioStage("capture");return;}
     preview.src=URL.createObjectURL(selectedFile);preview.hidden=false;
     // Direktflöde: välj video och kom direkt till publicering. Redigering är valfri.
+    // Visa publiceringssteget först så att rubrikfältet blir synligt.
+    // Rubriken fylls i av användaren efter att videon valts.
+    showStudioStage("finish");
     const titleField=form.querySelector("#begavoVideoTitle");
     if(titleField&&!titleField.value.trim()){
-      setStatus("Skriv en egen rubrik innan du fortsätter.",true);
+      setStatus("Skriv en egen rubrik i fältet nedan innan du publicerar.",true);
       titleField.focus();
-      return;
     }
-    showStudioStage("finish");
     saveDraft();
     setStatus("Videon är vald. Kontrollera rubriken och tryck Publicera video.");
     preview.onloadedmetadata=()=>{
