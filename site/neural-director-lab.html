@@ -47,6 +47,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <div class="actions"><button id="motionPreview" type="button">▶ Förhandsvisa tydlig rörelse</button><button id="motionRender" class="primary" type="button">✦ Skapa och ladda ner video</button></div>
 <div class="status" id="motionStatus" aria-live="polite">Ladda upp en bild ovan för att börja. Ingen inloggning krävs.</div>
 <a id="motionDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-bildanimation.webm">Ladda ner färdig video</a>
+<button id="publishMotionVideo" class="primary" type="button" disabled style="margin:10px 0 0 8px">Publicera på BEGAVO Video</button>
 </section>
 
 <label for="idea">Beskriv filmen – eller lämna tomt om bilden berättar allt</label>
@@ -77,6 +78,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 
 <video id="generatedVideo" controls playsinline hidden style="width:100%;max-height:520px;margin-top:12px"></video>
 <a id="generatedVideoDownload" hidden style="display:inline-block;margin-top:10px;color:var(--gold)" download="begavo-ai-film.webm">Ladda ner filmen</a>
+<button id="publishGeneratedVideo" class="primary" type="button" disabled style="margin:10px 0 0 8px">Publicera på BEGAVO Video</button>
 </div>
 <section class="panel" id="localEditor">
  <h2 style="margin-top:0">Videoredigering – direkt på mobilen</h2>
@@ -91,6 +93,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <div class="actions"><button id="applyLook" type="button">Förhandsvisa filmlook</button><button id="renderLocal" class="primary" type="button">Exportera färdig video</button></div>
  <div id="renderStatus" class="status" aria-live="polite">Lägg till en MP4-video ovan för att börja redigera.</div>
  <a id="downloadRender" hidden style="display:inline-block;margin-top:10px;color:var(--gold)">Ladda ner färdig video</a>
+ <button id="publishRenderedVideo" class="primary" type="button" disabled style="margin:10px 0 0 8px">Publicera på BEGAVO Video</button>
  <canvas id="renderCanvas" hidden></canvas>
 </section>
 <div hidden>
@@ -112,12 +115,86 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  </div>
 </section>
 
+<dialog id="publishVideoDialog" style="width:min(92vw,520px);max-height:90vh;overflow:auto;background:#111a25;color:#fff;border:1px solid #c9974e;border-radius:16px;padding:20px">
+ <form id="publishVideoForm">
+  <h2 style="margin:0 0 8px">Publicera din film</h2>
+  <p class="hint">Filmen publiceras i BEGAVO Video och kan ses av alla. Den säkerhetskontrolleras automatiskt innan publicering.</p>
+  <label for="publishVideoTitle">Rubrik</label>
+  <input id="publishVideoTitle" maxlength="80" required minlength="2" placeholder="Skriv en kort rubrik" style="width:100%;padding:12px;border-radius:10px">
+  <label for="publishVideoCaption" style="margin-top:12px">Beskrivning (valfritt)</label>
+  <textarea id="publishVideoCaption" maxlength="400" rows="3" placeholder="Berätta kort om filmen" style="width:100%;padding:12px;border-radius:10px"></textarea>
+  <label style="display:flex;gap:10px;align-items:flex-start;margin:16px 0">
+   <input id="publishVideoRights" type="checkbox" required style="width:auto;margin-top:3px">
+   <span>Jag har rätt att publicera filmen och allt ljud som ingår.</span>
+  </label>
+  <div id="publishVideoStatus" class="status" role="status" aria-live="polite">Redo att publicera.</div>
+  <div class="actions"><button id="confirmPublishVideo" class="primary" type="submit">Publicera filmen</button><button id="cancelPublishVideo" type="button">Avbryt</button></div>
+ </form>
+</dialog>
+<style>#publishVideoDialog::backdrop{background:rgba(0,0,0,.78)}#publishVideoDialog input,#publishVideoDialog textarea{box-sizing:border-box;background:#080d14;color:#fff;border:1px solid #435267}#publishVideoDialog button{min-height:44px}</style>
 <footer>BEGAVO Neural Director · Kreativ studio · Lokal videoredigering</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
+const publishSupabase=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
+let readyVideoBlob=null,readyVideoDuration=0;
+const publishButtons=["publishMotionVideo","publishGeneratedVideo","publishRenderedVideo"].map(id=>$(id));
+function setReadyVideoForPublishing(blob,duration,buttonId){
+ readyVideoBlob=blob;readyVideoDuration=Number(duration)||0;
+ publishButtons.forEach(button=>{if(button)button.disabled=button.id!==buttonId;});
+}
+function openPublishDialog(){
+ if(!readyVideoBlob?.size){$('publishVideoStatus').textContent="Skapa en färdig film först.";return;}
+ $('publishVideoTitle').value=(idea.value.trim()||lastPlanData?.title||"Film från BEGAVO Studio").slice(0,80);
+ $('publishVideoCaption').value=lastPlanData?.logline||"";
+ $('publishVideoRights').checked=false;
+ $('publishVideoStatus').textContent="Redo. Filmen säkerhetskontrolleras automatiskt före publicering.";
+ $('publishVideoDialog').showModal();
+}
+publishButtons.forEach(button=>button?.addEventListener("click",openPublishDialog));
+$('cancelPublishVideo').addEventListener("click",()=>$('publishVideoDialog').close());
+$('publishVideoForm').addEventListener("submit",async event=>{
+ event.preventDefault();
+ const submit=$('confirmPublishVideo'),statusEl=$('publishVideoStatus');
+ if(!readyVideoBlob?.size){statusEl.textContent="Skapa en färdig film först.";return;}
+ if(!readyVideoDuration||readyVideoDuration>60){statusEl.textContent="Filmen måste vara högst 60 sekunder.";return;}
+ if(readyVideoBlob.size>20*1024*1024){statusEl.textContent="Filmen är större än 20 MB. Välj kortare film eller lägre exportkvalitet.";return;}
+ if(!$('publishVideoRights').checked){statusEl.textContent="Bekräfta att du har rätt att publicera filmen och ljudet.";return;}
+ const title=$('publishVideoTitle').value.trim(),caption=$('publishVideoCaption').value.trim();
+ if(title.length<2){statusEl.textContent="Skriv en rubrik på minst två tecken.";return;}
+ submit.disabled=true;
+ try{
+  let {data:{session}}=await publishSupabase.auth.getSession();
+  if(!session){
+   statusEl.textContent="Förbereder kostnadsfri gästpublicering…";
+   const guest=await publishSupabase.auth.signInAnonymously();
+   if(guest.error||!guest.data?.session)throw new Error(guest.error?.message||"Gästpublicering kunde inte startas.");
+   session=guest.data.session;
+  }
+  statusEl.textContent="Säkerhetskontrollerar hela videon bildruta för bildruta…";
+  const normalizedMime=readyVideoBlob.type.toLowerCase().startsWith("video/mp4")?"video/mp4":"video/webm";
+  const publishFile=new File([readyVideoBlob],normalizedMime==="video/mp4"?"begavo-film.mp4":"begavo-film.webm",{type:normalizedMime});
+  const body=new FormData();body.append("video",publishFile);body.append("workflow","strict");
+  const checked=await fetch("/api/neural-director/moderate-video",{method:"POST",body,cache:"no-store"});
+  const result=await checked.json().catch(()=>null);
+  if(!checked.ok||result?.approved!==true||result?.coverage!=="all_frames"||!(Number(result?.scannedFrames)>0))throw new Error(result?.error||"Videon kunde inte säkerhetskontrolleras helt. Den publicerades inte.");
+  statusEl.textContent="Godkänd. Laddar upp och publicerar…";
+  const ext=normalizedMime==="video/mp4"?"mp4":"webm",path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
+  const {error:uploadError}=await publishSupabase.storage.from("begavo-videos").upload(path,publishFile,{contentType:normalizedMime,upsert:false,cacheControl:"3600"});
+  if(uploadError)throw uploadError;
+  const {error:insertError}=await publishSupabase.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(readyVideoDuration.toFixed(2)),soundtrack_preset:"none",rights_confirmed:true,published:true});
+  if(insertError){await publishSupabase.storage.from("begavo-videos").remove([path]);throw insertError;}
+  statusEl.textContent="Publicerad! Filmen finns nu i BEGAVO Video.";
+  const link=document.createElement("a");link.href="https://begavo.se/#begavo-video-hub";link.textContent="Öppna BEGAVO Video";link.style.cssText="display:inline-block;margin-top:8px;color:#f2c56f";
+  statusEl.append(document.createElement("br"),link);
+  submit.textContent="Publicerad";
+  setTimeout(()=>$('publishVideoDialog').close(),2200);
+ }catch(error){console.error("BEGAVO video publication:",error);statusEl.textContent=error?.message||"Publiceringen misslyckades.";submit.disabled=false;}
+ finally{if(submit.textContent!=="Publicerad")submit.disabled=false;}
+});
 
 let recognition = null, lastPlan = '', lastPlanData = null;
 function setCreationProgress(percent,label,detail){
@@ -547,6 +624,7 @@ async function generateVideo(audioContext=null){
   const blob=await renderGeneratedFilm(chosenFrames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop '+chosenScenes.length+' valda scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,chosenScenes);
   const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
+  setReadyVideoForPublishing(blob,chosenScenes.length*sceneDuration/1000,'publishGeneratedVideo');
   statusEl.textContent='Klart! Din film är skapad lokalt av dina bilder'+(selectedAudio?' med musikspår.':'.')+' Ingen GPU eller betald videogenerering användes.';
   setCreationProgress(100,'100 % – filmen är klar','Din WebM-film är färdigrenderad och redo att spelas upp eller laddas ner.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
@@ -709,6 +787,7 @@ $('renderLocal').addEventListener('click',async()=>{
   const url=URL.createObjectURL(blob);
   if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
   download.href=url;download.dataset.url=url;download.download='begavo-video.'+(blob.type.includes('mp4')?'mp4':'webm');download.hidden=false;
+  setReadyVideoForPublishing(blob,video.duration,'publishRenderedVideo');
   statusEl.textContent='Klart! Din video har renderats på mobilen'+(selectedMusic?' med musikspåret.':'.')+' Tryck på Ladda ner färdig video.';
   button.disabled=false;video.pause();video.currentTime=0;
  };
@@ -799,7 +878,7 @@ $('motionRender').addEventListener('click',async()=>{
   recorder.start(200);const started=performance.now();$('motionStatus').textContent='Renderar 7 sekunders animation lokalt…';
   await new Promise(resolve=>{const tick=now=>{const elapsed=(now-started)/1000;drawMotionFrame(Math.min(MOTION_SECONDS,elapsed));$('motionStatus').textContent='Renderar lokalt… '+Math.min(100,Math.round(elapsed/MOTION_SECONDS*100))+'%';if(elapsed<MOTION_SECONDS)requestAnimationFrame(tick);else resolve();};requestAnimationFrame(tick);});
   recorder.stop();const blob=await finished;if(!blob.size)throw new Error('Videofilen blev tom. Försök igen.');
-  if(motionExportUrl)URL.revokeObjectURL(motionExportUrl);motionExportUrl=URL.createObjectURL(blob);link.href=motionExportUrl;link.hidden=false;$('motionStatus').textContent='Klart! Din 7 sekunders WebM-video är skapad på mobilen. Tryck på Ladda ner färdig video.';
+  if(motionExportUrl)URL.revokeObjectURL(motionExportUrl);motionExportUrl=URL.createObjectURL(blob);link.href=motionExportUrl;link.hidden=false;setReadyVideoForPublishing(blob,MOTION_SECONDS,'publishMotionVideo');$('motionStatus').textContent='Klart! Din 7 sekunders WebM-video är skapad på mobilen. Ladda ner eller publicera den på BEGAVO Video.';
  }catch(error){if(recorder&&recorder.state!=='inactive')try{recorder.stop();}catch(e){}$('motionStatus').textContent='Kunde inte skapa videon: '+(error.message||'Okänt fel.');}
  finally{if(stream)stream.getTracks().forEach(track=>track.stop());button.disabled=false;previewButton.disabled=false;}
 });
