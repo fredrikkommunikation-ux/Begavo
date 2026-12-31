@@ -63,8 +63,10 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  let video=null,session=null,likes=0,liked=false,playlist=[],playlistIndex=-1;
  function goToVideo(step){
+  if(playlistIndex<0){status("Videolistan är inte tillgänglig ännu.");return;}
   const next=playlist[playlistIndex+step];
   if(next) location.href="/video.html?id="+encodeURIComponent(next.id);
+  else status(step>0?"Du är på den senaste videon.":"Du är på den första videon.");
  }
  let swipeInstalled=false;
  function installSwipe(){
