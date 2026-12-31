@@ -42,7 +42,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
 <div class="status" id="imageStatus" aria-live="polite" hidden></div>
 <section class="panel" id="motionPanel">
 <label>Animera din uppladdade bild – gratis och utan inloggning</label>
-<p class="hint">Välj en bild i uppladdningsrutan ovan. BEGAVO säkerhetskontrollerar bilden och skapar sedan en tydlig lokal kamerarörelse med kraftig inzoomning, panorering, mjuk rotation och atmosfäriska effekter. Exportera som WebM direkt på mobilen. Ingen betald AI-tjänst och ingen uppladdning för själva renderingen. Detta är filmisk bildanimation, inte generativ AI-video där motivet får nya rörelser.</p>
+<p class="hint">Välj en bild i uppladdningsrutan ovan. BEGAVO säkerhetskontrollerar bilden och skapar sedan en tydlig lokal kamerarörelse med kraftig inzoomning, panorering, mjuk rotation och atmosfäriska effekter. Spara den färdiga videon direkt på mobilen. Du behöver inte betala för någon AI-tjänst. Bilden rör sig med kameraeffekter – motivet får inte nya rörelser.</p>
 <canvas id="motionCanvas" width="960" height="540" style="display:block;width:100%;border-radius:14px;background:#080b0f;margin-top:12px"></canvas>
 <div class="actions"><button id="motionPreview" type="button">▶ Förhandsvisa tydlig rörelse</button><button id="motionRender" class="primary" type="button">✦ Skapa och ladda ner video</button></div>
 <div class="status" id="motionStatus" aria-live="polite">Ladda upp en bild ovan för att börja. Ingen inloggning krävs.</div>
@@ -66,7 +66,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  <div style="height:12px;background:#080c10;border:1px solid #35414d;border-radius:99px;overflow:hidden">
   <div id="creationProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#c9974e,#f1d49b);border-radius:99px;transition:width .35s ease"></div>
  </div>
- <div class="hint" id="creationProgressDetail">Förloppet visas här. 100 % betyder att videon är färdigrenderad.</div>
+ <div class="hint" id="creationProgressDetail">Förloppet visas här. 100 % betyder att videon är klar.</div>
 </div>
 <div class="warning" id="planError" role="alert" style="display:none"></div>
 <div class="warning" id="blocked" role="alert" style="display:none">BEGAVO skapar inte pornografiskt eller sexuellt explicit innehåll.</div>
@@ -90,7 +90,7 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  </select>
  <label for="musicVolume" style="margin-top:12px">Musikvolym</label>
  <input id="musicVolume" type="range" min="0" max="100" value="65" style="width:100%">
- <div class="actions"><button id="applyLook" type="button">Förhandsvisa filmlook</button><button id="renderLocal" class="primary" type="button">Exportera färdig video</button></div>
+ <div class="actions"><button id="applyLook" type="button">Förhandsvisa filmlook</button><button id="renderLocal" class="primary" type="button">Skapa färdig video</button></div>
  <div id="renderStatus" class="status" aria-live="polite">Lägg till en MP4-video ovan för att börja redigera.</div>
  <a id="downloadRender" hidden style="display:inline-block;margin-top:10px;color:var(--gold)">Ladda ner färdig video</a>
  <button id="publishRenderedVideo" class="primary" type="button" disabled style="margin:10px 0 0 8px">Publicera på BEGAVO Video</button>
@@ -219,7 +219,7 @@ $('unifiedFiles').addEventListener('change',()=>{
  setHiddenFileInput('engineImage',images[0]||null);
  setHiddenFileInput('videoFile',video);
  $('unifiedFilesStatus').textContent=files.length
-  ? files.length+' filer valda · '+images.length+' bilder · '+(video?1:0)+' video · '+audio.length+' ljudfiler. Bilder analyseras av AI-regissören; vald musik läggs in i den färdiga filmen och video visas som källmaterial.'
+  ? files.length+' filer valda · '+images.length+' bilder · '+(video?1:0)+' video · '+audio.length+' ljudfiler. Bilderna gås igenom automatiskt. Vald musik läggs till i filmen. Videon används som underlag.'
   : 'Inget material valt ännu.';
  if(images[0]){
   const preview=$('imagePreview');
@@ -602,7 +602,7 @@ async function generateVideo(audioContext=null){
  const selectedAudio=Array.from($('unifiedFiles').files||[]).find(file=>file.type.startsWith('audio/'))||null;
  if(!imageFiles.length){
   statusEl.textContent='Filmplanen är klar. Lägg till minst en bild för att skapa en lokal bildfilm med kamerarörelse och musik. Ingen GPU används.';
-  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att exportera en färdig WebM-film direkt på mobilen.');
+  setCreationProgress(58,'Filmplan klar','Lägg till upp till fem bilder och valfri musik för att skapa en färdig film direkt på mobilen.');
   $('localEditor').scrollIntoView({behavior:'smooth',block:'start'});
   return;
  }
@@ -620,13 +620,13 @@ async function generateVideo(audioContext=null){
   while(frames.length<5)frames.push({imageDataUrl:frames[frames.length-1].imageDataUrl});
   const chosenFrames=selectedIndexes.map(index=>frames[index]);
   const chosenScenes=selectedIndexes.map(index=>lastPlanData.scenes[index]);
-  statusEl.textContent='Alla bilder är godkända. Renderar '+chosenScenes.length+' valda scener lokalt på mobilen…';setCreationProgress(72,'Renderar filmen','Lägger på kamerarörelse, scenrubriker och övergångar'+(selectedAudio?' samt musik.':'.'));
-  const blob=await renderGeneratedFilm(chosenFrames,value=>setCreationProgress(72+value*27,'Renderar filmen','Sätter ihop '+chosenScenes.length+' valda scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,chosenScenes);
+  statusEl.textContent='Alla bilder är godkända. Skapar filmen med '+chosenScenes.length+' valda scener lokalt på mobilen…';setCreationProgress(72,'Skapar filmen','Lägger på kamerarörelse, scenrubriker och övergångar'+(selectedAudio?' samt musik.':'.'));
+  const blob=await renderGeneratedFilm(chosenFrames,value=>setCreationProgress(72+value*27,'Skapar filmen','Sätter ihop '+chosenScenes.length+' valda scener'+(selectedAudio?' med musikspår.':'.')),selectedAudio,audioContext,chosenScenes);
   const url=URL.createObjectURL(blob);
   output.src=url;output.hidden=false;download.href=url;download.download='begavo-film.webm';download.hidden=false;
   setReadyVideoForPublishing(blob,chosenScenes.length*sceneDuration/1000,'publishGeneratedVideo');
   statusEl.textContent='Klart! Din film är skapad lokalt av dina bilder'+(selectedAudio?' med musikspår.':'.')+' Ingen GPU eller betald videogenerering användes.';
-  setCreationProgress(100,'100 % – filmen är klar','Din WebM-film är färdigrenderad och redo att spelas upp eller laddas ner.');
+  setCreationProgress(100,'100 % – filmen är klar','Din film är klar och kan spelas upp eller sparas på mobilen.');
   output.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(error){
   const reason=error&&error.message?String(error.message):'Okänt renderingsfel';
@@ -646,7 +646,7 @@ document.addEventListener('click',async event=>{
   await generateVideo(audioContext);
  }
 });
-$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är färdigrenderad.');status.textContent='Beskrivningen och bilden är rensade.';});
+$('clear').addEventListener('click',()=>{idea.value='';$('imageFile').value='';$('engineImage').value='';$('videoFile').value='';$('unifiedFiles').value='';$('unifiedFilesStatus').textContent='Inget material valt ännu.';$('imagePreview').hidden=true;$('imagePreview').removeAttribute('src');$('imageStatus').textContent='Du kan också börja med att beskriva din idé direkt.';warning.style.display='none';result.style.display='none';setCreationProgress(0,'Redo att skapa','Förloppet visas här. 100 % betyder att videon är klar.');status.textContent='Beskrivningen och bilden är rensade.';});
 $('mic').addEventListener('click',()=>{
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){status.textContent='Taligenkänning stöds inte här. Du kan fortfarande skriva din instruktion.';return;}
@@ -722,7 +722,7 @@ function applyLook(){
  const video=$('preview'),look=looks[$('look').value]||looks.cinema;
  if(!video.src){$('renderStatus').textContent='Lägg till en video först.';return;}
  video.style.filter=look.filter;
- $('renderStatus').textContent='Filmlooken visas i förhandsvisningen. Exportera när du är nöjd.';
+ $('renderStatus').textContent='Så här kommer filmen att se ut. Tryck på Spara när du är nöjd.';
 }
 $('applyLook').addEventListener('click',applyLook);
 $('renderLocal').addEventListener('click',async()=>{
@@ -788,7 +788,7 @@ $('renderLocal').addEventListener('click',async()=>{
   if(download.dataset.url)URL.revokeObjectURL(download.dataset.url);
   download.href=url;download.dataset.url=url;download.download='begavo-video.'+(blob.type.includes('mp4')?'mp4':'webm');download.hidden=false;
   setReadyVideoForPublishing(blob,video.duration,'publishRenderedVideo');
-  statusEl.textContent='Klart! Din video har renderats på mobilen'+(selectedMusic?' med musikspåret.':'.')+' Tryck på Ladda ner färdig video.';
+  statusEl.textContent='Klart! Din video har skapats på mobilen'+(selectedMusic?' med musikspåret.':'.')+' Tryck på Ladda ner färdig video.';
   button.disabled=false;video.pause();video.currentTime=0;
  };
  try{video.pause();video.currentTime=0;await new Promise(resolve=>{const done=()=>{video.removeEventListener('seeked',done);resolve();};video.addEventListener('seeked',done,{once:true});if(video.currentTime===0)resolve();});if(audioContext&&audioContext.state==='suspended')await audioContext.resume();if(musicElement){musicElement.currentTime=0;await musicElement.play();}await video.play();recorder.start(250);draw();}
@@ -808,7 +808,7 @@ $('videoFile').addEventListener('change',e=>{
    return;
   }
   status.textContent='Videon är inläst ('+Math.round(video.duration)+' sekunder). Välj en effekt och förhandsvisa.';
-  $('renderStatus').textContent='Video redo. Välj effekt och förhandsvisa innan export.';
+  $('renderStatus').textContent='Videon är klar. Välj en effekt och titta på resultatet innan du sparar.';
  };
  video.onerror=()=>{
   setHiddenFileInput('videoFile',null);video.pause();video.removeAttribute('src');video.load();video.hidden=true;
