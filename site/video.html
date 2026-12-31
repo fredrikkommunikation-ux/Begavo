@@ -14,7 +14,7 @@ header{height:68px;border-bottom:1px solid #263241;background:#0d141d;display:fl
 .brand img{width:150px;height:auto;display:block}.back{color:#d8e0e8;text-decoration:none;font-size:14px}
 main{max-width:1180px;margin:26px auto;padding:0 18px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px}
 .player-wrap{overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
-video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000}
+video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;touch-action:pan-y}.player-wrap{touch-action:pan-y}
 h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6f7}
 .caption{white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cad4;line-height:1.6;margin:0 0 16px}
 .meta{color:#8492a2;font-size:13px;margin-bottom:16px}
@@ -82,6 +82,19 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
    if(Math.abs(dx)>=55&&Math.abs(dx)>Math.abs(dy)*1.2)goToVideo(dx<0?1:-1);
   },{capture:true,passive:true});
   document.addEventListener("pointercancel",()=>{start=null;},{capture:true,passive:true});
+  // Fallback for Android browsers/video surfaces that do not expose pointer events.
+  let touchStart=null;
+  document.addEventListener("touchstart",e=>{
+   if(!area.contains(e.target)||e.touches.length!==1)return;
+   const t=e.touches[0];touchStart={x:t.clientX,y:t.clientY};
+  },{capture:true,passive:true});
+  document.addEventListener("touchend",e=>{
+   if(!touchStart)return;
+   const t=e.changedTouches[0],dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
+   touchStart=null;
+   if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.15)goToVideo(dx<0?1:-1);
+  },{capture:true,passive:true});
+  document.addEventListener("touchcancel",()=>{touchStart=null;},{capture:true,passive:true});
   document.addEventListener("keydown",e=>{
    if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
    if(e.key==="ArrowRight")goToVideo(1);
