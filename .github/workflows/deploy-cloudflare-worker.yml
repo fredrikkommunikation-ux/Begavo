@@ -1,4 +1,5 @@
 name: Deploy BEGAVO to Cloudflare Workers
+# Production deploy trigger: includes the latest BEGAVO video upload and asset changes.
 # Keep this workflow in the change set when explicitly forcing a production Worker deployment.
 
 on:
