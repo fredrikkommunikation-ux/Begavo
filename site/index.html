@@ -1135,7 +1135,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   <h1 id="homeTitle">En värld som förenar.<br><span>Möjligheter som för oss närmare.</span></h1>
   <p>Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.</p>
   <p class="hero-tagline">Fordon och prylar. Ny ägare, nytt liv.</p>
-  <div class="begavo-video-hero-actions" aria-label="BEGAVO Video">
+  <div class="begavo-video-eyebrow"><span class="begavo-live-dot"></span> BEGAVO VIDEO · GLOBAL COMMUNITY</div>\n  <p class="begavo-video-manifesto">Your world. Your moment. <span>One global stage.</span></p>\n  <div class="begavo-video-hero-actions" aria-label="BEGAVO Video">
     <button type="button" class="begavo-video-hero-button upload" id="begavoHeroUpload">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="18" width="38" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M44 27l14-8v28l-14-8z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M25 35V7m-10 10L25 7l10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <span>UPLOAD<br>VIDEO</span>
@@ -1303,7 +1303,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 @media(max-width:600px){#begavo-video-hub .begavo-video-top-actions{display:grid;grid-template-columns:1fr}#begavo-video-hub .begavo-video-top-actions button{width:100%;min-height:58px;font-size:17px;padding:14px 16px;white-space:normal}}
 </style>
 <section id="begavo-video-hub" aria-labelledby="begavoVideoHeading">
- <div class="begavo-video-head"><div><h2 id="begavoVideoHeading">BEGAVO Video</h2><p class="begavo-video-sub">Upptäck produkter, fordon och prylar i korta filmer från hela världen.</p></div><div class="begavo-video-top-actions"><button type="button" data-refresh-feed>↻ Uppdatera videos</button><button type="button" data-open-editor>＋ UPLOAD VIDEO</button></div></div>
+ <div class="begavo-video-head"><div><h2 id="begavoVideoHeading">BEGAVO Video</h2><p class="begavo-video-sub">En global scen för videor, idéer och upptäckter. Ladda upp din video eller utforska världen.</p></div><div class="begavo-video-top-actions"><button type="button" data-refresh-feed>↻ Uppdatera videos</button><button type="button" data-open-editor>＋ UPLOAD VIDEO</button></div></div>
  <p class="begavo-video-sub" data-video-login hidden>Logga in eller skapa konto för att skapa och publicera egna videor.</p>
  <div id="begavo-video-editor" data-video-editor hidden>
   <div class="begavo-video-head"><h2>UPLOAD VIDEO</h2><button type="button" data-close-editor>Stäng</button></div>
@@ -5997,7 +5997,37 @@ html body #begavoHeroGallery{
   box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 0 22px rgba(112,177,235,.42),0 9px 22px rgba(0,0,0,.32)!important;
 }
 </style>
-<style id="begavo-upload-video-simple-flow">\n/* UPLOAD VIDEO är en ren uppladdningstjänst – inte BEGAVO Studio. */\n#begavo-video-editor [data-start-camera],#begavo-video-editor [data-camera-panel],#begavo-video-editor [data-studio-stage="edit"],#begavo-video-editor [data-save-original]{display:none!important}\n#begavo-video-editor [data-studio-stage="capture"] .begavo-studio-promise{font-size:16px;line-height:1.5}\n#begavo-video-editor [data-studio-stage="finish"]{display:grid;gap:12px}\n#begavo-video-editor [data-studio-stage="finish"][hidden]{display:none!important}\n</style>\n<script src="/begavo-video.js"></script>
+<style id="begavo-upload-video-simple-flow">\n/* UPLOAD VIDEO är en ren uppladdningstjänst – inte BEGAVO Studio. */\n#begavo-video-editor [data-start-camera],#begavo-video-editor [data-camera-panel],#begavo-video-editor [data-studio-stage="edit"],#begavo-video-editor [data-save-original]{display:none!important}\n#begavo-video-editor [data-studio-stage="capture"] .begavo-studio-promise{font-size:16px;line-height:1.5}\n#begavo-video-editor [data-studio-stage="finish"]{display:grid;gap:12px}\n#begavo-video-editor [data-studio-stage="finish"][hidden]{display:none!important}\n</style>\n<style id="begavo-video-hype-design">
+/* Premium global video experience: bold, cinematic and mobile-first. */
+.begavo-video-eyebrow{display:flex;align-items:center;justify-content:center;gap:9px;margin:18px auto 8px;color:#c9d9ed;font-size:10px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}
+.begavo-live-dot{width:8px;height:8px;border-radius:50%;background:#63f2ba;box-shadow:0 0 12px #63f2ba;animation:begavoPulse 1.8s infinite}
+.begavo-video-manifesto{margin:0 auto 15px!important;text-align:center;color:#fff!important;font-size:clamp(20px,4vw,34px)!important;font-weight:950;letter-spacing:-.045em;line-height:1.12}
+.begavo-video-manifesto span{background:linear-gradient(90deg,#f8d78e,#fff,#8dcaff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.begavo-video-hero-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px;margin:18px auto 25px!important}
+.begavo-video-hero-button{position:relative!important;isolation:isolate;overflow:hidden;min-height:150px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:13px!important;border-radius:22px!important;padding:20px!important;font-size:clamp(15px,2vw,20px)!important;font-weight:950!important;letter-spacing:.08em!important;transition:transform .22s ease,filter .22s ease,box-shadow .22s ease!important}
+.begavo-video-hero-button:before{content:"";position:absolute;inset:-60% -20%;z-index:-1;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.3) 49%,transparent 63%);transform:translateX(-70%);transition:transform .65s ease}
+.begavo-video-hero-button:hover{transform:translateY(-5px) scale(1.015)!important;filter:saturate(1.15)}
+.begavo-video-hero-button:hover:before{transform:translateX(70%)}
+.begavo-video-hero-button.upload{background:radial-gradient(circle at 50% 0,rgba(255,224,153,.48),transparent 55%),linear-gradient(145deg,#482000,#c45b05 55%,#261000)!important;color:#fff5df!important;border:1px solid #ffc96a!important;box-shadow:0 14px 40px rgba(238,117,12,.2),inset 0 1px rgba(255,255,255,.24)!important}
+.begavo-video-hero-button.gallery{background:radial-gradient(circle at 50% 0,rgba(177,220,255,.45),transparent 55%),linear-gradient(145deg,#061a35,#1263a8 55%,#07152b)!important;color:#f3f9ff!important;border:1px solid #a8d9ff!important;box-shadow:0 14px 40px rgba(35,145,255,.22),inset 0 1px rgba(255,255,255,.3)!important}
+.begavo-video-hero-button svg{width:54px!important;height:54px!important;filter:drop-shadow(0 5px 10px rgba(0,0,0,.25))}
+#begavo-video-hub{position:relative;overflow:hidden;border:1px solid rgba(148,190,235,.24)!important;border-radius:24px!important;padding:clamp(16px,3vw,30px)!important;background:radial-gradient(ellipse at 90% 0,rgba(32,112,190,.18),transparent 42%),radial-gradient(ellipse at 0 100%,rgba(185,112,33,.12),transparent 40%),linear-gradient(145deg,#101b2b,#070c14 72%)!important;box-shadow:0 24px 70px rgba(0,0,0,.32)}
+#begavo-video-hub .begavo-video-head{padding-bottom:15px;border-bottom:1px solid rgba(173,198,225,.13)}
+#begavo-video-hub h2{font-size:clamp(22px,3vw,30px)!important;font-weight:950;letter-spacing:-.035em;color:#f5d89d!important}
+#begavo-video-hub .begavo-video-sub{font-size:14px!important;line-height:1.55;color:#b9c9dc!important}
+#begavo-video-hub .begavo-video-top-actions button{border-radius:13px!important;min-height:48px;padding:12px 18px!important;font-weight:900;letter-spacing:.02em;transition:transform .18s ease,filter .18s ease}
+#begavo-video-hub .begavo-video-top-actions button:hover{transform:translateY(-2px);filter:brightness(1.12)}
+#begavo-video-editor{border:1px solid rgba(151,192,236,.28)!important;border-radius:20px!important;background:linear-gradient(145deg,rgba(27,44,66,.96),rgba(8,15,25,.98))!important;padding:clamp(16px,3vw,26px)!important;box-shadow:0 16px 48px rgba(0,0,0,.24)}
+#begavo-video-editor .begavo-studio-promise{font-size:clamp(17px,2.4vw,22px)!important;font-weight:850;line-height:1.4;color:#fff}
+#begavo-video-editor .begavo-video-upload{border-radius:15px!important;min-height:68px!important;background:linear-gradient(120deg,#1b4166,#10243b)!important;border:1px solid #7db9ed!important;box-shadow:0 8px 22px rgba(30,120,200,.16);font-size:16px}
+#begavo-video-editor [data-studio-stage="finish"] label{font-weight:750}
+#begavo-video-editor [data-studio-stage="finish"] button[type="submit"]{min-height:54px;border:0;border-radius:14px;background:linear-gradient(100deg,#f7d68f,#dba64e 55%,#ffe4ae);color:#17120a;font-size:16px;font-weight:950;box-shadow:0 10px 26px rgba(215,164,76,.22)}
+#begavo-video-hub [data-video-feed]{border-radius:18px}
+@keyframes begavoPulse{0%,100%{opacity:1;box-shadow:0 0 12px #63f2ba}50%{opacity:.55;box-shadow:0 0 4px #63f2ba}}
+@media(max-width:600px){.begavo-video-eyebrow{font-size:9px;letter-spacing:.16em;margin-top:12px}.begavo-video-hero-actions{gap:9px;margin:14px 0 20px!important}.begavo-video-hero-button{min-height:132px!important;padding:13px 8px!important;border-radius:17px!important;gap:9px!important}.begavo-video-hero-button svg{width:43px!important;height:43px!important}.begavo-video-manifesto{margin-bottom:12px!important}.begavo-video-top-actions{display:grid!important;grid-template-columns:1fr 1fr;width:100%}.begavo-video-top-actions button{padding:10px!important;font-size:12px!important}}
+@media(prefers-reduced-motion:reduce){.begavo-live-dot,.begavo-video-hero-button,.begavo-video-hero-button:before{animation:none!important;transition:none!important}}
+</style>
+<script src="/begavo-video.js"></script>
 <script>
 document.getElementById("begavoHeroUpload")?.addEventListener("click",()=>{
   const hub=document.getElementById("begavo-video-hub");
