@@ -6062,8 +6062,15 @@ document.getElementById("begavoHeroUpload")?.addEventListener("click",async()=>{
 });
 document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
   const hub=document.getElementById("begavo-video-hub");
-  hub?.classList.add("is-open");
-  hub?.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!hub)return;
+  hub.classList.add("is-open");
+  // Gallery must always open the published video feed, never the upload/editor flow.
+  const editor=hub.querySelector("[data-video-editor]");
+  if(editor){editor.hidden=true;editor.classList.remove("is-modal");}
+  document.body.classList.remove("begavo-studio-open");
+  hub.querySelector("[data-refresh-feed]")?.click();
+  const feed=hub.querySelector("[data-video-feed]");
+  (feed||hub).scrollIntoView({behavior:"smooth",block:"start"});
 });
 const requestedBegavoVideo=new URLSearchParams(location.search).get("video");
 if(requestedBegavoVideo){
