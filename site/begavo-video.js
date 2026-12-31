@@ -735,8 +735,8 @@
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
-    const needsRender=!["video/mp4","video/webm"].includes(selectedFile.type)||preset!=="none"||!!form.querySelector("#begavoOverlayText").value.trim()||form.querySelector("#begavoVideoFilter").value!=="none"||form.querySelector("#begavoAIEffect").value!=="none"||form.querySelector("#begavoFaceFilter").value!=="none"||form.querySelector("#begavoTransition").value!=="none"||Number(form.querySelector("#begavoTrimStart").value)>0||Number(form.querySelector("#begavoTrimEnd").value)<selectedDuration-.2;
-    if(needsRender&&!studioRendered){setStatus("Tryck på ”Skapa färdig video” först så att musik, text och redigering verkligen bakas in i filmen.",true);return;}
+    // UPLOAD VIDEO publicerar den valda originalfilen direkt. Studio-export är
+    // inte ett krav i det separata uppladdningsflödet (inklusive MOV/M4V).
     const safeTitle=title.length>=2?title:(selectedFile.name||"Video från BEGAVO").replace(/\.[^.]+$/,"").trim()||"Video från BEGAVO";
     const submit=form.querySelector("[type=submit]");
     submit.disabled=true;
