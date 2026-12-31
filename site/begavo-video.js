@@ -723,23 +723,29 @@
     try{await preview.play();if(preset!=="none")playOriginalBeat(preset);setStatus(preset==="none"?"Spelar videon med originalljud.":"Spelar videon med originalljud och BEGAVO-musik samtidigt.");}
     catch(error){setStatus("Tryck på videons play-knapp för att starta ljudet.",true);}
   });
-  form.addEventListener("submit",async event=>{
-    event.preventDefault();
+  const publishButton=form.querySelector('[type="submit"]');
+  let publishing=false;
+  form.noValidate=true;
+  async function publishVideo(event){
+    event?.preventDefault();
+    if(publishing)return;
+    publishing=true;
+    publishButton.disabled=true;
+    setStatus("Startar publiceringen…");
     const client=getClient();
-    if(!client){setStatus("Publicering är tillfälligt otillgänglig. Försök igen lite senare.",true);return;}
-    if(!selectedFile){setStatus("Välj en video först.",true);return;}
-    if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas. Välj filen igen.",true);return;}
-    if(selectedFile.size>maxBytes){setStatus("Den färdiga videon får vara högst 20 MB.",true);return;}
-    if(!form.querySelector("#begavoRights").checked){setStatus("Bekräfta att du har rätt att publicera videon och ljudet.",true);return;}
-    if(!["video/mp4","video/webm","video/quicktime","video/x-m4v"].includes(selectedFile.type)){setStatus("Välj en MP4-, WebM- eller iPhone-video (MOV/M4V).",true);return;}
+    if(!client){setStatus("Publicering kunde inte starta: anslutningen till BEGAVO:s videotjänst saknas. Ladda om sidan och försök igen.",true);publishing=false;publishButton.disabled=false;return;}
+    if(!selectedFile){setStatus("Välj en video först.",true);publishing=false;publishButton.disabled=false;return;}
+    if(!selectedDuration&&Number.isFinite(preview.duration)&&preview.duration>0)selectedDuration=preview.duration;
+    if(!selectedDuration||selectedDuration>maxDuration){setStatus("Videons längd kunde inte läsas ännu. Vänta tills videon har laddats klart och försök igen.",true);publishing=false;publishButton.disabled=false;return;}
+    if(selectedFile.size>maxBytes){setStatus("Videon får vara högst 20 MB i den kostnadsfria startversionen.",true);publishing=false;publishButton.disabled=false;return;}
+    if(!form.querySelector("#begavoRights").checked){setStatus("Bekräfta att du har rätt att publicera videon och ljudet.",true);publishing=false;publishButton.disabled=false;return;}
+    if(!["video/mp4","video/webm","video/quicktime","video/x-m4v"].includes(selectedFile.type)){setStatus("Välj en MP4-, WebM- eller iPhone-video (MOV/M4V).",true);publishing=false;publishButton.disabled=false;return;}
     const title=form.querySelector("#begavoVideoTitle").value.trim();
     const caption=form.querySelector("#begavoVideoCaption").value.trim();
     const preset=form.querySelector("#begavoSoundtrack").value;
     // UPLOAD VIDEO publicerar den valda originalfilen direkt. Studio-export är
     // inte ett krav i det separata uppladdningsflödet (inklusive MOV/M4V).
     const safeTitle=title.length>=2?title:(selectedFile.name||"Video från BEGAVO").replace(/\.[^.]+$/,"").trim()||"Video från BEGAVO";
-    const submit=form.querySelector("[type=submit]");
-    submit.disabled=true;
     try{
       let {data:{session}}=await client.auth.getSession();
       if(!session){
@@ -765,8 +771,10 @@
       setStatus("Videon är publicerad i BEGAVO Video.");
       await loadFeed();
     }catch(error){console.error("BEGAVO video upload:",error);setStatus(error.message||"Videon kunde inte publiceras.",true);}
-    finally{submit.disabled=false;}
-  });
+    finally{publishButton.disabled=false;publishing=false;}
+  }
+  publishButton.addEventListener("click",publishVideo);
+  form.addEventListener("submit",publishVideo);
   feed.addEventListener("click",async event=>{
     const client=getClient();
     const like=event.target.closest("[data-like]");
