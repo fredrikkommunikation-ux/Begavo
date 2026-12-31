@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d13">
+<meta name="description" content="Se videon på BEGAVO Video.">
+<title>BEGAVO Video – Titta</title>
+<link rel="icon" href="/begavo-logo.svg">
+<style>
+:root{color-scheme:dark;--gold:#e4c27e;--muted:#aeb9c6;--panel:#151e29;--line:#2b3949}
+*{box-sizing:border-box}body{margin:0;background:#090e15;color:#f3f5f7;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{height:68px;border-bottom:1px solid #263241;background:#0d141d;display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1180px)/2));gap:16px}
+.brand img{width:150px;height:auto;display:block}.back{color:#d8e0e8;text-decoration:none;font-size:14px}
+main{max-width:1180px;margin:26px auto;padding:0 18px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px}
+.player-wrap{overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
+video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000}
+h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6f7}
+.caption{white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cad4;line-height:1.6;margin:0 0 16px}
+.meta{color:#8492a2;font-size:13px;margin-bottom:16px}
+.actions{display:flex;gap:9px;flex-wrap:wrap;padding:12px 0 17px;border-bottom:1px solid var(--line)}
+button,.action{font:inherit;border:1px solid #3b4a5d;border-radius:9px;background:#172331;color:#e8edf2;padding:9px 13px;cursor:pointer;text-decoration:none;font-size:13px}
+button:hover,.action:hover{border-color:var(--gold)}button[aria-pressed=true]{color:#ffb4bd;border-color:#a95b68}
+h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
+.comment-form{display:flex;gap:8px;margin:12px 0}.comment-form input{flex:1;min-width:0;background:#101923;color:#fff;border:1px solid #39485a;border-radius:9px;padding:12px}
+.comment-list p{border-bottom:1px solid #202c39;padding:10px 0;color:#d4dbe3;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.side{border-left:1px solid #202c39;padding-left:22px}.side h2{margin-top:0}
+.related{display:grid;gap:12px}.related a{display:grid;grid-template-columns:112px 1fr;gap:10px;align-items:center;text-decoration:none;color:#edf1f5}
+.related video{width:112px;height:76px;min-height:0;aspect-ratio:16/9;border-radius:7px;object-fit:cover}
+.related strong{font-size:13px;line-height:1.35}.related small{display:block;color:#8f9baa;margin-top:5px}
+.create{display:inline-block;margin-top:26px;color:#aab5c2;text-decoration:none;font-size:12px;border-bottom:1px solid #465363;padding-bottom:3px}.create:hover{color:var(--gold)}
+.status{min-height:20px;color:var(--gold);font-size:13px;margin:10px 0}
+@media(max-width:850px){main{grid-template-columns:1fr;gap:28px;margin-top:16px}.side{border-left:0;border-top:1px solid #202c39;padding:18px 0 0}.related{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){header{height:58px}.brand img{width:125px}main{padding:0 12px 34px}.player-wrap{margin:0 -12px;border-radius:0;border-left:0;border-right:0}video{max-height:62vh}.related{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/#begavo-video-hub">← Tillbaka till BEGAVO Video</a></header>
+<main>
+<section>
+<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video></div>
+<h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
+<p class="caption" id="caption"></p>
+<div class="actions"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="share" type="button">Dela video</button><button id="report" type="button">Anmäl</button></div>
+<p class="status" id="status" aria-live="polite"></p>
+<h2 id="commentsHeading">Kommentarer</h2>
+<div class="comment-list" id="commentList"></div>
+<form class="comment-form" id="commentForm"><input id="commentInput" maxlength="500" placeholder="Skriv en kommentar…" required><button type="submit">Skicka</button></form>
+</section>
+<aside class="side"><h2>Fler videor</h2><div class="related" id="related"><p class="meta">Hämtar fler videor…</p></div><a class="create" href="/" aria-label="Gå till BEGAVO för att skapa en annons">Skapa annons</a></aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+ const SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
+ const SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const id=new URLSearchParams(location.search).get("id");
+ const el=s=>document.getElementById(s);
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let video=null,session=null,likes=0,liked=false;
+ const status=m=>el("status").textContent=m;
+ async function load(){
+  if(!id){el("title").textContent="Videon kunde inte hittas.";return;}
+  const [{data,error},{data:{session:s}}]=await Promise.all([
+   client.from("begavo_videos").select("id,title,caption,video_path,created_at").eq("id",id).eq("published",true).maybeSingle(),
+   client.auth.getSession()
+  ]);
+  session=s;video=data;
+  if(error||!video){el("title").textContent="Videon kunde inte hittas eller är inte längre publicerad.";el("related").innerHTML="";return;}
+  el("player").src=client.storage.from("begavo-videos").getPublicUrl(video.video_path).data.publicUrl;
+  el("title").textContent=video.title||"Video från BEGAVO";
+  el("caption").textContent=video.caption||"";
+  el("meta").textContent="BEGAVO Video · "+new Date(video.created_at).toLocaleDateString("sv-SE");
+  await Promise.all([loadLikes(),loadComments(),loadRelated()]);
+ }
+ async function loadLikes(){
+  const {data}=await client.from("begavo_video_likes").select("user_id").eq("video_id",id);
+  likes=(data||[]).length;liked=!!session&&(data||[]).some(x=>x.user_id===session.user.id);
+  el("likeCount").textContent=likes;el("like").setAttribute("aria-pressed",String(liked));el("like").firstChild.textContent=liked?"♥ ":"♡ ";
+ }
+ async function loadComments(){
+  const {data}=await client.from("begavo_video_comments").select("body,created_at").eq("video_id",id).order("created_at",{ascending:true}).limit(100);
+  const items=data||[];el("commentCount").textContent=items.length;
+  el("commentList").innerHTML=items.map(x=>"<p>"+esc(x.body)+"</p>").join("")||'<p class="meta">Inga kommentarer ännu. Bli den första att kommentera.</p>';
+ }
+ async function loadRelated(){
+  const {data}=await client.from("begavo_videos").select("id,title,video_path,created_at").eq("published",true).neq("id",id).order("created_at",{ascending:false}).limit(8);
+  el("related").innerHTML=(data||[]).map(v=>{
+   const url=client.storage.from("begavo-videos").getPublicUrl(v.video_path).data.publicUrl;
+   return '<a href="/video.html?id='+encodeURIComponent(v.id)+'"><video src="'+esc(url)+'" muted playsinline preload="metadata"></video><span><strong>'+esc(v.title||"Video från BEGAVO")+'</strong><small>BEGAVO Video</small></span></a>';
+  }).join("")||'<p class="meta">Det finns inga fler videor ännu.</p>';
+ }
+ el("like").addEventListener("click",async()=>{
+  if(!session){status("Logga in på BEGAVO för att gilla videor.");return;}
+  const result=liked?await client.from("begavo_video_likes").delete().eq("video_id",id).eq("user_id",session.user.id):await client.from("begavo_video_likes").insert({video_id:id,user_id:session.user.id});
+  if(result.error){status(result.error.message);return;}await loadLikes();
+ });
+ el("commentForm").addEventListener("submit",async e=>{
+  e.preventDefault();if(!session){status("Logga in på BEGAVO för att kommentera.");return;}
+  const body=el("commentInput").value.trim();if(!body)return;
+  const {error}=await client.from("begavo_video_comments").insert({video_id:id,user_id:session.user.id,body});
+  if(error){status(error.message);return;}el("commentInput").value="";await loadComments();status("Kommentaren är publicerad.");
+ });
+ el("commentsJump").addEventListener("click",()=>el("commentsHeading").scrollIntoView({behavior:"smooth"}));
+ el("share").addEventListener("click",async()=>{
+  const url=location.href;
+  try{if(navigator.share)await navigator.share({title:el("title").textContent,text:"Se videon på BEGAVO",url});else{await navigator.clipboard.writeText(url);status("Videolänken är kopierad.");}}catch(e){if(e.name!=="AbortError")status("Kunde inte dela länken.");}
+ });
+ el("report").addEventListener("click",async()=>{
+  if(!session){status("Logga in på BEGAVO för att anmäla videor.");return;}
+  const reason=prompt("Varför vill du anmäla videon?");
+  if(!reason||reason.trim().length<3)return;
+  const {error}=await client.from("begavo_video_reports").insert({video_id:id,reporter_id:session.user.id,reason:reason.trim().slice(0,300)});
+  status(error?(error.code==="23505"?"Du har redan anmält videon.":error.message):"Tack. Din anmälan har registrerats.");
+ });
+ load().catch(e=>{console.error(e);el("title").textContent="Videon kunde inte laddas just nu.";});
+})();
+</script>
+</body></html>
