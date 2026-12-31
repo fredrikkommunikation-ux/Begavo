@@ -103,10 +103,65 @@ footer{font-size:12px;color:var(--muted);padding:10px 2px}
  </div>
 </section>
 
+<section class="panel" id="studioAccount" aria-labelledby="studioAccountTitle">
+ <h2 id="studioAccountTitle" style="margin-top:0">BEGAVO-konto</h2>
+ <p class="hint">Logga in med ditt befintliga BEGAVO-konto för att ansluta studion.</p>
+ <form id="studioLoginForm" autocomplete="on">
+  <label for="studioEmail">E-post</label>
+  <input id="studioEmail" type="email" autocomplete="username" required style="width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px">
+  <label for="studioPassword" style="margin-top:10px">Lösenord</label>
+  <input id="studioPassword" type="password" autocomplete="current-password" required style="width:100%;font:inherit;color:var(--text);background:#0b1015;border:1px solid #35414d;border-radius:13px;padding:14px">
+  <div class="actions"><button id="studioLoginButton" class="primary" type="submit">Logga in</button><button id="studioLogoutButton" type="button" hidden>Logga ut</button></div>
+ </form>
+ <div class="status" id="studioAuthStatus" aria-live="polite">Ansluter till BEGAVO:s konto…</div>
+</section>
 <footer>BEGAVO Neural Director · Kreativ studio · Lokal videoredigering</footer>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (()=>{
+
+const STUDIO_SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
+const STUDIO_SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
+const studioAuthClient=window.supabase?.createClient(STUDIO_SUPABASE_URL,STUDIO_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const studioLoginForm=document.getElementById("studioLoginForm");
+const studioLoginButton=document.getElementById("studioLoginButton");
+const studioLogoutButton=document.getElementById("studioLogoutButton");
+const studioAuthStatus=document.getElementById("studioAuthStatus");
+function updateStudioAuth(session){
+ const signedIn=!!session?.user;
+ studioAuthStatus.textContent=signedIn?"Inloggad med BEGAVO-kontot: "+(session.user.email||""):"Logga in med ditt befintliga BEGAVO-konto.";
+ document.getElementById("studioEmail").hidden=signedIn;
+ document.getElementById("studioPassword").hidden=signedIn;
+ studioLoginButton.hidden=signedIn;
+ studioLogoutButton.hidden=!signedIn;
+}
+if(!studioAuthClient){
+ studioAuthStatus.textContent="BEGAVO:s inloggning kunde inte laddas. Kontrollera internetanslutningen.";
+ studioLoginButton.disabled=true;
+}else{
+ studioAuthClient.auth.getSession().then(({data,error})=>{
+  if(error)studioAuthStatus.textContent="Kontostatus kunde inte läsas: "+error.message;
+  updateStudioAuth(data?.session||null);
+ }).catch(()=>{studioAuthStatus.textContent="Kontostatus kunde inte läsas just nu.";});
+ studioAuthClient.auth.onAuthStateChange((_event,session)=>updateStudioAuth(session));
+}
+studioLoginForm.addEventListener("submit",async event=>{
+ event.preventDefault();
+ if(!studioAuthClient)return;
+ studioLoginButton.disabled=true;studioAuthStatus.textContent="Loggar in…";
+ const {error}=await studioAuthClient.auth.signInWithPassword({email:document.getElementById("studioEmail").value.trim(),password:document.getElementById("studioPassword").value});
+ if(error){studioAuthStatus.textContent=error.message;studioLoginButton.disabled=false;return;}
+ document.getElementById("studioPassword").value="";
+ studioLoginButton.disabled=false;
+});
+studioLogoutButton.addEventListener("click",async()=>{
+ if(!studioAuthClient)return;
+ studioLogoutButton.disabled=true;
+ const {error}=await studioAuthClient.auth.signOut();
+ studioLogoutButton.disabled=false;
+ if(error)studioAuthStatus.textContent="Utloggningen misslyckades: "+error.message;
+});
 const $ = id => document.getElementById(id);
 const idea = $('idea'), status = $('micStatus'), warning = $('blocked'), result = $('result');
 
@@ -370,6 +425,52 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
   });
   ctx.restore();
  }
+ function drawSceneEffects(scene,sceneTime){
+  const description=String(scene?.effects||'').toLowerCase();
+  const style=String(scene?.style||'').toLowerCase();
+  const cinematic=/cinema|filmisk|anamorphic|dramatic|dramatisk/.test(description+' '+style);
+  const neon=/neon|cyber|electric|elektrisk|glow|glöd/.test(description+' '+style);
+  const warm=/warm|golden|varm|sunset|solnedgång|gold/.test(description+' '+style);
+  const noir=/noir|monochrome|svartvit|black.?and.?white/.test(description+' '+style);
+  const flare=/lens.?flare|flare|ljusläck|light.?leak|solreflex/.test(description);
+  const flash=/flash|blixt|strobe/.test(description);
+  const particles=/particle|partikel|dust|damm|spark|gnista|embers|glödande partiklar/.test(description);
+  const vignette=/vignette|vinjet/.test(description)||cinematic;
+  const pulse=flash?Math.pow(Math.max(0,Math.sin(sceneTime*Math.PI*4)),10)*.28:0;
+  if(noir)ctx.fillStyle='rgba(0,0,0,.08)';
+  if(noir){ctx.save();ctx.globalCompositeOperation='saturation';ctx.fillStyle='#777';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();}
+  if(warm||neon){
+   ctx.save();ctx.globalCompositeOperation='soft-light';
+   ctx.fillStyle=warm?'rgba(255,154,65,.16)':'rgba(40,190,255,.13)';
+   ctx.fillRect(0,0,canvas.width,canvas.height);ctx.restore();
+  }
+  if(flare){
+   const x=canvas.width*(.12+.76*sceneTime),y=canvas.height*(.18+.08*Math.sin(sceneTime*Math.PI*2));
+   const glow=ctx.createRadialGradient(x,y,2,x,y,canvas.width*.62);
+   glow.addColorStop(0,neon?'rgba(120,235,255,.48)':'rgba(255,238,190,.48)');
+   glow.addColorStop(.12,neon?'rgba(80,180,255,.16)':'rgba(255,190,110,.18)');
+   glow.addColorStop(1,'rgba(255,255,255,0)');
+   ctx.fillStyle=glow;ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+  if(particles){
+   ctx.save();ctx.globalCompositeOperation='screen';
+   for(let i=0;i<24;i++){
+    const seed=(i*37+11)%97/97;
+    const x=(seed*canvas.width+Math.sin(sceneTime*5+i)*18+canvas.width)%canvas.width;
+    const y=((i*83)%canvas.height-sceneTime*90*(1+(i%3)))%canvas.height;
+    const yy=(y+canvas.height)%canvas.height;
+    ctx.fillStyle=neon?'rgba(100,220,255,.72)':'rgba(255,205,125,.72)';
+    ctx.beginPath();ctx.arc(x,yy,1+(i%3),0,Math.PI*2);ctx.fill();
+   }
+   ctx.restore();
+  }
+  if(vignette){
+   const edge=ctx.createRadialGradient(canvas.width/2,canvas.height/2,canvas.height*.2,canvas.width/2,canvas.height/2,canvas.height*.78);
+   edge.addColorStop(0,'rgba(0,0,0,0)');edge.addColorStop(1,'rgba(0,0,0,.48)');
+   ctx.fillStyle=edge;ctx.fillRect(0,0,canvas.width,canvas.height);
+  }
+  if(pulse){ctx.fillStyle='rgba(255,255,255,'+pulse.toFixed(3)+')';ctx.fillRect(0,0,canvas.width,canvas.height);}
+ }
  function drawFrame(){
   const elapsed=Math.min(totalDuration,performance.now()-startTime);
   onProgress(Math.min(1,elapsed/totalDuration));
@@ -382,6 +483,7 @@ async function renderGeneratedFilm(frames,onProgress=()=>{},musicFile=null,audio
    const blend=(sceneTime-(1-fade))/fade;
    drawCover(images[sceneIndex+1],0,Math.max(0,Math.min(1,blend)));
   }
+  drawSceneEffects(scenes[sceneIndex],sceneTime);
   drawSceneCaption(scenes[sceneIndex]);
   drawKaraokeLyric(scenes[sceneIndex],sceneTime);
   return elapsed>=totalDuration;
