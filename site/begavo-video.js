@@ -192,6 +192,7 @@
     const authenticated=await updateAuth();
     if(!authenticated){
       setStatus("Du behöver logga in för att ladda upp och publicera en video.",true);
+      loginHint.textContent="Du behöver logga in eller skapa ett BEGAVO-konto för att ladda upp och publicera videor.";
       loginHint.hidden=false;
       document.getElementById("login")?.click();
       return;
@@ -760,7 +761,7 @@
       }
       const ext=selectedFile.type==="video/webm"?"webm":selectedFile.type==="video/quicktime"?"mov":selectedFile.type==="video/x-m4v"?"m4v":"mp4";
       const path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
-      const uploadUrl=client.supabaseUrl.replace(/\\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");
+      const uploadUrl=client.supabaseUrl.replace(/\/$/,"")+"/storage/v1/object/"+bucket+"/"+path.split("/").map(encodeURIComponent).join("/");
       setStatus("Laddar upp video… 0 %");
       await new Promise((resolve,reject)=>{
         const xhr=new XMLHttpRequest();
