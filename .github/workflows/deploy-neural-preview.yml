@@ -1,11 +1,10 @@
-name: Deploy BEGAVO Neural Engine isolated preview
+name: Deploy BEGAVO Neural Director isolated preview
 
 on:
   push:
     branches:
       - fix/neural-director-mobile-upload-30s-ai-free
     paths:
-      - "site/neural-engine.html"
       - "site/neural-director-lab.html"
       - "worker.js"
       - "wrangler.jsonc"
@@ -59,41 +58,25 @@ jobs:
         env:
           PREVIEW_BASE: ${{ steps.deploy.outputs.url }}
         run: |
-          set -u
+          set -euo pipefail
           echo "Preview base: $PREVIEW_BASE"
           last_status="not-requested"
-          last_curl_error="none"
           for attempt in 1 2 3 4 5 6; do
             echo "Verification attempt $attempt/6"
-            last_curl_error="none"
             last_status="$(curl --silent --show-error --location --max-time 15 \
-              --output /tmp/neural-preview.html \
+              --output /tmp/neural-director-lab.html \
               --write-out '%{http_code}' \
-              "$PREVIEW_BASE/neural-engine.html" 2>/tmp/neural-preview-curl-error.txt)" || {
-                last_curl_error="$(cat /tmp/neural-preview-curl-error.txt)"
-              }
-            content_type="$(file -b --mime-type /tmp/neural-preview.html 2>/dev/null || echo unavailable)"
-            body_bytes="$(wc -c < /tmp/neural-preview.html 2>/dev/null || echo 0)"
+              "$PREVIEW_BASE/neural-director-lab.html" 2>/tmp/neural-preview-curl-error.txt)" || true
+            body_bytes="$(wc -c < /tmp/neural-director-lab.html 2>/dev/null || echo 0)"
             echo "HTTP_STATUS=$last_status"
-            echo "CONTENT_TYPE=$content_type"
             echo "BODY_BYTES=$body_bytes"
-            if [ "$last_curl_error" != "none" ]; then
-              echo "CURL_ERROR=$last_curl_error"
+            if [ "$last_status" = "200" ] \
+              && grep -q 'id="renderLocal"' /tmp/neural-director-lab.html \
+              && grep -q 'id="motionRender"' /tmp/neural-director-lab.html; then
+              echo "Verified BEGAVO video editor and motion export: $PREVIEW_BASE/neural-director-lab.html" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
             fi
-            if [ "$last_status" = "200" ] && grep -q "BEGAVO" /tmp/neural-preview.html; then
-              lab_status="$(curl --silent --show-error --location --max-time 15 --output /tmp/neural-director-lab.html --write-out '%{http_code}' "$PREVIEW_BASE/neural-director-lab.html" 2>/dev/null || true)"
-              echo "LAB_HTTP_STATUS=$lab_status"
-              if [ "$lab_status" = "200" ] && grep -q "BEGAVO" /tmp/neural-director-lab.html; then
-                echo "Verified preview: $PREVIEW_BASE/neural-director-lab.html" >> "$GITHUB_STEP_SUMMARY"
-                exit 0
-              fi
-            fi
-            echo "BODY_PREVIEW_BEGIN"
-            head -c 400 /tmp/neural-preview.html 2>/dev/null || true
-            echo
-            echo "BODY_PREVIEW_END"
             sleep 10
           done
-          echo "::error::Preview verification failed. Last HTTP status: $last_status"
-          echo "::error::Last curl error: $last_curl_error"
+          echo "::error::Neural Director preview verification failed. Last HTTP status: $last_status"
           exit 1
