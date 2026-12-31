@@ -150,11 +150,19 @@ test("Groq free-tier rate limits return a clear message without paid fallback", 
 });
 
 test("uploaded video moderation endpoint is removed so uploads are not externally gated", async () => {
+  let assetFallbackCalled = false;
   const response = await worker.fetch(new Request("https://begavo.se/api/neural-director/moderate-video", {
     method: "POST", headers: { Origin: "https://begavo.se" }
-  }), {});
+  }), {
+    ASSETS: {
+      fetch: async () => {
+        assetFallbackCalled = true;
+        return new Response("Not found", { status: 404 });
+      }
+    }
+  });
 
+  assert.equal(assetFallbackCalled, true);
   assert.equal(response.status, 404);
-  assert.equal(response.headers.get("content-type")?.includes("application/json"), true);
-  assert.equal((await response.json()).error, "Not found");
+  assert.equal(await response.text(), "Not found");
 });
