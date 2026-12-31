@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<title>BEGAVO VIDEO – Ladda upp och upptäck videor</title>
+<meta name="description" content="Dela dina egna videoklipp gratis och upptäck videor från hela världen på BEGAVO VIDEO.">
+<link rel="canonical" href="https://begavo.se/video.html">
+<style>
+:root{color-scheme:dark;--bg:#070b14;--panel:#101827;--muted:#aab8ca;--gold:#ffb21c;--blue:#16c7ff;--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% 0%,#28200e 0,transparent 36%),radial-gradient(ellipse at 95% 8%,#08294a 0,transparent 38%),var(--bg);color:#f7f9fc;font-family:Inter,Arial,sans-serif}
+a{color:inherit}.wrap{width:min(1120px,calc(100% - 28px));margin:auto}
+header{padding:18px 0;border-bottom:1px solid var(--line);background:rgba(5,9,16,.76);backdrop-filter:blur(14px)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px}.brand{font-weight:1000;letter-spacing:.11em;font-size:23px}.brand span{color:#c6d0dc}.back{color:#dbe5ef;text-decoration:none;font-size:14px}
+main{padding:30px 0 64px}.eyebrow{text-align:center;color:#d4dce8;font-size:12px;letter-spacing:.28em;font-weight:900}.intro{text-align:center;margin:10px auto 28px}.intro h1{font-size:clamp(30px,5vw,52px);margin:8px 0;background:linear-gradient(90deg,#fff,#e8c77d,#8bdfff);background-clip:text;color:transparent}.intro p{color:var(--muted);margin:0}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.choice{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-height:390px;padding:24px 20px 26px;border-radius:25px;overflow:hidden;text-align:center;text-decoration:none;border:1px solid rgba(255,255,255,.22);isolation:isolate;box-shadow:0 20px 55px rgba(0,0,0,.4);transition:transform .2s,filter .2s}
+.choice:hover{transform:translateY(-3px);filter:brightness(1.08)}.choice:focus-visible{outline:3px solid white;outline-offset:4px}
+.choice.upload{background:radial-gradient(ellipse at 50% 32%,#ffb21c 0,#a94c08 34%,#301303 72%,#110b08 100%);box-shadow:0 0 35px rgba(255,145,20,.17),0 20px 55px rgba(0,0,0,.45)}
+.choice.watch{background:radial-gradient(ellipse at 50% 32%,#14caff 0,#07529b 36%,#092348 72%,#07101e 100%);box-shadow:0 0 35px rgba(22,199,255,.18),0 20px 55px rgba(0,0,0,.45)}
+.art{height:205px;width:100%;display:grid;place-items:center;position:absolute;top:8px;left:0}.art svg{width:min(84%,280px);height:190px;overflow:visible;filter:drop-shadow(0 12px 18px rgba(0,0,0,.5))}
+.choice h2{position:relative;margin:0;font-size:clamp(23px,3vw,34px);font-weight:1000;letter-spacing:.025em;text-shadow:0 3px 12px rgba(0,0,0,.65)}.choice p{position:relative;margin:9px 0 18px;color:#fff;font-size:16px}
+.pill{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 19px;border-radius:999px;background:rgba(5,9,15,.74);border:1px solid rgba(255,255,255,.65);font-weight:900;min-width:210px}
+.upload .pill{box-shadow:0 0 18px rgba(255,188,62,.38)}.watch .pill{box-shadow:0 0 18px rgba(31,204,255,.38)}
+.panel{margin:28px 0 0;padding:22px;border-radius:18px;background:linear-gradient(145deg,rgba(20,31,49,.97),rgba(8,15,27,.97));border:1px solid var(--line)}
+.panel[hidden]{display:none}.panel h2{margin:0 0 8px;font-size:24px}.hint{color:var(--muted);font-size:14px;line-height:1.55}
+form{display:grid;gap:12px;margin-top:16px}label{font-weight:800;font-size:14px}input,textarea{width:100%;padding:14px;border:1px solid #43536a;border-radius:11px;background:#f7f9fc;color:#111;font:inherit}textarea{min-height:90px;resize:vertical}.field{display:grid;gap:7px}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:11px;padding:14px 18px;font-weight:900;font-size:15px;cursor:pointer}.btn-gold{background:linear-gradient(135deg,#ffe1a0,#ffae18 55%,#c96b08);color:#1b1005}.btn-blue{background:linear-gradient(135deg,#c3f4ff,#18c9ff 55%,#0878ce);color:#041522}.btn-quiet{background:#26364b;color:#fff;border:1px solid #62748b}.btn:disabled{opacity:.55;cursor:wait}.check{display:flex;align-items:flex-start;gap:10px;font-weight:500;line-height:1.5}.check input{width:19px;height:19px;flex:0 0 auto;margin:1px 0 0;accent-color:#ffb21c}.status{min-height:20px;color:#c8d6e8;font-size:14px}.status.error{color:#ff9e9e}.auth-row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.auth-row .field{flex:1 1 220px}
+.feed-tools{display:flex;gap:10px;align-items:center;margin:16px 0}.feed-tools input{flex:1}.feed{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.video-card{min-width:0;background:#0a1220;border:1px solid var(--line);border-radius:15px;overflow:hidden}.video-card video{display:block;width:100%;aspect-ratio:16/9;background:#000}.video-info{padding:13px}.video-info h3{margin:0 0 6px;font-size:17px;overflow-wrap:anywhere}.video-info p{margin:0;color:var(--muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}.report{margin-top:10px;padding:8px 11px;border:1px solid #53657b;border-radius:9px;background:#1a293c;color:#dce7f3;font-weight:800;cursor:pointer;font-size:12px}.empty{grid-column:1/-1;text-align:center;padding:32px;color:var(--muted);border:1px dashed #46566b;border-radius:14px}
+footer{text-align:center;color:#8291a5;font-size:12px;padding:22px 10px;border-top:1px solid var(--line)}
+@media(max-width:700px){.choices{grid-template-columns:1fr;gap:14px}.choice{min-height:330px}.art{height:175px}.art svg{height:165px}.feed{grid-template-columns:1fr}.two{grid-template-columns:1fr}.panel{padding:17px}.intro{margin-bottom:20px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="/" aria-label="BEGAVO startsida">BEGA<span>VO</span> <span style="color:#e4bd70">VIDEO</span></a><a class="back" href="/">← Till BEGAVO</a></div></header>
+<main class="wrap">
+<div class="eyebrow">BEGAVO PRESENTS</div>
+<div class="intro"><h1>Din värld. Dina videor.</h1><p>Dela ett klipp eller upptäck något nytt från hela världen.</p></div>
+<section class="choices" aria-label="Välj vad du vill göra">
+<a class="choice upload" href="#upload" id="uploadChoice">
+<div class="art" aria-hidden="true"><svg viewBox="0 0 300 200" fill="none"><path d="M37 139c-22-21-19-49 5-64l22-12 9-27c5-15 21-23 36-17l19 8 24-16c14-9 33-4 40 11l10 23 25 8c17 5 25 24 16 40l-10 18 12 23c8 16-2 34-19 38l-27 4H74c-16 0-30-13-37-37Z" fill="#17191d" stroke="#ffd47a" stroke-width="3"/><path d="m105 81 53-30 52 30v61h-105Z" fill="#262b34" stroke="#fff0c8" stroke-width="4"/><path d="m104 81 54-30 52 30-54 31-52-31Z" fill="#f3f5f7" stroke="#252525" stroke-width="4"/><path d="m127 67 19 25m13-33 20 24m-66-1 19 25" stroke="#222" stroke-width="10"/><path d="M158 112v44m-18-18 18-18 18 18" stroke="#ffb21c" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><circle cx="158" cy="158" r="31" fill="#ffb21c" fill-opacity=".18" stroke="#ffe2a0" stroke-width="3"/></svg></div>
+<h2>LADDA UPP VIDEO</h2><p>Dela dina klipp gratis</p><span class="pill">＋ Konto krävs</span>
+</a>
+<a class="choice watch" href="#browse" id="browseChoice">
+<div class="art" aria-hidden="true"><svg viewBox="0 0 300 200" fill="none"><path d="M27 52 100 19l60 20 54-18 55 31-13 100-65 25-70-18-79 19-15-126Z" fill="#08213c" stroke="#8feaff" stroke-width="3"/><rect x="38" y="46" width="72" height="51" rx="8" transform="rotate(-8 38 46)" fill="#20b9ed" stroke="#d7faff" stroke-width="3"/><rect x="125" y="32" width="72" height="51" rx="8" transform="rotate(5 125 32)" fill="#4a8fe9" stroke="#d7faff" stroke-width="3"/><rect x="211" y="47" width="53" height="62" rx="8" transform="rotate(8 211 47)" fill="#176cae" stroke="#d7faff" stroke-width="3"/><circle cx="151" cy="112" r="57" fill="#061a31" stroke="#7ee8ff" stroke-width="7"/><circle cx="151" cy="112" r="45" fill="#0b4d83" stroke="#24caff" stroke-width="2"/><path d="m139 83 39 29-39 29V83Z" fill="#d9fbff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M20 157c40-25 64 25 101 0s59-25 94 0 46 7 66-4" stroke="#20d5ff" stroke-width="5" stroke-linecap="round"/></svg></div>
+<h2>TITTA PÅ VIDEOR</h2><p>Upptäck nya klipp</p><span class="pill">▶ Ingen inloggning krävs</span>
+</a>
+</section>
+<section class="panel" id="upload" hidden>
+<h2>🎬 Ladda upp din video</h2>
+<p class="hint">Logga in eller skapa ett konto. Välj en videofil, skriv en rubrik och publicera. Inga separata musikfiler eller musikbibliotek stöds.</p>
+<div id="authBox">
+<div class="auth-row">
+<div class="field"><label for="email">E-postadress</label><input id="email" type="email" autocomplete="email" required placeholder="namn@exempel.se"></div>
+<div class="field"><label for="password">Lösenord</label><input id="password" type="password" autocomplete="current-password" required minlength="8" placeholder="Minst 8 tecken"></div>
+</div>
+<div class="two"><button class="btn btn-gold" id="loginBtn" type="button">Logga in</button><button class="btn btn-quiet" id="registerBtn" type="button">Skapa konto</button></div>
+<p class="hint" id="authHint">Du behöver vara inloggad för att publicera. Alla kan titta utan konto.</p>
+</div>
+<form id="uploadForm" hidden>
+<div class="field"><label for="videoFile">Välj videoklipp (MP4 eller WebM)</label><input id="videoFile" type="file" accept="video/mp4,video/webm" required></div>
+<div class="field"><label for="title">Rubrik</label><input id="title" maxlength="80" required minlength="2" placeholder="Vad visar videon?"></div>
+<div class="field"><label for="caption">Kort beskrivning (valfritt)</label><textarea id="caption" maxlength="400" placeholder="Berätta lite om klippet…"></textarea></div>
+<label class="check"><input id="rights" type="checkbox" required><span>Jag äger eller har tillstånd att publicera videon och allt ljud i den. Jag laddar inte upp separat musik eller ljudfiler och använder inte upphovsrättsskyddad musik utan tillstånd. Jag ansvarar för innehållet och följer lagen.</span></label>
+<button class="btn btn-gold" id="publishBtn" type="submit">Publicera video</button>
+</form>
+<p class="status" id="uploadStatus" role="status" aria-live="polite"></p>
+</section>
+<section class="panel" id="browse">
+<h2>▶ Upptäck videor</h2><p class="hint">Senast publicerade videor visas först. Du behöver inget konto för att titta.</p>
+<div class="feed-tools"><input id="searchVideos" type="search" placeholder="Sök bland videor…" aria-label="Sök bland videor"><button class="btn btn-blue" id="refreshBtn" type="button">Uppdatera</button></div>
+<div class="feed" id="videoFeed"><div class="empty">Laddar videor…</div></div>
+</section>
+</main>
+<footer>BEGAVO VIDEO · Dela lagligt innehåll och respektera andras rättigheter.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+ const SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
+ const SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
+ const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ const bucket="begavo-videos",maxBytes=50*1024*1024,maxDuration=60;
+ const $=id=>document.getElementById(id);
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const uploadPanel=$("upload"),uploadForm=$("uploadForm"),authBox=$("authBox"),status=$("uploadStatus");
+ function message(text,error=false){status.textContent=text;status.classList.toggle("error",error);}
+ function openPanel(id){$(id).hidden=false;$(id).scrollIntoView({behavior:"smooth",block:"start"});}
+ $("uploadChoice").addEventListener("click",()=>openPanel("upload"));
+ $("browseChoice").addEventListener("click",()=>openPanel("browse"));
+ async function syncAuth(){
+  const {data:{session}}=await client.auth.getSession();
+  authBox.hidden=!!session;uploadForm.hidden=!session;
+  $("authHint").textContent=session?"Inloggad. Du kan nu publicera en video.":"Du behöver vara inloggad för att publicera. Alla kan titta utan konto.";
+ }
+ $("loginBtn").addEventListener("click",async()=>{
+  const email=$("email").value.trim(),password=$("password").value;
+  if(!email||!password){message("Fyll i e-postadress och lösenord.",true);return;}
+  const {error}=await client.auth.signInWithPassword({email,password});
+  if(error){message(error.message,true);return;}message("Du är inloggad.");await syncAuth();
+ });
+ $("registerBtn").addEventListener("click",async()=>{
+  const email=$("email").value.trim(),password=$("password").value;
+  if(!email||password.length<8){message("Fyll i e-postadress och välj ett lösenord med minst 8 tecken.",true);return;}
+  const {data,error}=await client.auth.signUp({email,password});
+  if(error){message(error.message,true);return;}
+  if(data.session){message("Kontot är skapat och du är inloggad.");await syncAuth();}
+  else message("Kontot är skapat. Kontrollera din e-post för att bekräfta kontot.");
+ });
+ async function loadFeed(){
+  const feed=$("videoFeed");feed.innerHTML='<div class="empty">Laddar videor…</div>';
+  const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,created_at").eq("published",true).order("created_at",{ascending:false}).limit(60);
+  if(error){feed.innerHTML='<div class="empty">Videoflödet kunde inte laddas just nu.</div>';return;}
+  const term=$("searchVideos").value.trim().toLocaleLowerCase("sv");
+  const rows=(data||[]).filter(v=>(v.title+" "+(v.caption||"")).toLocaleLowerCase("sv").includes(term));
+  if(!rows.length){feed.innerHTML='<div class="empty">Det finns inga videor här ännu. Kom tillbaka snart!</div>';return;}
+  feed.innerHTML=rows.map(v=>{
+   const url=client.storage.from(bucket).getPublicUrl(v.video_path).data.publicUrl;
+   return '<article class="video-card" id="video-'+esc(v.id)+'"><video controls playsinline preload="metadata" src="'+esc(url)+'"></video><div class="video-info"><h3>'+esc(v.title)+'</h3><p>'+esc(v.caption||"")+'</p><button class="report" type="button" data-report="'+esc(v.id)+'">Anmäl video</button></div></article>';
+  }).join("");
+  feed.querySelectorAll("video").forEach(video=>video.addEventListener("play",()=>feed.querySelectorAll("video").forEach(other=>{if(other!==video)other.pause();})));
+ }
+ $("videoFeed").addEventListener("click",async event=>{
+  const button=event.target.closest("[data-report]");if(!button)return;
+  const {data:{session}}=await client.auth.getSession();
+  if(!session){message("Logga in för att anmäla en video.",true);openPanel("upload");return;}
+  const reason=prompt("Varför vill du anmäla videon?");
+  if(!reason||reason.trim().length<3)return;
+  const {error}=await client.from("begavo_video_reports").insert({video_id:button.dataset.report,reporter_id:session.user.id,reason:reason.trim().slice(0,300)});
+  message(error?(error.code==="23505"?"Du har redan anmält videon.":error.message):"Tack. Din anmälan har registrerats.",!!error);
+ });
+ $("refreshBtn").addEventListener("click",loadFeed);
+ $("searchVideos").addEventListener("input",loadFeed);
+ uploadForm.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const {data:{session}}=await client.auth.getSession();
+  if(!session){message("Logga in för att publicera.",true);await syncAuth();return;}
+  const file=$("videoFile").files[0],title=$("title").value.trim(),caption=$("caption").value.trim();
+  if(!file||!["video/mp4","video/webm"].includes(file.type)){message("Välj en MP4- eller WebM-video.",true);return;}
+  if(file.size>maxBytes){message("Videofilen får just nu vara högst 50 MB.",true);return;}
+  if(!$("rights").checked){message("Bekräfta att du har rätt till videon och allt ljud.",true);return;}
+  const probe=document.createElement("video");probe.preload="metadata";
+  const duration=await new Promise(resolve=>{probe.onloadedmetadata=()=>{URL.revokeObjectURL(probe.src);resolve(probe.duration);};probe.onerror=()=>resolve(0);probe.src=URL.createObjectURL(file);});
+  if(!duration||duration>maxDuration){message("Videon måste vara högst 60 sekunder.",true);return;}
+  const button=$("publishBtn");button.disabled=true;message("Laddar upp videon…");
+  const ext=file.type==="video/webm"?"webm":"mp4",path=session.user.id+"/"+crypto.randomUUID()+"."+ext;
+  try{
+   const {error:uploadError}=await client.storage.from(bucket).upload(path,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
+   if(uploadError)throw uploadError;
+   const {error:insertError}=await client.from("begavo_videos").insert({user_id:session.user.id,title,caption,video_path:path,duration_seconds:Number(duration.toFixed(2)),soundtrack_preset:"none",rights_confirmed:true,published:true});
+   if(insertError){await client.storage.from(bucket).remove([path]);throw insertError;}
+   uploadForm.reset();message("Videon är publicerad! Tack för att du delar på BEGAVO VIDEO.");await loadFeed();$("browse").scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){message(error.message||"Videon kunde inte publiceras.",true);}
+  finally{button.disabled=false;}
+ });
+ client.auth.onAuthStateChange(()=>syncAuth());
+ syncAuth();loadFeed();
+ const id=new URLSearchParams(location.search).get("video");
+ if(id){openPanel("browse");setTimeout(()=>$("video-"+CSS.escape(id))?.scrollIntoView({behavior:"smooth"}),700);}
+})();
+</script>
+</body></html>
