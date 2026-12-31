@@ -41,7 +41,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 <div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video></div>
 <h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
 <p class="caption" id="caption"></p>
-<div class="actions"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="share" type="button">Dela video</button><button id="report" type="button">Anmäl</button></div>
+<div class="actions" id="actions"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="share" type="button">Dela video</button><button id="report" type="button">Anmäl</button></div>
 <p class="status" id="status" aria-live="polite"></p>
 <h2 id="commentsHeading">Kommentarer</h2>
 <div class="comment-list" id="commentList"></div>
@@ -61,7 +61,30 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  let video=null,session=null,likes=0,liked=false;
  const status=m=>el("status").textContent=m;
  async function load(){
-  if(!id){el("title").textContent="Videon kunde inte hittas.";return;}
+  if(!id){
+   el("title").textContent="BEGAVO Video";
+   el("meta").textContent="Alla publicerade videor";
+   el("player").closest(".player-wrap").style.display="none";
+   el("caption").style.display="none";
+   el("actions").style.display="none";
+   el("commentsHeading").style.display="none";
+   el("commentList").style.display="none";
+   el("commentForm").style.display="none";
+   const library=document.createElement("div");
+   library.id="videoLibrary";
+   library.className="related";
+   library.style.cssText="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px";
+   el("title").after(library);
+   const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,created_at").eq("published",true).order("created_at",{ascending:false}).limit(50);
+   if(error){library.innerHTML='<p class="meta">Videorna kunde inte hämtas just nu.</p>';return;}
+   if(!data?.length){library.innerHTML='<p class="meta">Det finns inga publicerade videor ännu.</p>';return;}
+   library.innerHTML=data.map(v=>{
+    const url=client.storage.from("begavo-videos").getPublicUrl(v.video_path).data.publicUrl;
+    return '<a href="/video.html?id='+encodeURIComponent(v.id)+'" style="display:block;color:#edf1f5;text-decoration:none;background:#151e29;border:1px solid #2b3949;border-radius:12px;overflow:hidden"><video src="'+esc(url)+'" muted playsinline preload="metadata" style="width:100%;height:auto;max-height:220px;aspect-ratio:16/9;object-fit:cover"></video><span style="display:block;padding:12px"><strong>'+esc(v.title||"Video från BEGAVO")+'</strong><small style="display:block;color:#aeb9c6;margin-top:6px">'+new Date(v.created_at).toLocaleDateString("sv-SE")+'</small></span></a>';
+   }).join("");
+   el("related").innerHTML="";
+   return;
+  }
   const [{data,error},{data:{session:s}}]=await Promise.all([
    client.from("begavo_videos").select("id,title,caption,video_path,created_at").eq("id",id).eq("published",true).maybeSingle(),
    client.auth.getSession()
