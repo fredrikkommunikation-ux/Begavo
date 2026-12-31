@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090d13">
+<meta name="description" content="Upptäck publicerade videor från hela världen på BEGAVO Video.">
+<title>BEGAVO Video Gallery – Upptäck videor</title>
+<link rel="icon" href="/begavo-logo.svg">
+<style>
+:root{color-scheme:dark;--bg:#090e15;--panel:#141e2a;--panel2:#1b2a3b;--line:#2b3b4e;--text:#f4f7fb;--muted:#aab8c8;--gold:#e9c77f;--blue:#8bc9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b3857 0%,var(--bg) 54%);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(9,14,21,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1280px;margin:auto;padding:13px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand img{display:block;width:130px;height:auto}.back{color:#d8e3ef;text-decoration:none;font-size:13px;border:1px solid #40536a;border-radius:10px;padding:10px 13px}
+main{max-width:1280px;margin:0 auto;padding:34px 20px 60px}
+.eyebrow{text-align:center;color:var(--blue);font-size:11px;font-weight:900;letter-spacing:.23em;text-transform:uppercase}
+h1{text-align:center;font-size:clamp(30px,5vw,54px);letter-spacing:-.04em;margin:10px 0 8px}
+.lead{text-align:center;color:var(--muted);margin:0 auto 28px;max-width:650px;line-height:1.55}
+.toolbar{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px;margin:0 auto 22px;max-width:980px}
+.toolbar input,.toolbar select{width:100%;min-width:0;min-height:48px;padding:12px 14px;border:1px solid #40536a;border-radius:12px;background:#111c29;color:var(--text);font:inherit}
+.status{color:var(--muted);font-size:13px;min-height:20px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.video-card{display:block;min-width:0;overflow:hidden;text-decoration:none;color:var(--text);background:linear-gradient(160deg,#182637,#101923);border:1px solid var(--line);border-radius:16px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.video-card:hover{transform:translateY(-3px);border-color:#86bfe9;box-shadow:0 14px 32px #0006}
+.thumb{position:relative;background:#05080c;aspect-ratio:16/9;overflow:hidden}
+.thumb video{display:block;width:100%;height:100%;object-fit:cover}
+.play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#08121dcc;border:1px solid #ffffff99;color:white;font-size:20px;padding-left:3px}
+.card-copy{padding:14px 15px 16px}.card-title{display:block;font-size:16px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}
+.card-category{display:block;color:var(--gold);font-size:12px;font-weight:700;margin-top:8px}.card-date{display:block;color:var(--muted);font-size:12px;margin-top:6px}
+.empty{grid-column:1/-1;text-align:center;padding:34px 20px;border:1px dashed #465a70;border-radius:16px;color:var(--muted);background:#111b27}
+footer{text-align:center;color:#8392a4;font-size:12px;padding:20px;border-top:1px solid var(--line)}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.bar{padding:11px 13px}.brand img{width:108px}.back{font-size:12px;padding:9px 10px}main{padding:26px 13px 42px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.grid{grid-template-columns:1fr;gap:13px}.card-copy{padding:12px 13px 14px}}
+</style>
+</head>
+<body>
+<header><div class="bar"><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/">← Till startsidan</a></div></header>
+<main>
+<div class="eyebrow">BEGAVO · GLOBAL VIDEO COMMUNITY</div>
+<h1>Video Gallery</h1>
+<p class="lead">Upptäck videor, talanger, idéer och upplevelser från hela världen.</p>
+<div class="toolbar">
+<input id="search" type="search" placeholder="Sök bland videor…" aria-label="Sök bland videor">
+<select id="category" aria-label="Välj videokategori"><option value="">Alla kategorier</option></select>
+<select id="subcategory" aria-label="Välj underkategori" disabled><option value="">Alla underkategorier</option></select>
+</div>
+<p class="status" id="status" role="status" aria-live="polite">Hämtar publicerade videor…</p>
+<section class="grid" id="grid" aria-label="Publicerade videor"></section>
+</main>
+<footer>BEGAVO – Your world. Your moment. One global stage.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/begavo-video-categories.js?v=20261231-2200"></script>
+<script>
+(() => {
+ const grid=document.getElementById("grid"),status=document.getElementById("status");
+ const category=document.getElementById("category"),subcategory=document.getElementById("subcategory"),search=document.getElementById("search");
+ const categories=window.BEGAVO_VIDEO_CATEGORIES||[];
+ const label=window.BEGAVO_VIDEO_CATEGORY_LABEL||((x)=>x||"Övrigt");
+ const client=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
+ let videos=[];
+ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ categories.forEach(([name])=>{const option=document.createElement("option");option.value=name;option.textContent=name;category.append(option);});
+ function fillSubcategories(){
+  subcategory.replaceChildren(new Option("Alla underkategorier",""));
+  const items=categories.find(x=>x[0]===category.value)?.[1]||[];
+  items.forEach(name=>subcategory.add(new Option(name,name)));
+  subcategory.disabled=!category.value||!items.length;
+  subcategory.value="";
+ }
+ function render(){
+  const term=search.value.trim().toLocaleLowerCase("sv");
+  const selected=category.value,sub=subcategory.value;
+  const filtered=videos.filter(v=>{
+   const cat=label(v.category);
+   const text=[v.title,v.caption,cat,v.subcategory].join(" ").toLocaleLowerCase("sv");
+   return (!selected||cat===selected)&&(!sub||v.subcategory===sub)&&(!term||text.includes(term));
+  });
+  grid.replaceChildren();
+  status.textContent=filtered.length+" av "+videos.length+" publicerade videor";
+  if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=videos.length?"Inga videor matchar ditt val. Prova en annan kategori eller sökning.":"Det finns inga publicerade videor ännu.";grid.append(empty);return;}
+  filtered.forEach(v=>{
+   const card=document.createElement("a");card.className="video-card";card.href="/video.html?id="+encodeURIComponent(v.id);
+   const thumb=document.createElement("div");thumb.className="thumb";
+   const player=document.createElement("video");player.src=client.storage.from("begavo-videos").getPublicUrl(v.video_path).data.publicUrl;player.muted=true;player.playsInline=true;player.preload="metadata";
+   const play=document.createElement("span");play.className="play";play.setAttribute("aria-hidden","true");play.textContent="▶";
+   thumb.append(player,play);
+   const copy=document.createElement("span");copy.className="card-copy";
+   const heading=document.createElement("span");heading.className="card-title";heading.textContent=v.title||"Video från BEGAVO";
+   const cat=document.createElement("span");cat.className="card-category";cat.textContent=label(v.category)+(v.subcategory?" · "+v.subcategory:"");
+   const date=document.createElement("span");date.className="card-date";date.textContent=new Date(v.created_at).toLocaleDateString("sv-SE");
+   copy.append(heading,cat,date);card.append(thumb,copy);grid.append(card);
+  });
+ }
+ category.addEventListener("change",()=>{fillSubcategories();render();});
+ subcategory.addEventListener("change",render);search.addEventListener("input",render);
+ client.from("begavo_videos").select("id,title,caption,video_path,created_at,category,subcategory").eq("published",true).order("created_at",{ascending:false}).limit(100).then(({data,error})=>{
+  if(error){status.textContent="Videorna kunde inte hämtas just nu. Försök igen senare.";grid.innerHTML='<div class="empty">Det gick inte att ansluta till videogalleriet.</div>';return;}
+  videos=data||[];render();
+ }).catch(()=>{status.textContent="Videorna kunde inte hämtas just nu.";});
+})();
+</script>
+</body>
+</html>
