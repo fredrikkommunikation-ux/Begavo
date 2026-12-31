@@ -178,6 +178,11 @@ $('unifiedFiles').addEventListener('change',()=>{
     $('renderStatus').textContent='Videon kunde inte avkodas. Prova MP4 med H.264-video och AAC-ljud.';
    };
   }
+ }else{
+  const preview=$('preview');
+  if(preview.dataset.url){URL.revokeObjectURL(preview.dataset.url);delete preview.dataset.url;}
+  preview.pause();preview.removeAttribute('src');preview.load();preview.hidden=true;
+  $('renderStatus').textContent='Lägg till en MP4-video ovan för att börja redigera.';
  }
 });
 
