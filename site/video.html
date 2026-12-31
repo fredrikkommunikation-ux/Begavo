@@ -168,7 +168,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   el("player").src=client.storage.from("begavo-videos").getPublicUrl(video.video_path).data.publicUrl;
   el("title").textContent=video.title||"Video från BEGAVO";
   el("caption").textContent=video.caption||"";
-  el("meta").textContent="BEGAVO Video · "+new Date(video.created_at).toLocaleDateString("sv-SE")+(video.category?" · "+video.category:"")+(video.subcategory?" / "+video.subcategory:"");
+  el("meta").textContent="BEGAVO Video · "+new Date(video.created_at).toLocaleDateString("sv-SE")+(video.category?" · "+(window.BEGAVO_VIDEO_CATEGORY_LABEL?window.BEGAVO_VIDEO_CATEGORY_LABEL(video.category):video.category):"")+(video.subcategory?" / "+video.subcategory:"");
   await Promise.all([loadLikes(),loadComments(),loadRelated(),loadPlaylist()]);
  }
  async function deleteCurrentVideo(){
