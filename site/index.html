@@ -6060,9 +6060,10 @@ document.getElementById("begavoHeroUpload")?.addEventListener("click",async()=>{
   hub?.scrollIntoView({behavior:"smooth",block:"start"});
   window.setTimeout(()=>hub?.querySelector("[data-open-editor]")?.click(),350);
 });
-document.getElementById("begavoHeroGallery")?.addEventListener("click",()=>{
-  // Open the dedicated gallery view. Do not scroll the visitor down the homepage.
-  window.location.href="/?video-gallery=1";
+document.getElementById("begavoHeroGallery")?.addEventListener("click",(event)=>{
+  // VIDEO GALLERY is browse-only. Never open the upload/editor flow from this button.
+  event.preventDefault();
+  window.location.assign("/video.html");
 });
 const begavoVideoParams=new URLSearchParams(location.search);
 const requestedBegavoVideo=begavoVideoParams.get("video");
