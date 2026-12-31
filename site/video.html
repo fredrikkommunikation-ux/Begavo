@@ -15,7 +15,7 @@ header{height:68px;border-bottom:1px solid #263241;background:#0d141d;display:fl
 main{max-width:1180px;margin:26px auto;padding:0 18px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px}
 .player-wrap{position:relative;overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
 .swipe-surface{display:none}
-@media (pointer:coarse){.swipe-surface{display:block;position:absolute;z-index:2;inset:0 0 64px 0;background:transparent;touch-action:pan-y;}}
+@media (pointer:coarse){.player-wrap.is-playing .swipe-surface{display:block;position:absolute;z-index:2;inset:0 0 64px 0;background:transparent;touch-action:pan-y;}}
 
 video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;touch-action:pan-y}.player-wrap{touch-action:pan-y}
 h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6f7}
@@ -73,6 +73,11 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   if(swipeInstalled)return;
   swipeInstalled=true;
   const surface=el("swipeSurface");
+  const player=el("player");
+  const area=player.closest(".player-wrap");
+  player.addEventListener("play",()=>area.classList.add("is-playing"));
+  player.addEventListener("pause",()=>area.classList.remove("is-playing"));
+  player.addEventListener("ended",()=>area.classList.remove("is-playing"));
   let touchStart=null;
   // A dedicated transparent gesture layer sits above the video picture but
   // leaves the native control strip at the bottom completely accessible.
