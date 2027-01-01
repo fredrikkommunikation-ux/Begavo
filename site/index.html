@@ -1224,6 +1224,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
   #begavoHomeHero .begavo-video-hero-button>svg{width:24px!important;height:24px!important}
 }
 </style>
+<link rel="stylesheet" href="/begavo-sponsored.css?v=1">
 </head>
 <body>
 <header class="site-header">
@@ -1237,6 +1238,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
       <button class="nav-button" id="businessAccount" type="button" hidden>Företagskonto</button>
       <button class="nav-button" id="accountingButton" type="button" hidden>Ekonomi</button>
       <button class="nav-button" id="adminToolsButton" type="button" hidden>Mina adminfunktioner</button>
+      <button class="nav-button" id="bsAdminBell" type="button" hidden>🔔 Reklam &amp; sponsring <span id="bsBadge" class="bs-badge" hidden></span></button>
       <button class="nav-button" id="clickAnalyticsButton" type="button" hidden>Klickstatistik</button>
       
       <button class="nav-button nav-logout" id="logout" type="button" hidden>Logga ut</button>
@@ -1280,6 +1282,8 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
   </style>
   
 </section>
+<div class="bs-entry"><button type="button" id="bsApplyOpen">Partnerskap &amp; annonsering</button></div>
+
 <style id="begavo-seller-start">
 .seller-start{max-width:1050px;margin:18px auto 22px;padding:20px 18px;border:1px solid rgba(213,170,85,.42);border-radius:16px;background:linear-gradient(120deg,#17263a,#101a29);display:flex;align-items:center;justify-content:space-between;gap:18px}
 .seller-start h2{margin:0 0 6px;color:#f1ce86;font-size:21px}
@@ -1710,6 +1714,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
     <h2 id="adminTitle">BEGAVO – Adminpanel</h2>
     <p class="modal-help">Administrationsverktyg. Endast konton med adminbehörighet kan läsa och ändra innehållet.</p>
     <p class="status" id="adminStatus" role="status" aria-live="polite">Laddar administrationsdata…</p>
+    <button class="secondary" id="bsAdminLink" type="button" hidden>Reklam &amp; sponsring – ansökningar och kampanjer</button>
     <div class="admin-section" id="adminOpsAlertsSection">
       <div class="admin-section-heading" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
         <h3 style="margin:0">Driftlarm</h3>
@@ -1785,7 +1790,48 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
     <div class="admin-actions" style="margin-top:16px"><button class="secondary" id="adminRefresh" type="button">Uppdatera panelen</button></div>
   </section>
 </div>
+<!-- BEGAVO sponsored advertising dialogs: public form and owner-only workspace -->
+<dialog id="bsApplyDialog" class="bs-dialog" aria-labelledby="bsApplyTitle">
+ <div class="bs-dialog-head"><h2 id="bsApplyTitle">Partnerskap &amp; annonsering</h2><button class="bs-close" id="bsApplyClose" type="button" aria-label="Stäng">×</button></div>
+ <p>Vill du samarbeta med BEGAVO eller visa reklam bland annonserna? Skicka en förfrågan. Vi återkommer med ett förslag – ingen betalning görs här.</p>
+ <form id="bsApplyForm" class="bs-form">
+  <label>Företagsnamn<input id="bsCompany" required maxlength="160" minlength="2" autocomplete="organization"></label>
+  <label>Kontaktperson<input id="bsContact" required maxlength="120" minlength="2" autocomplete="name"></label>
+  <label>E-post<input id="bsEmail" type="email" required maxlength="254" autocomplete="email"></label>
+  <label>Webbplats (frivilligt)<input id="bsWebsite" type="url" maxlength="1000" placeholder="https://…" autocomplete="url"></label>
+  <label>Vad söker du?<select id="bsKind"><option value="partner">Företagspartnerskap</option><option value="advertising">Reklamplats</option><option value="sponsoring">Sponsring och samarbete</option><option value="international">Internationellt partnerskap</option></select></label>
+  <label>Budget (frivilligt)<input id="bsBudget" maxlength="120" placeholder="T.ex. 500 kr eller enligt överenskommelse"></label>
+  <label>Berätta om ert önskemål<textarea id="bsMessage" required maxlength="2000" minlength="3" rows="4"></textarea></label>
+  <div class="bs-trap" aria-hidden="true"><label>Lämna tomt<input id="bsTrap" autocomplete="off" tabindex="-1"></label></div>
+  <p class="bs-muted">Kontaktuppgifterna används för att hantera förfrågan. De visas inte offentligt.</p>
+  <button class="bs-primary" id="bsApplySend" type="submit">Skicka ansökan</button>
+  <p id="bsApplyStatus" class="bs-status" role="status" aria-live="polite"></p>
+ </form>
+</dialog>
+<dialog id="bsAdminDialog" class="bs-dialog bs-admin" aria-labelledby="bsAdminTitle">
+ <div class="bs-dialog-head"><h2 id="bsAdminTitle">Reklam &amp; sponsring</h2><button class="bs-close" id="bsAdminClose" type="button" aria-label="Stäng">×</button></div>
+ <div class="bs-actions"><button class="bs-button" id="bsNewCampaign" type="button">+ Skapa reklam</button><button class="bs-button" id="bsAdminRefresh" type="button">Uppdatera</button></div>
+ <p id="bsAdminStatus" role="status" aria-live="polite" class="bs-status"></p>
+ <h3>Partneransökningar</h3><div id="bsApplications" class="bs-list"></div>
+ <h3 id="bsEditorTitle">Skapa reklam</h3>
+ <form id="bsCampaignForm" class="bs-form">
+  <label>Annonsör<input id="bsAdvertiser" required minlength="2" maxlength="160"></label>
+  <label>Rubrik<input id="bsTitle" required minlength="2" maxlength="160"></label>
+  <label>Beskrivning (frivilligt)<textarea id="bsDescription" maxlength="500" rows="3"></textarea></label>
+  <label>Klickbar webbadress<input id="bsLink" required type="url" maxlength="1000" placeholder="https://…"></label>
+  <label>Reklambild (JPG, PNG, WebP)<input id="bsImage" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+  <img id="bsImagePreview" class="bs-image-preview" alt="Förhandsvisning av reklambilden" hidden>
+  <label>Prisalternativ<select id="bsPricing"><option value="free">Gratis – 0 kr</option><option value="paid">Betald reklam</option></select></label>
+  <div id="bsPaidFields" class="bs-form" hidden><label>Överenskommet pris, SEK<input id="bsPrice" type="number" step="0.01" min="0.01" max="9999999999.99"></label><label class="bs-checkbox"><input id="bsPaid" type="checkbox"> Betalning mottagen (manuell bekräftelse)</label><p class="bs-muted">Ingen automatisk transaktion genomförs.</p></div>
+  <div class="bs-dates"><label>Startdatum<input id="bsStart" type="datetime-local" required></label><label>Slutdatum<input id="bsEnd" type="datetime-local" required></label></div>
+  <label>Publicering<select id="bsState"><option value="active">Publicera under perioden</option><option value="draft">Spara som utkast</option><option value="paused">Pausad</option></select></label>
+  <button class="bs-primary" id="bsSave" type="submit">Spara / publicera gratis</button><p class="bs-status" id="bsCampaignStatus" role="status" aria-live="polite"></p>
+ </form>
+ <h3>Mina reklamkampanjer</h3><p class="bs-muted">Visningar och klick är ungefärliga och räknas högst en gång per webbläsarsession och dag. De används inte som fakturaunderlag.</p>
+ <div id="bsCampaigns" class="bs-list"></div>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/begavo-sponsored.js?v=1"></script>
 <script src="/begavo-online.js?v=1"></script>
 
 
@@ -2592,6 +2638,7 @@ function render() {
 
     (activeListingTab === "no-images" ? noImageList : list).appendChild(card);
   });
+  window.BEGAVOSponsors?.render(activeListingTab === "no-images" ? noImageList : list,pageStart);
   updateListingTabs();
   if (listingPagination.length) {
     listingPagination.forEach(pagination => {
@@ -4452,6 +4499,7 @@ async function updateSiteVisitorCounter(session) {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
   window.BEGAVOOnline?.attach(supabaseClient);
+  window.BEGAVOSponsors?.attach(supabaseClient,render);
   let authUiSyncVersion = 0;
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
     // Använd sessionen direkt från Supabase-händelsen. En extra getSession()
