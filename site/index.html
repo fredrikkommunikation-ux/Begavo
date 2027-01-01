@@ -1580,11 +1580,29 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
 }
 </style>
 
+<style id="begavo-business-options">
+.business-intro .business-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.business-intro .business-choice{display:flex;flex-direction:column;align-items:stretch;gap:12px;min-width:0;padding:16px;border:1px solid rgba(222,198,150,.25);border-radius:12px;background:rgba(0,0,0,.24)}
+.business-intro .business-choice p{font-size:15px;line-height:1.55;margin:0}
+.business-intro .business-choice .business-action{display:flex!important;align-items:center;justify-content:center;text-align:center;min-height:48px;width:100%;margin:auto 0 0!important;padding:12px 14px!important;text-decoration:none;line-height:1.35;white-space:normal;overflow-wrap:anywhere;box-sizing:border-box;font-weight:750;border-radius:10px}
+.business-intro .business-choice a.business-action{background:linear-gradient(145deg,#efd49c,#c9a15b)!important;border:1px solid #e8cc92!important;color:#211a0d!important}
+.business-intro .business-choice a.business-action:hover{filter:brightness(1.08)}
+.business-intro .business-choice .business-free{color:#e8c986;font-weight:650;font-size:13px}
+@media(max-width:680px){.business-intro .business-choices{grid-template-columns:1fr;gap:12px}.business-intro .business-choice{padding:14px}}
+</style>
 <div class="business-intro">
   <h2>Driver du företag?</h2>
-  <p>Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.</p>
-  <button class="primary" id="businessStart" type="button" style="margin-top:12px">Skapa företagskonto</button>
-  <a class="secondary" href="/anslut-foretag.html" style="display:inline-block;margin:12px 0 0 8px;text-decoration:none">Anslut annonsflöde</a>
+  <div class="business-choices">
+    <div class="business-choice">
+      <p>Skapa ett företagskonto, samla era annonser på ett ställe och visa kunderna att ni säljer som företag.</p>
+      <button class="primary business-action" id="businessStart" type="button">Skapa företagskonto</button>
+    </div>
+    <div class="business-choice">
+      <p>Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.</p>
+      <p class="business-free">Skicka en kostnadsfri förfrågan.</p>
+      <a class="secondary business-action" href="/anslut-foretag.html">Importera företagets annonser</a>
+    </div>
+  </div>
 </div>
 <p class="founding-note" hidden aria-hidden="true">BEGAVO · Grundat 2 december 2026</p>
 </main>
@@ -5337,7 +5355,75 @@ loadAds();
     "visningar":"переглядів","Inlagd:":"Опубліковано:","♡ Spara":"♡ Зберегти",
     "💾 Spara sökning":"💾 Зберегти пошук","Ta bort":"Видалити"
   });
-    function translateText(node){
+    // Explain the business listing import in all supported marketplace languages.
+  const businessImportTranslations={
+  "en": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Do you already list items on your website, in an online shop or in an inventory system? We help you import them to BEGAVO and keep them automatically updated after approval.",
+    "Skicka en kostnadsfri förfrågan.": "Send a free enquiry.",
+    "Importera företagets annonser": "Import your business listings"
+  },
+  "de": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Haben Sie bereits Anzeigen auf Ihrer Website, in einem Onlineshop oder in einem Warenwirtschaftssystem? Wir helfen Ihnen, diese zu BEGAVO zu importieren und nach der Freigabe automatisch aktuell zu halten.",
+    "Skicka en kostnadsfri förfrågan.": "Senden Sie eine kostenlose Anfrage.",
+    "Importera företagets annonser": "Unternehmensanzeigen importieren"
+  },
+  "fr": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Vous avez déjà des annonces sur votre site, dans une boutique en ligne ou dans un système de gestion des stocks ? Nous vous aidons à les importer sur BEGAVO et à les mettre à jour automatiquement après validation.",
+    "Skicka en kostnadsfri förfrågan.": "Envoyez une demande gratuite.",
+    "Importera företagets annonser": "Importer les annonces de votre entreprise"
+  },
+  "es": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "¿Ya tiene anuncios en su sitio web, en una tienda en línea o en un sistema de inventario? Le ayudamos a importarlos a BEGAVO y mantenerlos actualizados automáticamente tras su aprobación.",
+    "Skicka en kostnadsfri förfrågan.": "Envíe una solicitud gratuita.",
+    "Importera företagets annonser": "Importar anuncios de su empresa"
+  },
+  "pt": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Já tem anúncios no seu site, numa loja online ou num sistema de inventário? Ajudamos a importá-los para a BEGAVO e a mantê-los atualizados automaticamente após aprovação.",
+    "Skicka en kostnadsfri förfrågan.": "Envie um pedido gratuito.",
+    "Importera företagets annonser": "Importar anúncios da sua empresa"
+  },
+  "it": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Avete già annunci sul vostro sito, in un negozio online o in un sistema di gestione del magazzino? Vi aiutiamo a importarli su BEGAVO e a mantenerli aggiornati automaticamente dopo l’approvazione.",
+    "Skicka en kostnadsfri förfrågan.": "Inviate una richiesta gratuita.",
+    "Importera företagets annonser": "Importa gli annunci aziendali"
+  },
+  "nl": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Heeft u al advertenties op uw website, in een webshop of in een voorraadsysteem? Wij helpen u ze naar BEGAVO te importeren en na goedkeuring automatisch bij te werken.",
+    "Skicka en kostnadsfri förfrågan.": "Stuur een gratis aanvraag.",
+    "Importera företagets annonser": "Bedrijfsadvertenties importeren"
+  },
+  "fi": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Onko yrityksellänne jo ilmoituksia verkkosivustolla, verkkokaupassa tai varastojärjestelmässä? Autamme tuomaan ne BEGAVOon ja pitämään ne automaattisesti ajan tasalla hyväksynnän jälkeen.",
+    "Skicka en kostnadsfri förfrågan.": "Lähetä maksuton tiedustelu.",
+    "Importera företagets annonser": "Tuo yrityksen ilmoitukset"
+  },
+  "pl": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Macie już ogłoszenia na stronie internetowej, w sklepie internetowym lub w systemie magazynowym? Pomożemy zaimportować je do BEGAVO i aktualizować automatycznie po zatwierdzeniu.",
+    "Skicka en kostnadsfri förfrågan.": "Wyślij bezpłatne zapytanie.",
+    "Importera företagets annonser": "Importuj ogłoszenia firmy"
+  },
+  "is": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Eruð þið þegar með auglýsingar á vefsíðu, í netverslun eða í birgðakerfi? Við hjálpum ykkur að flytja þær inn á BEGAVO og halda þeim sjálfkrafa uppfærðum eftir samþykki.",
+    "Skicka en kostnadsfri förfrågan.": "Sendið ókeypis fyrirspurn.",
+    "Importera företagets annonser": "Flytja inn auglýsingar fyrirtækisins"
+  },
+  "uk": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "Уже маєте оголошення на сайті, в інтернет-магазині чи в системі обліку запасів? Ми допоможемо імпортувати їх на BEGAVO та автоматично оновлювати після схвалення.",
+    "Skicka en kostnadsfri förfrågan.": "Надішліть безкоштовний запит.",
+    "Importera företagets annonser": "Імпортувати оголошення компанії"
+  },
+  "ar": {
+    "Har ni redan annonser på er webbplats, i en webbutik eller i ett lagersystem? Vi hjälper er att importera dem till BEGAVO och hålla dem uppdaterade automatiskt efter godkännande.": "هل لديكم إعلانات على موقعكم أو في متجر إلكتروني أو نظام لإدارة المخزون؟ نساعدكم على استيرادها إلى BEGAVO وتحديثها تلقائيًا بعد الموافقة.",
+    "Skicka en kostnadsfri förfrågan.": "أرسلوا طلبًا مجانيًا.",
+    "Importera företagets annonser": "استيراد إعلانات الشركة"
+  }
+};
+  for(const [code,entries] of Object.entries(businessImportTranslations)){
+    if(!translationsByLanguage[code])continue;
+    Object.assign(translationsByLanguage[code],entries);
+    for(const [sv,translated] of Object.entries(entries))if(!reverseTranslations.has(translated))reverseTranslations.set(translated,sv);
+  }
+  function translateText(node){
     if(!originalText.has(node))originalText.set(node,node.nodeValue);
     const original=originalText.get(node);
     const trimmed=original.trim();
