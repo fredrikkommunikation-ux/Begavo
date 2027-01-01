@@ -8,7 +8,7 @@ create table begavo_sponsor_private.settings (singleton boolean primary key chec
 revoke all on begavo_sponsor_private.settings from public,anon,authenticated;
 insert into begavo_sponsor_private.settings(singleton,owner_id)
 select true,id from auth.users where raw_app_meta_data->>'role'='admin';
-do $ begin if not exists(select 1 from begavo_sponsor_private.settings) then raise exception 'Missing BEGAVO owner'; end if; end $;
+do $check_owner$ begin if not exists(select 1 from begavo_sponsor_private.settings) then raise exception 'Missing BEGAVO owner'; end if; end $check_owner$;
 
 create table public.begavo_sponsor_applications (
  id uuid primary key default gen_random_uuid(),
