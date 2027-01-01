@@ -34,18 +34,18 @@ function renderPlacements(target,pageStart=0) {
  if(!target||!client)return;
  if(observer)for(const card of target.querySelectorAll(".bs-placement"))observer.unobserve(card);
  target.querySelectorAll(".bs-placement").forEach(e=>e.remove());
- const now=Date.now(),campaigns=active.filter(c=>Date.parse(c.ends_at)>now);if(!campaigns.length)return;
+ const now=Date.now(),campaigns=active.filter(c=>isOngoing(c.ends_at)||Date.parse(c.ends_at)>now);if(!campaigns.length)return;
  const organic=Array.from(target.children).filter(e=>e.matches("article.ad"));
- organic.forEach((card,i)=>{
-  const position=Number(pageStart)+i+1;if(position%10!==0)return;
-  const campaign=campaigns[(Math.floor(position/10)-1)%campaigns.length];
-  const placement=makePlacement(campaign);if(!placement)return;
-  card.after(placement);
+ if(!organic.length)return;
+ const pageIndex=Math.max(0,Math.floor(Number(pageStart||0)/30));
+ const campaign=campaigns[pageIndex%campaigns.length];
+ const card=organic[Math.min(5,organic.length-1)];
+ const placement=makePlacement(campaign);if(!placement)return;
+ card.after(placement);
   if("IntersectionObserver" in window){
    if(!observer)observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&entry.intersectionRatio>=.45){record(entry.target.dataset.sponsorId,"impression");observer.unobserve(entry.target)}},{threshold:.45});
    observer.observe(placement);
   }
- });
 }
 async function loadActive(){
  if(!client)return;
@@ -90,6 +90,9 @@ $("bsApplyForm").addEventListener("submit",async e=>{
  finally{submitting=false;$("bsApplySend").disabled=false}
 });
 function money(v){return Number(v).toLocaleString("sv-SE",{style:"currency",currency:"SEK"})}
+function isOngoing(value){return value==="infinity";}
+function endControls(){const unlimited=$("bsUnlimited").checked;$("bsEnd").disabled=unlimited;$("bsEnd").required=!unlimited;}
+$("bsUnlimited").addEventListener("change",endControls);
 function dateLocal(date){const d=new Date(date);return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16)}
 function timeText(v){return new Date(v).toLocaleString("sv-SE")}
 function paymentControls(){
@@ -102,7 +105,7 @@ function resetEditor(c=null,app=null,price=null){
  $("bsCampaignForm").reset();$("bsEditorTitle").textContent=c?"Redigera reklam":"Skapa reklam";
  $("bsAdvertiser").value=c?.advertiser||app?.company||"";$("bsTitle").value=c?.title||"";$("bsDescription").value=c?.description||"";$("bsLink").value=c?.link_url||app?.website||"";
  $("bsPricing").value=c?.pricing||(price?"paid":"free");$("bsPrice").value=c?.price_sek||price||"";$("bsPaid").checked=c?.payment_status==="confirmed";
- $("bsState").value=c?.state||(price?"draft":"active");$("bsStart").value=dateLocal(c?.starts_at||Date.now());$("bsEnd").value=dateLocal(c?.ends_at||Date.now()+7*86400000);
+ $("bsState").value=c?.state||(price?"draft":"active");$("bsStart").value=dateLocal(c?.starts_at||Date.now());$("bsUnlimited").checked=!c||isOngoing(c.ends_at);$("bsEnd").value=dateLocal(c&&!isOngoing(c.ends_at)?c.ends_at:Date.now()+7*86400000);endControls();
  $("bsImage").required=!c;const img=$("bsImagePreview");img.hidden=!c;if(c)img.src=imageUrl(c.image_path)||"";else img.removeAttribute("src");
  paymentControls();notice("bsCampaignStatus","");$("bsEditorTitle").scrollIntoView({block:"start",behavior:"smooth"});
 }
@@ -126,18 +129,18 @@ $("bsCampaignForm").addEventListener("submit",async e=>{
  let uploaded=null;
  try{
   const link=https(get("bsLink"));if(!link)throw new Error("Ange en giltig https-länk.");
-  const start=new Date(get("bsStart")),end=new Date(get("bsEnd"));if(!Number.isFinite(+start)||!Number.isFinite(+end)||end<=start)throw new Error("Slutdatum måste vara efter startdatum.");
+  const start=new Date(get("bsStart")),unlimited=$("bsUnlimited").checked,end=unlimited?null:new Date(get("bsEnd"));if(!Number.isFinite(+start)||(!unlimited&&(!Number.isFinite(+end)||end<=start)))throw new Error("Slutdatum måste vara efter startdatum.");
   const pricing=get("bsPricing"),paid=pricing==="paid",price=paid?Number(get("bsPrice")):0,payment_status=paid?($("bsPaid").checked?"confirmed":"awaiting"):"not_required",state=get("bsState");
   if(paid&&(!Number.isFinite(price)||price<=0))throw new Error("Ange ett pris större än noll.");
   if(state==="active"&&paid&&payment_status!=="confirmed")throw new Error("Betald reklam kan publiceras först när du markerat betalningen som mottagen. Välj annars utkast.");
   let path=editing?.image_path;const file=$("bsImage").files[0];
   if(file){const blob=await jpeg(file);path=crypto.randomUUID()+".jpg";const res=await client.storage.from(bucket).upload(path,blob,{contentType:"image/jpeg",upsert:false});assertResult(res);uploaded=path}
   if(!path)throw new Error("Välj en reklambild.");
-  const payload={application_id:applicationId,advertiser:get("bsAdvertiser"),title:get("bsTitle"),description:get("bsDescription"),link_url:link,image_path:path,pricing,price_sek:price,payment_status,state,starts_at:start.toISOString(),ends_at:end.toISOString()};
+  const payload={application_id:applicationId,advertiser:get("bsAdvertiser"),title:get("bsTitle"),description:get("bsDescription"),link_url:link,image_path:path,pricing,price_sek:price,payment_status,state,starts_at:start.toISOString(),ends_at:unlimited?"infinity":end.toISOString()};
   if(editing)assertResult(await client.from("begavo_sponsor_campaigns").update(payload).eq("id",editing.id).select("id").single());
   else assertResult(await client.from("begavo_sponsor_campaigns").insert(payload).select("id").single());
   const old=editing?.image_path;uploaded=null;if(old&&old!==path)await client.storage.from(bucket).remove([old]);
-  resetEditor();notice("bsCampaignStatus",state==="active"?"Reklamen är sparad och visas under vald period.":"Reklamen är sparad.");
+  resetEditor();notice("bsCampaignStatus",state==="active"?"Reklamen är sparad och publicerad enligt dina inställningar.":"Reklamen är sparad.");
   await Promise.all([loadActive(),loadAdmin()]);
  }catch(err){if(uploaded)await client.storage.from(bucket).remove([uploaded]).catch(()=>{});notice("bsCampaignStatus",err.message||"Kunde inte spara reklamen.",true)}
  finally{b.disabled=false}
@@ -164,8 +167,8 @@ function applicationRow(a){
 }
 function campaignRow(c,stats){
  const item=node("article",null,"bs-admin-card"),s=stats.find(x=>x.campaign_id===c.id)||{};
- const running=c.state==="active"&&Date.parse(c.starts_at)<=Date.now()&&Date.parse(c.ends_at)>Date.now();
- item.append(node("strong",c.title+" · "+c.advertiser),node("p",(running?"Visas nu":c.state==="active"?"Schemalagd / avslutad":c.state==="paused"?"Pausad":"Utkast")+" · "+(c.pricing==="free"?"Gratis":money(c.price_sek)+" · "+(c.payment_status==="confirmed"?"Betalning markerad mottagen":"Väntar på betalning")),"bs-muted"),node("p",timeText(c.starts_at)+" – "+timeText(c.ends_at)),node("p","Visningar: "+(s.impressions||0)+" · Klick: "+(s.clicks||0)));
+ const running=c.state==="active"&&Date.parse(c.starts_at)<=Date.now()&&(isOngoing(c.ends_at)||Date.parse(c.ends_at)>Date.now());
+ item.append(node("strong",c.title+" · "+c.advertiser),node("p",(running?"Visas nu":c.state==="active"?"Schemalagd / avslutad":c.state==="paused"?"Pausad":"Utkast")+" · "+(c.pricing==="free"?"Gratis":money(c.price_sek)+" · "+(c.payment_status==="confirmed"?"Betalning markerad mottagen":"Väntar på betalning")),"bs-muted"),node("p",timeText(c.starts_at)+" – "+(isOngoing(c.ends_at)?"Tills vidare":timeText(c.ends_at))),node("p","Visningar: "+(s.impressions||0)+" · Klick: "+(s.clicks||0)));
  const controls=node("div",null,"bs-actions");
  controls.append(btn("Redigera",()=>resetEditor(c)),btn(c.state==="active"?"Pausa":"Aktivera",async()=>{
   try{if(c.pricing==="paid"&&c.payment_status!=="confirmed"&&c.state!=="active")throw new Error("Markera mottagen betalning via Redigera först.");
