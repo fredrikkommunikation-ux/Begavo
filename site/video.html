@@ -192,6 +192,18 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   status("Videon har tagits bort.");
   location.href="/video.html";
  }
+ async function loadPlaylist(){
+  const {data,error}=await client.from("begavo_videos")
+   .select("id")
+   .eq("published",true)
+   .order("created_at",{ascending:false})
+   .limit(1000);
+  if(error) throw error;
+  playlist=(data||[]);
+  playlistIndex=playlist.findIndex(item=>item.id===id);
+  if(playlistIndex<0){playlist.unshift({id});playlistIndex=0;}
+  installSwipe();
+ }
  async function loadLikes(){
   const {data}=await client.from("begavo_video_likes").select("user_id").eq("video_id",id);
   likes=(data||[]).length;liked=!!session&&(data||[]).some(x=>x.user_id===session.user.id);
