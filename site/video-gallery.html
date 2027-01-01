@@ -117,6 +117,23 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
   .photo-art.image-sub strong{min-height:45px;padding:6px 3px}
 }
 </style>
+<style>
+body{background:#000}
+#categoryChips{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+#categoryChips .image-group{padding:0;border:0;background:transparent;box-shadow:none;border-radius:8px;overflow:visible}
+#categoryChips .image-hero{display:grid;grid-template-columns:32px minmax(0,1fr) 12px;gap:8px;align-items:center;text-align:left;background:#f7f7f7!important;color:#111!important;border:1px solid #ddd!important;border-radius:8px;min-height:84px;padding:10px;aspect-ratio:auto!important}
+#categoryChips .image-hero::before{content:none!important}
+#categoryChips .image-hero::after{content:"›";font-size:23px;position:static;background:none;border:0;color:#111;width:auto;height:auto;transform:none}
+#categoryChips .image-hero[aria-expanded=true]::after{transform:rotate(90deg)}
+#categoryChips .compact-icon{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:1.8}
+#categoryChips .compact-label{border-left:1px solid #999;padding-left:8px;min-width:0}
+#categoryChips .compact-label strong{position:static;display:block;background:none;border:0;padding:0;color:#111;font:700 14px/1.2 Arial,sans-serif;text-shadow:none;text-transform:none;overflow-wrap:anywhere}
+#categoryChips .compact-label small{display:block;font:11px/1.25 Arial,sans-serif;margin-top:4px;color:#333}
+#categoryChips .image-subs{grid-template-columns:1fr;grid-auto-rows:auto;gap:5px;padding-top:6px}
+#categoryChips .image-subs[hidden]{display:none}
+#categoryChips .image-sub{background:#eee!important;color:#111;border:1px solid #ddd;border-radius:6px;min-height:38px;padding:8px;font-size:13px;font-weight:650;text-align:left;overflow-wrap:anywhere}
+#categoryChips .image-sub[aria-pressed=true]{background:#e8c879!important;outline:1px solid #e8c879}
+</style>
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/">← Till startsidan</a></div></header>
@@ -167,11 +184,15 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
  function select(name,values=null){category.value=name;fillSubcategories();selectedTile=values;if(values){if(!Array.from(subcategory.options).some(o=>o.value===values[0]))subcategory.add(new Option(values[0],values[0]));subcategory.value=values[0];}render();}
  function panel(name,heading,heroArt,tiles,columns){
   const group=document.createElement("section");group.className="image-group";
-  const hero=document.createElement("button");hero.type="button";hero.className="image-tile image-hero";hero.setAttribute("aria-label",heading+" – visa eller dölj underkategorier");hero.setAttribute("aria-expanded","true");heroArt(hero);
-  const subs=document.createElement("div");subs.className="image-subs";subs.style.setProperty("--cols",columns);
+  const hero=document.createElement("button");hero.type="button";hero.className="image-tile image-hero";hero.setAttribute("aria-label",heading+" – visa eller dölj underkategorier");hero.setAttribute("aria-expanded","false");
+  const paths=["M3 16V10l3-5h12l3 5v6M3 16h18M6 16v3m12-3v3M5 11h14","M3 21h18M5 21V10l7-7 7 7v11M10 21v-7h4v7","M4 20l9-9m-3-7a6 6 0 0 0 7 7l4-4-4-1-1-4a6 6 0 0 0-6 2Z","M3 7h18v14H3zM8 7V3h8v4M3 12h18","M9 18V5l12-2v13M9 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0M21 16a3 2 0 1 1-6 0 3 2 0 1 1 6 0","M3 4h18v16H3zM10 8l6 4-6 4z","M12 3v18M3 12h18M5 5l14 14M19 5 5 19","M3 12l18-8-7 17-3-7z","M3 9h4l12-5v16L7 15H3zM7 15l2 6","M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"];
+  const idx=/fordon/i.test(name)?0:/boende/i.test(name)?1:/produkt|pryl/i.test(name)?2:/jobb/i.test(name)?3:/musik/i.test(name)?4:/film/i.test(name)?5:/sport/i.test(name)?6:/flyg|båt/i.test(name)?7:/reklam/i.test(name)?8:9;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 24 24");svg.setAttribute("class","compact-icon");svg.setAttribute("aria-hidden","true");const p=document.createElementNS(svg.namespaceURI,"path");p.setAttribute("d",paths[idx]);svg.append(p);
+  const labelBox=document.createElement("span");labelBox.className="compact-label";const title=document.createElement("strong");title.textContent=heading;const preview=document.createElement("small");preview.textContent=tiles.slice(0,3).map(t=>t[0]).join(" · ");labelBox.append(title,preview);hero.append(svg,labelBox);
+  const subs=document.createElement("div");subs.className="image-subs";subs.hidden=true;subs.style.setProperty("--cols",columns);
   hero.addEventListener("click",()=>{subs.hidden=!subs.hidden;hero.setAttribute("aria-expanded",String(!subs.hidden));select(name);});
   for(const [caption,values,paint] of tiles){
-   const tile=document.createElement("button");tile.type="button";tile.className="image-tile image-sub";tile.setAttribute("aria-label",caption);tile.setAttribute("aria-pressed","false");tile.dataset.category=name;tile.dataset.value=values[0];paint(tile);
+   const tile=document.createElement("button");tile.type="button";tile.className="image-tile image-sub";tile.setAttribute("aria-label",caption);tile.setAttribute("aria-pressed","false");tile.dataset.category=name;tile.dataset.value=values[0];tile.textContent=caption;
    tile.addEventListener("click",()=>select(name,values));subs.append(tile);
   }
   const feedback=document.createElement("div");feedback.className="category-feedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");feedback.hidden=true;feedbackByCategory.set(name,feedback);
