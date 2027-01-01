@@ -1224,7 +1224,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
   #begavoHomeHero .begavo-video-hero-button>svg{width:24px!important;height:24px!important}
 }
 </style>
-<link rel="stylesheet" href="/begavo-sponsored.css?v=1">
+<link rel="stylesheet" href="/begavo-sponsored.css?v=2">
 </head>
 <body>
 <header class="site-header">
@@ -1842,6 +1842,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
   <label>Prisalternativ<select id="bsPricing"><option value="free">Gratis – 0 kr</option><option value="paid">Betald reklam</option></select></label>
   <div id="bsPaidFields" class="bs-form" hidden><label>Överenskommet pris, SEK<input id="bsPrice" type="number" step="0.01" min="0.01" max="9999999999.99"></label><label class="bs-checkbox"><input id="bsPaid" type="checkbox"> Betalning mottagen (manuell bekräftelse)</label><p class="bs-muted">Ingen automatisk transaktion genomförs.</p></div>
   <div class="bs-dates"><label>Startdatum<input id="bsStart" type="datetime-local" required></label><label>Slutdatum<input id="bsEnd" type="datetime-local" required></label></div>
+  <label class="bs-checkbox"><input type="checkbox" id="bsUnlimited" checked> Tills vidare (inget slutdatum)</label>
   <label>Publicering<select id="bsState"><option value="active">Publicera under perioden</option><option value="draft">Spara som utkast</option><option value="paused">Pausad</option></select></label>
   <button class="bs-primary" id="bsSave" type="submit">Spara / publicera gratis</button><p class="bs-status" id="bsCampaignStatus" role="status" aria-live="polite"></p>
  </form>
@@ -1849,7 +1850,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
  <div id="bsCampaigns" class="bs-list"></div>
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/begavo-sponsored.js?v=1"></script>
+<script src="/begavo-sponsored.js?v=2"></script>
 <script src="/begavo-online.js?v=1"></script>
 
 
