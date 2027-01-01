@@ -6159,6 +6159,52 @@ trigger.addEventListener("click",()=>{const open=trigger.getAttribute("aria-expa
 const active=root.querySelector(".cat.active");if(active){const group=active.closest(".category-group");if(group){const t=group.querySelector(".category-card-trigger"),b=group.querySelector(".category-buttons");if(t&&b){t.setAttribute("aria-expanded","true");b.hidden=false;group.classList.add("is-expanded");}}}
 })();
 </script>
+
+<style id="begavo-exact-image-subcategories">
+/* Match the approved BEGAVO category mockup: image tiles directly below each hero panel. */
+#categories .category-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+#categories .category-buttons>.cat{position:relative!important;isolation:isolate!important;overflow:hidden!important;display:flex!important;align-items:flex-end!important;justify-content:flex-start!important;min-height:88px!important;padding:8px 9px!important;border:1px solid rgba(241,201,121,.72)!important;border-radius:11px!important;background-color:#111!important;background-position:center!important;background-size:cover!important;color:#fff!important;font-size:12px!important;font-weight:850!important;text-shadow:0 2px 5px #000!important;box-shadow:inset 0 -42px 28px -12px rgba(0,0,0,.88),0 3px 9px #0005!important}
+#categories .category-buttons>.cat:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,transparent 35%,rgba(0,0,0,.78) 100%)!important;opacity:1!important}
+#categories .category-buttons>.cat .cat-label{position:relative;z-index:1;display:block!important;line-height:1.15!important}
+#categories .category-buttons>.cat.active{outline:2px solid #ffe2a0!important}
+#categories .category-group.is-expanded .category-buttons{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+@media(min-width:760px){#categories .category-group.is-expanded .category-buttons{grid-template-columns:repeat(4,minmax(0,1fr))!important}#categories .category-buttons>.cat{min-height:112px!important;font-size:14px!important}}
+</style>
+<script id="begavo-approved-subcategory-photos">
+(()=> {
+ const root=document.getElementById("categories"); if(!root)return;
+ const photos=[
+ ["Alla annonser","photo-1494451930943-6c6a9d1c7f5b"],
+ ["Bil","photo-1492144534655-ae79c964c9d7"],["MC","photo-1558981806-ec527fa84c39"],["Moped","photo-1558981403-c5f9899a28bc"],
+ ["A-traktorer","photo-1503376780353-7e6692767b70"],["Elsparkcyklar","photo-1549317661-bd32c8ce0db2"],["Husbilar","photo-1500530855697-b586d89ba3ee"],
+ ["Husvagnar","photo-1568474777496-1c7e6aefb3a5"],["Släp","photo-1591768793355-74d04bb6608f"],["Båtar","photo-1567899378494-47b22a2ae96a"],
+ ["Fartyg","photo-1544551763-46a013bb70d5"],["Båtdelar","photo-1530053969600-caed2596d242"],["Flygplan","photo-1436491865332-7a61a109cc05"],
+ ["Helikoptrar","photo-1474302770737-173ee21bab63"],["Verktyg","photo-1581244277943-fe4a9c777189"],["Elektronik","photo-1519389950473-47ba0277781c"],
+ ["Kläder","photo-1483985988355-763728e1935b"],["Hem","photo-1600210492486-724fe5c67fb0"],["Fritid","photo-1478131143081-80f7f84ca84d"],
+ ["Barn","photo-1503919005314-30d93d07d823"],["Övrigt","photo-1490312278390-ab64016e0aa9"],["Jobb","photo-1497366754035-f200968a6e72"],
+ ["Semesterboenden","photo-1600585154340-be6161a56a0c"]
+ ];
+ const fallback="photo-1490312278390-ab64016e0aa9";
+ const byLabel=new Map(photos);
+ root.querySelectorAll(".category-buttons>.cat").forEach(button=>{
+  const label=button.querySelector(".cat-label")?.textContent?.trim()||button.textContent.trim();
+  const key=photos.find(([name])=>label.toLowerCase().includes(name.toLowerCase()))?.[1]||fallback;
+  button.style.backgroundImage="linear-gradient(180deg,rgba(0,0,0,.02) 20%,rgba(0,0,0,.88) 100%),url('https://images.unsplash.com/"+key+"?auto=format&fit=crop&w=640&q=80')";
+ });
+ const groups=[...root.querySelectorAll(".category-group")];
+ groups.forEach(group=>{
+  const trigger=group.querySelector(".category-card-trigger"),items=group.querySelector(".category-buttons");
+  if(!trigger||!items)return;
+  items.hidden=false;trigger.setAttribute("aria-expanded","true");group.classList.add("is-expanded");
+  const hint=trigger.querySelector(".category-card-hint");if(hint)hint.innerHTML='Underkategorier <b>⌄</b>';
+  trigger.addEventListener("click",()=>{
+   const open=trigger.getAttribute("aria-expanded")==="true";
+   trigger.setAttribute("aria-expanded",String(!open));items.hidden=open;group.classList.toggle("is-expanded",!open);
+   if(hint)hint.innerHTML=(open?'Visa underkategorier':'Dölj underkategorier')+' <b>'+(open?'＋':'−')+'</b>';
+  });
+ });
+})();
+</script>
 </body>
 </html>
 
