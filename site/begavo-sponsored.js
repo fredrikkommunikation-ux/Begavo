@@ -7,7 +7,7 @@ const kinds={partner:"Företagspartnerskap",advertising:"Reklamplats",sponsoring
 const states={new:"Ny",reviewing:"Under behandling",free_approved:"Gratis godkänd",paid_offer:"Prisförslag sparat",declined:"Avslagen"};
 let client,rerender,active=[],editing=null,applicationId=null,adminEpoch=0,admin=false,submitting=false,refreshing=false;
 let browserId; try { browserId=sessionStorage.getItem("begavo-sponsor-session"); if(!browserId){browserId=crypto.randomUUID();sessionStorage.setItem("begavo-sponsor-session",browserId);} } catch {try{browserId=crypto.randomUUID();}catch{}}
-const tracked=new Set();let observer;
+const tracked=new Set();let observer,bannerId=null,bannerKey="",bannerPaused=false;
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,action,cls="bs-button")=>{const b=node("button",text,cls);b.type="button";b.addEventListener("click",action);return b};
 const https=value=>{try {const u=new URL(value);return u.protocol==="https:"&&!u.username&&!u.password&&u.hostname.includes(".")&&!u.hostname.endsWith(".local")&&!u.hostname.endsWith(".internal")&&!/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)?u.href:null}catch{return null}};
@@ -24,34 +24,41 @@ function record(id,event){
 function makePlacement(c) {
  const url=https(c.link_url),image=imageUrl(c.image_path);if(!url||!image)return null;
  const card=node("aside",null,"bs-placement");card.dataset.sponsorId=c.id;
- const tag=node("div","REKLAM · "+c.advertiser,"bs-placement-label");
  const link=node("a",null,"bs-placement-link");link.href=url;link.target="_blank";link.rel="noopener noreferrer sponsored nofollow";link.addEventListener("click",()=>record(c.id,"click"));
- const img=node("img");img.src=image;img.alt=c.title;img.loading="lazy";img.decoding="async";img.addEventListener("error",()=>{img.hidden=true}); 
- const details=node("div",null,"bs-placement-text");details.append(node("strong",c.title));if(c.description)details.append(node("p",c.description));details.append(node("span","Besök annonsören ↗","bs-visit"));
- link.append(img,details);card.append(tag,link);return card;
+ const img=node("img");img.src=image;img.alt=c.advertiser;img.loading="lazy";img.decoding="async";img.addEventListener("error",()=>{img.hidden=true});
+ const details=node("div",null,"bs-placement-text");details.append(node("span","REKLAM","bs-placement-label"),node("strong",c.title||c.advertiser),node("span","Besök företaget ↗","bs-visit"));
+ link.append(img,details);card.append(link);return card;
 }
-function renderPlacements(target,pageStart=0) {
- if(!target||!client)return;
- if(observer)for(const card of target.querySelectorAll(".bs-placement"))observer.unobserve(card);
- target.querySelectorAll(".bs-placement").forEach(e=>e.remove());
- const now=Date.now(),campaigns=active.filter(c=>isOngoing(c.ends_at)||Date.parse(c.ends_at)>now);if(!campaigns.length)return;
- const organic=Array.from(target.children).filter(e=>e.matches("article.ad"));
- if(!organic.length)return;
- const pageIndex=Math.max(0,Math.floor(Number(pageStart||0)/30));
- const campaign=campaigns[pageIndex%campaigns.length];
- const card=organic[Math.min(5,organic.length-1)];
- const placement=makePlacement(campaign);if(!placement)return;
- card.after(placement);
-  if("IntersectionObserver" in window){
-   if(!observer)observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&entry.intersectionRatio>=.45){record(entry.target.dataset.sponsorId,"impression");observer.unobserve(entry.target)}},{threshold:.45});
-   observer.observe(placement);
-  }
+function renderBanner(advance=false){
+ const host=$("bsBanner");if(!host||!client)return;
+ const campaigns=active.filter(c=>(isOngoing(c.ends_at)||Date.parse(c.ends_at)>Date.now())&&https(c.link_url)&&imageUrl(c.image_path));
+ if(!campaigns.length){if(observer)observer.disconnect();host.replaceChildren();host.hidden=true;bannerId=null;bannerKey="";return}
+ let index=campaigns.findIndex(c=>c.id===bannerId);
+ if(index<0)index=0;else if(advance&&campaigns.length>1)index=(index+1)%campaigns.length;
+ const campaign=campaigns[index],key=JSON.stringify([campaign,campaigns.length,bannerPaused]);
+ if(key===bannerKey&&!host.hidden)return;
+ const card=makePlacement(campaign);if(!card)return;
+ if(observer)observer.disconnect();
+ host.replaceChildren(card);host.hidden=false;bannerId=campaign.id;bannerKey=key;
+ if(campaigns.length>1){
+  const control=btn(bannerPaused?"Starta":"Pausa",()=>{bannerPaused=!bannerPaused;renderBanner();$("bsBanner")?.querySelector(".bs-rotation")?.focus()},"bs-rotation");
+  control.setAttribute("aria-label",bannerPaused?"Starta reklamväxling":"Pausa reklamväxling");host.append(control);
+ }
+ if("IntersectionObserver" in window){
+  if(!observer)observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting&&entry.intersectionRatio>=.45){record(entry.target.dataset.sponsorId,"impression");observer.unobserve(entry.target)}},{threshold:.45});
+  observer.observe(card);
+ }
+}
+function renderPlacements(target){
+ // The sponsor lives outside every listing grid. Clear any pre-existing legacy cards only.
+ if(target)target.querySelectorAll(".bs-placement").forEach(e=>e.remove());
+ renderBanner();
 }
 async function loadActive(){
  if(!client)return;
  try {const {data,error}=await client.rpc("begavo_sponsor_active");if(error)throw error;
-   const next=Array.isArray(data)?data:[];if(JSON.stringify(next)!==JSON.stringify(active)){active=next;rerender?.()}
- } catch {if(active.length){active=[];rerender?.()}}
+   const next=Array.isArray(data)?data:[];if(JSON.stringify(next)!==JSON.stringify(active)){active=next;renderBanner();rerender?.()}
+ } catch {if(active.length){active=[];renderBanner();rerender?.()}}
 }
 async function checkAdmin(){
  const version=++adminEpoch;
@@ -195,6 +202,6 @@ async function loadAdmin(){
 async function openAdmin(){if(!await checkAdmin())return;open($("bsAdminDialog"));resetEditor();await loadAdmin()}
 $("bsAdminBell").addEventListener("click",openAdmin);$("bsAdminLink").addEventListener("click",openAdmin);
 $("bsAdminClose").addEventListener("click",()=>close($("bsAdminDialog")));$("bsAdminRefresh").addEventListener("click",loadAdmin);
-function attach(c,render){if(client)return;client=c;rerender=render;loadActive();checkAdmin();c.auth.onAuthStateChange(()=>{++adminEpoch;admin=false;$("bsAdminBell").hidden=true;$("bsAdminLink").hidden=true;close($("bsAdminDialog"));setTimeout(checkAdmin,0)});setInterval(()=>{if(!document.hidden){loadActive();if(admin)updateBadge()}},45000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadActive();checkAdmin()}})}
+function attach(c,render){if(client)return;client=c;rerender=render;loadActive();checkAdmin();c.auth.onAuthStateChange(()=>{++adminEpoch;admin=false;$("bsAdminBell").hidden=true;$("bsAdminLink").hidden=true;close($("bsAdminDialog"));setTimeout(checkAdmin,0)});setInterval(()=>{if(!document.hidden){loadActive();if(admin)updateBadge()}},45000);setInterval(()=>{const host=$("bsBanner");if(!document.hidden&&!bannerPaused&&host&&!host.matches(":hover")&&!host.contains(document.activeElement))renderBanner(true);},10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadActive();checkAdmin()}})}
 window.BEGAVOSponsors={attach,render:renderPlacements};
 })();
