@@ -3,7 +3,7 @@ name: Notify search engines with IndexNow
 on:
   workflow_run:
     workflows:
-      - "Deploy BEGAVO to GitHub Pages"
+      - "Deploy BEGAVO to Cloudflare Workers"
     types:
       - completed
     branches:
