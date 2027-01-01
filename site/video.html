@@ -15,7 +15,8 @@ header{height:68px;border-bottom:1px solid #263241;background:#0d141d;display:fl
 main{max-width:1180px;margin:26px auto;padding:0 18px 48px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:26px}
 .player-wrap{position:relative;overflow:hidden;background:#000;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 48px #0008}
 
-video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;touch-action:pan-y}.player-wrap{touch-action:pan-y}
+video{display:block;width:100%;max-height:76vh;min-height:220px;aspect-ratio:16/9;object-fit:contain;background:#000;touch-action:auto}.player-wrap{touch-action:auto}
+.swipe-surface{position:absolute;inset:0 0 64px;touch-action:none;z-index:2;cursor:grab}.swipe-surface:active{cursor:grabbing}.watch-back{position:absolute;top:12px;left:12px;z-index:3;background:#000b;color:#fff;padding:9px 12px;border:1px solid #fff7;border-radius:20px;text-decoration:none}.swipe-hint{position:absolute;right:10px;top:12px;z-index:3;display:flex;gap:6px}.swipe-hint button{background:#000a;border-color:#fff7;font-size:18px}
 h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6f7}
 .caption{white-space:pre-wrap;overflow-wrap:anywhere;color:#c1cad4;line-height:1.6;margin:0 0 16px}
 .meta{color:#8492a2;font-size:13px;margin-bottom:16px}
@@ -50,10 +51,10 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 </style>
 </head>
 <body>
-<header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/#begavo-video-hub">← Tillbaka till BEGAVO Video</a></header>
+<header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/video-gallery.html">← Tillbaka till BEGAVO Video</a></header>
 <main>
 <section>
-<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video></div>
+<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div></div>
 <h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
 <p class="caption" id="caption"></p>
 <div class="actions" id="actions"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="share" type="button">Dela video</button><button id="report" type="button">Anmäl</button><button id="deleteVideo" type="button" hidden>Ta bort video</button></div>
@@ -65,87 +66,72 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 <aside class="side"><h2>Fler videor</h2><div class="related" id="related"><p class="meta">Hämtar fler videor…</p></div><a class="create" href="/" aria-label="Gå till BEGAVO för att skapa en annons">Skapa annons</a></aside>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="/begavo-video-categories.js?v=20270101-1"></script>
+<script src="/begavo-video-categories.js?v=20270101-reference-v1"></script>
 <script>
 (() => {
  const SUPABASE_URL="https://sgbtdwfiijfwfykolobn.supabase.co";
  const SUPABASE_KEY="sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl";
  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
- const id=new URLSearchParams(location.search).get("id");
+ let id=new URLSearchParams(location.search).get("id");
+ if(!id){location.replace("/video-gallery.html");return;}
 
  const el=s=>document.getElementById(s);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  if(id)document.body.classList.add("watch-mobile");
  let video=null,session=null,isBegavoAdmin=false,likes=0,liked=false,playlist=[],playlistIndex=-1;
  function goToVideo(step){
-  if(playlistIndex<0){status("Videolistan är inte tillgänglig ännu.");return;}
+  if(el("deleteVideo").disabled)return;
   const next=playlist[playlistIndex+step];
-  if(next) location.href="/video.html?id="+encodeURIComponent(next.id);
-  else status(step>0?"Du är på den senaste videon.":"Du är på den första videon.");
+  if(!next){status(playlistIndex<0?"Videolistan laddas fortfarande.":step>0?"Du är på den sista videon.":"Du är på den första videon.");return;}
+  playlistIndex+=step;
+  id=next.id;
+  const url=new URL(location.href);url.searchParams.set("id",id);history.replaceState(null,"",url);
+  showVideo(next);
+  refreshDetails();
  }
- let swipeInstalled=false;
  function installSwipe(){
-  if(swipeInstalled)return;
-  swipeInstalled=true;
-  const player=el("player"),area=player.closest(".player-wrap");
-  // Vertical TikTok-style navigation. The bottom native-control strip remains untouched.
-  let start=null,lastTouch=0;
-  const ignored=t=>{const r=area.getBoundingClientRect();return t.clientY>r.bottom-92;};
-  area.addEventListener("touchstart",e=>{
-   if(e.touches.length!==1)return;
-   const t=e.touches[0];if(ignored(t)){start=null;return;}
-   start={x:t.clientX,y:t.clientY};
-  },{passive:true});
-  area.addEventListener("touchend",e=>{
-   if(!start||e.changedTouches.length!==1)return;
-   const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;start=null;lastTouch=Date.now();
-   if(Math.abs(dy)>=48&&Math.abs(dy)>Math.abs(dx)*1.2){e.preventDefault();goToVideo(dy<0?1:-1);}
-  },{passive:false});
-  area.addEventListener("touchcancel",()=>{start=null;},{passive:true});
-  let pointerStart=null;
-  area.addEventListener("pointerdown",e=>{
-   if(e.pointerType!=="touch"||!e.isPrimary||Date.now()-lastTouch<700)return;
-   if(ignored(e)){pointerStart=null;return;}
-   pointerStart={x:e.clientX,y:e.clientY,id:e.pointerId};
-  },{passive:true});
-  area.addEventListener("pointerup",e=>{
-   if(!pointerStart||e.pointerId!==pointerStart.id)return;
-   const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;pointerStart=null;
-   if(Math.abs(dy)>=48&&Math.abs(dy)>Math.abs(dx)*1.2&&Date.now()-lastTouch>700)goToVideo(dy<0?1:-1);
-  },{passive:true});
-  area.addEventListener("pointercancel",()=>{pointerStart=null;},{passive:true});
+  const surface=document.querySelector(".swipe-surface"),player=el("player");
+  let start=null;
+  surface.addEventListener("pointerdown",e=>{
+   if(!e.isPrimary||e.button!==0)return;
+   start={x:e.clientX,y:e.clientY,id:e.pointerId};
+   surface.setPointerCapture(e.pointerId);
+  });
+  surface.addEventListener("pointerup",e=>{
+   if(!start||e.pointerId!==start.id)return;
+   const dx=e.clientX-start.x,dy=e.clientY-start.y;start=null;
+   if(Math.abs(dy)>=42&&Math.abs(dy)>Math.abs(dx)*1.15){goToVideo(dy<0?1:-1);return;}
+   if(Math.abs(dx)<12&&Math.abs(dy)<12){if(player.paused){player.muted=false;player.play().catch(()=>{});}else if(player.muted){player.muted=false;}else player.pause();}
+  });
+  surface.addEventListener("pointercancel",()=>{start=null;});
+  el("prevVideo").addEventListener("click",()=>goToVideo(-1));
+  el("nextVideo").addEventListener("click",()=>goToVideo(1));
   document.addEventListener("keydown",e=>{
-   if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
-   if(e.key==="ArrowDown")goToVideo(1);
-   if(e.key==="ArrowUp")goToVideo(-1);
+   if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|VIDEO)$/.test(e.target.tagName)))return;
+   if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();goToVideo(e.key==="ArrowDown"?1:-1);}
   });
  }
+ let generation=0;
+ function showVideo(item){
+  video=item;const token=++generation;
+  const player=el("player");
+  el("deleteVideo").hidden=!(session&&(item.user_id===session.user.id||isBegavoAdmin));
+  el("likeCount").textContent="0";el("commentCount").textContent="0";el("like").setAttribute("aria-pressed","false");el("like").firstChild.textContent="♡ ";likes=0;liked=false;el("commentList").replaceChildren();el("commentInput").value="";
+  status("");player.pause();player.src=client.storage.from("begavo-videos").getPublicUrl(item.video_path).data.publicUrl;
+  player.autoplay=true;player.muted=false;
+  // Same media element; play is called immediately in the swipe gesture.
+  player.play().catch(()=>{
+   if(token!==generation)return;
+   player.muted=true;
+   return player.play().then(()=>{if(token===generation)status("Videon spelas automatiskt. Tryck på videon eller ljudsymbolen för ljud.");}).catch(()=>{if(token===generation)status("Tryck på play för att starta videon.");});
+  });
+  el("title").textContent=item.title||"Video från BEGAVO";
+  el("caption").textContent=item.caption||"";
+  el("meta").textContent="BEGAVO Video · "+new Date(item.created_at).toLocaleDateString("sv-SE")+(item.category?" · "+(window.BEGAVO_VIDEO_CATEGORY_LABEL?window.BEGAVO_VIDEO_CATEGORY_LABEL(item.category):item.category):"")+(item.subcategory?" / "+item.subcategory:"");
+ }
+ function refreshDetails(){return Promise.all([loadLikes(),loadComments(),loadRelated()]).catch(console.error);}
  const status=m=>el("status").textContent=m;
  async function load(){
-  if(!id){
-   el("title").textContent="BEGAVO Video";
-   el("meta").textContent="Alla publicerade videor";
-   el("player").closest(".player-wrap").style.display="none";
-   el("caption").style.display="none";
-   el("actions").style.display="none";
-   el("commentsHeading").style.display="none";
-   el("commentList").style.display="none";
-   el("commentForm").style.display="none";
-   const library=document.createElement("div");
-   library.id="videoLibrary";
-   library.className="related";
-   library.style.cssText="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:22px";
-   el("title").after(library);
-   const {data,error}=await client.from("begavo_videos").select("id,title,caption,video_path,created_at,category,subcategory").eq("published",true).order("created_at",{ascending:false}).limit(50);
-   if(error){library.innerHTML='<p class="meta">Videorna kunde inte hämtas just nu.</p>';return;}
-   if(!data?.length){library.innerHTML='<p class="meta">Det finns inga publicerade videor ännu.</p>';return;}
-   library.innerHTML=data.map(v=>{
-    const url=client.storage.from("begavo-videos").getPublicUrl(v.video_path).data.publicUrl;
-    return '<a href="/video.html?id='+encodeURIComponent(v.id)+'" style="display:block;color:#edf1f5;text-decoration:none;background:#151e29;border:1px solid #2b3949;border-radius:12px;overflow:hidden"><video src="'+esc(url)+'" muted playsinline preload="metadata" style="width:100%;height:auto;max-height:220px;aspect-ratio:16/9;object-fit:cover"></video><span style="display:block;padding:12px"><strong>'+esc(v.title||"Video från BEGAVO")+'</strong><small style="display:block;color:#aeb9c6;margin-top:6px">'+new Date(v.created_at).toLocaleDateString("sv-SE")+'</small></span></a>';
-   }).join("");
-   el("related").innerHTML="";
-   return;
-  }
   const [{data,error},{data:{session:s}}]=await Promise.all([
    client.from("begavo_videos").select("id,user_id,title,caption,video_path,created_at,category,subcategory").eq("id",id).eq("published",true).maybeSingle(),
    client.auth.getSession()
@@ -157,65 +143,53 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
    const {data:adminCheck,error:adminCheckError}=await client.rpc("is_begavo_admin");
    isBegavoAdmin=!adminCheckError&&adminCheck===true;
   }
-  const canDelete=!!session&&(video.user_id===session.user.id||isBegavoAdmin);
-  const deleteButton=el("deleteVideo");
-  deleteButton.hidden=!canDelete;
-  deleteButton.addEventListener("click",deleteCurrentVideo,{once:true});
-  const player=el("player");
-  player.src=client.storage.from("begavo-videos").getPublicUrl(video.video_path).data.publicUrl;
-  player.autoplay=true;
-  player.muted=false;
-  player.load();
-  // Try autoplay with sound first. If the browser blocks audible autoplay,
-  // keep the video playing muted rather than leaving a dead player.
-  try{
-   await player.play();
-  }catch(playError){
-   player.muted=true;
-   try{await player.play();status("Videon spelas automatiskt. Tryck på ljudsymbolen för att slå på ljudet.");}
-   catch(mutedPlayError){status("Tryck på play för att starta videon och ljudet.");}
-  }
-  el("title").textContent=video.title||"Video från BEGAVO";
-  el("caption").textContent=video.caption||"";
-  el("meta").textContent="BEGAVO Video · "+new Date(video.created_at).toLocaleDateString("sv-SE")+(video.category?" · "+(window.BEGAVO_VIDEO_CATEGORY_LABEL?window.BEGAVO_VIDEO_CATEGORY_LABEL(video.category):video.category):"")+(video.subcategory?" / "+video.subcategory:"");
-  await Promise.all([loadLikes(),loadComments(),loadRelated(),loadPlaylist()]);
+  el("deleteVideo").addEventListener("click",deleteCurrentVideo);
+  installSwipe();
+  showVideo(video);
+  await Promise.all([refreshDetails(),loadPlaylist()]);
  }
  async function deleteCurrentVideo(){
   if(!session||!video)return;
   if(video.user_id!==session.user.id&&!isBegavoAdmin){status("Du har inte behörighet att ta bort den här videon.");return;}
   if(!confirm("Vill du ta bort videon permanent? Videofilen, kommentarer och gilla-markeringar tas också bort."))return;
+  const deleting=video;
   const button=el("deleteVideo");button.disabled=true;button.textContent="Tar bort…";
-  const {error:storageError}=await client.storage.from("begavo-videos").remove([video.video_path]);
+  const {error:storageError}=await client.storage.from("begavo-videos").remove([deleting.video_path]);
   if(storageError){button.disabled=false;button.textContent="Ta bort video";status("Videofilen kunde inte tas bort. Videon är kvar. "+storageError.message);return;}
-  const {error:deleteError}=await client.from("begavo_videos").delete().eq("id",video.id);
+  const {error:deleteError}=await client.from("begavo_videos").delete().eq("id",deleting.id);
   if(deleteError){button.disabled=false;button.textContent="Ta bort video";status("Videon kunde inte tas bort från databasen. Kontakta BEGAVO support. "+deleteError.message);return;}
   status("Videon har tagits bort.");
-  location.href="/video.html";
+  location.href="/video-gallery.html";
  }
  async function loadPlaylist(){
   const {data,error}=await client.from("begavo_videos")
-   .select("id")
+   .select("id,user_id,title,caption,video_path,created_at,category,subcategory")
    .eq("published",true)
    .order("created_at",{ascending:false})
    .limit(1000);
-  if(error) throw error;
+  if(error){status("Kunde inte hämta videolistan.");return;}
   playlist=(data||[]);
   playlistIndex=playlist.findIndex(item=>item.id===id);
-  if(playlistIndex<0){playlist.unshift({id});playlistIndex=0;}
-  installSwipe();
+  if(playlistIndex<0){playlist.unshift(video);playlistIndex=0;}
  }
  async function loadLikes(){
+  const requested=id;
   const {data}=await client.from("begavo_video_likes").select("user_id").eq("video_id",id);
+  if(requested!==id)return;
   likes=(data||[]).length;liked=!!session&&(data||[]).some(x=>x.user_id===session.user.id);
   el("likeCount").textContent=likes;el("like").setAttribute("aria-pressed",String(liked));el("like").firstChild.textContent=liked?"♥ ":"♡ ";
  }
  async function loadComments(){
+  const requested=id;
   const {data}=await client.from("begavo_video_comments").select("body,created_at").eq("video_id",id).order("created_at",{ascending:true}).limit(100);
+  if(requested!==id)return;
   const items=data||[];el("commentCount").textContent=items.length;
   el("commentList").innerHTML=items.map(x=>"<p>"+esc(x.body)+"</p>").join("")||'<p class="meta">Inga kommentarer ännu. Bli den första att kommentera.</p>';
  }
  async function loadRelated(){
+  const requested=id;
   const {data}=await client.from("begavo_videos").select("id,title,video_path,created_at").eq("published",true).neq("id",id).order("created_at",{ascending:false}).limit(8);
+  if(requested!==id)return;
   el("related").innerHTML=(data||[]).map(v=>{
    const url=client.storage.from("begavo-videos").getPublicUrl(v.video_path).data.publicUrl;
    return '<a href="/video.html?id='+encodeURIComponent(v.id)+'"><video src="'+esc(url)+'" muted playsinline preload="metadata"></video><span><strong>'+esc(v.title||"Video från BEGAVO")+'</strong><small>BEGAVO Video</small></span></a>';
@@ -247,5 +221,5 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  load().catch(e=>{console.error(e);el("title").textContent="Videon kunde inte laddas just nu.";});
 })();
 </script>
-<script src="/begavo-video-library.js?v=20270101-2"></script>
+
 </body></html>
