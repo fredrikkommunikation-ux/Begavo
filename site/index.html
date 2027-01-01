@@ -3027,7 +3027,7 @@ async function loadAds() {
         return rows.filter(item => {
           const content = [item.title, item.description].filter(Boolean).join(" ");
           if (nonMarketplacePattern.test(content)) return false;
-          const normalized = content.toLocaleLowerCase("sv-SE").replace(/https?:\\/\\/\\S+/g, " ").replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+          const normalized = content.toLocaleLowerCase("sv-SE").replace(/https?:\/\/\S+/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
           const duplicateKey = normalized.slice(0, 900);
           if (!duplicateKey || seenListings.has(duplicateKey)) return false;
           seenListings.add(duplicateKey);
