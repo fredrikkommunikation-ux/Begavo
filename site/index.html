@@ -1109,6 +1109,26 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 
 <style id="begavo-video-on-demand">#begavo-video-hub{display:none!important}#begavo-video-hub.is-open{display:block!important}</style>
 <link rel="stylesheet" href="/begavo-online.css?v=1">
+<style>
+/* High-contrast black and gold captions – photo categories only. */
+#categories[data-design] .category-card-title,
+#categories[data-design] .category-buttons>.cat .cat-label,
+#categories[data-design] .market-photo-link .cat-label{
+  box-sizing:border-box!important;background:#080808!important;color:#fff!important;
+  border:1px solid #c9a15b!important;border-radius:5px!important;
+  text-shadow:none!important;overflow-wrap:anywhere!important;white-space:normal!important;
+}
+#categories[data-design] .category-card-title{padding:5px 7px!important;flex:0 1 auto;max-width:100%;line-height:1.15!important;font-family:Georgia,'Times New Roman',serif!important;font-style:italic!important;font-weight:700!important}
+#categories[data-design] .category-buttons>.cat .cat-label,
+#categories[data-design] .market-photo-link .cat-label{
+  width:100%;padding:4px 2px!important;text-align:center!important;line-height:1.15!important;
+}
+@media(min-width:650px){
+  #categories[data-design] .category-card-title{padding:7px 10px!important}
+  #categories[data-design] .category-buttons>.cat .cat-label,
+  #categories[data-design] .market-photo-link .cat-label{padding:6px 5px!important}
+}
+</style>
 </head>
 <body>
 <header class="site-header">
