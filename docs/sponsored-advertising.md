@@ -1,3 +1,10 @@
 # BEGAVO Reklam & sponsring
 
 Approved requirements: admin-only create/edit/pause/delete campaigns; image, HTTPS destination, advertiser, start/end dates; free or paid with manually agreed price; payment status separate from campaign status; no automatic charges until payment integration is approved. Public feed inserts clearly labeled Reklam cards after every ten organic listings, without changing organic pagination or counts. Only active campaigns within their dates are eligible. Track aggregate impressions and clicks without exposing private advertiser or payment data. Enforce admin authorization server-side; never rely on client UI. Validate image uploads and URLs. Preserve existing listings, filters, video gallery and homepage layout. Test authorization, expired campaigns, free/paid status, empty campaigns, mobile rendering and pagination before deployment.
+
+## Approved additions – 2027-01-01
+
+- Public mobile-friendly Partnerskap & annonsering application form (business name, contact details, website, collaboration type, message and optional budget). Admin reviews submissions before any publication.
+- New applications generate a persistent unread notification for administrators, with a red unread count on the BEGAVO website, and an email notification to the configured admin mailbox. Do not send through a paid service without approval; use verified existing mail infrastructure if available. Keep contact details private, restrict administrator access server-side, validate and rate-limit public submissions.
+- Administrator can create and publish a standalone free campaign without an application, with price 0 SEK and no payment prerequisite. For paid campaigns, set an individual price and separate payment state; no automatic debit or publication from an application. Admin can set dates, extend, pause, edit or remove campaigns.
+- Test free direct publication, paid offers, application submission, unread counters, email delivery, access controls and organic ad counts before production deployment.
