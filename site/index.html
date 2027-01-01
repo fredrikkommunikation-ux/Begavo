@@ -1325,11 +1325,10 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
      <select id="begavoLiveFilter"><option value="none">Original</option><option value="warm">Varm film</option><option value="mono">Svartvitt</option><option value="cinema">Filmisk</option><option value="bright">Klar och ljus</option><option value="neon">Neon</option><option value="vintage">Retro</option></select>
     </label>
     <div class="begavo-video-editor-actions"><button type="button" data-record-start>● Starta inspelning</button><button type="button" data-record-stop disabled>■ Stoppa och spara</button><button type="button" data-camera-switch disabled>Byt kamera</button><button type="button" data-camera-close>Stäng kamera</button></div>
-    <p class="begavo-video-sub">Max 60 sekunder. Klippet sparas automatiskt när du stoppar.</p>
+    <p class="begavo-video-sub">Max 30 sekunder. Klippet sparas automatiskt när du stoppar.</p>
    </div>
    </div>
    <div data-studio-stage="edit" hidden>
-   <div class="begavo-video-stage"><video id="begavoVideoPreview" playsinline controls hidden></video><span class="begavo-face-overlay" id="begavoEditFaceOverlay" aria-hidden="true"></span></div>
    <p class="begavo-video-sub"><strong>Din video är redo.</strong> Spara den på mobilen direkt, eller välj att publicera den på BEGAVO.</p><button type="button" data-open-publish>Publicera på BEGAVO</button>
    <p class="begavo-video-sub"><strong>Gör den till din</strong> – välj filter om du vill. Resten sköter Studio.</p>
    <label>Roliga ansiktsfilter – följ ansiktet live<select id="begavoFaceFilter" aria-label="Välj roligt ansiktsfilter"><option value="none">Inget filter</option><option value="dog">🐶 Hundöron &amp; nos</option><option value="cat">🐱 Kattöron &amp; nos</option><option value="alien">👽 Rymdvarelse</option><option value="crown">👑 Kunglig krona</option><option value="glasses">🕶️ Coola glasögon</option><option value="robot">🤖 Robot</option><option value="devil">😈 Busig djävul</option><option value="flower">🌸 Blomsterkrans</option></select></label>
@@ -1358,6 +1357,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
    </div>
    <div data-studio-stage="finish" hidden>
    <p class="begavo-video-sub"><strong>Din video är vald.</strong> Kontrollera uppgifterna och skicka den till VIDEO GALLERY.</p>
+   <div class="begavo-video-stage"><video id="begavoVideoPreview" playsinline controls hidden></video><span class="begavo-face-overlay" id="begavoEditFaceOverlay" aria-hidden="true"></span></div>
    <label>Rubrik<input id="begavoVideoTitle" maxlength="80" placeholder="Rubrik (behövs bara vid publicering)"></label>
    <label>Videokategori<select id="begavoVideoCategory" required><option value="">Välj kategori</option></select></label>
    <label>Underkategori<select id="begavoVideoSubcategory" disabled><option value="">Välj underkategori</option></select></label>
@@ -1658,7 +1658,7 @@ let begavoCurrentAuthSession = null;
 let editingAdId = null;
 let favoriteIds = new Set();
 let showFavoritesOnly = false;
-const ADS_PER_PAGE = 20;
+const ADS_PER_PAGE = 30;
 let currentAdsPage = 1;
 const listingPagination = Array.from(document.querySelectorAll(".listing-pagination"));
 const inboxButton = document.getElementById("inboxButton");
@@ -2377,6 +2377,7 @@ function render() {
   const imageAds = filtered.filter(a => adImageItems(a).length > 0);
   const noImageAds = filtered.filter(a => adImageItems(a).length === 0);
   noImageAdsAvailable = noImageAds.length > 0;
+  if (!noImageAdsAvailable && activeListingTab === "no-images") { activeListingTab = "all"; currentAdsPage = 1; }
   const tabAds = activeListingTab === "no-images" ? noImageAds : activeListingTab === "images" ? imageAds : filtered;
   const totalPages = Math.max(1, Math.ceil(tabAds.length / ADS_PER_PAGE));
   currentAdsPage = Math.min(Math.max(1, currentAdsPage), totalPages);
@@ -2388,9 +2389,10 @@ function render() {
   updateListingTabs();
   // Ge omedelbar återkoppling vid varje sökning, även när databasen saknar träffar.
   statusEl.textContent = q
-    ? 'Sökning på “' + q + '” – ' + filtered.length + (filtered.length === 1 ? ' träff.' : ' träffar.')
-    : 'Visar ' + allAds.length + ' annonser från BEGAVO-databasen.';
-  if (!filtered.length) {
+    ? 'Sökning på “' + q + '” – ' + tabAds.length + (tabAds.length === 1 ? ' träff.' : ' träffar.')
+    : 'Visar ' + tabAds.length + ' annonser från BEGAVO-databasen.';
+  if (!tabAds.length) {
+    listingPagination.forEach(pagination => { pagination.replaceChildren(); pagination.hidden = true; });
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = q
@@ -2520,7 +2522,7 @@ async function deleteInboxMessage(messageId, button) {
   }
 }
 async function translateInboxText(originalText, translatedNode, button) {
-  const t = key => translationsByLanguage[activeLanguage()]?.[key] || key;
+  const t = key => window.__begavoTranslateUiText?.(key) || key;
   if (!("LanguageDetector" in self) || !("Translator" in self)) {
     translatedNode.hidden = false;
     translatedNode.textContent = t("Översättning är inte tillgänglig i den här webbläsaren.");
@@ -2537,7 +2539,7 @@ async function translateInboxText(originalText, translatedNode, button) {
     const detector = await LanguageDetector.create();
     const detected = (await detector.detect(originalText))?.[0];
     if (!detected?.detectedLanguage || detected.confidence < 0.55) throw new Error(t("Kunde inte identifiera meddelandets språk."));
-    const target = activeLanguage();
+    const target = selectedListingLanguage();
     if (detected.detectedLanguage.toLowerCase() === target.toLowerCase()) {
       translatedNode.textContent = t("Meddelandet verkar redan vara på ditt valda språk.");
     } else {
@@ -2666,7 +2668,7 @@ async function openInbox() {
         const translationButton = document.createElement("button");
         translationButton.type = "button";
         translationButton.className = "secondary inbox-translate";
-        translationButton.textContent = translationsByLanguage[activeLanguage()]?.["Översätt meddelandet"] || "Översätt meddelandet";
+        translationButton.textContent = window.__begavoTranslateUiText?.("Översätt meddelandet") || "Översätt meddelandet";
         translationButton.addEventListener("click", () => translateInboxText(entry.text, translatedMessage, translationButton));
         item.append(translationButton, translatedMessage);
       }
@@ -2889,7 +2891,7 @@ function showAdDetails(ad){
       const company=document.createElement("p");company.className="meta";company.textContent="Annonsör/säljare: "+(ad.company_name||"");detailContent.appendChild(company);
       const original=document.createElement("a");original.href=ad.source_url;original.target="_blank";original.rel="noopener noreferrer";original.className="primary";original.textContent="Öppna originalannonsen";original.style.display="inline-flex";original.style.alignItems="center";original.style.justifyContent="center";original.style.textDecoration="none";detailContent.appendChild(original);
     }
-    if(activeLanguage()!=="sv"){
+    if(selectedListingLanguage()!=="sv"){
       const translateButton=document.createElement("button");translateButton.type="button";translateButton.className="secondary";translateButton.textContent=(listingTranslationLabels[selectedListingLanguage()]||listingTranslationLabels.en).button;
       translateButton.addEventListener("click",()=>applyListingTranslation(ad,title,desc,translateButton));
       detailContent.appendChild(translateButton);
@@ -5035,6 +5037,7 @@ loadAds();
 
 
   function activeLanguage(){return translationsByLanguage[language.value]?language.value:"sv";}
+  window.__begavoTranslateUiText = key => translationsByLanguage[activeLanguage()]?.[key] || key;
   // Українська: переклад основних розділів, оголошень та форм BEGAVO.
   translationsByLanguage.uk={
     "En värld som förenar.":"Світ, що об’єднує нас.",
@@ -6054,7 +6057,7 @@ html body #begavoHeroGallery{
 @media(prefers-reduced-motion:reduce){.begavo-live-dot,.begavo-video-hero-button,.begavo-video-hero-button:before{animation:none!important;transition:none!important}}
 </style>
 <script src="/begavo-video-categories.js?v=20261231-2200"></script>
-<script src="/begavo-video.js?v=20261231-2210"></script>
+<script src="/begavo-video.js?v=20270101-0701"></script>
 <script>
 // Keep BEGAVO Video directly after the welcome section, not at the bottom of the listings page.
 (()=>{const hub=document.getElementById("begavo-video-hub");const hero=document.querySelector("main > .hero");if(hub&&hero&&hub.previousElementSibling!==hero)hero.insertAdjacentElement("afterend",hub);})();
