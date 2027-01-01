@@ -23,3 +23,7 @@
 #categories[data-design] .market-more{grid-column:1/-1;width:100%;min-height:44px;padding:4px 6px;border:1px solid #80673e;border-radius:6px;background:#17130d;color:#f5ddb1;font-size:12px;font-weight:750}
 #categories[data-design] [hidden]{display:none!important}
 @media(min-width:650px){#categories.categories[data-design]{gap:12px!important}#categories[data-design] .category-group{padding:5px!important;gap:6px!important}#categories[data-design] .category-buttons{gap:6px!important}#categories[data-design] .category-card-trigger{padding:12px!important}#categories[data-design] .category-buttons>.cat,#categories[data-design] .market-photo-link{padding:8px!important;aspect-ratio:1.65}#categories[data-design] .market-chevron{width:26px;height:26px}}
+/* Hidden tiles must override the scoped display:flex rules above. */
+#categories[data-design] .category-buttons > [hidden]{display:none!important}
+.category-section .market-all.active{outline:2px solid #e6c27b!important;outline-offset:0!important}
+.category-section .market-all:focus-visible{outline:2px solid #ffe4a3!important;outline-offset:2px!important}
