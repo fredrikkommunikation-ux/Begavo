@@ -1108,6 +1108,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 </style>
 
 <style id="begavo-video-on-demand">#begavo-video-hub{display:none!important}#begavo-video-hub.is-open{display:block!important}</style>
+<link rel="stylesheet" href="/begavo-online.css?v=1">
 </head>
 <body>
 <header class="site-header">
@@ -1127,6 +1128,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
       <button class="nav-button" id="inboxButton" type="button" hidden>Inkorg</button>
     </nav>
     <div id="siteVisitorCounter" class="site-visitor-counter" aria-live="polite">Besökare: …</div>
+    <div class="begavo-online-counter" data-begavo-online role="status" aria-live="polite" title="Aktiva webbläsare anslutna till BEGAVO just nu"><span class="begavo-online-dot" aria-hidden="true"></span><span>Online: <strong data-online-value>–</strong></span></div>
   </div>
 </header>
 <main>
@@ -1669,6 +1671,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   </section>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/begavo-online.js?v=1"></script>
 
 
 <script>
@@ -4333,6 +4336,7 @@ async function updateSiteVisitorCounter(session) {
   supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
   });
+  window.BEGAVOOnline?.attach(supabaseClient);
   let authUiSyncVersion = 0;
   supabaseClient.auth.onAuthStateChange((event, nextSession) => {
     // Använd sessionen direkt från Supabase-händelsen. En extra getSession()
