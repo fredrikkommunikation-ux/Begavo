@@ -39,6 +39,7 @@ body{background:#050505}.bar{max-width:1280px}main{padding:12px 12px 50px}
 .category-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.1vw,15px);max-width:1280px;margin:0 auto 16px;align-items:start}
 .image-group{min-width:0;overflow:hidden;border:1px solid #d5b557;border-radius:clamp(6px,1.2vw,17px);background:#080808;box-shadow:0 0 0 1px #b58b3333}
 .image-tile{display:block;width:100%;padding:0;border:0;background-color:#080808;background-repeat:no-repeat;cursor:pointer;position:relative;overflow:hidden}
+body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absolute;inset:0;display:grid;place-items:center;padding:4px;font-size:clamp(9px,1.3vw,16px);font-weight:800;color:#ffe7a4;text-align:center}
 .image-tile:focus-visible{outline:3px solid white;outline-offset:-3px;z-index:1}
 .image-tile[aria-pressed=true]{box-shadow:inset 0 0 0 3px #fff3a7}
 .image-hero{border-radius:0}
@@ -80,8 +81,9 @@ body{background:#050505}.bar{max-width:1280px}main{padding:12px 12px 50px}
  const client=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
  let videos=[],selectedTile=null,loaded=false;
  const sprite="/begavo-gallery-reference-v1.webp";
+ const imageLoader=new Image();imageLoader.onload=()=>document.body.classList.add("art-ready");imageLoader.src=sprite;
  function artwork(node,rect){const [x,y,r,b]=rect,w=r-x,h=b-y;node.style.aspectRatio=w+"/"+h;node.style.backgroundImage="url("+sprite+")";node.style.backgroundSize=(1438/w*100)+"% "+(1536/h*100)+"%";node.style.backgroundPosition=(w===1438?0:x/(1438-w)*100)+"% "+(y/(1536-h)*100)+"%";}
- artwork(document.getElementById("galleryBanner"),[0,96,1438,301]);
+ artwork(document.getElementById("galleryBanner"),[0,111,1438,301]);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  categories.forEach(([name])=>category.add(new Option(name,name)));
  const extra=document.getElementById("extraCategories");
