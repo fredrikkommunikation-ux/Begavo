@@ -1,5 +1,5 @@
 (() => {
-  const root = document.querySelector('#categories[data-design="premium-gold-v1"]');
+  const root = document.querySelector('#categories[data-design="compact-v2"]');
   if (!root || root.dataset.ready) return;
   root.dataset.ready = '1';
   const groups = [...root.querySelectorAll('.category-group')];
