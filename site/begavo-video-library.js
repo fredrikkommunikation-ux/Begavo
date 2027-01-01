@@ -9,7 +9,7 @@
  "Fordon":"photo-1492144534655-ae79c964c9d7","Boende och fastigheter":"photo-1600585154340-be6161a56a0c",
  "Produkter och prylar":"photo-1494438639946-1ebd1d20bf85","Jobb och företag":"photo-1497366754035-f200968a6e72",
  "Musik och artister":"photo-1506157786151-b8491531f063","Film och underhållning":"photo-1485846234645-a62644f84728",
- "Sport och fritid":"photo- sport","Flyg, båtar och resor":"photo-1567899378494-47b22a2ae96a",
+ "Sport och fritid":"photo-1461896836934-ffe607ba8211","Flyg, båtar och resor":"photo-1567899378494-47b22a2ae96a",
  "Reklam och marknadsföring":"photo-1497366811353-6870744d04b2","Övrigt":"photo-1490312278390-ab64016e0aa9"
  };
  const sport="photo-1461896836934-ffe607ba8211";
@@ -20,7 +20,7 @@
  ["Hotell","photo-1566073771259-6a8506099945"],["Öar","photo-1500375592092-40eb2168fd21"],["Renovering","photo-1503387762-592deb58ef4e"],
  ["Elektronik","photo-1519389950473-47ba0277781c"],["Verktyg","photo-1581244277943-fe4a9c777189"],["Kläder","photo-1483985988355-763728e1935b"],
  ["Hem","photo-1600210492486-724fe5c67fb0"],["Fritid","photo-1478131143081-80f7f84ca84d"],["Barn","photo-1503919005314-30d93d07d823"],
- ["Talanger","photo-1506157786151-b8491531f063"],["Live","photo-150138音"],["Musikvideo","photo-1516280440614-37939bbacd81"],
+ ["Talanger","photo-1506157786151-b8491531f063"],["Live","photo-1501386761578-eac5c94b800a"],["Musikvideo","photo-1516280440614-37939bbacd81"],
  ["DJ","photo-1571266028243-d220c9c3b9c9"],["Dans","photo-1508700115892-45ecd05ae2ad"],["Extremsport","photo-1522163182402-834f871fd851"],
  ["Adrenalin","photo-1531415074968-036ba1b575da"],["Motorsport","photo-1503736334956-4c8f8e92946d"],["Träning","photo-1517836357463-d25dfeac3438"],
  ["Friluftsliv","photo-1478131143081-80f7f84ca84d"],["Sport","photo-1461896836934-ffe607ba8211"]
