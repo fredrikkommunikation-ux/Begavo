@@ -3019,19 +3019,33 @@ async function loadAds() {
       order: "starts_at.desc,id.desc"
     });
     const externalPromise = fetchAllRestRows("begavo_external_ads", externalQuery, "Godkända partnerannonser")
-      .then(rows => rows.map(item => ({
-        ...item,
-        created_at: item.starts_at || item.created_at,
-        id: "external:" + item.id,
-        is_external: true,
-        seller_type: "business",
-        rubrik: item.title,
-        kategori: item.category,
-        ort: item.location,
-        bild_url: item.image_url,
-        bilder: item.image_url ? [item.image_url] : [],
-        pris: item.price
-      })))
+      .then(rows => {
+        // Keep the database untouched. Hide obvious non-marketplace/service spam
+        // and exact duplicate partner posts from the public listing.
+        const seenListings = new Set();
+        const nonMarketplacePattern = /physiotherap|face\s*time|model for|cat sitter|dog walker|yard cleanup|document support|blood pressure|cholesterol regulator|body contouring|security guard services|pick\s*&\s*drop service|run club|fan community|fan card|call of duty account|training centre|acca course|tile & grout cleaning|stone restoration|contractor introductions|available for fun/i;
+        return rows.filter(item => {
+          const content = [item.title, item.description].filter(Boolean).join(" ");
+          if (nonMarketplacePattern.test(content)) return false;
+          const normalized = content.toLocaleLowerCase("sv-SE").replace(/https?:\/\/\S+/g, " ").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+          const duplicateKey = normalized.slice(0, 900);
+          if (!duplicateKey || seenListings.has(duplicateKey)) return false;
+          seenListings.add(duplicateKey);
+          return true;
+        }).map(item => ({
+          ...item,
+          created_at: item.starts_at || item.created_at,
+          id: "external:" + item.id,
+          is_external: true,
+          seller_type: "business",
+          rubrik: item.title,
+          kategori: item.category,
+          ort: item.location,
+          bild_url: item.image_url,
+          bilder: item.image_url ? [item.image_url] : [],
+          pris: item.price
+        }));
+      })
       .catch(externalError => {
         console.warn("BEGAVO:s partnerflöde är tillfälligt otillgängligt:", externalError);
         return [];
