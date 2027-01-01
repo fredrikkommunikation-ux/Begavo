@@ -1284,7 +1284,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 <div class="section-title" id="listingHeading">Senaste annonserna · Alla kategorier</div>
 <div class="status" id="status">Ansluter till annonser…</div>
 <div class="listing-pagination" id="listingPagination" aria-label="Sidnavigering för annonser" hidden></div>
-<div class="listing-tabs" id="listingTabs" role="tablist" aria-label="Annonsvisning" hidden><button type="button" class="listing-tab active" id="allListingsTab" role="tab" aria-selected="true">Alla annonser</button><button type="button" class="listing-tab" id="imageListingsTab" role="tab" aria-selected="false">Med bilder</button><button type="button" class="listing-tab" id="noImageListingsTab" role="tab" aria-selected="false">Utan bilder</button></div>
+<div class="listing-tabs" id="listingTabs" role="tablist" aria-label="Annonsvisning"><button type="button" class="listing-tab active" id="imageListingsTab" role="tab" aria-selected="true">Med bild</button><button type="button" class="listing-tab" id="noImageListingsTab" role="tab" aria-selected="false">Utan bild</button><button type="button" class="listing-tab" id="allListingsTab" role="tab" aria-selected="false">Alla annonser</button></div>
 <div class="listings" id="listings" role="tabpanel"><div class="empty">Laddar annonser…</div></div>
 <div id="noImageListingsSection" class="no-image-listings-section" role="tabpanel" hidden><div class="listings no-image-listings" id="noImageListings"></div></div>
 <div class="listing-pagination" id="listingPaginationBottom" aria-label="Sidnavigering för annonser, längst ned" hidden></div>
@@ -1699,13 +1699,11 @@ const listingTabs = document.getElementById("listingTabs");
 const allListingsTab = document.getElementById("allListingsTab");
 const imageListingsTab = document.getElementById("imageListingsTab");
 const noImageListingsTab = document.getElementById("noImageListingsTab");
-let activeListingTab = "all";
-let noImageAdsAvailable = false;
+let activeListingTab = "images";
 function updateListingTabs(){
-  const hasNoImageAds = noImageAdsAvailable;
-  if(listingTabs) listingTabs.hidden = !hasNoImageAds;
+  if(listingTabs) listingTabs.hidden = false;
   if(list) list.hidden = activeListingTab === "no-images";
-  if(noImageSection) noImageSection.hidden = !hasNoImageAds || activeListingTab !== "no-images";
+  if(noImageSection) noImageSection.hidden = activeListingTab !== "no-images";
   if(allListingsTab) allListingsTab.setAttribute("aria-selected",String(activeListingTab === "all"));
   if(imageListingsTab) imageListingsTab.setAttribute("aria-selected",String(activeListingTab === "images"));
   if(noImageListingsTab) noImageListingsTab.setAttribute("aria-selected",String(activeListingTab === "no-images"));
@@ -2407,8 +2405,6 @@ function render() {
     : dateValue(b)-dateValue(a));
   const imageAds = filtered.filter(a => adImageItems(a).length > 0);
   const noImageAds = filtered.filter(a => adImageItems(a).length === 0);
-  noImageAdsAvailable = noImageAds.length > 0;
-  if (!noImageAdsAvailable && activeListingTab === "no-images") { activeListingTab = "all"; currentAdsPage = 1; }
   const tabAds = activeListingTab === "no-images" ? noImageAds : activeListingTab === "images" ? imageAds : filtered;
   const totalPages = Math.max(1, Math.ceil(tabAds.length / ADS_PER_PAGE));
   currentAdsPage = Math.min(Math.max(1, currentAdsPage), totalPages);
@@ -2429,7 +2425,7 @@ function render() {
     empty.textContent = q
       ? 'Inga annonser matchar “' + q + '”. Prova ett annat sökord.'
       : (allAds.length ? 'Inga annonser matchar de valda filtren.' : 'Det finns ännu inga publicerade annonser.');
-    list.appendChild(empty);
+    (activeListingTab === "no-images" ? noImageList : list).appendChild(empty);
     return;
   }
   pageAds.forEach(a => {
