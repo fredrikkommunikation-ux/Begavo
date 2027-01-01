@@ -96,6 +96,27 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
 }
 </style>
 <link rel="stylesheet" href="/begavo-online.css?v=1">
+<style>
+/* High-contrast black and gold captions, independent of photo brightness. */
+.image-group{background:#080808}
+.photo-art.image-hero strong,.photo-art.image-sub strong{
+  box-sizing:border-box;background:#080808;color:#fff;
+  border:1px solid #c9a15b;border-radius:6px;text-shadow:none;
+  overflow-wrap:anywhere;white-space:normal;
+}
+.photo-art.image-hero strong{
+  inset:auto auto 8px 8px;max-width:calc(100% - 60px);
+  padding:6px 10px;font-family:Georgia,'Times New Roman',serif;
+  font-style:italic;font-weight:700;letter-spacing:0;
+}
+.photo-art.image-sub strong{
+  inset:auto 4px 4px;min-height:44px;padding:6px 4px;
+}
+@media(max-width:599px){
+  .photo-art.image-hero strong{padding:6px 9px}
+  .photo-art.image-sub strong{min-height:45px;padding:6px 3px}
+}
+</style>
 </head>
 <body>
 <header><div class="bar"><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/">← Till startsidan</a></div></header>
