@@ -33,7 +33,7 @@ footer{text-align:center;color:#8392a4;font-size:12px;padding:20px;border-top:1p
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.bar{padding:11px 13px}.brand img{width:108px}.back{font-size:12px;padding:9px 10px}main{padding:26px 13px 42px}.toolbar{grid-template-columns:1fr 1fr}.toolbar input{grid-column:1/-1}.grid{grid-template-columns:1fr;gap:13px}.card-copy{padding:12px 13px 14px}}
 
-/* Exact approved artwork, sliced at the original panel and tile boundaries. */
+/* Approved layout, with real photographs and live text labels. */
 body{background:#050505}.bar{max-width:1280px}main{padding:12px 12px 50px}
 .gallery-banner{width:100%;margin:0 auto 10px;display:block}
 .category-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(5px,1.1vw,15px);max-width:1280px;margin:0 auto 16px;align-items:start}
@@ -52,20 +52,20 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
 .gallery-heading{font-size:clamp(20px,3vw,32px);text-align:left;margin:18px 0 10px}
 @media(max-width:560px){main{padding:8px 6px 36px}.image-group{border-radius:6px}.image-subs{gap:2px;padding:3px}.image-sub{border-radius:3px}.gallery-banner{margin-bottom:5px}}
 
-/* Additional categories use locally hosted cinematic image tiles and real text labels. */
-.extra-art{background-repeat:no-repeat;border:1px solid #d5b557;background-color:#17202b}
-.extra-art.image-hero{aspect-ratio:3.1;border:0;background-size:600% auto}
-.extra-art.image-sub{aspect-ratio:1.55;border-radius:8px;background-size:600% 500%}
-.extra-art::before{content:none!important}
-.extra-art strong{position:absolute;inset:auto 0 0;padding:4px 3px;color:white;background:linear-gradient(transparent,#000e);font-size:clamp(7px,1.35vw,15px);font-weight:900;font-style:italic;line-height:1.1;text-shadow:0 2px 3px #000;overflow-wrap:anywhere}
-.extra-art.image-hero strong{inset:0 auto auto 0;max-width:83%;text-align:left;background:linear-gradient(120deg,#000a,transparent);padding:7px 8px;font-size:clamp(11px,3vw,34px);line-height:1;letter-spacing:-.03em}
-.extra-art.image-hero::after{content:"⌄";position:absolute;top:6%;right:3%;width:9%;aspect-ratio:1;border:1px solid #f4cf55;border-radius:50%;background:#000;color:#ffe174;font-size:clamp(12px,3vw,34px);line-height:1;display:grid;place-items:center}
-.extra-art.image-hero[aria-expanded=false]::after{content:"›"}
+/* Photographic tiles with readable text labels. */
+.photo-art{background-repeat:no-repeat;background-size:cover;background-position:center;border:1px solid #d5b557;background-color:#17202b}.photo-art.image-hero{min-height:55px}.photo-art.image-sub{min-height:40px}.gallery-banner.photo-art{min-height:54px;cursor:default}.gallery-banner.photo-art strong{font-size:clamp(12px,2.4vw,25px);text-align:left;padding:7px 10px}.gallery-photo-credit{margin:-5px 0 12px;text-align:right;font-size:11px}.gallery-photo-credit a{color:#c7c7c7}
+.photo-art.image-hero{aspect-ratio:3.1;border:0;background-size:cover}
+.photo-art.image-sub{aspect-ratio:1.55;border-radius:8px;background-size:cover}
+.photo-art::before{content:none!important}
+.photo-art strong{position:absolute;inset:auto 0 0;padding:4px 3px;color:white;background:linear-gradient(transparent,#000e);font-size:clamp(7px,1.35vw,15px);font-weight:800;font-style:normal;line-height:1.1;text-shadow:0 2px 3px #000;overflow-wrap:anywhere}
+.photo-art.image-hero strong{inset:0 auto auto 0;max-width:83%;text-align:left;background:linear-gradient(120deg,#000a,transparent);padding:7px 8px;font-size:clamp(11px,3vw,34px);line-height:1;letter-spacing:-.03em}
+.photo-art.image-hero::after{content:"⌄";position:absolute;top:6%;right:3%;width:9%;aspect-ratio:1;border:1px solid #f4cf55;border-radius:50%;background:#000;color:#ffe174;font-size:clamp(12px,3vw,34px);line-height:1;display:grid;place-items:center}
+.photo-art.image-hero[aria-expanded=false]::after{content:"›"}
 .category-feedback{margin:0;padding:9px 8px;color:#ffe7a4;background:#191407;border-top:1px solid #8a702d;font-size:clamp(11px,1.6vw,15px);font-weight:700;line-height:1.35;text-align:center;overflow-wrap:anywhere}
 .category-feedback[hidden]{display:none}
 .category-feedback button{display:inline-block;margin:5px 0 0;border:1px solid #d5b557;border-radius:6px;padding:5px 8px;background:#1f1707;color:#ffe7a4;font:inherit;cursor:pointer}
 .gallery-heading{scroll-margin-top:100px}
-@media(max-width:560px){.extra-art.image-sub{border-radius:3px}.extra-art strong{font-size:clamp(7px,1.9vw,10px)}.extra-art.image-hero strong{font-size:clamp(11px,4vw,20px);padding:5px}}
+@media(max-width:560px){.photo-art.image-sub{border-radius:3px}.photo-art strong{font-size:clamp(7px,1.9vw,10px)}.photo-art.image-hero strong{font-size:clamp(11px,4vw,20px);padding:5px}}
 </style>
 </head>
 <body>
@@ -73,6 +73,7 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
 <main>
 <div class="gallery-banner image-tile" id="galleryBanner" role="img" aria-label="En värld som förenar – möjligheter som för oss närmare"></div>
 <nav class="category-chips" id="categoryChips" aria-label="Videokategorier"></nav>
+<p class="gallery-photo-credit"><a href="/kategori-bildkallor.html">Bildkällor och licenser</a></p>
 
 <div class="toolbar">
 <input id="search" type="search" placeholder="Sök bland videor…" aria-label="Sök bland videor">
@@ -95,10 +96,18 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
  const extraDesign=[["Film och underhållning","FILM & NÖJE",0,[["Humor & viral",["Humor och sketcher","Virala klipp"]],["Film & trailers",["Film och trailers","Serier och underhållning"]],["Gaming",["Gaming och e-sport"]],["Dokumentärer",["Dokumentärer och berättelser"]],["Animation",["Animation och kreativ film"]],["Live & annat",["Live och direktsändningar","ASMR och avkoppling","Övrigt nöje"]]]],["Flyg, båtar och resor","FLYG, BÅTAR & RESOR",1,[["Flygresor",["Flygresor och destinationer"]],["Privatflyg",["Privatflyg och businessjets"]],["Helikoptrar",["Helikoptrar"]],["Båtliv",["Segling och båtliv","Lyxbåtar och superyachter"]],["Kryssningar",["Kryssningar"]],["Resmål",["Reseguider och upptäckter","Hotell och resortupplevelser","Öar och exklusiva resmål","Övriga resor"]]]],["Reklam och marknadsföring","REKLAM",2,[["Företagsreklam",["Företagsreklam"]],["Produktannonser",["Produktannonser"]],["Kampanjer",["Varumärken och kampanjer"]],["Fastigheter & fordon",["Fastigheter och boenden","Fordon och båtar"]],["Event & mässor",["Event och mässor"]],["Skapare & övrigt",["Skapare och influencers","BEGAVO-partnerpresentationer","Övrig marknadsföring"]]]],["Övrigt","ÖVRIGT",3,[["Vetenskap",["Vetenskap och teknik"]],["Nyheter",["Nyheter och samhälle"]],["Utbildning",["Utbildning och guider"]],["Djur & natur",["Djur och djurvärlden"]],["Familj & mat",["Barn och familj","Mat och matlagning"]],["Livsstil & övrigt",["Mode och skönhet","Hyper och otroligt","Personliga berättelser","Övrigt innehåll"]]]]];
  const client=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
  let videos=[],selectedTile=null,loaded=false;
- const sprite="/begavo-gallery-reference-v1.webp";
- const imageLoader=new Image();imageLoader.onload=()=>document.body.classList.add("art-ready");imageLoader.src=sprite;
- function artwork(node,rect){const [x,y,r,b]=rect,w=r-x,h=b-y;node.style.aspectRatio=w+"/"+h;node.style.backgroundImage="url("+sprite+")";node.style.backgroundSize=(1438/w*100)+"% "+(1536/h*100)+"%";node.style.backgroundPosition=(w===1438?0:x/(1438-w)*100)+"% "+(y/(1536-h)*100)+"%";}
- artwork(document.getElementById("galleryBanner"),[0,111,1438,301]);
+ // Real, locally hosted photographs. The category labels remain live text.
+ const heroPhotos={"Fordon":"170811","Boende och fastigheter":"5785162","Produkter och prylar":"30830064","Jobb och företag":"7495288","Musik och artister":"1047442","Sport och fritid":"8532286","Film och underhållning":"32610376","Flyg, båtar och resor":"5007279","Reklam och marknadsföring":"6476255","Övrigt":"15282613"};
+ const tilePhotos={"Fordon":{"Supercars":"2896135","Bilar":"170811","MC":"2393835","Mopeder":"7380121","A-traktorer":"a-traktor","Elsparkcyklar":"17556516","Lyxbåtar":"31758604","Helikoptrar":"17976412"},"Boende och fastigheter":{"Bostäder":"5785162","Semesterboenden":"14699951","Lyxboenden":"31737842","Hotell":"31609726","Privata öar":"35213714","Renovering":"6473966"},"Produkter och prylar":{"Verktyg":"5711901","Elektronik":"4271621","Kläder & skor":"8400600","Hem & inredning":"2343469","Fritid & sport":"17582671","Barn & familj":"7780949","Övrigt":"30830064","Säkerhet":"33119793"},"Jobb och företag":{"Jobbannonser":"7495288","Uppdrag":"10871585","Företag":"39974077","Alla yrken":"9242850","Karriär":"5537550","Söker personal":"9242850"},"Musik och artister":{"Talanger":"5648355","Talanger sökes":"5648355","Musikvideos":"6621409","DJ":"2111016","Dans":"19989604","Live":"1047442"},"Sport och fritid":{"Extremsport":"6310418","Adrenalin":"34649092","Motorsport":"13207682","Träning":"13863730","Friluftsliv":"8532286","Lagidrott":"30726633"},"Film och underhållning":{"Humor & viral":"10063045","Film & trailers":"32610376","Gaming":"7858743","Dokumentärer":"6978560","Animation":"4986496","Live & annat":"12267669"},"Flyg, båtar och resor":{"Flygresor":"37644604","Privatflyg":"28772726","Helikoptrar":"17976412","Båtliv":"31758604","Kryssningar":"813011","Resmål":"5007279"},"Reklam och marknadsföring":{"Företagsreklam":"1058276","Produktannonser":"12811301","Kampanjer":"6476255","Fastigheter & fordon":"31737842","Event & mässor":"35138560","Skapare & övrigt":"33568641"},"Övrigt":{"Vetenskap":"3735707","Nyheter":"6236050","Utbildning":"8423404","Djur & natur":"5767203","Familj & mat":"5082221","Livsstil & övrigt":"5242800"}};
+ const photoPath=id=>"/category-photos/"+id+".jpg";
+ function photoArt(node,id,caption,aspect){
+  node.classList.add("photo-art");
+  node.style.aspectRatio=aspect;
+  node.style.backgroundImage='url("'+photoPath(id)+'")';
+  const title=document.createElement("strong");title.textContent=caption;node.append(title);
+ }
+ document.body.classList.add("art-ready");
+ photoArt(document.getElementById("galleryBanner"),"5007279","En värld som förenar – möjligheter som för oss närmare","1438/190");
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  categories.forEach(([name])=>category.add(new Option(name,name)));
  const feedbackByCategory=new Map();
@@ -116,15 +125,11 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
   group.append(hero,subs,feedback);chips.append(group);
  }
  for(const [name,heading,rect,tiles] of design){
-  panel(name,heading,hero=>artwork(hero,rect),tiles.map(([x,y,r,b,caption,values])=>[caption,values,tile=>artwork(tile,[x,y,r,b])]),tiles.length===8?4:3);
- }
- const extraSprite="/begavo-gallery-extra-v1.webp";
- function extraArt(node,col,row,caption,hero=false){
-  node.className+=" extra-art";node.style.backgroundImage="url("+extraSprite+")";node.style.backgroundPosition=(col*20)+"% "+(hero?6.5:row*25)+"%";
-  const title=document.createElement("strong");title.textContent=caption;node.append(title);
+  const [x,y,r,b]=rect;
+  panel(name,heading,hero=>photoArt(hero,heroPhotos[name],heading,(r-x)+"/"+(b-y)),tiles.map(([tx,ty,tr,tb,caption,values])=>[caption,values,tile=>photoArt(tile,tilePhotos[name][caption],caption,(tr-tx)+"/"+(tb-ty))]),tiles.length===8?4:3);
  }
  for(const [name,heading,index,tiles] of extraDesign){
-  panel(name,heading,hero=>extraArt(hero,index,0,heading,true),tiles.map(([caption,values],col)=>[caption,values,tile=>extraArt(tile,col,index+1,caption)]),3);
+  panel(name,heading,hero=>photoArt(hero,heroPhotos[name],heading,"3.1"),tiles.map(([caption,values])=>[caption,values,tile=>photoArt(tile,tilePhotos[name][caption],caption,"1.55")]),3);
  }
  function fillSubcategories(){
   subcategory.replaceChildren(new Option("Alla underkategorier",""));
