@@ -6185,23 +6185,10 @@ const active=root.querySelector(".cat.active");if(active){const group=active.clo
  ["Semesterboenden","photo-1600585154340-be6161a56a0c"]
  ];
  const fallback="photo-1490312278390-ab64016e0aa9";
- const byLabel=new Map(photos);
  root.querySelectorAll(".category-buttons>.cat").forEach(button=>{
   const label=button.querySelector(".cat-label")?.textContent?.trim()||button.textContent.trim();
   const key=photos.find(([name])=>label.toLowerCase().includes(name.toLowerCase()))?.[1]||fallback;
   button.style.backgroundImage="linear-gradient(180deg,rgba(0,0,0,.02) 20%,rgba(0,0,0,.88) 100%),url('https://images.unsplash.com/"+key+"?auto=format&fit=crop&w=640&q=80')";
- });
- const groups=[...root.querySelectorAll(".category-group")];
- groups.forEach(group=>{
-  const trigger=group.querySelector(".category-card-trigger"),items=group.querySelector(".category-buttons");
-  if(!trigger||!items)return;
-  items.hidden=false;trigger.setAttribute("aria-expanded","true");group.classList.add("is-expanded");
-  const hint=trigger.querySelector(".category-card-hint");if(hint)hint.innerHTML='Underkategorier <b>⌄</b>';
-  trigger.addEventListener("click",()=>{
-   const open=trigger.getAttribute("aria-expanded")==="true";
-   trigger.setAttribute("aria-expanded",String(!open));items.hidden=open;group.classList.toggle("is-expanded",!open);
-   if(hint)hint.innerHTML=(open?'Visa underkategorier':'Dölj underkategorier')+' <b>'+(open?'＋':'−')+'</b>';
-  });
  });
 })();
 </script>
