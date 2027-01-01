@@ -51,6 +51,21 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
 .gallery-extra .category-chip{margin:3px}.toolbar{margin-top:8px}
 .gallery-heading{font-size:clamp(20px,3vw,32px);text-align:left;margin:18px 0 10px}
 @media(max-width:560px){main{padding:8px 6px 36px}.image-group{border-radius:6px}.image-subs{gap:2px;padding:3px}.image-sub{border-radius:3px}.gallery-banner{margin-bottom:5px}}
+
+/* Additional categories use locally hosted cinematic image tiles and real text labels. */
+.extra-art{background-repeat:no-repeat;border:1px solid #d5b557;background-color:#17202b}
+.extra-art.image-hero{aspect-ratio:3.1;border:0;background-size:600% auto}
+.extra-art.image-sub{aspect-ratio:1.55;border-radius:8px;background-size:600% 500%}
+.extra-art::before{content:none!important}
+.extra-art strong{position:absolute;inset:auto 0 0;padding:4px 3px;color:white;background:linear-gradient(transparent,#000e);font-size:clamp(7px,1.35vw,15px);font-weight:900;font-style:italic;line-height:1.1;text-shadow:0 2px 3px #000;overflow-wrap:anywhere}
+.extra-art.image-hero strong{inset:0 auto auto 0;max-width:83%;text-align:left;background:linear-gradient(120deg,#000a,transparent);padding:7px 8px;font-size:clamp(11px,3vw,34px);line-height:1;letter-spacing:-.03em}
+.extra-art.image-hero::after{content:"⌄";position:absolute;top:6%;right:3%;width:9%;aspect-ratio:1;border:1px solid #f4cf55;border-radius:50%;background:#000;color:#ffe174;font-size:clamp(12px,3vw,34px);line-height:1;display:grid;place-items:center}
+.extra-art.image-hero[aria-expanded=false]::after{content:"›"}
+.category-feedback{margin:0;padding:9px 8px;color:#ffe7a4;background:#191407;border-top:1px solid #8a702d;font-size:clamp(11px,1.6vw,15px);font-weight:700;line-height:1.35;text-align:center;overflow-wrap:anywhere}
+.category-feedback[hidden]{display:none}
+.category-feedback button{display:inline-block;margin:5px 0 0;border:1px solid #d5b557;border-radius:6px;padding:5px 8px;background:#1f1707;color:#ffe7a4;font:inherit;cursor:pointer}
+.gallery-heading{scroll-margin-top:100px}
+@media(max-width:560px){.extra-art.image-sub{border-radius:3px}.extra-art strong{font-size:clamp(7px,1.9vw,10px)}.extra-art.image-hero strong{font-size:clamp(11px,4vw,20px);padding:5px}}
 </style>
 </head>
 <body>
@@ -58,7 +73,7 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
 <main>
 <div class="gallery-banner image-tile" id="galleryBanner" role="img" aria-label="En värld som förenar – möjligheter som för oss närmare"></div>
 <nav class="category-chips" id="categoryChips" aria-label="Videokategorier"></nav>
-<details class="gallery-extra"><summary>Fler videokategorier</summary><div id="extraCategories"></div></details>
+
 <div class="toolbar">
 <input id="search" type="search" placeholder="Sök bland videor…" aria-label="Sök bland videor">
 <select id="category" aria-label="Välj videokategori"><option value="">Alla kategorier</option></select>
@@ -77,7 +92,7 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
  const categories=window.BEGAVO_VIDEO_CATEGORIES||[];
  const label=window.BEGAVO_VIDEO_CATEGORY_LABEL||((x)=>x||"Övrigt");
  const design=[["Fordon","FORDON",[16,304,710,520],[[32,532,204,633,"Supercars",["Supercars"]],[216,532,378,633,"Bilar",["Bilar"]],[390,532,543,633,"MC",["Motorcyklar"]],[554,532,696,633,"Mopeder",["Mopeder"]],[32,640,204,743,"A-traktorer",["A-traktorer"]],[216,640,378,743,"Elsparkcyklar",["Elsparkcyklar"]],[390,640,543,743,"Lyxbåtar",["Lyxbåtar","Båtar och vattenskotrar"]],[554,640,696,743,"Helikoptrar",["Helikoptrar","Flygplan och helikoptrar"]]]],["Boende och fastigheter","BOENDE",[728,304,1423,520],[[745,532,958,633,"Bostäder",["Bostäder och hus","Lägenheter"]],[971,532,1183,633,"Semesterboenden",["Semesterboenden","Fritidshus"]],[1194,532,1407,633,"Lyxboenden",["Lyxboenden och exklusiva fastigheter"]],[745,640,958,743,"Hotell",["Hotell och resorts"]],[971,640,1183,743,"Privata öar",["Privata öar"]],[1194,640,1407,743,"Renovering",["Heminredning och renovering"]]]],["Produkter och prylar","PRYLAR",[16,776,710,901],[[32,911,198,1006,"Verktyg",["Verktyg och maskiner"]],[208,911,368,1006,"Elektronik",["Elektronik och teknik"]],[379,911,539,1006,"Kläder & skor",["Kläder och mode"]],[550,911,695,1006,"Hem & inredning",["Hem och inredning"]],[32,1015,198,1112,"Fritid & sport",["Sport- och fritidsutrustning"]],[208,1015,368,1112,"Barn & familj",["Barn och familj"]],[379,1015,539,1112,"Övrigt",["Övriga produkter"]],[550,1015,695,1112,"Säkerhet",["Säkerhet"]]]],["Jobb och företag","JOBB",[728,776,1423,901],[[745,911,958,1006,"Jobbannonser",["Lediga jobb"]],[971,911,1183,1006,"Uppdrag",["Tjänster och service","Uppdrag"]],[1194,911,1407,1006,"Företag",["Företagspresentationer"]],[745,1015,958,1112,"Alla yrken",["Alla yrken"]],[971,1015,1183,1112,"Karriär",["Utbildning och karriär"]],[1194,1015,1407,1112,"Söker personal",["Sökes: personal och kompetens"]]]],["Musik och artister","MUSIK",[16,1137,710,1247],[[32,1253,245,1342,"Talanger",["Artister och talanger"]],[257,1253,470,1342,"Talanger sökes",["Nya talanger sökes"]],[482,1253,696,1342,"Musikvideos",["Musikvideor"]],[32,1348,245,1431,"DJ",["DJ och elektronisk musik"]],[257,1348,470,1431,"Dans",["Dans och koreografi"]],[482,1348,696,1431,"Live",["Liveframträdanden"]]]],["Sport och fritid","SPORT",[728,1137,1423,1247],[[745,1253,958,1342,"Extremsport",["Extremsport och adrenalinkickar"]],[971,1253,1183,1342,"Adrenalin",["Adrenalin","Extremsport och adrenalinkickar"]],[1194,1253,1407,1342,"Motorsport",["Motorsport"]],[745,1348,958,1431,"Träning",["Träning och fitness"]],[971,1348,1183,1431,"Friluftsliv",["Friluftsliv och äventyr"]],[1194,1348,1407,1431,"Lagidrott",["Bollsport"]]]]];
- const categoryIcons={"Fordon":"🚗","Boende och fastigheter":"🏡","Produkter och prylar":"🛍️","Jobb och företag":"💼","Musik och artister":"🎵","Film och underhållning":"🎬","Sport och fritid":"⚽","Flyg, båtar och resor":"✈️","Reklam och marknadsföring":"📢","Övrigt":"🌍"};
+ const extraDesign=[["Film och underhållning","FILM & NÖJE",0,[["Humor & viral",["Humor och sketcher","Virala klipp"]],["Film & trailers",["Film och trailers","Serier och underhållning"]],["Gaming",["Gaming och e-sport"]],["Dokumentärer",["Dokumentärer och berättelser"]],["Animation",["Animation och kreativ film"]],["Live & annat",["Live och direktsändningar","ASMR och avkoppling","Övrigt nöje"]]]],["Flyg, båtar och resor","FLYG, BÅTAR & RESOR",1,[["Flygresor",["Flygresor och destinationer"]],["Privatflyg",["Privatflyg och businessjets"]],["Helikoptrar",["Helikoptrar"]],["Båtliv",["Segling och båtliv","Lyxbåtar och superyachter"]],["Kryssningar",["Kryssningar"]],["Resmål",["Reseguider och upptäckter","Hotell och resortupplevelser","Öar och exklusiva resmål","Övriga resor"]]]],["Reklam och marknadsföring","REKLAM",2,[["Företagsreklam",["Företagsreklam"]],["Produktannonser",["Produktannonser"]],["Kampanjer",["Varumärken och kampanjer"]],["Fastigheter & fordon",["Fastigheter och boenden","Fordon och båtar"]],["Event & mässor",["Event och mässor"]],["Skapare & övrigt",["Skapare och influencers","BEGAVO-partnerpresentationer","Övrig marknadsföring"]]]],["Övrigt","ÖVRIGT",3,[["Vetenskap",["Vetenskap och teknik"]],["Nyheter",["Nyheter och samhälle"]],["Utbildning",["Utbildning och guider"]],["Djur & natur",["Djur och djurvärlden"]],["Familj & mat",["Barn och familj","Mat och matlagning"]],["Livsstil & övrigt",["Mode och skönhet","Hyper och otroligt","Personliga berättelser","Övrigt innehåll"]]]]];
  const client=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
  let videos=[],selectedTile=null,loaded=false;
  const sprite="/begavo-gallery-reference-v1.webp";
@@ -86,19 +101,30 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
  artwork(document.getElementById("galleryBanner"),[0,111,1438,301]);
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  categories.forEach(([name])=>category.add(new Option(name,name)));
- const extra=document.getElementById("extraCategories");
- for(const [name] of categories){if(design.some(x=>x[0]===name))continue;const chip=document.createElement("button");chip.type="button";chip.className="category-chip";chip.textContent=(categoryIcons[name]||"📹")+" "+name;chip.dataset.category=name;chip.addEventListener("click",()=>select(name));extra.append(chip);}
+ const feedbackByCategory=new Map();
  function select(name,values=null){category.value=name;fillSubcategories();selectedTile=values;if(values){if(!Array.from(subcategory.options).some(o=>o.value===values[0]))subcategory.add(new Option(values[0],values[0]));subcategory.value=values[0];}render();}
- for(const [name,heading,rect,tiles] of design){
+ function panel(name,heading,heroArt,tiles,columns){
   const group=document.createElement("section");group.className="image-group";
-  const hero=document.createElement("button");hero.type="button";hero.className="image-tile image-hero";hero.setAttribute("aria-label",heading+" – visa eller dölj underkategorier");hero.setAttribute("aria-expanded","true");artwork(hero,rect);
-  const subs=document.createElement("div");subs.className="image-subs";subs.style.setProperty("--cols",tiles.length===8?4:3);
-  hero.addEventListener("click",()=>{subs.hidden=!subs.hidden;hero.setAttribute("aria-expanded",String(!subs.hidden));select(category.value===name?"":name);});
-  for(const [x,y,r,b,caption,values] of tiles){
-   const tile=document.createElement("button");tile.type="button";tile.className="image-tile image-sub";tile.setAttribute("aria-label",caption);tile.setAttribute("aria-pressed","false");tile.dataset.category=name;tile.dataset.value=values[0];artwork(tile,[x,y,r,b]);
+  const hero=document.createElement("button");hero.type="button";hero.className="image-tile image-hero";hero.setAttribute("aria-label",heading+" – visa eller dölj underkategorier");hero.setAttribute("aria-expanded","true");heroArt(hero);
+  const subs=document.createElement("div");subs.className="image-subs";subs.style.setProperty("--cols",columns);
+  hero.addEventListener("click",()=>{subs.hidden=!subs.hidden;hero.setAttribute("aria-expanded",String(!subs.hidden));select(name);});
+  for(const [caption,values,paint] of tiles){
+   const tile=document.createElement("button");tile.type="button";tile.className="image-tile image-sub";tile.setAttribute("aria-label",caption);tile.setAttribute("aria-pressed","false");tile.dataset.category=name;tile.dataset.value=values[0];paint(tile);
    tile.addEventListener("click",()=>select(name,values));subs.append(tile);
   }
-  group.append(hero,subs);chips.append(group);
+  const feedback=document.createElement("div");feedback.className="category-feedback";feedback.setAttribute("role","status");feedback.setAttribute("aria-live","polite");feedback.hidden=true;feedbackByCategory.set(name,feedback);
+  group.append(hero,subs,feedback);chips.append(group);
+ }
+ for(const [name,heading,rect,tiles] of design){
+  panel(name,heading,hero=>artwork(hero,rect),tiles.map(([x,y,r,b,caption,values])=>[caption,values,tile=>artwork(tile,[x,y,r,b])]),tiles.length===8?4:3);
+ }
+ const extraSprite="/begavo-gallery-extra-v1.webp";
+ function extraArt(node,col,row,caption,hero=false){
+  node.className+=" extra-art";node.style.backgroundImage="url("+extraSprite+")";node.style.backgroundPosition=(col*20)+"% "+(hero?6.5:row*25)+"%";
+  const title=document.createElement("strong");title.textContent=caption;node.append(title);
+ }
+ for(const [name,heading,index,tiles] of extraDesign){
+  panel(name,heading,hero=>extraArt(hero,index,0,heading,true),tiles.map(([caption,values],col)=>[caption,values,tile=>extraArt(tile,col,index+1,caption)]),3);
  }
  function fillSubcategories(){
   subcategory.replaceChildren(new Option("Alla underkategorier",""));
@@ -110,7 +136,7 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
  function render(){
   chips.querySelectorAll(".category-chip").forEach(chip=>chip.setAttribute("aria-pressed",String(chip.dataset.category===category.value)));
   chips.querySelectorAll(".image-sub").forEach(tile=>tile.setAttribute("aria-pressed",String(tile.dataset.category===category.value&&tile.dataset.value===subcategory.value)));
-  extra.querySelectorAll(".category-chip").forEach(chip=>chip.setAttribute("aria-pressed",String(chip.dataset.category===category.value)));
+  for(const feedback of feedbackByCategory.values())feedback.hidden=true;
   if(!loaded)return;
   const term=search.value.trim().toLocaleLowerCase("sv");
   const selected=category.value,sub=subcategory.value;
@@ -121,7 +147,14 @@ body:not(.art-ready) .image-tile::before{content:attr(aria-label);position:absol
   });
   grid.replaceChildren();
   status.textContent=filtered.length+" av "+videos.length+" publicerade videor";
-  if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=videos.length?"Inga videor matchar ditt val. Prova en annan kategori eller sökning.":"Det finns inga publicerade videor ännu.";grid.append(empty);return;}
+  const message=term?"Inga videor matchar din sökning.":selected?"Det finns ännu inga videor i den här kategorin.":"Det finns inga publicerade videor ännu.";
+  const feedback=feedbackByCategory.get(selected);
+  if(feedback){
+   feedback.hidden=false;feedback.replaceChildren();
+   const text=document.createElement("div");text.textContent=filtered.length?filtered.length+(filtered.length===1?" video i ditt val":" videor i ditt val"):message;feedback.append(text);
+   if(filtered.length){const jump=document.createElement("button");jump.type="button";jump.textContent=filtered.length===1?"Visa video ↓":"Visa videor ↓";jump.addEventListener("click",()=>document.querySelector(".gallery-heading").scrollIntoView({behavior:"smooth",block:"start"}));feedback.append(jump);}
+  }
+  if(!filtered.length){const empty=document.createElement("div");empty.className="empty";empty.textContent=message;grid.append(empty);return;}
   filtered.forEach(v=>{
    const card=document.createElement("a");card.className="video-card";card.href="/video.html?id="+encodeURIComponent(v.id);
    const thumb=document.createElement("div");thumb.className="thumb";
