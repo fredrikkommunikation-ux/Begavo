@@ -55,7 +55,7 @@
   categoryBox.innerHTML="";
   const all=document.createElement("button");all.type="button";all.className="bv-cat";all.style.setProperty("--bv-art","linear-gradient(135deg,#24465a,#151d2b 70%)");all.setAttribute("aria-pressed",String(!selected));all.innerHTML='<span class="bv-icon">🌐</span><strong>Alla videor</strong><small>Utforska hela BEGAVO Video</small>';
   all.addEventListener("click",()=>{selected="";selectedSub="";renderCategories();renderSubs();renderVideos();});categoryBox.append(all);
-  CATS.forEach(([name])=>{const b=document.createElement("button");b.type="button";b.className="bv-cat";b.setAttribute("aria-pressed",String(selected===name));b.innerHTML='<span class="bv-icon">'+(icons[name]||"📹")+'</span><span>'+esc(name)+'</span>';b.addEventListener("click",()=>{selected=selected===name?"":name;selectedSub="";renderCategories();renderSubs();renderVideos();});categoryBox.append(b);});
+  CATS.forEach(([name])=>{const [emoji,bg,desc]=art[name]||["📹","linear-gradient(135deg,#344052,#151d2b 70%)","Upptäck videor"];const b=document.createElement("button");b.type="button";b.className="bv-cat";b.style.setProperty("--bv-art",bg);b.setAttribute("aria-pressed",String(selected===name));b.innerHTML='<span class="bv-icon">'+emoji+'</span><strong>'+esc(name)+'</strong><small>'+esc(desc)+'</small>';b.addEventListener("click",()=>{selected=selected===name?"":name;selectedSub="";renderCategories();renderSubs();renderVideos();});categoryBox.append(b);});
  }
  function renderSubs(){
   const children=CATS.find(x=>x[0]===selected)?.[1]||[];
