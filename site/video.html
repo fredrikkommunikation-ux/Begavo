@@ -95,21 +95,22 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   player.addEventListener("play",()=>area.classList.add("is-playing"));
   player.addEventListener("pause",()=>area.classList.remove("is-playing"));
   player.addEventListener("ended",()=>area.classList.remove("is-playing"));
-  let touchStart=null;
-  // Horizontal swipe navigates between videos; native controls stay accessible.
-  surface.addEventListener("touchstart",e=>{
-   if(e.touches.length!==1)return;
-   const t=e.touches[0];
-   touchStart={x:t.clientX,y:t.clientY};
+  let pointerStart=null;
+  // Pointer Events cover modern Android/iOS touch input consistently.
+  // The swipe layer sits above the picture only; the native control strip remains exposed.
+  surface.addEventListener("pointerdown",e=>{
+   if(e.pointerType!=="touch"&&e.pointerType!=="pen")return;
+   if(!e.isPrimary)return;
+   pointerStart={x:e.clientX,y:e.clientY,id:e.pointerId};
   },{passive:true});
-  surface.addEventListener("touchend",e=>{
-   if(!touchStart)return;
-   const t=e.changedTouches[0];
-   const dx=t.clientX-touchStart.x,dy=t.clientY-touchStart.y;
-   touchStart=null;
-   if(Math.abs(dx)>=45&&Math.abs(dx)>Math.abs(dy)*1.15)goToVideo(dx<0?1:-1);
+  surface.addEventListener("pointerup",e=>{
+   if(!pointerStart||e.pointerId!==pointerStart.id)return;
+   const dx=e.clientX-pointerStart.x,dy=e.clientY-pointerStart.y;
+   pointerStart=null;
+   if(Math.abs(dx)>=50&&Math.abs(dx)>Math.abs(dy)*1.2)goToVideo(dx<0?1:-1);
   },{passive:true});
-  surface.addEventListener("touchcancel",()=>{touchStart=null;},{passive:true});
+  surface.addEventListener("pointercancel",()=>{pointerStart=null;},{passive:true});
+  surface.addEventListener("lostpointercapture",()=>{pointerStart=null;},{passive:true});
   document.addEventListener("keydown",e=>{
    if(e.target instanceof HTMLElement&&(e.target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)))return;
    if(e.key==="ArrowRight")goToVideo(1);
