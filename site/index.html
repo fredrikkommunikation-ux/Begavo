@@ -1109,6 +1109,110 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
 
 <style id="begavo-video-on-demand">#begavo-video-hub{display:none!important}#begavo-video-hub.is-open{display:block!important}</style>
 <link rel="stylesheet" href="/begavo-online.css?v=1">
+<style id="begavo-hero-monochrome-v1">
+/* BEGAVO homepage welcome: same accessible monochrome language as the category cards. */
+#begavoHomeHero.hero{
+  max-width:1180px!important;width:100%!important;box-sizing:border-box!important;
+  margin:0 auto 20px!important;padding:clamp(18px,3vw,30px)!important;
+  border:1px solid #444!important;border-radius:12px!important;
+  background:#080808 radial-gradient(ellipse at 70% 48%,rgba(255,255,255,.065),transparent 65%)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 22px rgba(255,255,255,.055)!important;
+  color:#fff!important;text-align:start!important;
+}
+#begavoHomeHero .hero-kicker{
+  font:700 12px/1.2 Arial,Helvetica,sans-serif!important;letter-spacing:.25em!important;
+  color:#fff!important;margin:0 0 18px!important;text-align:start!important;
+}
+#begavoHomeHero #homeTitle{
+  color:#fff!important;font:800 clamp(27px,6.45vw,47px)/1.1 Arial,Helvetica,sans-serif!important;
+  letter-spacing:-.025em!important;margin:0 0 14px!important;max-width:900px!important;text-align:start!important;
+  overflow-wrap:anywhere!important;
+}
+#begavoHomeHero #homeTitle span{color:#fff!important}
+#begavoHomeHero>p:not(.hero-tagline){
+  color:#d5d5d5!important;font:400 clamp(15px,2.1vw,18px)/1.45 Arial,Helvetica,sans-serif!important;
+  margin:0 0 18px!important;max-width:none!important;text-align:start!important;
+}
+#begavoHomeHero .hero-tagline{
+  color:#fff!important;font:750 clamp(16px,2.2vw,20px)/1.35 Arial,Helvetica,sans-serif!important;
+  letter-spacing:0!important;margin:0 0 15px!important;text-align:start!important;
+}
+#begavoHomeHero .begavo-video-eyebrow,#begavoHomeHero .begavo-video-manifesto{display:none!important}
+#begavoHomeHero .begavo-video-hero-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;
+  width:100%!important;max-width:none!important;margin:0 0 24px!important;
+}
+#begavoHomeHero #begavoHeroUpload,#begavoHomeHero #begavoHeroGallery{
+  display:grid!important;grid-template-columns:54px minmax(0,1fr) 18px!important;align-items:center!important;
+  justify-content:stretch!important;gap:12px!important;box-sizing:border-box!important;min-width:0!important;
+  width:100%!important;height:auto!important;min-height:94px!important;padding:12px 14px!important;
+  border:1px solid #bcbcbc!important;border-radius:10px!important;
+  background:#080808 radial-gradient(ellipse at 32% 52%,rgba(255,255,255,.07),transparent 72%)!important;
+  color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.1),0 0 12px rgba(255,255,255,.07)!important;
+  font:800 16px/1.2 Arial,Helvetica,sans-serif!important;letter-spacing:.015em!important;text-align:start!important;
+  transform:none!important;filter:none!important;overflow:hidden!important;
+}
+#begavoHomeHero .begavo-video-hero-button::before,#begavoHomeHero .begavo-video-hero-button::after{display:none!important;content:none!important}
+#begavoHomeHero .begavo-video-hero-button>svg{display:block;width:40px!important;height:40px!important;max-width:100%;filter:none!important;justify-self:center}
+#begavoHomeHero .hero-video-label{
+  display:flex!important;flex-direction:column;justify-content:center;min-width:0;min-height:48px;
+  padding-inline-start:12px;border-inline-start:1px solid #737373;text-align:start!important;
+  overflow-wrap:anywhere;color:#fff!important;
+}
+#begavoHomeHero .hero-video-arrow{display:block!important;justify-self:end;text-align:center;color:#fff!important;font:400 18px/1 Arial,Helvetica,sans-serif!important}
+html[dir="rtl"] #begavoHomeHero .hero-video-arrow{transform:rotate(180deg)}
+#begavoHomeHero #begavoHeroUpload:hover,#begavoHomeHero #begavoHeroGallery:hover{border-color:#fff!important;box-shadow:0 0 17px rgba(255,255,255,.13)!important}
+#begavoHomeHero .country-market-control{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;width:100%!important;max-width:none!important;margin:0 0 6px!important}
+#begavoHomeHero .country-market-control label,#begavoHomeHero .language-control label{
+  color:#fff!important;font:700 14px/1.25 Arial,Helvetica,sans-serif!important;text-align:start!important;
+}
+#begavoHomeHero #countryMarket,#begavoHomeHero #begavoLanguage,#begavoHomeHero #searchForm #q{
+  box-sizing:border-box!important;min-width:0!important;min-height:44px!important;height:auto!important;
+  border:1px solid #bcbcbc!important;border-radius:8px!important;background:#080808!important;color:#fff!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09)!important;
+  color-scheme:dark;font:400 16px/1.25 Arial,Helvetica,sans-serif!important;
+}
+#begavoHomeHero #countryMarket{width:100%!important;padding:9px 12px!important;max-width:none!important}
+#begavoHomeHero .country-market-note{color:#d6d6d6!important;font:400 12px/1.4 Arial,Helvetica,sans-serif!important;margin:0!important;text-align:start!important}
+#begavoHomeHero .all-markets-link{margin:8px 0 17px!important;color:#ddd!important;font-size:13px!important}
+#begavoHomeHero .all-markets-link a{color:#e5e5e5!important;text-decoration:underline!important;text-decoration-color:#999!important}
+#begavoHomeHero .language-control{display:flex!important;align-items:center;gap:9px;flex-wrap:wrap;width:100%!important;max-width:none!important;margin:0 0 13px!important}
+#begavoHomeHero #begavoLanguage{width:auto!important;max-width:100%!important;min-width:118px!important;max-width:min(100%,210px)!important;padding:7px 10px!important;font-size:14px!important}
+#begavoHomeHero #searchForm{position:relative;display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important;width:100%!important;max-width:none!important;margin:0!important}
+#begavoHomeHero #searchForm #q{width:100%!important;max-width:100%!important;min-height:48px!important;padding:12px 42px 12px 12px!important}
+html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!important}
+#begavoHomeHero #searchForm #q::placeholder{color:#b4b4b4!important;opacity:1}
+#begavoHomeHero .hero-search-icon{position:absolute;inset-block-start:13px;inset-inline-end:13px;width:22px;height:22px;color:#fff;pointer-events:none}
+#begavoHomeHero #searchForm button[type="submit"]{
+  width:100%!important;min-height:46px!important;padding:10px 14px!important;border:1px solid #bcbcbc!important;
+  border-radius:8px!important;background:#080808!important;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.09)!important;
+  font:750 16px/1.25 Arial,Helvetica,sans-serif!important;text-align:center!important;transform:none!important;filter:none!important;
+}
+#begavoHomeHero #searchForm button[type="submit"] span{margin-inline-start:7px}
+#begavoHomeHero #searchForm button[type="submit"]:hover{border-color:#fff!important;background:#171717!important}
+#begavoHomeHero :is(button,input,select,a):focus-visible{outline:2px solid #ffe4a3!important;outline-offset:2px!important}
+@media(max-width:600px){
+  #begavoHomeHero.hero{padding:17px 15px!important;margin-bottom:16px!important}
+  #begavoHomeHero .hero-kicker{margin-bottom:13px!important}
+  #begavoHomeHero #homeTitle{margin-bottom:12px!important}
+  #begavoHomeHero .begavo-video-hero-actions{gap:9px!important;margin-bottom:20px!important}
+  #begavoHomeHero #begavoHeroUpload,#begavoHomeHero #begavoHeroGallery{
+    grid-template-columns:29px minmax(0,1fr) 12px!important;gap:7px!important;min-height:81px!important;
+    padding:9px 8px!important;font-size:clamp(11px,3.3vw,14px)!important;
+  }
+  #begavoHomeHero .begavo-video-hero-button>svg{width:28px!important;height:28px!important}
+  #begavoHomeHero .hero-video-label{padding-inline-start:7px;min-height:41px}
+  #begavoHomeHero .hero-video-arrow{font-size:15px!important}
+}
+@media(max-width:359px){
+  #begavoHomeHero.hero{padding:14px 10px!important}
+  #begavoHomeHero #begavoHeroUpload,#begavoHomeHero #begavoHeroGallery{
+    grid-template-columns:25px minmax(0,1fr) 10px!important;gap:5px!important;padding:8px 6px!important
+  }
+  #begavoHomeHero .hero-video-label{padding-inline-start:5px}
+  #begavoHomeHero .begavo-video-hero-button>svg{width:24px!important;height:24px!important}
+}
+</style>
 </head>
 <body>
 <header class="site-header">
@@ -1132,7 +1236,7 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   </div>
 </header>
 <main>
-<section class="hero" aria-labelledby="homeTitle">
+<section id="begavoHomeHero" class="hero" aria-labelledby="homeTitle">
   <div class="hero-kicker">BEGAVO</div>
   <h1 id="homeTitle">En värld som förenar.<br><span>Möjligheter som för oss närmare.</span></h1>
   <p>Upptäck, möts och handla – tillsammans skapar vi värde över hela världen.</p>
@@ -1142,11 +1246,11 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   <div class="begavo-video-hero-actions" aria-label="BEGAVO Video">
     <button type="button" class="begavo-video-hero-button upload" id="begavoHeroUpload">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="18" width="38" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M44 27l14-8v28l-14-8z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M25 35V7m-10 10L25 7l10 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span>UPLOAD<br>VIDEO</span>
+      <span class="hero-video-label">UPLOAD<br>VIDEO</span><span class="hero-video-arrow" aria-hidden="true">→</span>
     </button>
     <button type="button" class="begavo-video-hero-button gallery" id="begavoHeroGallery">
       <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="8" width="54" height="48" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><rect x="12" y="15" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><rect x="36" y="15" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><rect x="12" y="36" width="16" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="3"/><path d="M39 34v17l14-8.5z" fill="currentColor"/></svg>
-      <span>VIDEO<br>GALLERY</span>
+      <span class="hero-video-label">VIDEO<br>GALLERY</span><span class="hero-video-arrow" aria-hidden="true">→</span>
     </button>
   </div>
   <div class="country-market-control"><label for="countryMarket">Land / marknad</label><select id="countryMarket" aria-label="Välj land"><option value="SE">🇸🇪 Sverige</option><option value="NO">🇳🇴 Norge</option><option value="DK">🇩🇰 Danmark</option><option value="FI">🇫🇮 Finland</option><option value="IS">🇮🇸 Island</option><option value="DE">🇩🇪 Tyskland</option><option value="NL">🇳🇱 Nederländerna</option><option value="BE">🇧🇪 Belgien</option><option value="FR">🇫🇷 Frankrike</option><option value="ES">🇪🇸 Spanien</option><option value="IT">🇮🇹 Italien</option><option value="PT">🇵🇹 Portugal</option><option value="IE">🇮🇪 Irland</option><option value="GB">🇬🇧 Storbritannien</option><option value="UA">🇺🇦 Україна</option><option value="PL">🇵🇱 Polen</option><option value="CZ">🇨🇿 Tjeckien</option><option value="AT">🇦🇹 Österrike</option><option value="CH">🇨🇭 Schweiz</option><option value="US">🇺🇸 USA</option><option value="CA">🇨🇦 Kanada</option><option value="AU">🇦🇺 Australien</option><option value="NZ">🇳🇿 Nya Zeeland</option></select><p class="country-market-note">Hela världen visas som standard. Välj ett land om du vill avgränsa annonserna.</p></div>
@@ -1154,7 +1258,8 @@ footer{border-color:rgba(177,190,203,.2)!important;color:#9da8b3!important}
   <div class="language-control" style="margin-top:8px"><label for="begavoLanguage">Språk / Language</label> <select id="begavoLanguage" aria-label="Välj språk"><option value="sv">🇸🇪 Svenska</option><option value="en">🇬🇧 English</option><option value="de">🇩🇪 Deutsch</option><option value="ar">🌐 العربية</option><option value="fi">🇫🇮 Suomi</option><option value="pl">🇵🇱 Polski</option><option value="is">🇮🇸 Íslenska</option><option value="uk">🇺🇦 Українська</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option><option value="pt">🇵🇹 Português</option><option value="it">🇮🇹 Italiano</option><option value="nl">🇳🇱 Nederlands</option></select></div>
   <form class="search begavo-search" id="searchForm">
     <input id="q" placeholder="Vad letar du efter? Sök märke, modell eller pryl…" aria-label="Sök annonser">
-    <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">⌕</span></button>
+    <svg class="hero-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+    <button type="submit" aria-label="Sök">Sök <span aria-hidden="true">→</span></button>
   </form>
   <style>
     .begavo-search{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
