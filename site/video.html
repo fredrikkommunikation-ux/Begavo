@@ -51,13 +51,15 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 .video-social{position:absolute;bottom:80px;left:12px;z-index:4;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 24px);align-items:center;pointer-events:none}.video-social button{pointer-events:auto;background:#101923e8;border-color:#fff8;color:#fff;min-height:44px}.video-social button[aria-pressed=true]{color:#ffb4bd}#socialStatus{flex-basis:100%;font-size:12px;color:#fff;text-shadow:0 1px 4px #000;background:#0009;border-radius:6px}#socialStatus:empty{display:none}
 .video-social{gap:6px}.video-social button{display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:#0005;font-size:23px;line-height:1}.video-social button:hover{background:#0009}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
 .video-social #like,.video-social #commentsJump,.video-social #share{display:flex;align-items:center;justify-content:center;gap:5px;width:auto;min-width:44px;padding:0 9px;border-radius:22px;white-space:nowrap}.video-social button svg{flex-shrink:0}#likeCount,#commentCount,#shareCount{color:inherit;font-size:13px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums;pointer-events:none}
+#like{touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent}#like:disabled{opacity:.65;cursor:wait}
+#likeLogin{width:min(92vw,390px);border:1px solid var(--line);border-radius:16px;background:var(--panel);color:#fff;padding:22px}#likeLogin::backdrop{background:#000b}#likeLogin h2{margin:0 0 10px}#likeLogin form{display:grid;gap:8px}#likeLogin input{width:100%;min-height:44px;background:#101923;color:#fff;border:1px solid #39485a;border-radius:8px;padding:10px;font:inherit}#likeLogin button{min-height:44px}#likeLogin a{color:var(--gold)}#likeLoginMessage{min-height:18px;margin:4px 0;color:var(--gold);font-size:13px}
 </style>
 </head>
 <body>
 <header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/video-gallery.html">← Tillbaka till BEGAVO Video</a></header>
 <main>
 <section>
-<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div><div class="video-social"><button id="like" type="button" aria-label="Gilla video" title="Gilla video" aria-pressed="false">♡ <span id="likeCount" aria-hidden="true">–</span></button><button id="commentsJump" type="button" aria-label="Kommentarer" title="Kommentarer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/></svg><span id="commentCount" aria-hidden="true">–</span></button><button id="share" type="button" aria-label="Dela video" title="Dela video"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg><span id="shareCount" aria-hidden="true">–</span></button><span id="socialStatus" role="status"></span></div></div>
+<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div><div class="video-social"><button id="like" type="button" aria-label="Gilla video" title="Gilla video" aria-pressed="false" disabled><span id="likeIcon" aria-hidden="true">♡</span> <span id="likeCount" aria-hidden="true">–</span></button><button id="commentsJump" type="button" aria-label="Kommentarer" title="Kommentarer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/></svg><span id="commentCount" aria-hidden="true">–</span></button><button id="share" type="button" aria-label="Dela video" title="Dela video"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg><span id="shareCount" aria-hidden="true">–</span></button><span id="socialStatus" role="status"></span></div></div>
 <h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
 <p class="caption" id="caption"></p>
 <div class="actions" id="actions"><button id="report" type="button">Anmäl</button><button id="deleteVideo" type="button" hidden>Ta bort video</button></div>
@@ -68,6 +70,17 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 </section>
 <aside class="side"><h2>Fler videor</h2><div class="related" id="related"><p class="meta">Hämtar fler videor…</p></div><a class="create" href="/" aria-label="Gå till BEGAVO för att skapa en annons">Skapa annons</a></aside>
 </main>
+<dialog id="likeLogin" aria-labelledby="likeLoginHeading">
+ <h2 id="likeLoginHeading">Logga in för att gilla</h2>
+ <form id="likeLoginForm">
+  <label for="likeLoginEmail">E-post</label><input id="likeLoginEmail" type="email" autocomplete="username" required>
+  <label for="likeLoginPassword">Lösenord</label><input id="likeLoginPassword" type="password" autocomplete="current-password" required>
+  <p id="likeLoginMessage" role="status" aria-live="polite"></p>
+  <button id="likeLoginSubmit" type="submit">Logga in och gilla</button>
+  <button id="likeLoginCancel" type="button">Avbryt</button>
+  <a href="/">Skapa konto eller återställ lösenord på startsidan</a>
+ </form>
+</dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/begavo-online.js?v=1"></script>
 <script src="/begavo-video-categories.js?v=20270101-reference-v1"></script>
@@ -84,6 +97,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  if(id)document.body.classList.add("watch-mobile");
  let video=null,session=null,isBegavoAdmin=false,likes=0,liked=false,playlist=[],playlistIndex=-1;
+ let likesReady=false,likeBusy=false,likeRequest=0,loginTarget=null;
  function goToVideo(step){
   if(el("deleteVideo").disabled)return;
   const next=playlist[playlistIndex+step];
@@ -139,7 +153,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   video=item;const token=++generation;
   const player=el("player");
   el("deleteVideo").hidden=!(session&&(item.user_id===session.user.id||isBegavoAdmin));
-  el("likeCount").textContent="–";el("shareCount").textContent="–";el("like").setAttribute("aria-label","Gilla video");el("share").setAttribute("aria-label","Dela video");el("commentCount").textContent="–";el("commentsJump").setAttribute("aria-label","Kommentarer");el("like").setAttribute("aria-pressed","false");el("like").firstChild.textContent="♡ ";likes=0;liked=false;el("commentList").replaceChildren();el("commentInput").value="";
+  el("likeCount").textContent="–";el("shareCount").textContent="–";el("like").setAttribute("aria-label","Gilla video");el("share").setAttribute("aria-label","Dela video");el("commentCount").textContent="–";el("commentsJump").setAttribute("aria-label","Kommentarer");el("like").setAttribute("aria-pressed","false");el("likeIcon").textContent="♡";likes=0;liked=false;likesReady=false;likeBusy=false;likeRequest++;el("like").disabled=true;el("commentList").replaceChildren();el("commentInput").value="";
   status("");player.pause();player.src=client.storage.from("begavo-videos").getPublicUrl(item.video_path).data.publicUrl;
   player.autoplay=true;player.muted=false;
   // Same media element; play is called immediately in the swipe gesture.
@@ -195,17 +209,28 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   playlistIndex=playlist.findIndex(item=>item.id===id);
   if(playlistIndex<0){playlist.unshift(video);playlistIndex=0;}
  }
+ function renderLike(){
+  const button=el("like"),label=liked?"Ta bort gilla":"Gilla video";
+  el("likeCount").textContent=likesReady?likes:"–";
+  el("likeIcon").textContent=liked?"♥":"♡";
+  button.setAttribute("aria-label",likesReady?label+" ("+likes+")":label);
+  button.title=label;button.setAttribute("aria-pressed",String(liked));
+  button.disabled=!video||likeBusy;
+ }
  async function loadLikes(){
-  const requested=id;
-  const user=session?.user?.id;
-  const [total,own]=await Promise.all([
-   client.from("begavo_video_likes").select("video_id",{count:"exact",head:true}).eq("video_id",requested),
-   user?client.from("begavo_video_likes").select("user_id").eq("video_id",requested).eq("user_id",user).limit(1):Promise.resolve({data:[]})
-  ]);
-  if(requested!==id||user!==session?.user?.id)return;
-  if(total.error||own.error){console.error(total.error||own.error);return;}
-  likes=total.count??0;liked=!!own.data?.length;
-  el("likeCount").textContent=likes;el("like").setAttribute("aria-label",`Gilla video (${likes})`);el("like").setAttribute("aria-pressed",String(liked));el("like").firstChild.textContent=liked?"♥ ":"♡ ";
+  const requested=id,token=generation,request=++likeRequest,user=session?.user?.id;
+  try{
+   const [total,own]=await Promise.all([
+    client.from("begavo_video_likes").select("video_id",{count:"exact",head:true}).eq("video_id",requested),
+    user?client.from("begavo_video_likes").select("user_id").eq("video_id",requested).eq("user_id",user).limit(1):Promise.resolve({data:[]})
+   ]);
+   if(token!==generation||request!==likeRequest||user!==session?.user?.id)return false;
+   if(total.error||own.error)throw total.error||own.error;
+   likes=total.count??0;liked=!!own.data?.length;likesReady=true;renderLike();return true;
+  }catch(error){
+   if(token===generation&&request===likeRequest){console.error(error);renderLike();}
+   return false;
+  }
  }
  async function loadComments(){
   const requested=id;
@@ -231,10 +256,72 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
    return '<a href="/video.html?id='+encodeURIComponent(v.id)+'"><video src="'+esc(url)+'" muted playsinline preload="metadata"></video><span><strong>'+esc(v.title||"Video från BEGAVO")+'</strong><small>BEGAVO Video</small></span></a>';
   }).join("")||'<p class="meta">Det finns inga fler videor ännu.</p>';
  }
- el("like").addEventListener("click",async()=>{
-  if(!session){status("Logga in på BEGAVO för att gilla videor.");return;}
-  const result=liked?await client.from("begavo_video_likes").delete().eq("video_id",id).eq("user_id",session.user.id):await client.from("begavo_video_likes").insert({video_id:id,user_id:session.user.id});
-  if(result.error){status(result.error.message);return;}await loadLikes();
+ function setVideoSession(next){
+  const changed=session?.user?.id!==next?.user?.id;
+  session=next||null;
+  if(changed){
+   likesReady=false;liked=false;likeRequest++;renderLike();
+   if(video){
+    isBegavoAdmin=false;el("deleteVideo").hidden=video.user_id!==session?.user?.id;
+    const user=session?.user?.id;
+    if(user)client.rpc("is_begavo_admin").then(({data,error})=>{
+     if(session?.user?.id===user){isBegavoAdmin=!error&&data===true;el("deleteVideo").hidden=!(isBegavoAdmin||video?.user_id===user);}
+    }).catch(console.error);
+   }
+  }
+  return changed;
+ }
+ client.auth.onAuthStateChange((_event,next)=>{
+  // Run database calls outside Supabase's auth callback.
+  setTimeout(()=>{if(setVideoSession(next)&&video&&!likeBusy)loadLikes();},0);
+ });
+ async function toggleLike(forceLike=false){
+  if(!video||likeBusy)return;
+  const requested=id,token=generation,current=()=>token===generation&&requested===id;
+  likeBusy=true;renderLike();
+  try{
+   const {data,error}=await client.auth.getSession();
+   if(!current())return;
+   if(error)throw error;
+   setVideoSession(data.session);
+   if(!session||session.user?.is_anonymous){
+    loginTarget={id:requested,generation:token};
+    el("likeLoginMessage").textContent="";
+    if(!el("likeLogin").open)el("likeLogin").showModal();
+    return;
+   }
+   const user=session.user.id;
+   if(!await loadLikes()||!current()||session?.user?.id!==user){
+    if(current())status("Kunde inte hämta gilla-markeringen. Försök igen.");
+    return;
+   }
+   if(forceLike&&liked){status("Du gillar redan videon.");return;}
+   const result=liked?await client.from("begavo_video_likes").delete().eq("video_id",requested).eq("user_id",user):await client.from("begavo_video_likes").insert({video_id:requested,user_id:user});
+   if(!current()||session?.user?.id!==user)return;
+   if(result.error&&result.error.code!=="23505")throw result.error;
+   if(!await loadLikes()&&current()){status("Gilla-markeringen skickades. Ladda om för att uppdatera antalet.");return;}
+   if(current())status(liked?"Du gillar videon.":"Gilla-markeringen är borttagen.");
+  }catch(error){if(current()){console.error(error);status("Gilla-markeringen kunde inte sparas. Försök igen.");}}
+  finally{if(current()){likeBusy=false;renderLike();}}
+ }
+ el("like").addEventListener("click",()=>toggleLike());
+ el("likeLoginCancel").addEventListener("click",()=>el("likeLogin").close());
+ el("likeLogin").addEventListener("close",()=>{el("likeLoginPassword").value="";loginTarget=null;});
+ el("likeLoginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const target=loginTarget,submit=el("likeLoginSubmit");
+  if(submit.disabled)return;
+  submit.disabled=true;el("likeLoginMessage").textContent="Loggar in…";
+  try{
+   const {data,error}=await client.auth.signInWithPassword({email:el("likeLoginEmail").value.trim(),password:el("likeLoginPassword").value});
+   if(error||!data.session)throw error||new Error("Ingen session");
+   setVideoSession(data.session);
+   const shouldLike=el("likeLogin").open&&loginTarget===target&&target?.generation===generation&&target.id===id;
+   if(el("likeLogin").open)el("likeLogin").close();
+   if(shouldLike)await toggleLike(true);
+   else if(video)await loadLikes();
+  }catch(error){el("likeLoginMessage").textContent="Inloggningen misslyckades. Kontrollera e-post och lösenord och försök igen.";}
+  finally{submit.disabled=false;el("likeLoginPassword").value="";}
  });
  el("commentForm").addEventListener("submit",async e=>{
   e.preventDefault();if(!session){status("Logga in på BEGAVO för att kommentera.");return;}
