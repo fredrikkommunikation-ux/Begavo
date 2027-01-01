@@ -48,16 +48,17 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  video{max-height:62vh}
  .related{grid-template-columns:1fr}
 }
+.video-social{position:absolute;bottom:80px;left:12px;z-index:4;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 24px);align-items:center;pointer-events:none}.video-social button{pointer-events:auto;background:#101923e8;border-color:#fff8;color:#fff;min-height:44px}.video-social button[aria-pressed=true]{color:#ffb4bd}#socialStatus{flex-basis:100%;font-size:12px;color:#fff;text-shadow:0 1px 4px #000;background:#0009;border-radius:6px}#socialStatus:empty{display:none}
 </style>
 </head>
 <body>
 <header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/video-gallery.html">← Tillbaka till BEGAVO Video</a></header>
 <main>
 <section>
-<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div></div>
+<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div><div class="video-social"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="share" type="button">Dela video</button><span id="socialStatus" role="status"></span></div></div>
 <h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
 <p class="caption" id="caption"></p>
-<div class="actions" id="actions"><button id="like" type="button" aria-pressed="false">♡ <span id="likeCount">0</span> Gilla</button><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="share" type="button">Dela video</button><button id="report" type="button">Anmäl</button><button id="deleteVideo" type="button" hidden>Ta bort video</button></div>
+<div class="actions" id="actions"><button id="commentsJump" type="button">Kommentarer <span id="commentCount">0</span></button><button id="report" type="button">Anmäl</button><button id="deleteVideo" type="button" hidden>Ta bort video</button></div>
 <p class="status" id="status" aria-live="polite"></p>
 <h2 id="commentsHeading">Kommentarer</h2>
 <div class="comment-list" id="commentList"></div>
@@ -130,7 +131,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   el("meta").textContent="BEGAVO Video · "+new Date(item.created_at).toLocaleDateString("sv-SE")+(item.category?" · "+(window.BEGAVO_VIDEO_CATEGORY_LABEL?window.BEGAVO_VIDEO_CATEGORY_LABEL(item.category):item.category):"")+(item.subcategory?" / "+item.subcategory:"");
  }
  function refreshDetails(){return Promise.all([loadLikes(),loadComments(),loadRelated()]).catch(console.error);}
- const status=m=>el("status").textContent=m;
+ const status=m=>{el("status").textContent=m;el("socialStatus").textContent=m;};
  async function load(){
   const [{data,error},{data:{session:s}}]=await Promise.all([
    client.from("begavo_videos").select("id,user_id,title,caption,video_path,created_at,category,subcategory").eq("id",id).eq("published",true).maybeSingle(),
