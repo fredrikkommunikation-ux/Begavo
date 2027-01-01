@@ -6,21 +6,32 @@
  const esc = s => String(s ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const title = document.getElementById("title");
  if (!title || !CATS.length) return;
- const icons = {"Fordon":"🚗","Boende och fastigheter":"🏡","Produkter och prylar":"🛍️","Jobb och företag":"💼","Musik och artister":"🎤","Film och underhållning":"🎬","Sport och fritid":"🏄","Flyg, båtar och resor":"🛥️","Reklam och marknadsföring":"📣","Övrigt":"✨"};
+ const art = {
+  "Fordon":["🚘","linear-gradient(135deg,#40251b,#151d2b 68%)","Motorer, fart och fordon"],
+  "Boende och fastigheter":["🏡","linear-gradient(135deg,#24463e,#151d2b 68%)","Hem, hotell och exklusiva platser"],
+  "Produkter och prylar":["💎","linear-gradient(135deg,#40334f,#151d2b 68%)","Teknik, prylar och upptäckter"],
+  "Jobb och företag":["🏢","linear-gradient(135deg,#24415b,#151d2b 68%)","Företag, karriär och möjligheter"],
+  "Musik och artister":["🎤","linear-gradient(135deg,#542747,#151d2b 68%)","Artister, musik och talanger"],
+  "Film och underhållning":["🎬","linear-gradient(135deg,#54341e,#151d2b 68%)","Film, humor och virala klipp"],
+  "Sport och fritid":["🔥","linear-gradient(135deg,#5a321b,#151d2b 68%)","Action, äventyr och adrenalin"],
+  "Flyg, båtar och resor":["🌍","linear-gradient(135deg,#174b59,#151d2b 68%)","Resor, superyachter och flyg"],
+  "Reklam och marknadsföring":["📣","linear-gradient(135deg,#4b4420,#151d2b 68%)","Varumärken och presentationer"],
+  "Övrigt":["✨","linear-gradient(135deg,#3b4054,#151d2b 68%)","Allt det andra – och det oväntade"]
+ };
  const root = document.createElement("section");
  root.id = "begavo-video-library-enhanced";
  root.style.cssText = "margin-top:22px";
  root.innerHTML = `
   <style>
    #begavo-video-library-enhanced .bv-intro{color:#aeb9c6;margin:0 0 15px;line-height:1.5}
-   #begavo-video-library-enhanced .bv-categories{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px}
-   #begavo-video-library-enhanced .bv-cat{display:flex;align-items:center;gap:9px;min-height:54px;padding:10px 12px;border:1px solid #34465b;border-radius:12px;background:linear-gradient(145deg,#172536,#101923);color:#eaf0f6;font:700 13px/1.3 inherit;text-align:left;cursor:pointer}
-   #begavo-video-library-enhanced .bv-cat .bv-icon{font-size:21px}
+   #begavo-video-library-enhanced .bv-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+   #begavo-video-library-enhanced .bv-cat{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:8px;min-height:150px;padding:16px;border:1px solid #405064;border-radius:17px;background:var(--bv-art);color:#f7f8fa;text-align:left;cursor:pointer;overflow:hidden;font-family:inherit;font-size:15px;font-weight:700;line-height:1.25;box-shadow:inset 0 -75px 55px -35px #080d15}
+   #begavo-video-library-enhanced .bv-cat .bv-icon{font-size:38px;line-height:1;filter:drop-shadow(0 3px 8px #0008)}
    #begavo-video-library-enhanced .bv-cat[aria-pressed=true]{border-color:#e4c27e;background:linear-gradient(145deg,#3b3020,#182332);box-shadow:inset 0 0 0 1px #e4c27e55}
-   #begavo-video-library-enhanced .bv-subwrap{margin:17px 0 20px;padding:14px;border:1px solid #2b3949;border-radius:13px;background:#101923}
+   #begavo-video-library-enhanced .bv-subwrap{margin:14px 0 20px;padding:15px;border:1px solid #3b4b60;border-radius:16px;background:linear-gradient(145deg,#172332,#101721);box-shadow:0 12px 30px #0004}
    #begavo-video-library-enhanced .bv-subtitle{margin:0 0 10px;color:#e4c27e;font-size:13px;font-weight:800}
    #begavo-video-library-enhanced .bv-subs{display:flex;flex-wrap:wrap;gap:8px}
-   #begavo-video-library-enhanced .bv-sub{border:1px solid #46566a;border-radius:999px;padding:8px 12px;background:#172331;color:#e8edf2;font:600 12px inherit;cursor:pointer}
+   #begavo-video-library-enhanced .bv-sub{border:1px solid #53647a;border-radius:999px;padding:9px 13px;background:#202e3e;color:#f1f4f7;font-family:inherit;font-size:12px;font-weight:650;cursor:pointer}
    #begavo-video-library-enhanced .bv-sub[aria-pressed=true]{border-color:#e4c27e;color:#ffe1a3;background:#302719}
    #begavo-video-library-enhanced .bv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
    #begavo-video-library-enhanced .bv-card{display:block;overflow:hidden;text-decoration:none;color:#f3f5f7;background:#151e29;border:1px solid #2b3949;border-radius:14px}
@@ -42,7 +53,7 @@
  const client=window.supabase.createClient("https://sgbtdwfiijfwfykolobn.supabase.co","sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl");
  function renderCategories(){
   categoryBox.innerHTML="";
-  const all=document.createElement("button");all.type="button";all.className="bv-cat";all.setAttribute("aria-pressed",String(!selected));all.innerHTML='<span class="bv-icon">🌍</span><span>Alla videor</span>';
+  const all=document.createElement("button");all.type="button";all.className="bv-cat";all.style.setProperty("--bv-art","linear-gradient(135deg,#24465a,#151d2b 70%)");all.setAttribute("aria-pressed",String(!selected));all.innerHTML='<span class="bv-icon">🌐</span><strong>Alla videor</strong><small>Utforska hela BEGAVO Video</small>';
   all.addEventListener("click",()=>{selected="";selectedSub="";renderCategories();renderSubs();renderVideos();});categoryBox.append(all);
   CATS.forEach(([name])=>{const b=document.createElement("button");b.type="button";b.className="bv-cat";b.setAttribute("aria-pressed",String(selected===name));b.innerHTML='<span class="bv-icon">'+(icons[name]||"📹")+'</span><span>'+esc(name)+'</span>';b.addEventListener("click",()=>{selected=selected===name?"":name;selectedSub="";renderCategories();renderSubs();renderVideos();});categoryBox.append(b);});
  }
