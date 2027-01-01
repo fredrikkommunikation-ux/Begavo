@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "site/index.html"
+      - "site/begavo-video.js"
       - ".github/workflows/validate-begavo-site-index.yml"
   workflow_dispatch:
 
@@ -25,7 +26,7 @@ jobs:
           const html = fs.readFileSync('site/index.html', 'utf8');
 
           const required = [
-            'ADS_PER_PAGE = 20',
+            'ADS_PER_PAGE = 30',
             'currentAdsPage',
             'Föregående',
             'Nästa'
@@ -67,5 +68,6 @@ jobs:
             }
           }
 
-          console.log('Homepage checks passed:', scripts.length, 'inline script block(s) parsed.');
+          new vm.Script(fs.readFileSync('site/begavo-video.js', 'utf8'), { filename: 'begavo-video.js' });
+          console.log('Homepage checks passed:', scripts.length, 'inline script block(s) and video script parsed.');
           NODE
