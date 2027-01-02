@@ -78,6 +78,44 @@ jobs:
           printf '%s' "$GROQ_API_KEY" | npx wrangler secret put GROQ_API_KEY
           printf '%s' "$OPENAI_API_KEY" | npx wrangler secret put OPENAI_API_KEY
 
+      - name: Audit public search crawler access
+        continue-on-error: true
+        run: |
+          python3 - <<'PY'
+          import urllib.request
+          import urllib.robotparser
+
+          base = "https://begavo.se"
+          req = urllib.request.Request(base + "/robots.txt", headers={"User-Agent": "BEGAVO-SEO-Audit/1.0"})
+          with urllib.request.urlopen(req, timeout=20) as response:
+              rules = response.read().decode("utf-8")
+          parser = urllib.robotparser.RobotFileParser()
+          parser.parse(rules.splitlines())
+          issues = []
+          # This is an HTTP user-agent simulation from our CI runner, not a crawler
+          # from the search engine's verified IP ranges. Never modify WAF rules here.
+          for bot in ("OAI-SearchBot", "PerplexityBot", "YouBot", "BraveSearchBot"):
+              for path in ("/", "/global-marketplace.html", "/invite.html"):
+                  url = base + path
+                  if not parser.can_fetch(bot, url):
+                      issues.append(f"{bot} robots.txt disallows {path}")
+                      continue
+                  try:
+                      request = urllib.request.Request(url, headers={"User-Agent": bot + "/1.0"})
+                      with urllib.request.urlopen(request, timeout=20) as response:
+                          body = response.read()
+                          if response.status != 200 or b"BEGAVO" not in body or "noindex" in (response.headers.get("X-Robots-Tag") or "").lower():
+                              issues.append(f"{bot} unexpected response for {path}")
+                          else:
+                              print(f"{bot} {path}: allowed by robots.txt, HTTP {response.status}")
+                  except Exception as error:
+                      issues.append(f"{bot} {path}: {error}")
+          if issues:
+              for issue in issues:
+                  print("::warning::" + issue)
+              raise SystemExit("Crawler simulation reported issues; real verified crawler traffic may differ.")
+          PY
+
       - name: Verify live production pages
         run: |
           set -euo pipefail

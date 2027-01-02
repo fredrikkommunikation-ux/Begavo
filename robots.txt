@@ -1,11 +1,8 @@
 User-agent: *
+# Keep preview and non-public API routes out of search indexes.
+Disallow: /forhandsvisning/
+Disallow: /functions/v1/begavo-translate-listing
+Disallow: /rest/v1/annonsbild_gillningar
 Allow: /
 
 Sitemap: https://begavo.se/sitemap.xml
-
-# BEGAVO production build trigger
-
-Disallow: /forhandsvisning/
-# API endpoints are not public search pages
-Disallow: /functions/v1/begavo-translate-listing
-Disallow: /rest/v1/annonsbild_gillningar
