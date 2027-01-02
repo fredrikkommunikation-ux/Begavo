@@ -71,3 +71,6 @@ jobs:
           new vm.Script(fs.readFileSync('site/begavo-video.js', 'utf8'), { filename: 'begavo-video.js' });
           console.log('Homepage checks passed:', scripts.length, 'inline script block(s) and video script parsed.');
           NODE
+
+      - name: Validate brand metadata and sitemap
+        run: node .github/scripts/test-brand-seo.mjs
