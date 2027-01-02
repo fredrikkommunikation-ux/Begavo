@@ -17,11 +17,15 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Compare live sitemap to approved listing IDs
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Compare live sitemap and listing content fingerprint
         id: compare
         run: |
           python3 - <<'PY'
-          import json, os, re, urllib.request, urllib.parse
+          import json, os, re, urllib.request, urllib.parse, subprocess
           import xml.etree.ElementTree as ET
 
           host = "https://begavo.se"
@@ -58,9 +62,15 @@ jobs:
           if not approved and live:
               raise SystemExit("Approved listing response is empty while production has listings; review before refreshing.")
           new, removed = approved - live, live - approved
+          live_hash = fetch(host + "/listing-seo-fingerprint.txt").decode("ascii").strip()
+          current_hash = subprocess.check_output(["node", ".github/scripts/generate-ad-seo-pages.mjs", "--fingerprint"], text=True).strip()
+          if not re.fullmatch(r"[a-f0-9]{64}", live_hash) or not re.fullmatch(r"[a-f0-9]{64}", current_hash):
+              raise SystemExit("Invalid listing fingerprint; not requesting a deployment.")
+          edited = live_hash != current_hash
+          print(f"Listing content changed: {edited}")
           print(f"Approved={len(approved)} Indexed pages in sitemap={len(live)} New={len(new)} Removed={len(removed)}")
           with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-              print("changed=" + ("true" if new or removed else "false"), file=out)
+              print("changed=" + ("true" if new or removed or edited else "false"), file=out)
           PY
       - name: Request existing production deployment only when needed
         if: steps.compare.outputs.changed == 'true'
