@@ -7,3 +7,4 @@ Allow: /
 
 Sitemap: https://begavo.se/sitemap.xml
 Sitemap: https://begavo.se/video-pages-sitemap.xml
+Sitemap: https://begavo.se/brand-images-sitemap.xml

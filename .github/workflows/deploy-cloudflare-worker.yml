@@ -49,6 +49,9 @@ jobs:
       - name: Test public video discovery
         run: node .github/scripts/test-video-seo.mjs
 
+      - name: Validate brand metadata and sitemap
+        run: node .github/scripts/test-brand-seo.mjs
+
       - name: Verify Cloudflare token is configured
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
@@ -63,6 +66,14 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
           CLOUDFLARE_ACCOUNT_ID: "1e2d202ec882a869603d8ccda93d9cf6"
         run: npx wrangler deploy
+
+      - name: Verify live brand SEO
+        run: |
+          for attempt in 1 2 3 4 5; do
+            if node .github/scripts/test-brand-seo.mjs --live; then exit 0; fi
+            sleep 15
+          done
+          exit 1
 
       - name: Report video moderation readiness
         run: |

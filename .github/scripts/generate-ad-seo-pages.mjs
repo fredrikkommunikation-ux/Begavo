@@ -158,4 +158,5 @@ urls.set(catalogUrl, new Date().toISOString().slice(0,10));
 const entries = [...urls.entries()].sort((a, b) => a[0].localeCompare(b[0]))
   .map(([url, lastmod]) => "  <url>\n    <loc>" + esc(url) + "</loc>\n    <lastmod>" + lastmod + "</lastmod>\n  </url>").join("\n");
 fs.writeFileSync("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + entries + "\n</urlset>\n", "utf8");
+fs.writeFileSync("sitemap.txt", [...urls.keys()].sort((a,b) => a.localeCompare(b)).join("\n") + "\n", "utf8");
 console.log("Generated " + ads.length + " approved-ad pages; sitemap now has " + urls.size + " URLs.");
