@@ -313,6 +313,7 @@ if (!fs.existsSync(sellerGuidePath)) {
   fs.writeFileSync(sellerGuidePath,sellerGuideHtml,"utf8");
 }
 newUrls.push(sellerGuideUrl);
+if (fs.existsSync(path.join(out,'care.html'))) newUrls.push('https://begavo.se/care.html');
 const buildDate = new Date().toISOString().slice(0,10);
 for (const url of newUrls) {
   if (!sitemap.includes(`<loc>${url}</loc>`)) sitemap = sitemap.replace("</urlset>",`  <url><loc>${url}</loc><lastmod>${buildDate}</lastmod></url>\n</urlset>`);
