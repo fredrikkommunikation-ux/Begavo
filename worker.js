@@ -1,3 +1,4 @@
+import { videoDiscovery } from "./video-seo.js";
 const GROQ_MODEL = "qwen/qwen3.8-27b";
 const MAX_PROMPT_CHARS = 8000;
 const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
@@ -142,6 +143,8 @@ function parsePlan(raw) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    const discovery = await videoDiscovery(request, url);
+    if (discovery) return discovery;
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({
