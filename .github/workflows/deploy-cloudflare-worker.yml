@@ -43,6 +43,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Check CARE client syntax
+        run: node --check site/care.js
+
       - name: Test public video discovery
         run: node .github/scripts/test-video-seo.mjs
 
@@ -125,7 +128,7 @@ jobs:
           body="$(mktemp)"
           trap 'rm -f "$body"' EXIT
 
-          for path in / /global-marketplace.html /markets/ /listings.html /listings-feed.xml /sitemap.xml; do
+          for path in / /global-marketplace.html /markets/ /listings.html /listings-feed.xml /care.html /sitemap.xml; do
             echo "Checking https://begavo.se$path"
             status="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --output "$body" --write-out "%{http_code}" "https://begavo.se$path")"
             if [ "$status" != "200" ]; then
