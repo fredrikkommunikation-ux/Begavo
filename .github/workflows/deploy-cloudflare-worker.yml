@@ -223,3 +223,25 @@ jobs:
       - name: Verify CARE public API
         run: |
           curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 https://begavo.se/api/care-requests | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert isinstance(rows,list) and all(r.get("status")=="approved" for r in rows); print("CARE public requests:",len(rows))'
+
+      - name: Verify published square search logo and favicon
+        run: |
+          python3 - <<'PY'
+          import urllib.request, struct
+          base = "https://begavo.se"
+          agent = {"User-Agent":"Googlebot-Image/1.0"}
+          for path, size in (("/begavo-search-preview.png",1200),("/begavo-search-icon.png",192)):
+              request=urllib.request.Request(base+path,headers=agent)
+              with urllib.request.urlopen(request,timeout=20) as res:
+                  data=res.read(24)
+                  assert res.status==200 and res.headers.get_content_type()=="image/png"
+                  assert data[:8]==bytes.fromhex("89504e470d0a1a0a")
+                  assert struct.unpack(">II",data[16:24])==(size,size)
+                  print(f"OK: {path} {size}x{size}, HTTP 200")
+          with urllib.request.urlopen(base+"/",timeout=20) as response:
+              html=response.read().decode()
+          assert 'property="og:image" content="https://begavo.se/begavo-search-preview.png"' in html
+          assert 'href="/begavo-search-icon.png"' in html
+          assert '"primaryImageOfPage"' in html
+          print("OK: live homepage advertises square preview and favicon")
+          PY
