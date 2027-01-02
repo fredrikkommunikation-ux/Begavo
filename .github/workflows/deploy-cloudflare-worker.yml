@@ -43,6 +43,9 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: Test public video discovery
+        run: node .github/scripts/test-video-seo.mjs
+
       - name: Verify Cloudflare token is configured
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN2 }}
@@ -180,3 +183,36 @@ jobs:
             echo "OK: $url (HTTP $status)"
           done < /tmp/begavo-sitemap-urls.txt
           echo "OK: every URL in the live production sitemap returns HTTP 200"
+
+      - name: Verify live public video search pages
+        run: |
+          python3 - <<'PY'
+          import urllib.request, urllib.error, xml.etree.ElementTree as ET, re
+          base = "https://begavo.se"
+          def get(path):
+              req = urllib.request.Request(base + path, headers={"User-Agent":"BEGAVO-Video-SEO-Audit/1.0"})
+              with urllib.request.urlopen(req, timeout=20) as res:
+                  return res.read(), res.headers
+          body, _ = get("/video-discover/")
+          assert b"Published videos" in body
+          xml, headers = get("/video-pages-sitemap.xml")
+          assert "no-store" in headers.get("Cache-Control", "")
+          root = ET.fromstring(xml)
+          ns = {"s":"http://www.sitemaps.org/schemas/sitemap/0.9"}
+          urls = [n.text for n in root.findall("s:url/s:loc", ns)]
+          assert base + "/video-discover/" in urls
+          videos = [url for url in urls if re.fullmatch(base + r"/watch/[0-9a-f-]{36}/", url or "")]
+          assert len(videos) + 1 == len(urls)
+          for url in videos[:10]:
+              html, headers = get(url[len(base):])
+              assert b"<video controls" in html and b"video.html?id=" in html
+              assert "no-store" in headers.get("Cache-Control", "")
+              print("OK:", url)
+          try:
+              get("/watch/not-a-video/")
+          except urllib.error.HTTPError as error:
+              assert error.code == 404 and error.headers.get("X-Robots-Tag") == "noindex"
+          else:
+              raise SystemExit("Invalid video route was not rejected")
+          print(f"Video discovery sitemap contains {len(videos)} public video URLs; sampled {min(10,len(videos))} live watch pages.")
+          PY

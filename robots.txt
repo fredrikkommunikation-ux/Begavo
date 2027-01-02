@@ -6,3 +6,4 @@ Disallow: /rest/v1/annonsbild_gillningar
 Allow: /
 
 Sitemap: https://begavo.se/sitemap.xml
+Sitemap: https://begavo.se/video-pages-sitemap.xml
