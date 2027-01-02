@@ -238,7 +238,8 @@ jobs:
                   assert data[:8]==bytes.fromhex("89504e470d0a1a0a")
                   assert struct.unpack(">II",data[16:24])==(size,size)
                   print(f"OK: {path} {size}x{size}, HTTP 200")
-          with urllib.request.urlopen(base+"/",timeout=20) as response:
+          request = urllib.request.Request(base+"/",headers={"User-Agent":"BEGAVO-SEO-Audit/1.0"})
+          with urllib.request.urlopen(request,timeout=20) as response:
               html=response.read().decode()
           assert 'property="og:image" content="https://begavo.se/begavo-search-preview.png"' in html
           assert 'href="/begavo-search-icon.png"' in html
