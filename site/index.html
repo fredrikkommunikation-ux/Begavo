@@ -4212,7 +4212,7 @@ function setAuthFormMode(mode) {
   const recovery = mode === "recovery";
   const signup = mode === "signup";
   document.getElementById("authTitle").textContent = recovery ? "Välj ett nytt lösenord" : signup ? "Skapa BEGAVO-konto" : "Logga in på BEGAVO";
-  document.getElementById("authHelp").textContent = recovery ? "Välj ett nytt lösenord till ditt BEGAVO-konto." : signup ? "Skapa ett konto för att använda BEGAVO." : "Använd din e-postadress och ditt lösenord.";
+  document.getElementById("authHelp").textContent = recovery ? "Välj ett nytt lösenord till ditt BEGAVO-konto." : signup ? "Skapa ditt konto. Nästa steg är att bekräfta din e-postadress via mejlet som skickas till dig." : "Använd din e-postadress och ditt lösenord.";
   document.getElementById("authEmailLabel").hidden = recovery;
   document.getElementById("authEmail").hidden = recovery;
   document.getElementById("authEmail").required = !recovery;
@@ -4298,14 +4298,16 @@ authForm.addEventListener("submit", async e => {
         });
     if (result.error) throw result.error;
     if (authMode === "signup" && !result.data.session) {
-      showAuthMessage("Kontot är skapat. Kontrollera din e-post och bekräfta adressen innan du loggar in.");
+      setAuthFormMode("login");
+      document.getElementById("authPassword").value = "";
+      showAuthMessage("Kontrollera din inkorg och skräppost. Bekräftelsemejlet för BEGAVO kan just nu komma från Supabase Auth (noreply@mail.app.supabase.io). Öppna endast mejlet om du själv nyss begärde registreringen. Bekräfta din e-postadress och logga sedan in här.");
     } else {
       showAuthMessage(authMode === "login" ? "Du är inloggad!" : "Kontot är skapat och du är inloggad!");
       setAuthUI(result.data.session);
       if (result.data.session) setTimeout(closeAuth, 900);
     }
   } catch (error) {
-    showAuthMessage(/rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "BEGAVO har tillfälligt nått gränsen för bekräftelsemejl. Vänta innan du försöker igen. Kontot kan redan vara skapat – försök logga in senare." : "Det gick inte: " + (error.message || "Okänt fel"), true);
+    showAuthMessage(/email not confirmed/i.test(String(error.message || "")) ? "Bekräfta först din e-postadress. Leta efter verifieringsmejlet i inkorgen eller skräpposten. Det kan komma från Supabase Auth." : /rate.?limit|too many requests|429/i.test(String(error.message || "")) ? "BEGAVO har tillfälligt nått gränsen för bekräftelsemejl. Vänta innan du försöker igen. Kontot kan redan vara skapat – försök logga in senare." : "Det gick inte: " + (error.message || "Okänt fel"), true);
   } finally {
     submit.disabled = false;
   }
