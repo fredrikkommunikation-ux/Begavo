@@ -1755,6 +1755,18 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
       <div class="admin-stat">Annonser<strong>—</strong></div><div class="admin-stat">Meddelanden<strong>—</strong></div>
       <div class="admin-stat">Favoriter<strong>—</strong></div><div class="admin-stat">Olästa notiser<strong>—</strong></div>
     </div>
+    <div class="admin-section" id="adFeeDraftSection" hidden>
+      <h3>Annonsavgifter</h3>
+      <p><strong style="color:var(--accent)">Betalningar avstängda – prisutkast</strong></p>
+      <p class="modal-help">Gäller planerade svenska annonsavgifter. 0 kr betyder gratis; tomt betyder ej bestämt. Sparade priser påverkar inte publicering eller betalning.</p>
+      <p id="adFeeDraftStatus" class="status" role="status" aria-live="polite"></p>
+      <form class="admin-form" id="adFeeDraftForm" hidden>
+        <div id="adFeeDraftConfirmed"></div>
+        <details><summary>Övriga kategorier</summary><div id="adFeeDraftOther"></div></details>
+        <button type="submit" class="primary" id="adFeeDraftSave">Spara prisutkast</button>
+      </form>
+      <p class="modal-help">Stripe kan inte aktiveras här. Betaltjänstens villkor, företagsregistrering, konto för utbetalningar och säker testning måste vara klara först. WhyDonate och sponsring hanteras separat.</p>
+    </div>
     <div class="admin-section" id="adminClickAnalyticsSection">
       <h3>Klickstatistik · senaste 30 dagarna</h3>
       <p class="modal-help">Visar klick på kategorier, annonser, sökningar och viktiga knappar. Statistiken är privat och visas bara här i adminpanelen.</p>
@@ -1852,6 +1864,7 @@ html[dir="rtl"] #begavoHomeHero #searchForm #q{padding:12px 12px 12px 42px!impor
 </dialog>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="/begavo-sponsored.js?v=3"></script>
+<script src="/begavo-ad-fee-draft.js?v=1"></script>
 <script src="/begavo-online.js?v=1"></script>
 
 
@@ -2398,6 +2411,7 @@ async function loadPrivateAccountingPortal(session, expectedVersion) {
 }
 
 function setAuthUI(session) {
+  window.BEGAVOAdFeeDraft?.authChanged(session);
   begavoAuthUiVersion++;
   begavoCurrentAuthSession = session || null;
   const user = session && session.user;
@@ -3702,7 +3716,7 @@ const adminStats = document.getElementById("adminStats");
 const adminNotesList = document.getElementById("adminNotesList");
 const adminImageLikesList = document.getElementById("adminImageLikesList");
 const adminImageLikesStatus = document.getElementById("adminImageLikesStatus");
-function closeAdmin(){ adminModal.hidden = true; }
+function closeAdmin(){ adminModal.hidden = true; window.BEGAVOAdFeeDraft?.close(); }
 document.getElementById("closeAdmin").addEventListener("click", closeAdmin);
 adminModal.addEventListener("click", e => { if(e.target === adminModal) closeAdmin(); });
 document.addEventListener("keydown", e => { if(e.key === "Escape" && !adminModal.hidden) closeAdmin(); });
@@ -3734,6 +3748,7 @@ async function openAdmin(){
     return;
   }
   adminModal.hidden=false;
+  void window.BEGAVOAdFeeDraft?.open(supabaseClient);
   await loadAdminPanel();
 }
 const adminReviewList = document.getElementById("adminReviewList");
