@@ -235,7 +235,7 @@ jobs:
               with urllib.request.urlopen(request,timeout=20) as res:
                   data=res.read(24)
                   assert res.status==200 and res.headers.get_content_type()=="image/png"
-                  assert data[:8]==b"\\x89PNG\\r\\n\\x1a\\n"
+                  assert data[:8]==bytes.fromhex("89504e470d0a1a0a")
                   assert struct.unpack(">II",data[16:24])==(size,size)
                   print(f"OK: {path} {size}x{size}, HTTP 200")
           with urllib.request.urlopen(base+"/",timeout=20) as response:
