@@ -145,6 +145,26 @@ export default {
     const url = new URL(request.url);
     const discovery = await videoDiscovery(request, url);
     if (discovery) return discovery;
+    if (url.pathname === "/api/care-requests") {
+      if (request.method !== "GET") return json({error:"Method not allowed"},405);
+      const query = new URL("https://sgbtdwfiijfwfykolobn.supabase.co/rest/v1/begavo_care_requests");
+      query.searchParams.set("select","id,organization,organization_website,contact_email,country_code,category,title,description,status,created_at");
+      query.searchParams.set("status","eq.approved");
+      query.searchParams.set("order","created_at.desc");
+      query.searchParams.set("limit","100");
+      const country=url.searchParams.get("country"), category=url.searchParams.get("category");
+      if(country && !/^(?:[A-Z]{2}|WORLD)$/.test(country)) return json({error:"Invalid country"},400);
+      if(category && !["food","clothing","shelter","hygiene","medical","transport","education","other"].includes(category)) return json({error:"Invalid category"},400);
+      if(country)query.searchParams.set("country_code","eq."+country);
+      if(category)query.searchParams.set("category","eq."+category);
+      try {
+        const reply=await fetch(query,{headers:{apikey:"sb_publishable_kHISVDpH3EF0Eiv-V4AdCw_TB_8zdHl",Accept:"application/json"},signal:AbortSignal.timeout(6000),cache:"no-store"});
+        if(!reply.ok)return json({error:"Aid requests temporarily unavailable"},503);
+        const rows=await reply.json();
+        if(!Array.isArray(rows)||rows.some(row=>row.status!=="approved"))return json({error:"Invalid response"},503);
+        return json(rows);
+      } catch { return json({error:"Aid requests temporarily unavailable"},503); }
+    }
     if (url.pathname === "/api/neural-director/status") {
       if (request.method !== "GET") return json({ error: "Method not allowed" }, 405);
       return json({

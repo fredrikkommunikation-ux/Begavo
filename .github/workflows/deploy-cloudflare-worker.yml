@@ -128,7 +128,7 @@ jobs:
           body="$(mktemp)"
           trap 'rm -f "$body"' EXIT
 
-          for path in / /global-marketplace.html /markets/ /listings.html /listings-feed.xml /care.html /sitemap.xml; do
+          for path in / /global-marketplace.html /markets/ /listings.html /listings-feed.xml /care /sitemap.xml; do
             echo "Checking https://begavo.se$path"
             status="$(curl --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --output "$body" --write-out "%{http_code}" "https://begavo.se$path")"
             if [ "$status" != "200" ]; then
@@ -219,3 +219,7 @@ jobs:
               raise SystemExit("Invalid video route was not rejected")
           print(f"Video discovery sitemap contains {len(videos)} public video URLs; sampled {min(10,len(videos))} live watch pages.")
           PY
+
+      - name: Verify CARE public API
+        run: |
+          curl --silent --show-error --fail --retry 5 --retry-all-errors --retry-delay 3 https://begavo.se/api/care-requests | python3 -c 'import json,sys; rows=json.load(sys.stdin); assert isinstance(rows,list) and all(r.get("status")=="approved" for r in rows); print("CARE public requests:",len(rows))'
