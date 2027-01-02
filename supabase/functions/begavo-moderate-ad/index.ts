@@ -15,6 +15,36 @@ const json = (body: unknown, status = 200) =>
 const cleanText = (value: unknown, max: number) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
 
+// Retry only the external moderation request, never the database write.
+async function requestModeration(
+  key: string,
+  input: Array<Record<string, unknown>>,
+  retryBudget: { remaining: number },
+): Promise<Response> {
+  while (true) {
+    const response = await fetch("https://api.openai.com/v1/moderations", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: "omni-moderation-latest", input }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (![429, 502, 503, 504].includes(response.status) || retryBudget.remaining <= 0) return response;
+    const retryAfter = response.headers.get("Retry-After");
+    const requestedDelay = retryAfter === null ? 0
+      : (/^\d+(\.\d+)?$/.test(retryAfter) ? Number(retryAfter) * 1000 : Date.parse(retryAfter) - Date.now());
+    if (Number.isFinite(requestedDelay) && requestedDelay > 5000) return response;
+    if (response.status === 429) {
+      const errorBody = await response.clone().json().catch(() => null);
+      if (errorBody?.error?.code === "insufficient_quota") return response;
+    }
+    const delay = Math.max(1000 * (3 - retryBudget.remaining), Number.isFinite(requestedDelay) ? requestedDelay : 0);
+    retryBudget.remaining--;
+    console.warn("BEGAVO moderation transient HTTP status", response.status, "retry in ms", delay);
+    await response.body?.cancel().catch(() => {});
+    await new Promise((resolve) => setTimeout(resolve, delay));
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "POST required" }, 405);
@@ -93,7 +123,7 @@ Deno.serve(async (req: Request) => {
     ].join("\n");
 
     // Tydliga riskvaror stoppas automatiskt; inget skickas till manuell kö.
-    const riskPattern = /\b(vapen|pistol|gev[aä]r|ammunition|patroner|knogj[aä]rn|spr[aä]ngmedel|fyrverkeri|narkotika|cannabis|marijuana|kokain|heroin|fentanyl|metamfetamin|receptbelagd|l[aä]kemedel|alkohol|cigaretter|snus|vape|e[- ]cigarett|sexleksak|f[oö]rfalsk|kopior|stulen|st[oö]ldgods|bedr[aä]geri|bluff|pass|id[- ]kort|psykedel\w*|psilocybin|psilocin|lsd|dmt|dimethyltryptamine|mescaline|peyote|ayahuasca|magic mushrooms?|hallucinogen\w*|psychedelic\w*|mdma|ecstasy|ketamine|pcp|dating|dejting|dejt(ing)?|kontaktannons(er)?|personals|matchmaking|matchning|hook[- ]?ups?|sugar dating|escort|prostitution|sexm[oö]te(n)?|sextr[aä]ff(ar)?|meet singles|dating site|dating app|firearms?|handguns?|pistols?|rifles?|ammunition|explosives?|grenades?|cocaine|heroin|fentanyl|methamphetamine|prescription drugs?|controlled medication|counterfeit|fake goods|stolen goods|fraud|scam|identity theft|forged documents|fake passports?)\b/i
+    const riskPattern = /\b(vapen|pistol|gev[aä]r|ammunition|patroner|knogj[aä]rn|spr[aä]ngmedel|fyrverkeri|narkotika|cannabis|marijuana|kokain|heroin|fentanyl|metamfetamin|receptbelagd|l[aä]kemedel|alkohol|cigaretter|snus|vape|e[- ]cigarett|sexleksak|f[oö]rfalsk|kopior|stulen|st[oö]ldgods|bedr[aä]geri|bluff|pass|id[- ]kort|psykedel\w*|psilocybin|psilocin|lsd|dmt|dimethyltryptamine|mescaline|peyote|ayahuasca|magic mushrooms?|hallucinogen\w*|psychedelic\w*|mdma|ecstasy|ketamine|pcp|dating|dejting|dejt(ing)?|kontaktannons(er)?|personals|matchmaking|matchning|hook[- ]?ups?|sugar dating|escort|prostitution|sexm[oö]te(n)?|sextr[aä]ff(ar)?|meet singles|dating site|dating app|online meeting new people|meet new people|looking to make new friends|looking for genuine international friends|genuine international friends|single woman looking to meet|looking for a (serious and mature )?man|new connections|friendship platform|social meeting service|available for fun & good vibes|firearms?|handguns?|pistols?|rifles?|ammunition|explosives?|grenades?|cocaine|heroin|fentanyl|methamphetamine|prescription drugs?|controlled medication|counterfeit|fake goods|stolen goods|fraud|scam|identity theft|forged documents|fake passports?)\b/i
     const blockedReasons: string[] = [];
     // Legitimate healthcare recruitment may mention medicines or prescription treatment.
     // Keep those terms from triggering the goods-risk rule on job ads; explicit narcotics,
@@ -119,17 +149,20 @@ Deno.serve(async (req: Request) => {
 
       try {
         const allFlaggedCategories = new Set<string>();
+        const retryBudget = { remaining: 2 };
         for (let index = 0; index < moderationInputs.length; index++) {
-          const response = await fetch("https://api.openai.com/v1/moderations", {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${openAiKey}`,
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ model: "omni-moderation-latest", input: moderationInputs[index] }),
-          });
+          const response = await requestModeration(openAiKey, moderationInputs[index], retryBudget);
+          if (!response.ok) {
+            console.error("BEGAVO moderation upstream status:", response.status);
+            await response.body?.cancel().catch(() => {});
+            return json({
+              error: response.status === 429
+                ? "Säkerhetskontrollen är tillfälligt överbelastad. Dina annonsuppgifter är kvar i formuläret. Försök igen om en stund."
+                : "Säkerhetskontrollen är tillfälligt otillgänglig. Försök igen om en stund.",
+              code: "moderation_unavailable",
+            }, 503);
+          }
           const result = await response.json();
-          if (!response.ok) throw new Error(result?.error?.message || "AI-granskningen kunde inte slutföras.");
           const moderation = result?.results?.[0];
           if (!moderation) throw new Error("AI-granskningen gav inget resultat.");
           if (index === 0) moderationId = result.id || null;
