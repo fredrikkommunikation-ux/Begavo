@@ -58,6 +58,19 @@ jobs:
           })
           if not urls:
               raise SystemExit("No public BEGAVO URLs found in the live sitemap.")
+          # Discover public video pages from their live, separate sitemap.
+          # A transient video service outage must not prevent existing listings being submitted.
+          try:
+              video_request = urllib.request.Request(f"https://{host}/video-pages-sitemap.xml", headers={"User-Agent": user_agent})
+              with urllib.request.urlopen(video_request, timeout=20) as response:
+                  video_root = ET.fromstring(response.read())
+              videos = {(node.text or "").strip() for node in video_root.findall("sm:url/sm:loc", ns)}
+              import re
+              video_urls = {url for url in videos if url == f"https://{host}/video-discover/" or re.fullmatch(r"https://begavo\.se/watch/[0-9a-f-]{36}/", url)}
+              urls = sorted(set(urls) | video_urls)
+              print(f"Included {len(video_urls)} public video discovery URLs.")
+          except Exception as error:
+              print(f"Video sitemap unavailable; submitting main sitemap only: {error}")
 
           payload = json.dumps({
               "host": host,
