@@ -4444,10 +4444,21 @@ document.getElementById("adForm").addEventListener("submit", async e => {
       bild_path: imageItems[0] ? imageItems[0].path : null
     };
     payload.kategori = payload.fordonstyp;
+    message.textContent = "Säkerhetskontrollerar annonsen…";
     const { data: moderationResult, error: moderationError } = await supabaseClient.functions.invoke("begavo-moderate-ad", {
       body: { ad: payload, ad_id: editingAdId || null }
     });
-    if(moderationError) throw moderationError;
+    if(moderationError) {
+      let serverMessage = "";
+      try {
+        const response = moderationError.context;
+        if(response && typeof response.json === "function") {
+          const details = await response.json();
+          if(typeof details?.error === "string") serverMessage = details.error;
+        }
+      } catch (_) {}
+      throw new Error(serverMessage || "Kunde inte nå säkerhetskontrollen. Försök igen om en stund.");
+    }
     if(!moderationResult || !moderationResult.success) {
       throw new Error(moderationResult?.error || "AI-granskningen kunde inte slutföras.");
     }
@@ -4464,7 +4475,7 @@ document.getElementById("adForm").addEventListener("submit", async e => {
     setTimeout(closeAdModal, 1000);
   } catch(error) {
     if(uploadedImagePaths.length) await supabaseClient.storage.from(AD_IMAGE_BUCKET).remove(uploadedImagePaths).catch(()=>{});
-    message.textContent = "Det gick inte att spara: " + (error.message || "Okänt fel") + ". Kontrollera installations-SQL och Supabase-behörigheter.";
+    message.textContent = "Det gick inte att spara: " + (error.message || "Okänt fel");
     message.style.color = "#ff9b9b";
   } finally { submit.disabled = false; }
 });
