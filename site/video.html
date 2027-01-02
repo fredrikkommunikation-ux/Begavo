@@ -22,7 +22,7 @@ h1{font-size:clamp(20px,3vw,27px);line-height:1.25;margin:18px 0 8px;color:#f5f6
 .meta{color:#8492a2;font-size:13px;margin-bottom:16px}
 .actions{display:flex;gap:9px;flex-wrap:wrap;padding:12px 0 17px;border-bottom:1px solid var(--line)}
 button,.action{font:inherit;border:1px solid #3b4a5d;border-radius:9px;background:#172331;color:#e8edf2;padding:9px 13px;cursor:pointer;text-decoration:none;font-size:13px}
-#deleteVideo{border-color:#8f4650;color:#ffd9dd}#deleteVideo:hover{background:#46232a;border-color:#ef8793}button:hover,.action:hover{border-color:var(--gold)}button[aria-pressed=true]{color:#ffb4bd;border-color:#a95b68}
+#deleteVideo{position:absolute;top:66px;right:12px;z-index:4;min-height:44px;background:#351b22ed;border-color:#ef8793;color:#ffe1e5;touch-action:manipulation;font-weight:600}#deleteVideo[hidden]{display:none}#deleteVideo:hover{background:#542831;border-color:#ffb4bd}#deleteVideo:disabled{opacity:.7;cursor:wait}button:hover,.action:hover{border-color:var(--gold)}button[aria-pressed=true]{color:#ffb4bd;border-color:#a95b68}
 h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 .comment-form{display:flex;gap:8px;margin:12px 0}.comment-form input{flex:1;min-width:0;background:#101923;color:#fff;border:1px solid #39485a;border-radius:9px;padding:12px}
 .comment-list p{border-bottom:1px solid #202c39;padding:10px 0;color:#d4dbe3;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
@@ -59,10 +59,10 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
 <header><a class="brand" href="/" aria-label="BEGAVO startsida"><img src="/begavo-logo.svg" alt="BEGAVO"></a><a class="back" href="/video-gallery.html">← Tillbaka till BEGAVO Video</a></header>
 <main>
 <section>
-<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div><div class="video-social"><button id="like" type="button" aria-label="Gilla video" title="Gilla video" aria-pressed="false" disabled><span id="likeIcon" aria-hidden="true">♡</span> <span id="likeCount" aria-hidden="true">–</span></button><button id="commentsJump" type="button" aria-label="Kommentarer" title="Kommentarer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/></svg><span id="commentCount" aria-hidden="true">–</span></button><button id="share" type="button" aria-label="Dela video" title="Dela video"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg><span id="shareCount" aria-hidden="true">–</span></button><span id="socialStatus" role="status"></span></div></div>
+<div class="player-wrap"><video id="player" controls playsinline preload="metadata"></video><div class="swipe-surface" aria-hidden="true"></div><a class="watch-back" href="/video-gallery.html">← Galleri</a><div class="swipe-hint"><button id="prevVideo" type="button" aria-label="Föregående video">↑</button><button id="nextVideo" type="button" aria-label="Nästa video">↓</button></div><button id="deleteVideo" type="button" hidden>🗑 Ta bort video</button><div class="video-social"><button id="like" type="button" aria-label="Gilla video" title="Gilla video" aria-pressed="false" disabled><span id="likeIcon" aria-hidden="true">♡</span> <span id="likeCount" aria-hidden="true">–</span></button><button id="commentsJump" type="button" aria-label="Kommentarer" title="Kommentarer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/></svg><span id="commentCount" aria-hidden="true">–</span></button><button id="share" type="button" aria-label="Dela video" title="Dela video"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7"/></svg><span id="shareCount" aria-hidden="true">–</span></button><span id="socialStatus" role="status"></span></div></div>
 <h1 id="title">Laddar video…</h1><div class="meta" id="meta"></div>
 <p class="caption" id="caption"></p>
-<div class="actions" id="actions"><button id="report" type="button">Anmäl</button><button id="deleteVideo" type="button" hidden>Ta bort video</button></div>
+<div class="actions" id="actions"><button id="report" type="button">Anmäl</button></div>
 <p class="status" id="status" aria-live="polite"></p>
 <h2 id="commentsHeading">Kommentarer</h2>
 <div class="comment-list" id="commentList"></div>
@@ -152,7 +152,7 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
  function showVideo(item){
   video=item;const token=++generation;
   const player=el("player");
-  el("deleteVideo").hidden=!(session&&(item.user_id===session.user.id||isBegavoAdmin));
+  updateDeleteButton();
   el("likeCount").textContent="–";el("shareCount").textContent="–";el("like").setAttribute("aria-label","Gilla video");el("share").setAttribute("aria-label","Dela video");el("commentCount").textContent="–";el("commentsJump").setAttribute("aria-label","Kommentarer");el("like").setAttribute("aria-pressed","false");el("likeIcon").textContent="♡";likes=0;liked=false;likesReady=false;likeBusy=false;likeRequest++;el("like").disabled=true;el("commentList").replaceChildren();el("commentInput").value="";
   status("");player.pause();player.src=client.storage.from("begavo-videos").getPublicUrl(item.video_path).data.publicUrl;
   player.autoplay=true;player.muted=false;
@@ -185,17 +185,30 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   showVideo(video);
   await Promise.all([refreshDetails(),loadPlaylist()]);
  }
+ function canDeleteVideo(){return !!(video&&session?.user?.id&&!session.user.is_anonymous&&(isBegavoAdmin||video.user_id===session.user.id));}
+ function updateDeleteButton(){el("deleteVideo").hidden=!canDeleteVideo();}
  async function deleteCurrentVideo(){
-  if(!session||!video)return;
-  if(video.user_id!==session.user.id&&!isBegavoAdmin){status("Du har inte behörighet att ta bort den här videon.");return;}
+  const button=el("deleteVideo");
+  if(button.disabled||!canDeleteVideo())return;
   if(!confirm("Vill du ta bort videon permanent? Videofilen, kommentarer och gilla-markeringar tas också bort."))return;
   const deleting=video;
-  const button=el("deleteVideo");button.disabled=true;button.textContent="Tar bort…";
-  const {error:storageError}=await client.storage.from("begavo-videos").remove([deleting.video_path]);
-  if(storageError){button.disabled=false;button.textContent="Ta bort video";status("Videofilen kunde inte tas bort. Videon är kvar. "+storageError.message);return;}
-  const {error:deleteError}=await client.from("begavo_videos").delete().eq("id",deleting.id);
-  if(deleteError){button.disabled=false;button.textContent="Ta bort video";status("Videon kunde inte tas bort från databasen. Kontakta BEGAVO support. "+deleteError.message);return;}
-  status("Videon har tagits bort.");
+  button.disabled=true;button.textContent="Tar bort…";
+  try{
+   // Verify that a database row was actually deleted; RLS can otherwise return zero rows without an error.
+   const {data,error}=await client.from("begavo_videos").delete().eq("id",deleting.id).select("id");
+   if(error||!data?.some(row=>row.id===deleting.id))throw new Error(error?.message||"Du saknar behörighet eller så är videon redan borttagen.");
+  }catch(error){
+   status("Videon kunde inte tas bort. "+error.message);
+   button.disabled=false;button.textContent="🗑 Ta bort video";updateDeleteButton();return;
+  }
+  el("player").pause();el("player").removeAttribute("src");el("player").load();
+  try{
+   const {data,error}=await client.storage.from("begavo-videos").remove([deleting.video_path]);
+   if(error||!data?.length)throw new Error(error?.message||"Videofilen kunde inte bekräftas borttagen.");
+  }catch(error){
+   console.error(error);
+   alert("Videon är borttagen från galleriet, men videofilen kunde inte bekräftas borttagen. Kontakta BEGAVO support.");
+  }
   location.href="/video-gallery.html";
  }
  async function loadPlaylist(){
@@ -262,10 +275,10 @@ h2{font-size:17px;margin:22px 0 12px;color:var(--gold)}
   if(changed){
    likesReady=false;liked=false;likeRequest++;renderLike();
    if(video){
-    isBegavoAdmin=false;el("deleteVideo").hidden=video.user_id!==session?.user?.id;
+    isBegavoAdmin=false;updateDeleteButton();
     const user=session?.user?.id;
     if(user)client.rpc("is_begavo_admin").then(({data,error})=>{
-     if(session?.user?.id===user){isBegavoAdmin=!error&&data===true;el("deleteVideo").hidden=!(isBegavoAdmin||video?.user_id===user);}
+     if(session?.user?.id===user){isBegavoAdmin=!error&&data===true;updateDeleteButton();}
     }).catch(console.error);
    }
   }
